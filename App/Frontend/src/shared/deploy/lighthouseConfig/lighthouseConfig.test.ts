@@ -10,7 +10,8 @@ import { describe, expect, it } from 'vitest'
 const frontendDir = resolve(__dirname, '../../../..')
 const config = JSON.parse(readFileSync(resolve(frontendDir, '.lighthouserc.json'), 'utf8')) as {
   ci: {
-    collect: { numberOfRuns: number }
+    collect: { numberOfRuns: number; startServerReadyPattern: string }
+    upload: { target: string }
     assert: { assertions: Record<string, [string, { minScore: number; aggregationMethod?: string }]> }
   }
 }
@@ -32,5 +33,15 @@ describe('lighthouse CI measurement', () => {
     for (const key of ['categories:performance', 'categories:accessibility', 'categories:best-practices']) {
       expect(assertions[key]?.[1].aggregationMethod, key).toBe('median')
     }
+  })
+
+  it('recognises the coloured Vite ready line', () => {
+    // Vite prints the colon after a colour reset: "<bold>Local<reset>:".
+    const readyLine = '  \u001b[1mLocal\u001b[22m:   http://localhost:4173/'
+    expect(readyLine).toMatch(new RegExp(config.ci.collect.startServerReadyPattern, 'i'))
+  })
+
+  it('does not upload reports to the public Lighthouse storage', () => {
+    expect(config.ci.upload.target).toBe('filesystem')
   })
 })
