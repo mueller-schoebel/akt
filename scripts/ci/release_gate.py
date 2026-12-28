@@ -11,7 +11,8 @@ Two subcommands, both deliberately free of third-party dependencies:
   outputs must be present and consistent with ``run-full-suite`` (fail closed).
 * ``verify-release`` - used by release.yml before anything is released. Proves
   that the commit on ``main`` that CI ran for is the merge of a PR whose head
-  commit had a successful ``Full Suite Verified`` check-run.
+  commit had a successful ``Full Suite Verified`` check-run. A later skipped one from an
+  otherwise green run (e.g. workflow_dispatch) does not hide that proof (issue #106).
 * ``audit-gate`` - used by release.yml after verify-release (issue #932, optional).
   The latest scheduled runs of ``security-scans`` and ``nightly-full`` must be ``ok`` in the
   watchdog's sense (green and within ``gate_max_age_days``). Warn only, unless the repository
@@ -120,7 +121,7 @@ def decide_release(
     for pr in merged:
         head = pr["head"]["sha"]
         runs = get_check_runs(head)
-        ok_full = _latest(runs, FULL_SUITE_CHECK)
+        ok_full = _latest(_without_harmless_skips(runs), FULL_SUITE_CHECK)
         ok_status = _latest(runs, CI_STATUS_CHECK)
         if ok_full == "success" and ok_status == "success":
             return True, f"PR #{pr['number']} head {head}: '{FULL_SUITE_CHECK}' and '{CI_STATUS_CHECK}' succeeded"
@@ -130,12 +131,41 @@ def decide_release(
     return False, "no proof of a full successful CI run: " + "; ".join(reasons)
 
 
+def _suite_id(run: dict) -> int | None:
+    return (run.get("check_suite") or {}).get("id")
+
+
+def _without_harmless_skips(runs: list[dict]) -> list[dict]:
+    """Drop skipped ``Full Suite Verified`` runs that say nothing about the commit (issue #106).
+
+    Dispatch and gate-skipped runs skip the check although nothing failed. A red run skips it too, so a
+    skip is only dropped if ``CI Status Check`` succeeded in the same check suite (= workflow run).
+    If no other ``Full Suite Verified`` run exists, all are kept, so the denial names ``skipped``.
+    """
+    status: dict[int | None, set[str | None]] = {}
+    for run in runs:
+        if run.get("name") == CI_STATUS_CHECK:
+            status.setdefault(_suite_id(run), set()).add(run.get("conclusion"))
+
+    def harmless(run: dict) -> bool:
+        suite = _suite_id(run)
+        return (
+            run.get("name") == FULL_SUITE_CHECK
+            and run.get("conclusion") == "skipped"
+            and suite is not None
+            and status.get(suite) == {"success"}
+        )
+
+    kept = [r for r in runs if not harmless(r)]
+    return kept if any(r.get("name") == FULL_SUITE_CHECK for r in kept) else runs
+
+
 def _latest(runs: list[dict], name: str) -> str:
-    """Conclusion of the most recently started check-run called ``name``."""
+    """Conclusion of the most recently started check-run called ``name`` (not started yet = newest)."""
     named = [r for r in runs if r.get("name") == name]
     if not named:
         return "missing"
-    named.sort(key=lambda r: r.get("started_at") or "")
+    named.sort(key=lambda r: (not r.get("started_at"), r.get("started_at") or ""))
     return named[-1].get("conclusion") or "in_progress"
 
 
