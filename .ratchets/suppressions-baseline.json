@@ -384,6 +384,12 @@
     "scripts/ci/check_rulesets_test.py": {
       "noqa:E402": 1
     },
+    "scripts/ci/check_skills.py": {
+      "noqa:E402": 2
+    },
+    "scripts/ci/check_skills_test.py": {
+      "noqa:E402": 1
+    },
     "scripts/ci/ci_minutes_report_test.py": {
       "noqa:E402": 1
     },
