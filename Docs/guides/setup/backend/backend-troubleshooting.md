@@ -70,6 +70,28 @@ Make sure frontend URL is listed.
 python app.py
 ```
 
+## Tests or Logins Fail With "The token is not yet valid (iat)"
+
+**Problem:** Single requests answer 401 with `The token is not yet valid (iat)`, mostly in long test runs. Seen on WSL2.
+
+**Cause:** The host clock is stepped backwards between issuing and checking the token. PyJWT reads the wall clock for
+both and allows no difference by default.
+
+**Check** (Linux with `systemd-timesyncd`):
+
+```bash
+timedatectl timesync-status   # healthy: offset in milliseconds, poll interval grows beyond 32 s
+journalctl -u systemd-timesyncd --since today
+```
+
+An offset of more than 0.4 s with the poll interval stuck at 32 s means the clock is being stepped over and over.
+
+**Solution:** Restart the host clock: on Windows run `wsl --shutdown` and start WSL again. If it comes back, make sure
+only one service sets the time.
+
+The tests tolerate 5 s (`TestingConfig.JWT_DECODE_LEEWAY`, issue #96). Development and production keep no leeway, so
+on such a host a local login can still fail once; retry it after fixing the clock.
+
 ## Related Documentation
 
 - [Backend Setup](backend-setup.md)

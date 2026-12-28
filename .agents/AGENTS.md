@@ -76,3 +76,9 @@ The full, machine-checked structure convention (frontend FE-1..7 and backend BE-
 - Conventions: `Docs/documentation/strategy/process/workflows/issue-tracking.md`.
 - `human-only` issues are never picked up by agents. Do not add a `[Mensch]` prefix to titles.
 - Reference the issue in PR and commit bodies with `Refs #<n>`.
+
+## 9. Skills
+
+- `.agents/skills/` is the source. `.claude/skills/` holds real copies of it, because Claude Code reads that path and git symlinks break on native Windows (`core.symlinks=false` turns them into text files, and the skills silently disappear). `README.md` supports native Windows (Git Bash), so no symlinks.
+- Edit skills only in `.agents/skills/`, then run `python3 scripts/sync_skills.py` and commit both. The "PR Checks (dev)" workflow fails when they differ (`--check`).
+- Skills that only Claude Code uses live directly in `.claude/skills/` and are listed in `CLAUDE_ONLY` in `scripts/sync_skills.py`.
