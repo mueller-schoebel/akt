@@ -34,7 +34,7 @@ FULL, SKIP = "full", "skip"
 # Job ids of tests.yml per scoped suite. release_gate.py requires the gate's scoped-jobs output
 # to match this list exactly for the reported scope.
 SCOPED_JOBS: dict[str, tuple[str, ...]] = {
-    "npm": ("quick-checks", "docs-validation", "frontend-tests", "customer-pwa-tests", "security-checks"),
+    "npm": ("quick-checks", "docs-validation", "frontend-shards", "frontend-tests", "customer-pwa-tests", "security-checks"),
     "pip": ("quick-checks", "docs-validation", "backend-tests", "security-checks", "migration-checks"),
     "github-actions": ("workflow-checks",),
 }

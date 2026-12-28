@@ -16,6 +16,8 @@ App/docker-compose.override.yml
 # Environment Variables
 .env
 App/.env.prod
+# Caddyfile saved by scripts/deploy/deploy.sh snapshot (#91)
+App/.deploy-rollback/
 .env.local
 .env.development.local
 .env.test.local
@@ -48,6 +50,8 @@ App/CustomerPWA/dist-ssr/
 
 # Coverage reports
 coverage/
+# vitest blob reports (sharded CI runs)
+.vitest/
 *.lcov
 
 example/
