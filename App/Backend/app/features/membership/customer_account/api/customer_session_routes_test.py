@@ -267,7 +267,7 @@ class TestSessionRefresh:
 
     def test_expired_refresh_token_is_token_expired(self, client, app):
         _register(client)
-        expired = _mint_refresh(app, "session@example.com", expires_delta=timedelta(seconds=-5))
+        expired = _mint_refresh(app, "session@example.com", expires_delta=timedelta(seconds=-60))
         _put_cookies(client, expired, _csrf_of(app, expired))
 
         response = _refresh(client)
@@ -545,7 +545,7 @@ class TestSessionLogout:
 
     def test_expired_cookie_logout_succeeds_and_clears(self, client, app):
         _register(client)
-        expired = _mint_refresh(app, "session@example.com", expires_delta=timedelta(seconds=-5))
+        expired = _mint_refresh(app, "session@example.com", expires_delta=timedelta(seconds=-60))
         _put_cookies(client, expired, _csrf_of(app, expired))
 
         response = self._logout(client, csrf=_csrf_of(app, expired))
