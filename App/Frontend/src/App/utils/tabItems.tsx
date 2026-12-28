@@ -146,7 +146,7 @@ export const getTabItems = (
         },
       ]
     : []),
-  ...(userRole === 'admin' && isDemoOrg
+  ...((userRole === 'admin' || userRole === 'demo') && isDemoOrg
     ? [
         {
           key: 'demo-calendar-clock',

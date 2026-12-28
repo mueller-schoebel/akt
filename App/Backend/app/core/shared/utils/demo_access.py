@@ -10,7 +10,8 @@ actually dispatched to), not the raw path, so URL tricks cannot widen access.
 Rules are not granted through ``UserPermission`` rows. ``feature_permission_required``
 lets the demo role through once this hook has allowed the request (see
 ``feature_permission.py``). Admin and super-admin routes are not reachable
-because they check the role or the token claims directly.
+because they check the role or the token claims directly. The one exception is
+the demo calendar clock, whose route lets the demo role through in a demo org only.
 
 Explicitly excluded (see ``Docs/documentation/specs/platform/demo-org.md``
 hardening notes): exports and file downloads (``/api/exports/*``, ticket list,
@@ -65,6 +66,7 @@ _DEMO_ALLOWED_RULES: tuple[tuple[str, tuple[str, ...]], ...] = (
     ("/api/draw-assignments/<int:assignment_id>/accept-change", ("POST",)),
     ("/api/draw-assignments/<int:assignment_id>/reject-change", ("POST",)),
     ("/api/years/<int:year>/metadata", ("GET", "POST", "PUT")),
+    ("/api/admin/customer-portal/calendar-clock", ("GET", "PUT")),
 )
 
 
