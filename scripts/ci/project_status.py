@@ -72,7 +72,6 @@ TAG_RE = re.compile(r"v[0-9]+\.[0-9]+\.[0-9]+([.-][0-9A-Za-z.]+)?")
 FENCE_RE = re.compile(r"^\s*(```|~~~)")
 QUOTE_RE = re.compile(r"^\s*>")
 CODE_SPAN_RE = re.compile(r"`[^`\n]*`")
-HTML_COMMENT_RE = re.compile(r"<!--.*?-->")
 # One \s* per position: two adjacent ones backtrack quadratically on long blank runs.
 REF_RE = re.compile(
     r"\b(?:refs?|closes?|closed|fix(?:es|ed)?|resolves?|resolved)\b:?\s*"
@@ -102,6 +101,24 @@ class Row(NamedTuple):
     reason: str
 
 
+def strip_comments(line: str) -> tuple[str, int | None]:
+    """Return the line without its closed HTML comments and the position of an unclosed ``<!--``.
+
+    Plain ``find`` calls: a regex backtracks quadratically on a long run of unclosed markers.
+    """
+    kept: list[str] = []
+    pos = 0
+    while True:
+        start = line.find("<!--", pos)
+        end = line.find("-->", start + 4) if start >= 0 else -1
+        if end < 0:
+            break
+        kept.append(line[pos:start])
+        pos = end + 3
+    opens = sum(map(len, kept)) + start - pos if start >= 0 else None
+    return "".join(kept) + line[pos:], opens
+
+
 def plain_text(body: str | None) -> str:
     """Return the body without fenced code blocks, ``>`` quotes, inline code and HTML comments.
 
@@ -129,14 +146,9 @@ def plain_text(body: str | None) -> str:
             continue
         if QUOTE_RE.match(line):
             continue
-        line = CODE_SPAN_RE.sub("", line)
-        # Only up to the last "-->": a long run of unclosed "<!--" would backtrack quadratically.
-        end = line.rfind("-->")
-        if end >= 0:
-            line = HTML_COMMENT_RE.sub("", line[: end + 3]) + line[end + 3 :]
-        before, start, _ = line.partition("<!--")
-        if start and index < last_end:
-            line, comment = before, True
+        line, opens = strip_comments(CODE_SPAN_RE.sub("", line))
+        if opens is not None and index < last_end:
+            line, comment = line[:opens], True
         lines.append(line)
     return "\n".join(lines)
 
