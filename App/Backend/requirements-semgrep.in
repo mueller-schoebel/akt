@@ -3,4 +3,4 @@
 # (opentelemetry, click, ...) would constrain the app's; CI installs it into its own venv.
 # Source file; install the compiled, hash-locked requirements-semgrep.txt.
 # Update: make lock (see Docs/guides/setup/backend/dependency-locking.md)
-semgrep==1.187.0
+semgrep==1.190.0
