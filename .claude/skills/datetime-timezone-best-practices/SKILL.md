@@ -150,7 +150,7 @@ from unittest import mock
 def test_item_updated_at():
     mock_now = datetime(2025, 1, 1, 12, 0, 0, tzinfo=timezone.utc)
 
-    with mock.patch('app.services.item_service.datetime') as mock_datetime:
+    with mock.patch('app.features.tombola.item.domain.item_service.datetime') as mock_datetime:
         mock_datetime.now.return_value = mock_now
 
         item = ItemService.update_item(item_id=1, ...)

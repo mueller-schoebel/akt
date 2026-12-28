@@ -272,7 +272,7 @@ The CI pipeline checks:
 2. JSON syntax is valid
 3. Coverage meets minimum threshold
 
-See [i18n Testing](../Testing/i18n-testing.md) for validation scripts.
+See [i18n CI/CD Integration](../../../Docs/guides/localization/i18n-ci-cd.md) for validation scripts.
 
 ## Best Practices
 
@@ -301,8 +301,8 @@ See [i18n Testing](../Testing/i18n-testing.md) for validation scripts.
 - [Frontend i18n Setup](../../../Docs/guides/localization/frontend/i18n-setup.md)
 - [Contributing Guide](../../../Docs/guides/contributing-guide.md)
 
-## Related Skills
+## Related Guides
 
-- [Extract & Translate Backend Strings](./backend-i18n-extraction.md) — Gettext workflow (.po files)
-- [Test Localization](./i18n-testing.md) — Verify translations work end-to-end
-- [Frontend Code Quality](./frontend-code-quality.md) — Includes i18n linting
+- [Backend String Marking](../../../Docs/guides/localization/backend/i18n-marking-strings.md) — Gettext workflow (.po files)
+- [Full-Stack i18n Integration](../../../Docs/guides/testing/i18n-integration-testing.md) — Verify translations work end-to-end
+- [ESLint Rules for i18n](../../../Docs/guides/localization/frontend/eslint-i18n-rules.md) — Includes i18n linting

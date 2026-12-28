@@ -59,7 +59,7 @@
       }
     },
     "skill_findings": {
-      "value": 56,
+      "value": 48,
       "direction": "lower",
       "source": {
         "kind": "ast-len",
