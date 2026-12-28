@@ -287,7 +287,7 @@ src/styles/components/Button.css
 
 ## Related Documentation
 
-- [Design Tokens Guide](../../Docs/guides/frontend/styling/design-tokens-guide.md) — Token reference
-- [Component Styles Guide](../../Docs/guides/frontend/styling/component-styles-guide.md) — Pattern details
-- [Styling Philosophy](../../Docs/documentation/strategy/styling-philosophy.md) — Architecture rationale
-- [Import Patterns](../../Docs/guides/frontend/architecture/import-patterns.md) — Import guidelines
+- [Design Tokens Guide](../../../Docs/guides/frontend/styling/design-tokens-guide.md) — Token reference
+- [Component Styles Guide](../../../Docs/guides/frontend/styling/component-styles-guide.md) — Pattern details
+- [Styling Philosophy](../../../Docs/documentation/strategy/styling-philosophy.md) — Architecture rationale
+- [Import Patterns](../../../Docs/guides/frontend/architecture/import-patterns.md) — Import guidelines

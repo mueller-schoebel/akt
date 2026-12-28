@@ -203,7 +203,7 @@ START: I have a task
 - Definition of Done (global): `Docs/dods/DOD-global.md`
 - Backend role: `/.github/agents/roles/backend-engineer.prompt.md`
 - Frontend role: `/.github/agents/roles/frontend-engineer.prompt.md`
-- API endpoint skill: `/.github/agents/skills/add-backend-endpoint.prompt.md`
+- API endpoint skill: `/.github/agents/skills/backend/add-backend-endpoint.prompt.md`
 - Draw specs: `Docs/documentation/specs/draw/`
 - Setup help: `Docs/guides/setup/`
 - CI/CD: `Docs/documentation/ops/devops/testing-ci-cd.md`
