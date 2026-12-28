@@ -2,11 +2,13 @@
 # Source file; install the compiled, hash-locked requirements-dev.txt.
 # Update: make lock (see Docs/guides/setup/backend/dependency-locking.md)
 
-# Runtime deps are pinned by requirements.txt (passed as constraint when compiling)
+# Runtime deps are pinned by requirements.txt. The constraint lives here, not on the command line,
+# so that Dependabot keeps it when it recompiles the lock (issue #69).
 -r requirements.in
+-c requirements.txt
 
 # Modern linting stack (ruff replaces flake8, pylint, black)
-ruff==0.17.6
+ruff==0.17.8
 flake8==7.5.0
 
 # Type checking

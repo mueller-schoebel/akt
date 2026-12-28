@@ -117,6 +117,12 @@ jobs:
       - name: Check review principles register
         run: python3 scripts/check_principles.py
 
+      # #58: .claude/skills are real copies of .agents/skills (symlinks break on Windows).
+      - name: Check skill copies (.claude/skills)
+        run: |
+          python3 scripts/sync_skills.py --check
+          python3 -m unittest scripts/sync_skills_test.py
+
       # AT-247: every action pinned to a commit SHA, every workflow with a
       # top-level `permissions:` block.
       - name: Check workflow hardening (SHA pins, permissions)
@@ -168,6 +174,10 @@ jobs:
       # AT-276: project status rules (pull request and release events).
       - name: Test project-status rules
         run: python3 -m unittest scripts/ci/project_status_test.py
+
+      # Issue #69: the backend hash locks keep the shape Dependabot's uv updater can regenerate.
+      - name: Test backend dependency locks
+        run: python3 -m unittest scripts/ci/dependency_lock_test.py
 
       # merge-dev gate (scripts/merge_dev_pr.sh, `make merge-dev`): fake-gh tests
       # only, no GitHub calls.
