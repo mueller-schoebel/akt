@@ -64,7 +64,7 @@
     "ip-address": "10.2.0",
     "markdown-it": "14.2.0",
     "undici": "6.27.0",
-    "ws": "8.21.0",
+    "ws": "8.23.4",
     "esbuild": "0.28.1"
   },
   "engines": {
