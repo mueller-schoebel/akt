@@ -28,8 +28,17 @@ def pr(**kw):
     return base
 
 
-def run(name, conclusion, at="2026-10-19T09:00:00Z"):
-    return {"name": name, "conclusion": conclusion, "started_at": at}
+def run(name, conclusion, at="2026-10-19T09:00:00Z", suite=None):
+    result = {"name": name, "conclusion": conclusion, "started_at": at}
+    if suite is not None:
+        result["check_suite"] = {"id": suite}
+    return result
+
+
+def suite_run(suite, status, full):
+    """Both gate checks of one tests.yml run; a higher suite number started later."""
+    at = f"2026-10-19T{suite:02d}:00:00Z"
+    return [run(rg.CI_STATUS_CHECK, status, at, suite), run(rg.FULL_SUITE_CHECK, full, at, suite)]
 
 
 GREEN = [run(rg.FULL_SUITE_CHECK, "success"), run(rg.CI_STATUS_CHECK, "success")]
@@ -120,6 +129,56 @@ class DecideReleaseTest(unittest.TestCase):
             run(rg.FULL_SUITE_CHECK, "success", at="2026-10-19T11:00:00Z"),
             run(rg.CI_STATUS_CHECK, "success")]
         self.assertTrue(self.decide([pr()], runs)[0])
+
+
+class SkippedFullSuiteCheckTest(unittest.TestCase):
+    """Issue #106: a dispatch run on the same commit always leaves 'Full Suite Verified' skipped."""
+
+    PROOF = suite_run(1, "success", "success")
+
+    def decide(self, *runs):
+        # Newest first, like the API.
+        return rg.decide_release(SHA, [pr()], lambda head: list(reversed(runs)))
+
+    def test_later_green_run_with_skipped_check_keeps_the_proof(self):
+        self.assertTrue(self.decide(*self.PROOF, *suite_run(2, "success", "skipped"))[0])
+
+    def test_later_red_run_denies(self):
+        for full in ("skipped", "cancelled", "failure", None):
+            with self.subTest(full=full):
+                self.assertFalse(self.decide(*self.PROOF, *suite_run(2, "failure", full))[0])
+
+    def test_later_unsuccessful_full_suite_check_denies_even_with_green_status(self):
+        for full in ("cancelled", "failure", None):
+            with self.subTest(full=full):
+                self.assertFalse(self.decide(*self.PROOF, *suite_run(2, "success", full))[0])
+
+    def test_green_dispatch_does_not_clear_a_red_run_after_the_proof(self):
+        red, dispatch = suite_run(2, "failure", "skipped"), suite_run(3, "success", "skipped")
+        self.assertFalse(self.decide(*self.PROOF, *red, *dispatch)[0])
+
+    def test_green_dispatch_is_no_proof_after_a_red_run(self):
+        self.assertFalse(self.decide(*suite_run(1, "failure", "skipped"), *suite_run(2, "success", "skipped"))[0])
+
+    def test_only_harmless_skips_deny_as_skipped(self):
+        allowed, reason = self.decide(*suite_run(1, "success", "skipped"), *suite_run(2, "success", "skipped"))
+        self.assertFalse(allowed)
+        self.assertIn(f"'{rg.FULL_SUITE_CHECK}'=skipped", reason)
+
+    def test_skip_that_cannot_be_tied_to_a_green_status_denies(self):
+        no_suite = run(rg.FULL_SUITE_CHECK, "skipped", "2026-10-19T02:00:00Z")
+        no_status = run(rg.FULL_SUITE_CHECK, "skipped", "2026-10-19T02:00:00Z", suite=2)
+        for skipped in (no_suite, no_status):
+            with self.subTest(skipped=skipped):
+                self.assertFalse(self.decide(*self.PROOF, skipped)[0])
+
+    def test_skipped_ci_status_check_denies(self):
+        self.assertFalse(self.decide(*self.PROOF, *suite_run(2, "skipped", "skipped"))[0])
+
+    def test_queued_run_without_start_time_counts_as_newest(self):
+        for name in (rg.FULL_SUITE_CHECK, rg.CI_STATUS_CHECK):
+            with self.subTest(name=name):
+                self.assertFalse(self.decide(*self.PROOF, run(name, None, at=None, suite=2))[0])
 
 
 class VerifyReleaseGhPagesTest(unittest.TestCase):

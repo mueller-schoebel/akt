@@ -124,11 +124,12 @@ Ob ein `headSha` ein Vorfahr des Release-Heads ist, prüft man mit `git merge-ba
 
 **Automatischer Effekt.** Jeder `tests.yml`-Lauf legt die Check-Runs „Full Suite Verified“ und „CI Status
 Check“ auf seinem Commit an, also auch der Nightly-Lauf auf dem dev-Head. `release.yml` (verify-release) liest
-je Check-Name den neuesten Check-Run am PR-Head, sortiert nach `started_at`. Ein neuerer grüner Lauf auf
-demselben SHA überschreibt damit einen älteren roten Lauf des Release-PRs. Das gilt heute schon für manuelle
-Dispatches von `tests.yml` auf dev und passiert durch den Nightly regelmäßig. Der Gate-Check akzeptiert nur
-den gleichen SHA, Vorfahren zählen für ihn nicht. Ob dieser Effekt so gewollt ist, muss entschieden werden,
-bevor man sich darauf verlässt.
+je Check-Name den neuesten Check-Run am PR-Head, sortiert nach `started_at`. In Dispatch-Läufen (manuell oder
+Nightly) wird „Full Suite Verified“ derzeit immer übersprungen. Ein solcher Skip wird ignoriert, wenn „CI Status
+Check“ im selben Lauf grün ist (Issue #106): Er verdeckt den früheren Nachweis des Release-PRs nicht, ist aber
+auch selbst kein Nachweis und hebt einen roten Lauf nicht auf. Ein neuerer roter, abgebrochener oder noch
+laufender Lauf auf demselben SHA verweigert das Release weiterhin. Der Gate-Check akzeptiert nur den gleichen
+SHA, Vorfahren zählen für ihn nicht. Ob Dispatch-Läufe künftig als Nachweis zählen sollen, ist noch offen.
 
 ## e) Audit-Wächter und optionales Audit-Gate (Issue #932)
 
