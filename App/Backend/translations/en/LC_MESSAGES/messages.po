@@ -1,0 +1,562 @@
+# English translations for AdventskalenderTombola.
+# Copyright (C) 2026
+# This file is distributed under the same license as the
+# AdventskalenderTombola project.
+#
+msgid ""
+msgstr ""
+"Project-Id-Version: AdventskalenderTombola 0.0.0\n"
+"Report-Msgid-Bugs-To: \n"
+"POT-Creation-Date: 2026-09-08 17:22+0200\n"
+"PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
+"Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
+"Language: en\n"
+"Language-Team: English\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=utf-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Generated-By: Babel 2.18.0\n"
+
+#: app/features/tombola/export/api/routes.py:90
+#: app/features/tombola/export/domain/export_generators.py:36
+msgid "Türchen-Liste"
+msgstr "Doors List"
+
+#: app/features/tombola/export/api/routes.py:95
+#: app/features/tombola/export/domain/export_generators.py:54
+msgid "Ordnungsamt-vorher"
+msgstr "Regulatory Office - Before"
+
+#: app/features/tombola/export/api/routes.py:100
+#: app/features/tombola/export/domain/export_generators.py:106
+msgid "Ordnungsamt-Nacher"
+msgstr "Regulatory Office - After"
+
+#: app/features/tombola/export/api/routes.py:105
+#: app/features/tombola/export/domain/export_generators.py:160
+msgid "Druck-Layout"
+msgstr "Print Layout"
+
+#: app/features/tombola/export/api/routes.py:110
+msgid "Versandliste"
+msgstr "Shipping List"
+
+#: app/features/tombola/export/domain/export_generators.py:37
+msgid "Datum"
+msgstr "Date"
+
+#: app/features/tombola/export/domain/export_generators.py:37
+#: app/features/tombola/export/domain/export_generators.py:58
+#: app/features/tombola/export/domain/export_generators.py:110
+#: app/features/tombola/export/domain/export_generators.py:161
+msgid "Preis"
+msgstr "Prize"
+
+#: app/features/tombola/export/domain/export_generators.py:37
+#: app/features/tombola/export/domain/export_generators.py:198
+#: app/features/tombola/export/domain/shipping_generator.py:34
+#: app/features/tombola/export/domain/shipping_generator.py:59
+msgid "Gewinnnummer"
+msgstr "Winning Number"
+
+#: app/features/tombola/export/domain/export_generators.py:57
+#: app/features/tombola/export/domain/export_generators.py:111
+#: app/features/tombola/export/domain/shipping_generator.py:33
+#: app/features/tombola/export/domain/shipping_generator.py:58
+msgid "Spender"
+msgstr "Donator"
+
+#: app/features/tombola/export/domain/export_generators.py:59
+msgid "Anzahl"
+msgstr "Quantity"
+
+#: app/features/tombola/export/domain/export_generators.py:68
+msgid "Preis (%(symbol)s/Stück)"
+msgstr "Price (%(symbol)s/Unit)"
+
+#: app/features/tombola/export/domain/export_generators.py:61
+msgid "Gesamtpreis"
+msgstr "Total Price"
+
+#: app/features/tombola/export/domain/export_generators.py:62
+msgid "Gezogen an Tagen"
+msgstr "Drawn on Days"
+
+#: app/features/tombola/export/domain/export_generators.py:89
+msgid "Gesamt"
+msgstr "Total"
+
+#: app/features/tombola/export/domain/export_generators.py:109
+#: app/features/tombola/export/domain/export_generators.py:161
+msgid "Tag"
+msgstr "Day"
+
+#: app/features/tombola/export/domain/export_generators.py:112
+msgid "Preis Abgeholt"
+msgstr "Price Collected"
+
+#: app/features/tombola/export/domain/export_generators.py:113
+msgid "Preis Nicht Abgeholt"
+msgstr "Price Not Collected"
+
+#: app/features/tombola/export/domain/export_generators.py:142
+msgid "Gesamt abgeholt"
+msgstr "Total Collected"
+
+#: app/features/tombola/export/domain/export_generators.py:143
+msgid "Gesamt nicht abgeholt"
+msgstr "Total Not Collected"
+
+#: app/features/tombola/export/domain/export_generators.py:161
+msgid "Preis Anzahl"
+msgstr "Prize Quantity"
+
+#: app/features/tombola/export/domain/export_generators.py:196
+msgid "Druckerei-Export"
+msgstr "Print Shop Export"
+
+#: app/features/tombola/export/domain/export_generators.py:198
+msgid "Claim-Secret"
+msgstr "Claim Secret"
+
+#: app/features/tombola/export/domain/export_generators.py:198
+msgid "QR-Code-URL"
+msgstr "QR Code URL"
+
+#: app/features/tombola/export/domain/export_generators.py:198
+msgid "QR-Code"
+msgstr "QR Code"
+
+#: app/features/tombola/export/domain/shipping_generator.py:29
+#: app/features/tombola/export/domain/shipping_generator.py:46
+msgid "Versand"
+msgstr "Shipping"
+
+#: app/features/tombola/export/domain/shipping_generator.py:32
+#: app/features/tombola/export/domain/shipping_generator.py:57
+msgid "Gewinn"
+msgstr "Item"
+
+#: app/features/tombola/export/domain/shipping_generator.py:35
+#: app/features/tombola/export/domain/shipping_generator.py:60
+msgid "Gewinner"
+msgstr "Winner"
+
+#: app/features/tombola/export/domain/shipping_generator.py:36
+#: app/features/tombola/export/domain/shipping_generator.py:61
+msgid "Adresse"
+msgstr "Address"
+
+#: app/features/tombola/export/domain/shipping_generator.py:37
+#: app/features/tombola/export/domain/shipping_generator.py:62
+msgid "Status"
+msgstr "Status"
+
+#: app/features/tombola/export/domain/shipping_generator.py:38
+#: app/features/tombola/export/domain/shipping_generator.py:63
+msgid "Notizen"
+msgstr "Notes"
+
+#: app/features/tombola/export/domain/shipping_generator.py:48
+msgid "Abholung"
+msgstr "Pick-up"
+
+#: app/features/tombola/export/domain/shipping_generator.py:94
+msgid "offen"
+msgstr "Open"
+
+#: app/features/tombola/export/domain/shipping_generator.py:97
+msgid "verteilt"
+msgstr "Distributed"
+
+#: app/features/tombola/export/domain/shipping_generator.py:99
+msgid "problem"
+msgstr "Problem"
+
+#~ msgid "No data provided"
+#~ msgstr ""
+
+#~ msgid "User created successfully"
+#~ msgstr ""
+
+#~ msgid "Registration failed: {error}"
+#~ msgstr ""
+
+#~ msgid "Username and password are required"
+#~ msgstr ""
+
+#~ msgid "Login successful"
+#~ msgstr ""
+
+#~ msgid "Login failed: {error}"
+#~ msgstr ""
+
+#~ msgid "User not found or inactive"
+#~ msgstr ""
+
+#~ msgid "Token refresh failed: {error}"
+#~ msgstr ""
+
+#~ msgid "Logout failed: {error}"
+#~ msgstr ""
+
+#~ msgid "Logout successful"
+#~ msgstr ""
+
+#~ msgid "d"
+#~ msgstr ""
+
+#~ msgid "{editor}: Editing failed"
+#~ msgstr ""
+
+#~ msgid "{editor}: Editing failed: {e}"
+#~ msgstr ""
+
+#~ msgid "Windows error: {error}"
+#~ msgstr ""
+
+#~ msgid "deprecated"
+#~ msgstr ""
+
+#~ msgid "Options"
+#~ msgstr ""
+
+#~ msgid "Got unexpected extra argument ({args})"
+#~ msgid_plural "Got unexpected extra arguments ({args})"
+#~ msgstr[0] ""
+#~ msgstr[1] ""
+
+#~ msgid "DeprecationWarning: The command {name!r} is deprecated.{extra_message}"
+#~ msgstr ""
+
+#~ msgid "Aborted!"
+#~ msgstr ""
+
+#~ msgid "Commands"
+#~ msgstr ""
+
+#~ msgid "Missing command."
+#~ msgstr ""
+
+#~ msgid "Value must be an iterable."
+#~ msgstr ""
+
+#~ msgid "Takes {nargs} values but 1 was given."
+#~ msgid_plural "Takes {nargs} values but {len} were given."
+#~ msgstr[0] ""
+#~ msgstr[1] ""
+
+#~ msgid ""
+#~ "DeprecationWarning: The {param_type} {name!r} "
+#~ "is deprecated.{extra_message}"
+#~ msgstr ""
+
+#~ msgid "Name '{name}' defined twice"
+#~ msgstr ""
+
+#~ msgid "Boolean option {decl!r} cannot use the same flag for true/false."
+#~ msgstr ""
+
+#~ msgid "Could not determine name for option with declarations {decls!r}"
+#~ msgstr ""
+
+#~ msgid ""
+#~ "No options defined but a name was"
+#~ " passed ({name}). Did you mean to "
+#~ "declare an argument instead? Did you "
+#~ "mean to pass '--{name}'?"
+#~ msgstr ""
+
+#~ msgid "env var: {var}"
+#~ msgstr ""
+
+#~ msgid "default: {default}"
+#~ msgstr ""
+
+#~ msgid "required"
+#~ msgstr ""
+
+#~ msgid "(dynamic)"
+#~ msgstr ""
+
+#~ msgid ""
+#~ "Arguments take exactly one parameter "
+#~ "declaration, got {length}: {decls}."
+#~ msgstr ""
+
+#~ msgid "Do you want to continue?"
+#~ msgstr ""
+
+#~ msgid "Confirm the action without prompting."
+#~ msgstr ""
+
+#~ msgid "%(prog)s, version %(version)s"
+#~ msgstr ""
+
+#~ msgid "Show the version and exit."
+#~ msgstr ""
+
+#~ msgid "Show this message and exit."
+#~ msgstr ""
+
+#~ msgid "Did you mean {possibility}?"
+#~ msgid_plural "(Did you mean one of: {possibilities}?)"
+#~ msgstr[0] ""
+#~ msgstr[1] ""
+
+#~ msgid "Error: {message}"
+#~ msgstr ""
+
+#~ msgid "Try '{command} {option}' for help."
+#~ msgstr ""
+
+#~ msgid "Invalid value: {message}"
+#~ msgstr ""
+
+#~ msgid "Invalid value for {param_hint}: {message}"
+#~ msgstr ""
+
+#~ msgid "Missing argument"
+#~ msgstr ""
+
+#~ msgid "Missing option"
+#~ msgstr ""
+
+#~ msgid "Missing parameter"
+#~ msgstr ""
+
+#~ msgid "Missing {param_type}"
+#~ msgstr ""
+
+#~ msgid "Missing parameter: {param_name}"
+#~ msgstr ""
+
+#~ msgid "No such option {name!r}."
+#~ msgstr ""
+
+#~ msgid "No such command {name!r}."
+#~ msgstr ""
+
+#~ msgid "unknown error"
+#~ msgstr ""
+
+#~ msgid "Could not open file {filename!r}: {message}"
+#~ msgstr ""
+
+#~ msgid "Usage:"
+#~ msgstr ""
+
+#~ msgid "Invalid start character for option ({option})"
+#~ msgstr ""
+
+#~ msgid "Argument {name!r} takes {nargs} values."
+#~ msgstr ""
+
+#~ msgid "Option {name!r} does not take a value."
+#~ msgstr ""
+
+#~ msgid "Option {name!r} requires an argument."
+#~ msgid_plural "Option {name!r} requires {nargs} arguments."
+#~ msgstr[0] ""
+#~ msgstr[1] ""
+
+#~ msgid "Shell completion is not supported for Bash versions older than 4.4."
+#~ msgstr ""
+
+#~ msgid "Couldn't detect Bash version, shell completion is not supported."
+#~ msgstr ""
+
+#~ msgid "Repeat for confirmation"
+#~ msgstr ""
+
+#~ msgid "Error: The two entered values do not match."
+#~ msgstr ""
+
+#~ msgid "Error: invalid input"
+#~ msgstr ""
+
+#~ msgid "Unknown color {colour!r}"
+#~ msgstr ""
+
+#~ msgid "Press any key to continue..."
+#~ msgstr ""
+
+#~ msgid ""
+#~ "Choose from:\n"
+#~ "\t{choices}"
+#~ msgstr ""
+
+#~ msgid "{value!r} is not {choice}."
+#~ msgid_plural "{value!r} is not one of {choices}."
+#~ msgstr[0] ""
+#~ msgstr[1] ""
+
+#~ msgid "Choice({choices})"
+#~ msgstr ""
+
+#~ msgid "{value!r} does not match the format {format}."
+#~ msgid_plural "{value!r} does not match the formats {formats}."
+#~ msgstr[0] ""
+#~ msgstr[1] ""
+
+#~ msgid "{value!r} is not a valid {number_type}."
+#~ msgstr ""
+
+#~ msgid "{value} is not in the range {range}."
+#~ msgstr ""
+
+#~ msgid "{value!r} is not a valid boolean. Recognized values: {states}"
+#~ msgstr ""
+
+#~ msgid "{value!r} is not a valid UUID."
+#~ msgstr ""
+
+#~ msgid "file"
+#~ msgstr ""
+
+#~ msgid "directory"
+#~ msgstr ""
+
+#~ msgid "path"
+#~ msgstr ""
+
+#~ msgid "{name} {filename!r} does not exist."
+#~ msgstr ""
+
+#~ msgid "{name} {filename!r} is a file."
+#~ msgstr ""
+
+#~ msgid "{name} {filename!r} is a directory."
+#~ msgstr ""
+
+#~ msgid "{name} {filename!r} is not readable."
+#~ msgstr ""
+
+#~ msgid "{name} {filename!r} is not writable."
+#~ msgstr ""
+
+#~ msgid "{name} {filename!r} is not executable."
+#~ msgstr ""
+
+#~ msgid "{len_type} values are required, but {len_value} was given."
+#~ msgid_plural "{len_type} values are required, but {len_value} were given."
+#~ msgstr[0] ""
+#~ msgstr[1] ""
+
+#~ msgid "Unknown standard stream '{name}'"
+#~ msgstr ""
+
+#~ msgid "%(prog)s: error: %(message)s\n"
+#~ msgstr ""
+
+#~ msgid ""
+#~ "A short code to identify the type"
+#~ " of this package. For example: gem"
+#~ " for a Rubygem, docker for a "
+#~ "container, pypi for a Python Wheel "
+#~ "or Egg, maven for a Maven Jar, "
+#~ "deb for a Debian package, etc."
+#~ msgstr ""
+
+#~ msgid ""
+#~ "Package name prefix, such as Maven "
+#~ "groupid, Docker image owner, GitHub user"
+#~ " or organization, etc."
+#~ msgstr ""
+
+#~ msgid "Name of the package."
+#~ msgstr ""
+
+#~ msgid "Version of the package."
+#~ msgstr ""
+
+#~ msgid ""
+#~ "Extra qualifying data for a package "
+#~ "such as the name of an OS, "
+#~ "architecture, distro, etc."
+#~ msgstr ""
+
+#~ msgid "Extra subpath within a package, relative to the package root."
+#~ msgstr ""
+
+#~ msgid "Arguments"
+#~ msgstr ""
+
+#~ msgid "(deprecated) "
+#~ msgstr ""
+
+#~ msgid "[default: {}]"
+#~ msgstr ""
+
+#~ msgid "[env var: {}]"
+#~ msgstr ""
+
+#~ msgid "[required]"
+#~ msgstr ""
+
+#~ msgid "Error"
+#~ msgstr ""
+
+#~ msgid "Aborted."
+#~ msgstr ""
+
+#~ msgid "Try [blue]'{command_path} {help_option}'[/] for help."
+#~ msgstr ""
+
+#~ msgid "Date"
+#~ msgstr ""
+
+#~ msgid "Prize"
+#~ msgstr ""
+
+#~ msgid "Winning Number"
+#~ msgstr ""
+
+#~ msgid "Donator"
+#~ msgstr ""
+
+#~ msgid "Quantity"
+#~ msgstr ""
+
+#~ msgid "Price (€/Unit)"
+#~ msgstr ""
+
+#~ msgid "Total Price"
+#~ msgstr ""
+
+#~ msgid "Drawn on Days"
+#~ msgstr ""
+
+#~ msgid "Day"
+#~ msgstr ""
+
+#~ msgid "Price Collected"
+#~ msgstr ""
+
+#~ msgid "Price Not Collected"
+#~ msgstr ""
+
+#~ msgid "Prize Quantity"
+#~ msgstr ""
+
+#~ msgid "Item"
+#~ msgstr ""
+
+#~ msgid "Winner"
+#~ msgstr ""
+
+#~ msgid "Address"
+#~ msgstr ""
+
+#~ msgid "Notes"
+#~ msgstr ""
+
+
+#: app/features/tombola/export/domain/export_generators_layout.py
+msgid "Website"
+msgstr "Website"
+
+#: app/features/tombola/export/domain/export_generators_layout.py
+msgid "Logo"
+msgstr "Logo"

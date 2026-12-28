@@ -1,0 +1,72 @@
+{
+    "chat.promptFilesRecommendations": {
+        "speckit.constitution": true,
+        "speckit.specify": true,
+        "speckit.plan": true,
+        "speckit.tasks": true,
+        "speckit.implement": true
+    },
+    "chat.tools.terminal.autoApprove": {
+        ".specify/scripts/bash/": true,
+        ".specify/scripts/powershell/": true
+    },
+    "makefile.makefilePath": "App/Backend/",
+    "i18n-ally.root": "App/Frontend",
+    "i18n-ally.sourceLanguage": "de",
+    "i18n-ally.useFlatJSON": false,
+    "i18n-ally.namespace": true,
+    "i18n-ally.pathMatcher": "{namespace}.{locale}.json",
+    "i18n-ally.localesPaths": [
+        "example/i18n",
+        "Docs/guides/i18n",
+        "App/Frontend/src/shared/i18n/locales",
+        "example/AdventsGl-ck/App/Frontend/__mocks__/shared/i18n",
+        "example/AdventsGl-ck/App/Frontend/src/shared/i18n",
+        "App/Backend/venv/lib64/python3.12/site-packages/pre_commit/languages",
+        "App/Backend/venv/lib/python3.12/site-packages/pre_commit/languages",
+        "example/AdventsGl-ck/App/Frontend/src/screens/HistoryScreen/i18n",
+        "example/AdventsGl-ck/App/Frontend/src/screens/ComponentTestScreen/i18n",
+        "example/AdventsGl-ck/App/Frontend/src/screens/HomeScreen/i18n",
+        "example/AdventsGl-ck/App/Frontend/src/screens/RegisterScreen/i18n",
+        "example/AdventsGl-ck/App/Frontend/src/screens/SettingsScreen/i18n",
+        "example/AdventsGl-ck/App/Frontend/src/shared/utils/validation/i18n",
+        "example/AdventsGl-ck/App/Frontend/src/screens/HistoryScreen/components/HistoryItem/i18n",
+        "example/AdventsGl-ck/App/Frontend/src/screens/HomeScreen/components/DevToolsButtonGroup/i18n",
+        "example/AdventsGl-ck/App/Frontend/src/screens/HomeScreen/components/HomeNavigationActions/i18n",
+        "example/AdventsGl-ck/App/Frontend/src/screens/HomeScreen/components/HomePrimaryAction/i18n",
+        "example/AdventsGl-ck/App/Frontend/src/screens/HomeScreen/components/HomeUserInfo/i18n",
+        "example/AdventsGl-ck/App/Frontend/src/screens/HomeScreen/components/revealAnimation/i18n",
+        "example/AdventsGl-ck/App/Frontend/src/screens/RegisterScreen/components/QRScanScreen/i18n",
+        "example/AdventsGl-ck/App/Frontend/src/screens/SettingsScreen/services/notification/i18n",
+        "example/AdventsGl-ck/App/Frontend/src/screens/HomeScreen/components/revealAnimation/components/lossModal/i18n",
+        "example/AdventsGl-ck/App/Frontend/src/screens/HomeScreen/components/revealAnimation/components/winnerModal/i18n"
+    ],
+    "workbench.colorCustomizations": {
+        "activityBar.activeBackground": "#1f6fd0",
+        "activityBar.background": "#1f6fd0",
+        "activityBar.foreground": "#e7e7e7",
+        "activityBar.inactiveForeground": "#e7e7e799",
+        "activityBarBadge.background": "#ee90bb",
+        "activityBarBadge.foreground": "#15202b",
+        "commandCenter.border": "#e7e7e799",
+        "sash.hoverBorder": "#1f6fd0",
+        "statusBar.background": "#1857a4",
+        "statusBar.foreground": "#e7e7e7",
+        "statusBarItem.hoverBackground": "#1f6fd0",
+        "statusBarItem.remoteBackground": "#1857a4",
+        "statusBarItem.remoteForeground": "#e7e7e7",
+        "titleBar.activeBackground": "#1857a4",
+        "titleBar.activeForeground": "#e7e7e7",
+        "titleBar.inactiveBackground": "#1857a499",
+        "titleBar.inactiveForeground": "#e7e7e799"
+    },
+    "peacock.remoteColor": "#1857a4",
+    "i18n-ally.keystyle": "nested",
+    "editor.formatOnSave": true,
+    "editor.defaultFormatter": "esbenp.prettier-vscode",
+    "[python]": {
+        "editor.defaultFormatter": "charliermarsh.ruff",
+        "editor.formatOnSave": true
+    },
+    "eslint.workingDirectories": ["./App/Frontend"]
+}

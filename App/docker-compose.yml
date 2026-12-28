@@ -1,0 +1,196 @@
+# Compose for AdventskalenderTombola (Backend + Frontend + CustomerPWA)
+# Uses external network from App/.env: DOCKER_NETWORK=proxy-tier
+#
+# Usage:
+#   docker compose up -d          # Start both services (COMPOSE_FILE from App/.env adds the dev ports)
+#   docker compose logs -f        # Watch logs
+#   docker compose down           # Stop all
+#
+# Ports:
+#   None are published here. Local development ports (127.0.0.1 only) live in
+#   docker-compose.dev.yml, selected explicitly by the Makefile and by
+#   COMPOSE_FILE in App/.env (see App/.env.example). Test and production
+#   deploys pass explicit `-f` files, so they never load it.
+#   Production reaches the stack only through Caddy (docker-compose.prod.yml).
+#
+# Required environment (no defaults, so a missing secret fails the start):
+#   POSTGRES_PASSWORD, VITE_API_BASE_URL (see App/.env.example)
+
+# Log rotation for every service (#1070): json-file keeps at most 3 x 10 MB per
+# container. Size-based, not time-based. Caddy's access log has its own, larger
+# block in docker-compose.prod.yml. YAML anchors do not cross files, so the
+# overlay repeats the keys. Ops doc: Docs/documentation/ops/devops/docker-setup/operations/access-log.md
+x-logging: &default-logging
+  driver: json-file
+  options:
+    max-size: 10m
+    max-file: '3'
+
+services:
+  db:
+    image: postgres:16-alpine
+    container_name: advent-db
+    restart: unless-stopped
+    logging: *default-logging
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-tombola}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD is required}
+      POSTGRES_DB: ${POSTGRES_DB:-tombola}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U postgres']
+      interval: 5s
+      timeout: 5s
+      retries: 5
+    networks:
+      - proxy
+
+  clamav:
+    image: clamav/clamav:stable
+    container_name: advent-clamav
+    restart: unless-stopped
+    logging: *default-logging
+    volumes:
+      - clamav_data:/var/lib/clamav
+    # ClamAV has no authentication: it is never published on a host port here.
+    # Containers reach it via the proxy network; the dev override binds it to loopback.
+    healthcheck:
+      test: ['CMD', 'clamdcheck.sh']
+      interval: 30s
+      timeout: 10s
+      retries: 5
+      start_period: 90s
+    networks:
+      - proxy
+
+  # docker-proxy: socket-proxy (regex allowlist, deny-by-default) holding the
+  # Docker socket for the Super Admin "start/restart ClamAV" action. The
+  # allowlist is deliberately static and covers exactly the three calls the
+  # backend makes: inspect, start and restart of ONE container (a compromised
+  # backend cannot widen it). `advent-clamav` below must stay in sync with
+  # CLAMAV_CONTAINER_NAME and the clamav service's container_name.
+  # Only reachable on the internal `docker-api` network from the backend
+  # (-allowfrom); not published to the host. Note: `:ro` on the socket does NOT
+  # restrict API calls, the allowlist does. The proxy runs as nobody with the
+  # host's docker group (DOCKER_GID, find it with `getent group docker`).
+  # Pinned by digest (version 1.13.1); re-check the flags when bumping.
+  # See Docs/documentation/ops/clamav-operations.md.
+  docker-proxy:
+    image: wollomatic/socket-proxy@sha256:3935b709275e4ec35d6ed5a5c4a1f0d01ed31eec5e7234efc3357ecd47689002
+    container_name: advent-docker-proxy
+    restart: unless-stopped
+    logging: *default-logging
+    user: '65534:${DOCKER_GID:-999}'
+    read_only: true
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    command:
+      - '-listenip=0.0.0.0'
+      - '-allowfrom=advent-backend'
+      - '-allowGET=/containers/advent-clamav/json'
+      - '-allowPOST=/containers/advent-clamav/(start|restart)'
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+    networks:
+      - docker-api
+
+  backend:
+    build:
+      context: ./Backend
+      dockerfile: Dockerfile
+    container_name: advent-backend
+    restart: unless-stopped
+    logging: *default-logging
+    working_dir: /app
+    env_file:
+      - path: ./Backend/.env
+        required: true
+    environment:
+      # Override env_file: container always runs in production mode
+      FLASK_ENV: production
+      DATABASE_URL: postgresql://${POSTGRES_USER:-tombola}:${POSTGRES_PASSWORD:?POSTGRES_PASSWORD is required}@advent-db:5432/${POSTGRES_DB:-tombola}
+      CLAMAV_HOST: advent-clamav
+      CLAMAV_PORT: "3310"
+      DOCKER_PROXY_URL: http://advent-docker-proxy:2375
+      CLAMAV_CONTAINER_NAME: advent-clamav
+    volumes:
+      - backend_data:/data
+    depends_on:
+      db:
+        condition: service_healthy
+      clamav:
+        condition: service_started
+        required: false
+      docker-proxy:
+        condition: service_started
+        required: false
+    networks:
+      - proxy
+      - docker-api
+
+  frontend:
+    build:
+      context: ../
+      dockerfile: App/Frontend/Dockerfile
+      args:
+        VITE_API_BASE_URL: ${VITE_API_BASE_URL:?VITE_API_BASE_URL is required (public API URL, no localhost outside dev)}
+        VITE_API_TIMEOUT: ${VITE_API_TIMEOUT:-10000}
+        VITE_APP_NAME: ${VITE_APP_NAME:-AdventskalenderTombola}
+        VITE_APP_VERSION: ${VITE_APP_VERSION:-1.0.0}
+        VITE_PRODUCTION_URL: ${VITE_PRODUCTION_URL:-}
+        VITE_ANALYTICS_ENABLED: ${VITE_ANALYTICS_ENABLED:-false}
+        VITE_ANALYTICS_WEBSITE_ID: ${VITE_ANALYTICS_WEBSITE_ID:-}
+        VITE_ANALYTICS_SCRIPT_URL: ${VITE_ANALYTICS_SCRIPT_URL:-}
+    container_name: advent-frontend
+    restart: unless-stopped
+    logging: *default-logging
+    working_dir: /app
+    env_file:
+      - path: ./Frontend/.env
+        required: true
+    depends_on:
+      - backend
+    networks:
+      - proxy
+
+  # customer-pwa: PP-team owned Customer PWA (HAP-38). No build args are
+  # passed here because the app has no import.meta.env.VITE_* usage in
+  # production code (relative fetch('/api/...') calls, see nginx.conf/
+  # Dockerfile comments) — nothing to bake in at build time.
+  # Path-based `/kunde` routing on the shared public domain is configured
+  # manually in Nginx Proxy Manager (see the comment near the top of this
+  # file and pp-team-integration.md), outside this repo; this service
+  # only provisions the container on its own port, same as `frontend`
+  # does on 5173. On the `proxy` network it's reachable by NPM as
+  # `customer-pwa:80`, matching the container name below.
+  customer-pwa:
+    build:
+      context: ../
+      dockerfile: App/CustomerPWA/Dockerfile
+    container_name: advent-customer-pwa
+    restart: unless-stopped
+    logging: *default-logging
+    working_dir: /app
+    env_file:
+      - path: ./CustomerPWA/.env
+        required: true
+    depends_on:
+      - backend
+    networks:
+      - proxy
+
+volumes:
+  backend_data:
+  postgres_data:
+  clamav_data:
+
+networks:
+  # Private link backend <-> docker-proxy only; never attach other services.
+  docker-api:
+    internal: true
+  proxy:
+    external: true
+    name: ${DOCKER_NETWORK}

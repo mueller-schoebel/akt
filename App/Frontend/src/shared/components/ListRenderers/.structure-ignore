@@ -1,0 +1,4 @@
+Nested component sub-group: this folder aggregates the *Renderer artifact folders
+(Address/Contact/Prices/Blocks/WinningNumbers) behind a single barrel. The flat
+FE-1 artifact-folder model has no representation for a nested component group,
+so the directory is exempted; each child still follows FE-1 in its own folder.

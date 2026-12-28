@@ -1,0 +1,240 @@
+#!/usr/bin/env bash
+# Deploy helpers for .github/deploy.yml.template (AT-244). Run from the App/ directory.
+#
+#   deploy.sh snapshot   tag the running images as rollback targets (tombola-rollback/<project>-<service>:previous)
+#   deploy.sh backup     pg_dump (+globals, uploads) via ../backup_db.sh before any migration
+#   deploy.sh migrate    run the DB migrations in a one-off container; the old backend keeps serving
+#   deploy.sh release    start the new backend/frontend/customer-pwa(/caddy) and health-check them
+#   deploy.sh rollback   recreate the services from the snapshot images (code only, NOT the database)
+#
+# Environment: COMPOSE (compose command incl. -f files, default "docker compose"), DEPLOY_ENV
+# (production|test), DEPLOY_BACKUP_DIR, DEPLOY_BACKUP_RETENTION_DAYS (default 7), HEALTH_TIMEOUT
+# (seconds, default 120), HEALTH_INTERVAL (default 5), BACKUP_SCRIPT (override, for tests).
+# Backup encryption (#913): BACKUP_AGE_RECIPIENT, BACKUP_ENCRYPTION. Production is fail closed:
+# BACKUP_ENCRYPTION_FAIL_CLOSED=1 is forced (auto -> required, off refused) and a missing recipient
+# fails the step before anything is dumped.
+# Migrations are forward-only: see Docs/documentation/ops/devops/github-actions/deploy-gate/deploy-hardening.md.
+set -euo pipefail
+
+APP_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
+cd "$APP_DIR"
+
+read -r -a COMPOSE_CMD <<< "${COMPOSE:-docker compose}"
+DEPLOY_ENV="${DEPLOY_ENV:-test}"
+SERVICES=(backend frontend customer-pwa)
+HEALTH_TIMEOUT="${HEALTH_TIMEOUT:-120}"
+HEALTH_INTERVAL="${HEALTH_INTERVAL:-5}"
+BACKUP_SCRIPT="${BACKUP_SCRIPT:-$APP_DIR/scripts/backup_db.sh}"
+
+compose() { "${COMPOSE_CMD[@]}" "$@"; }
+log() { echo "[deploy] $*"; }
+
+# Container id of a service in this compose project, empty if it was never created.
+cid() { compose ps -a -q "$1" 2>/dev/null | head -n1 || true; }
+running() { [ "$(docker inspect -f '{{.State.Running}}' "$1" 2>/dev/null || echo false)" = true ]; }
+label() { docker inspect -f "{{ index .Config.Labels \"$2\" }}" "$1"; }
+rollback_tag() { echo "tombola-rollback/$1-$2:previous"; }
+
+cmd_snapshot() {
+  local svc id project image n=0
+  for svc in "${SERVICES[@]}"; do
+    id="$(cid "$svc")"
+    [ -n "$id" ] || continue
+    project="$(label "$id" com.docker.compose.project)"
+    image="$(docker inspect -f '{{.Image}}' "$id")"
+    if ! docker image inspect "$image" >/dev/null 2>&1; then
+      # The container still runs, but its image is gone from the image store. Skip this service
+      # rather than abort the deploy (the rollback is a safety net). Drop an older :previous too,
+      # so rollback cannot restore an image from an earlier deploy for this service.
+      log "snapshot: WARNING image $image of service $svc is missing, no rollback target for this service" >&2
+      docker image rm "$(rollback_tag "$project" "$svc")" >/dev/null 2>&1 || true
+      continue
+    fi
+    docker tag "$image" "$(rollback_tag "$project" "$svc")"
+    n=$((n + 1))
+  done
+  log "snapshot: tagged $n running image(s) as rollback targets."
+}
+
+# Warn (GitHub annotation) if the nightly backup unit installed on this host is not the fail-closed
+# one from the repo (#913). Warning only: reinstalling the unit is a manual host step (backup.md).
+check_backup_unit() {
+  local unit=tombola-db-backup.service envs exec_start
+  command -v systemctl >/dev/null 2>&1 || return 0
+  if ! systemctl cat "$unit" >/dev/null 2>&1; then
+    echo "::warning::$unit is not installed on this host - no nightly backup (see backup.md)."
+    return 0
+  fi
+  if ! systemctl cat 'tombola-db-backup-alert@.service' >/dev/null 2>&1; then
+    echo "::warning::tombola-db-backup-alert@.service is not installed - a failing nightly backup raises no alert (backup.md)."
+  fi
+  envs="$(systemctl show -p Environment --value "$unit" 2>/dev/null || true)"
+  exec_start="$(systemctl show -p ExecStart --value "$unit" 2>/dev/null || true)"
+  case " $envs " in
+    *" BACKUP_ENCRYPTION=required "*) ;;
+    *) echo "::warning::$unit lacks Environment=BACKUP_ENCRYPTION=required - reinstall it from App/scripts/systemd (backup.md)." ;;
+  esac
+  case "$exec_start" in
+    *BACKUP_ENCRYPTION_FAIL_CLOSED=1*) ;;
+    *) echo "::warning::$unit ExecStart lacks BACKUP_ENCRYPTION_FAIL_CLOSED=1 - reinstall it from App/scripts/systemd (backup.md)." ;;
+  esac
+}
+
+cmd_backup() {
+  local db project dir name fail_closed="${BACKUP_ENCRYPTION_FAIL_CLOSED:-0}"
+  if [ "$DEPLOY_ENV" = production ]; then
+    fail_closed=1
+    if [ -z "${BACKUP_AGE_RECIPIENT:-}" ]; then
+      log "BACKUP ENCRYPTION ERROR: production deploy without BACKUP_AGE_RECIPIENT - aborting before any dump or migration."
+      return 1
+    fi
+    check_backup_unit
+  fi
+  db="$(cid db)"
+  if [ -z "$db" ] || ! running "$db"; then
+    log "backup: no running database container (first deploy?) - nothing to back up."
+    return 0
+  fi
+  project="$(label "$db" com.docker.compose.project)"
+  name="$(docker inspect -f '{{.Name}}' "$db")"
+  dir="${DEPLOY_BACKUP_DIR:-}"
+  if [ -z "$dir" ]; then
+    # Same directory as the systemd backup timer when the runner may write there.
+    dir=/var/backups/adventskalender-tombola
+    { mkdir -p "$dir" 2>/dev/null && [ -w "$dir" ]; } || dir="$HOME/tombola-deploy-backups/$DEPLOY_ENV"
+  fi
+  log "backup: pg_dump of ${name#/} before migration -> $dir (BACKUP_ENCRYPTION=${BACKUP_ENCRYPTION:-auto}, fail closed: $fail_closed)"
+  BACKUP_ENCRYPTION_FAIL_CLOSED="$fail_closed" \
+  DB_CONTAINER_NAME="${name#/}" BACKEND_DATA_VOLUME="${project}_backend_data" DB_BACKUP_DIR="$dir" \
+    DB_BACKUP_RETENTION_DAYS="${DEPLOY_BACKUP_RETENTION_DAYS:-7}" "$BACKUP_SCRIPT"
+}
+
+cmd_migrate() {
+  # The new image runs the migration as a one-off container while the old backend keeps serving,
+  # so a failed migration never leaves a new backend running on a half-migrated schema.
+  # A config change (e.g. `logging`, #1070) recreates these services; the migration must not start
+  # before Postgres accepts connections again. Only db is awaited: clamav's healthcheck can take
+  # minutes (signature load) and the migration does not need it; docker-proxy has no healthcheck.
+  compose up -d --wait --wait-timeout "$HEALTH_TIMEOUT" db
+  compose up -d docker-proxy clamav
+  compose run --rm -T --no-deps backend sh -lc '
+    set -eu
+    echo "Upgrading schema with flask db upgrade..."
+    flask db upgrade default@head
+
+    echo "Applying org-schema migrations for all organizations..."
+    flask migrate-org-schemas
+
+    if [ -f "/data/adventskalender.db" ]; then
+      echo "Existing SQLite database found. Running migration to PostgreSQL..."
+      export SQLITE_DATABASE_URL=sqlite:////data/adventskalender.db
+      python scripts/migrate_sqlite_to_postgres.py
+
+      echo "Creating backup of SQLite database..."
+      cp /data/adventskalender.db /data/adventskalender.db.bak
+
+      echo "Removing old SQLite database file..."
+      rm /data/adventskalender.db
+      echo "Migration and cleanup completed successfully!"
+    fi
+  '
+}
+
+# One probe per service; returns non-zero on the first failing one.
+probe_once() {
+  local svc
+  compose exec -T backend python -c \
+    "import urllib.request as u; u.urlopen('http://127.0.0.1:5000/api/health', timeout=5)" >/dev/null 2>&1 \
+    || { echo "backend: /api/health not healthy"; return 1; }
+  for svc in frontend customer-pwa; do
+    compose exec -T "$svc" wget -q -O /dev/null -T 5 http://127.0.0.1/ >/dev/null 2>&1 \
+      || { echo "$svc: not reachable"; return 1; }
+  done
+  if [ "$DEPLOY_ENV" = production ]; then
+    local id
+    id="$(cid caddy)"
+    { [ -n "$id" ] && running "$id"; } || { echo "caddy: not running"; return 1; }
+  fi
+}
+
+cmd_healthcheck() {
+  local waited=0 why=""
+  while ! why="$(probe_once)"; do
+    if [ "$waited" -ge "$HEALTH_TIMEOUT" ]; then
+      log "health check FAILED after ${HEALTH_TIMEOUT}s: $why"
+      compose ps || true
+      compose logs --tail 50 backend || true
+      return 1
+    fi
+    sleep "$HEALTH_INTERVAL"
+    waited=$((waited + HEALTH_INTERVAL))
+  done
+  log "health check passed (backend /api/health, frontend, customer-pwa$([ "$DEPLOY_ENV" = production ] && echo ', caddy'))."
+}
+
+# The Caddyfile is a single-file bind mount: compose does not recreate Caddy when only the file
+# changes, and a checkout that replaces the file leaves the container on the old inode (so a
+# `caddy reload` would read the old content too). Compare what the container sees with the
+# checkout and recreate Caddy only if they differ (#1070).
+sync_caddyfile() {
+  local id want have
+  id="$(cid caddy)"
+  [ -n "$id" ] || return 0
+  want="$(sha256sum Caddyfile | cut -d' ' -f1)"
+  have="$(docker exec "$id" sha256sum /etc/caddy/Caddyfile 2>/dev/null | cut -d' ' -f1 || true)"
+  if [ "$want" != "$have" ]; then
+    log "release: Caddyfile changed, recreating caddy."
+    compose up -d --no-deps --force-recreate caddy
+  fi
+}
+
+cmd_release() {
+  compose up -d backend
+  if [ "$DEPLOY_ENV" = production ]; then
+    compose up -d frontend customer-pwa caddy
+    sync_caddyfile
+  else
+    compose up -d frontend customer-pwa
+  fi
+  compose ps
+  cmd_healthcheck
+}
+
+cmd_rollback() {
+  local svc id project tag tmp args=() have=()
+  tmp="$(mktemp)"
+  trap 'rm -f "$tmp"' RETURN
+  echo "services:" > "$tmp"
+  for svc in "${SERVICES[@]}"; do
+    id="$(cid "$svc")"
+    project=""
+    [ -n "$id" ] && project="$(label "$id" com.docker.compose.project)"
+    [ -n "$project" ] || project="${COMPOSE_PROJECT_NAME:-$(basename "$APP_DIR" | tr '[:upper:]' '[:lower:]')}"
+    tag="$(rollback_tag "$project" "$svc")"
+    if docker image inspect "$tag" >/dev/null 2>&1; then
+      printf '  %s:\n    image: %s\n    pull_policy: never\n' "$svc" "$tag" >> "$tmp"
+      have+=("$svc")
+    else
+      log "rollback: no rollback image for $svc, left as is"
+    fi
+  done
+  if [ "${#have[@]}" -eq 0 ]; then
+    log "rollback: no previous images (first deploy?) - nothing to restore."
+    return 1
+  fi
+  log "rollback: recreating ${have[*]} from the previous images."
+  args=("${COMPOSE_CMD[@]}" -f "$tmp")
+  "${args[@]}" up -d --no-build --no-deps "${have[@]}"
+  log "rollback: code restored. The DATABASE was NOT rolled back - migrations are forward-only."
+  log "rollback: if the schema is incompatible, restore the pre-deploy backup (restore_db.sh, see deploy-gate/deploy-hardening.md)."
+}
+
+case "${1:-}" in
+  snapshot) cmd_snapshot ;;
+  backup) cmd_backup ;;
+  migrate) cmd_migrate ;;
+  healthcheck) cmd_healthcheck ;;
+  release) cmd_release ;;
+  rollback) cmd_rollback ;;
+  *) echo "Usage: $0 snapshot|backup|migrate|release|healthcheck|rollback" >&2; exit 2 ;;
+esac

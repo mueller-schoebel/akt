@@ -1,0 +1,1 @@
+export { renderTicketMobileCard } from './TicketMobileCard'

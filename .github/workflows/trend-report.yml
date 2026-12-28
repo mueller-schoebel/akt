@@ -1,0 +1,129 @@
+name: Weekly Trend Report
+
+# AT-304: collects quality metrics that other workflows already produce
+# (coverage, eslint warnings, ratchet values, scanner finding counts, a11y
+# counts) into one JSON + Markdown summary, with deltas against last week's
+# report. Report only: it never fails on a worse value (gating stays with the
+# ratchets in tests.yml / pr-dev-checks.yml). No external services, no
+# secrets; the built-in token only reads artifacts of this repository.
+# See Docs/documentation/ops/devops/github-actions/ratchets/trend-report.md.
+
+on:
+  schedule:
+    - cron: '43 6 * * 1' # Mondays 06:43 UTC, after security-scans.yml (04:17)
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: trend-report
+  cancel-in-progress: false
+
+jobs:
+  trend-report:
+    name: Weekly Trend Report
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      actions: read # download artifacts of earlier runs
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Setup Node.js
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: '22'
+          cache: 'npm'
+          cache-dependency-path: package-lock.json
+
+      - name: Install frontend dependencies
+        working-directory: App/Frontend
+        run: npm ci --prefer-offline
+
+      - name: Measure eslint warnings
+        working-directory: App/Frontend
+        run: npm run lint:eslint-json
+
+      # Newest non-expired artifact per name from a trusted run: head branch
+      # dev or main, this repository (not a fork), and not a pull_request*
+      # event (PR output
+      # must not feed this job). Sources: tests.yml full suite (nightly
+      # dispatch on dev), security-scans.yml schedule, last week's report.
+      # Artifacts are parsed as data only (json.loads in trend_report.py); a
+      # missing one is shown as "n/a" in the report.
+      - name: Download latest metric artifacts
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p inputs
+          : > inputs/sources.txt
+          fetch() {
+            local name="$1" candidates meta="" run="" line event
+            candidates=$(gh api "repos/${GITHUB_REPOSITORY}/actions/artifacts?name=${name}&per_page=50" \
+              --jq '.artifacts[] | select((.expired | not)
+                    and (.workflow_run.head_branch == "dev" or .workflow_run.head_branch == "main")
+                    and (.workflow_run.head_repository_id == .workflow_run.repository_id))
+                  | "\(.workflow_run.id) \(.workflow_run.head_branch) \(.created_at)"') || {
+              echo "::warning::could not list artifacts '${name}'"
+              candidates=""
+            }
+            while IFS= read -r line; do
+              [ -n "$line" ] || continue
+              event=$(gh api "repos/${GITHUB_REPOSITORY}/actions/runs/${line%% *}" --jq .event) || continue
+              case "$event" in pull_request*) continue ;; esac
+              meta="$line"
+              break
+            done <<< "$candidates"
+            if [ -z "$meta" ]; then
+              echo "no trusted artifact '${name}' available"
+              return 0
+            fi
+            run="${meta%% *}"
+            if gh run download "$run" -R "$GITHUB_REPOSITORY" -n "$name" -D "inputs/${name}"; then
+              echo "${name}=run ${meta}" >> inputs/sources.txt
+            fi
+          }
+          for name in backend-coverage-xml frontend-coverage-summary a11y-report \
+                      npm-audit-dev-report pip-audit-scheduled-report pip-audit-report \
+                      bandit-scheduled-report trivy-report-backend trivy-report-frontend \
+                      trivy-report-customer-pwa trend-report; do
+            fetch "$name"
+          done
+          cat inputs/sources.txt
+
+      - name: Build trend report
+        run: |
+          args=(--eslint-json App/Frontend/eslint-report.json)
+          # opt FLAG PATH: pass FLAG PATH only when the input exists.
+          # Always returns 0: the step runs under `bash -e`.
+          opt() { if [ -e "$2" ]; then args+=("$1" "$2"); fi; }
+          opt --coverage-xml inputs/backend-coverage-xml/coverage.xml
+          opt --frontend-coverage inputs/frontend-coverage-summary/coverage-summary.json
+          opt --a11y-report inputs/a11y-report
+          opt --npm-audit inputs/npm-audit-dev-report/npm-audit.json
+          # Weekly scan of main first; fall back to the last full-suite PR run.
+          pip=inputs/pip-audit-scheduled-report/pip-audit-report.json
+          [ -e "$pip" ] || pip=inputs/pip-audit-report/pip-audit-report.json
+          opt --pip-audit "$pip"
+          opt --bandit-json inputs/bandit-scheduled-report/bandit-report.json
+          for svc in backend frontend customer-pwa; do
+            opt --trivy-json "inputs/trivy-report-${svc}/trivy-${svc}.json"
+          done
+          opt --previous inputs/trend-report/trend-report.json
+          while IFS= read -r line; do args+=(--source "$line"); done < inputs/sources.txt
+          mkdir -p trend
+          python3 scripts/ci/trend_report.py report "${args[@]}" \
+            --out-json trend/trend-report.json --out-md trend/trend-report.md
+          cat trend/trend-report.md >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload trend report
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: trend-report
+          path: trend/
+          retention-days: 90

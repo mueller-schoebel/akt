@@ -1,0 +1,1 @@
+Review-principles register: one flat file per principle (grows with each review cycle, see README.md); grouping into subfolders would break stable links and check_principles.py paths.

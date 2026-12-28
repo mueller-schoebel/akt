@@ -1,0 +1,47 @@
+# Lightweight CI for Feature to dev PRs
+
+Workflow: `.github/workflows/pr-dev-checks.yml` (name `PR Checks (dev)`), introduced with AT-246.
+
+## Decision (relation to AT-203 and AT-219)
+
+- **AT-203** removed the full suite from regular feature to `dev` PRs because it was too slow and expensive per PR. The `dev` to `main` release PR still runs everything.
+- **AT-219** re-enabled the full suite only for Dependabot PRs into `dev` (the `gate` job in `tests.yml`). Since #946 they get a scoped suite chosen from the changed manifests instead (see [ci-minutes-budget.md](ci-minutes-budget.md)).
+- That left feature to `dev` PRs protected only by the husky pre-push hook, which can be bypassed (`--no-verify`, other clients).
+- **AT-246** adds a separate, cheap workflow with the same static checks as the pre-push hook plus the structure and translation gates. It does not bring back the AT-203 costs: no unit tests, no Postgres, no build, no E2E, no Lighthouse.
+
+`tests.yml` and its `gate` job are unchanged in behavior. Dependabot PRs are skipped here because they get their (scoped) suite from `tests.yml`. Draft PRs skip the check jobs and get a failing `PR Fast Check` ("draft, not checked", #946); `ready_for_review` re-runs them.
+
+## What runs
+
+Four jobs run in parallel, then an aggregator.
+
+| Job                                         | Commands                                                                                                                                                                                           |
+| ------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Frontend Lint, Structure & Types            | `npm run lint` (eslint, fallow audit, `lint:structure`, `lint:arch`), `npm run lint:i18n`, `npm run type-check`                                                                                    |
+| Backend Lint, Structure & Principles        | `scripts/check_principles.py`, `scripts/ci/check_workflow_hardening.py` (AT-247), `scripts/ci/check_make_target_drift.py` (AT-315), `make lint` (ruff, mypy, bandit, pydocstyle, file lengths, `check_project_structure.py`, `check_architecture_boundaries.py`), `check_error_code_*`, `check_translation_catalog.py` |
+| Backup Encryption Script Tests             | `apt-get install age`, `App/scripts/backup_encryption_test.sh` with `REQUIRE_AGE=1` (#913; stubbed docker, no Postgres/systemd) |
+| Edge Config (Caddyfile, prod compose)       | Only if `App/Caddyfile`, `App/docker-compose*.yml` or `App/scripts/check_prod_compose.sh` changed: `App/scripts/check_prod_compose.sh` (ports, edge network, log redaction, `caddy validate` with the pinned prod image; #1070) |
+| `PR Fast Check` (aggregator)                | Fails if any job failed or was cancelled; `skipped` counts as passed.                                                                                                                           |
+
+Not included on purpose: unit tests (even "affected only" via `vitest related` was measured at about 80 s locally for a widely imported file and is unbounded for shared code), docs link checks, secret scan, security audits, integration and E2E. These stay in the `dev` to `main` run.
+
+## Runtime budget
+
+- **Target: under 5 minutes wall-clock** per PR run; each job has `timeout-minutes: 5`.
+- Local timings of the commands: frontend lint, i18n and type-check about 10 s combined, backend `make lint` plus checks about 5 s (warm caches). On a cold runner, dependency install (npm ci, pip install) dominates: expected 2 to 3 minutes per job, running in parallel.
+- Rule: if a step threatens the budget, move it to `tests.yml` rather than raising the budget. Never add a test suite, database service or build to this workflow without revisiting AT-203.
+
+## Required check for dev (AT-241)
+
+- Stable check name: **`PR Fast Check`** (job id `pr-fast-check`). Do not rename it without updating branch protection.
+- There is deliberately no workflow-level `paths:` filter: a skipped workflow would leave a required check pending forever.
+- The aggregator uses `if: always()`, so it reports even when the jobs are skipped (Dependabot).
+- Branch protection is not configured by this change; AT-241 owns that decision. Note for AT-241: Dependabot PRs get `PR Fast Check` (passing, as skipped) plus `CI Status Check` over their scoped suite.
+
+## Local equivalents
+
+```bash
+npm run --prefix App/Frontend lint && npm run --prefix App/Frontend lint:i18n && npm run --prefix App/Frontend type-check
+python3 scripts/check_principles.py
+cd App/Backend && make lint
+```

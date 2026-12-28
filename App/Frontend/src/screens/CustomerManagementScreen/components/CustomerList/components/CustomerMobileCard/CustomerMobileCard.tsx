@@ -1,0 +1,81 @@
+/**
+ * CustomerMobileCard
+ * Builds the compact/expanded card content for a single customer, used by
+ * CustomerList's `renderMobileCard` prop passed to `EntityList` on mobile
+ * viewports.
+ */
+
+import { Space, Typography } from 'antd'
+import { UserOutlined } from '@ant-design/icons'
+import {
+  ContactRenderer,
+  AddressRenderer,
+  WinningNumbersRenderer,
+} from '@shared/components/ListRenderers'
+import type { EntityCardRenderResult } from '@components/EntityList/EntityCardList'
+import type { Customer } from '@shared/types'
+
+const { Text } = Typography
+
+/**
+ * Record-scoped handlers needed to render a customer's mobile card.
+ */
+export interface CustomerMobileCardHandlers {
+  /** Omitted for read-only users (AT-353): no inline add control. */
+  onAddWinningNumber?: (customer: Customer, number: number) => void | Promise<void>
+  /** Omitted for read-only users (AT-353): numbers can't be removed. */
+  onRemoveWinningNumber?: (winningNumberId: number) => void
+}
+
+/**
+ * Builds the compact and expanded card content for a customer record.
+ * @param record - The customer to render.
+ * @param handlers - Winning-number handlers, scoped to the current customer
+ *   by the caller. Pending-contact-change actions are rendered separately by
+ *   `EntityCardList` via the `additionalActions` prop, not here.
+ * @returns Compact and expanded JSX for the customer's mobile card.
+ */
+export function renderCustomerMobileCard(
+  record: Customer,
+  handlers: CustomerMobileCardHandlers
+): EntityCardRenderResult {
+  const { onAddWinningNumber, onRemoveWinningNumber } = handlers
+
+  return {
+    compact: (
+      <Space>
+        <UserOutlined />
+        <div>
+          <div>
+            <Text strong>{`${record.first_name} ${record.last_name}`}</Text>
+          </div>
+          <Text type="secondary" style={{ fontSize: '0.85em' }}>
+            {record.email}
+          </Text>
+        </div>
+      </Space>
+    ),
+    expanded: (
+      <Space orientation="vertical" size="small" style={{ width: '100%' }}>
+        <ContactRenderer email={record.email} phone={record.phone} />
+        <AddressRenderer
+          street={record.street}
+          city={record.city}
+          postalCode={record.postal_code}
+        />
+        <WinningNumbersRenderer
+          winningNumbers={record.winning_numbers}
+          onRemove={onRemoveWinningNumber}
+          onAdd={
+            onAddWinningNumber
+              ? async (number) => {
+                  await onAddWinningNumber(record, number)
+                }
+              : undefined
+          }
+        />
+        {record.notes && <Text>{record.notes}</Text>}
+      </Space>
+    ),
+  }
+}

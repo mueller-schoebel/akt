@@ -1,0 +1,55 @@
+/**
+ * TicketMobileCard
+ * Builds the compact/expanded card content for a single ticket, used by
+ * TicketList's `renderMobileCard` prop on mobile viewports.
+ */
+
+import { Space, Tag, Typography } from 'antd'
+import { QrcodeOutlined } from '@ant-design/icons'
+import type { TFunction } from 'i18next'
+import type { EntityCardRenderResult } from '@components/EntityList/EntityCardList'
+import type { WinningNumberListItem } from '@shared/types'
+
+const { Text } = Typography
+
+/**
+ * Builds the compact and expanded card content for a ticket record.
+ * @param record - The ticket to render.
+ * @param t - Translation function.
+ * @param language - Active i18n language, for date formatting.
+ * @returns Compact (number, status) and expanded (claim URL, created date) JSX.
+ */
+export function renderTicketMobileCard(
+  record: WinningNumberListItem,
+  t: TFunction,
+  language: string
+): EntityCardRenderResult {
+  return {
+    compact: (
+      <Space wrap>
+        <QrcodeOutlined />
+        <Text strong>{record.number}</Text>
+        {record.customer_name ? (
+          <Space size={4}>
+            <Tag color="green">{t('tickets.status.assigned')}</Tag>
+            <Text>{record.customer_name}</Text>
+          </Space>
+        ) : (
+          <Tag>{t('tickets.status.unassigned')}</Tag>
+        )}
+      </Space>
+    ),
+    expanded: (
+      <Space orientation="vertical" size="small" style={{ width: '100%' }}>
+        <Text
+          copyable={{ text: record.claim_url }}
+          type="secondary"
+          ellipsis={{ tooltip: record.claim_url }}
+        >
+          {record.claim_url}
+        </Text>
+        <Text type="secondary">{new Date(record.created_at).toLocaleDateString(language)}</Text>
+      </Space>
+    ),
+  }
+}

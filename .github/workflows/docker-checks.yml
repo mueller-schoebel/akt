@@ -1,0 +1,154 @@
+name: Docker Checks
+
+# AT-245: build, lint and scan the Docker images in CI so Dockerfile/compose
+# breakage and vulnerable base images surface on the PR, not in the first
+# production build inside deploy.yml.
+#
+# Reusable workflow: invoked from the `docker-checks` job in tests.yml (which
+# is part of the aggregate `CI Status Check`, so it is a required check there
+# and follows the same gate / PR-to-main scoping as the other test jobs).
+on:
+  workflow_call:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  # Fixed project name for the compose-config job; build-scan overrides it with
+  # a run-unique name (image tags <project>-<service>, scanned by Trivy).
+  COMPOSE_PROJECT_NAME: advent
+  # Dummy values so `docker compose config/build` can interpolate (see
+  # App/scripts/check_prod_compose.sh, which does the same).
+  DOCKER_NETWORK: proxy-tier
+  SITE_ADDRESS: ci.example.test
+  DOCKER_GID: '999'
+  POSTGRES_PASSWORD: ci-dummy-password
+  VITE_API_BASE_URL: https://ci.example.test
+
+jobs:
+  hadolint:
+    name: Hadolint (${{ matrix.dockerfile }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    strategy:
+      fail-fast: false
+      matrix:
+        dockerfile:
+          - App/Backend/Dockerfile
+          - App/Frontend/Dockerfile
+          - App/CustomerPWA/Dockerfile
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Lint Dockerfile
+        uses: hadolint/hadolint-action@06be81baf89a55ffd0e24b8f04a4185738dd3387 # v3.5.0
+        with:
+          dockerfile: ${{ matrix.dockerfile }}
+          config: .hadolint.yaml
+
+  compose-config:
+    name: Compose Config Validation
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Require Docker Compose >= 2.24
+        # >= 2.20 is needed for depends_on.required (docker-compose.yml),
+        # >= 2.24 for `!reset` and optional env_file (prod override).
+        run: |
+          version="$(docker compose version --short)"
+          echo "Docker Compose ${version}"
+          if [ "$(printf '%s\n' 2.24.0 "${version#v}" | sort -V | head -n1)" != "2.24.0" ]; then
+            echo "::error::Docker Compose ${version} is older than 2.24.0"
+            exit 1
+          fi
+
+      - name: Create empty env files (required by env_file)
+        working-directory: App
+        run: |
+          for f in Backend/.env Frontend/.env CustomerPWA/.env; do
+            [ -e "$f" ] || : > "$f"
+          done
+
+      - name: Validate docker-compose.yml
+        working-directory: App
+        run: docker compose -f docker-compose.yml config --quiet
+
+      - name: Validate dev + prod override
+        working-directory: App
+        run: docker compose -f docker-compose.yml -f docker-compose.prod.yml config --quiet
+
+      - name: Check prod compose publishes only Caddy ports
+        working-directory: App
+        run: bash scripts/check_prod_compose.sh
+
+  build-scan:
+    name: Build & Trivy Scan (${{ matrix.service }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    env:
+      # #933: a run-unique project name gives run-unique image tags, so a
+      # build on the shared home server never overwrites another image.
+      COMPOSE_PROJECT_NAME: advent-ci-${{ github.run_id }}-${{ github.run_attempt }}
+    strategy:
+      fail-fast: false
+      matrix:
+        service: [backend, frontend, customer-pwa]
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Create empty env files (required by env_file)
+        working-directory: App
+        run: |
+          for f in Backend/.env Frontend/.env CustomerPWA/.env; do
+            [ -e "$f" ] || : > "$f"
+          done
+
+      - name: Build image (docker compose build)
+        id: build
+        working-directory: App
+        env:
+          SERVICE: ${{ matrix.service }}
+        run: docker compose build "$SERVICE"
+
+      - name: Scan image with Trivy
+        # Fails on fixable HIGH/CRITICAL findings. Accepted exceptions live in
+        # .trivyignore.yaml and expire (see image-scanning.md).
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          image-ref: ${{ env.COMPOSE_PROJECT_NAME }}-${{ matrix.service }}
+          scanners: vuln
+          severity: HIGH,CRITICAL
+          ignore-unfixed: true
+          exit-code: '1'
+          trivyignores: .trivyignore.yaml
+          format: table
+
+      # AT-351: the same scan as JSON for the weekly trend report (finding
+      # counts only; the gate is the step above). Runs even when the gate failed.
+      - name: Trivy JSON report (trend report)
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          image-ref: ${{ env.COMPOSE_PROJECT_NAME }}-${{ matrix.service }}
+          scanners: vuln
+          severity: HIGH,CRITICAL
+          ignore-unfixed: true
+          exit-code: '0'
+          trivyignores: .trivyignore.yaml
+          format: json
+          output: trivy-${{ matrix.service }}.json
+
+      - name: Upload Trivy JSON report
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: trivy-report-${{ matrix.service }}
+          path: trivy-${{ matrix.service }}.json
+          retention-days: 30
+          if-no-files-found: ignore

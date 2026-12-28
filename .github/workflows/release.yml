@@ -1,0 +1,188 @@
+name: Release (semantic)
+
+on:
+  workflow_run:
+    workflows: [CI Pipeline]
+    types: [completed]
+    branches:
+      - main
+
+# AT-247: read-only default; the release jobs grant write access per job.
+permissions:
+  contents: read
+
+# AT-248: two release runs (e.g. two quick merges to main) must never write
+# tags/commits to main at the same time. Queue instead of cancelling a running
+# release; a queued run is superseded by a newer one, which releases a superset.
+concurrency:
+  group: release-main
+  cancel-in-progress: false
+
+env:
+  NODE_VERSION: '22'
+  PYTHON_VERSION: '3.13'
+
+jobs:
+  # AT-242: a green CI run on push:main is "empty green" (the gate skips the
+  # suite there). Release only if this exact commit is the merge of a PR whose
+  # head commit had a successful full CI run. Direct pushes are denied.
+  verify-tested:
+    name: Verify commit was fully tested
+    # #1140: only a push run of this repository may start a release, never a (fork) pull
+    # request or a manual run. The release jobs need this job and are skipped with it.
+    if: >-
+      github.event.workflow_run.event == 'push' &&
+      github.event.workflow_run.head_repository.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      pull-requests: read
+      checks: read
+      actions: read # audit gate (#932): latest runs of security-scans and nightly-full
+    steps:
+      - name: Check CI pipeline status
+        if: github.event.workflow_run.conclusion != 'success'
+        run: |
+          echo "::error::CI pipeline did not succeed. Aborting release."
+          exit 1
+      # Decision script is taken from the commit being verified (default
+      # branch would be wrong: workflow_run checks out the latest main).
+      # .github also brings the audit register for the audit gate (#932).
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.workflow_run.head_sha }}
+          sparse-checkout: |
+            scripts/ci
+            .github
+      - name: Prove a full CI run exists for this commit
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          HEAD_SHA: ${{ github.event.workflow_run.head_sha }}
+        run: python3 scripts/ci/release_gate.py verify-release --repo "$REPO" --sha "$HEAD_SHA"
+      # Issue #932, optional: the latest scheduled security-scans and nightly-full runs must
+      # not be red or overdue. Warn only, unless the repository variable AUDIT_GATE_ENFORCE is
+      # exactly 'true' (Settings > Variables); then a finding or an unreadable run denies.
+      # Runbook: the private operations documentation
+      # continue-on-error unless enforcing: in warn mode this optional check can never fail the release
+      # job, whatever happens inside the script. With AUDIT_GATE_ENFORCE=true a deny fails the job.
+      # Logged override (needs enforce): set the repository variables AUDIT_GATE_OVERRIDE=true and
+      # AUDIT_GATE_OVERRIDE_REASON=<why>; actor and reason go to the job summary. Remove both after the release.
+      - name: Check scheduled audits (warn, or deny with AUDIT_GATE_ENFORCE=true)
+        continue-on-error: ${{ vars.AUDIT_GATE_ENFORCE != 'true' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          AUDIT_GATE_ENFORCE: ${{ vars.AUDIT_GATE_ENFORCE }}
+          AUDIT_GATE_OVERRIDE: ${{ vars.AUDIT_GATE_OVERRIDE }}
+          AUDIT_GATE_OVERRIDE_REASON: ${{ vars.AUDIT_GATE_OVERRIDE_REASON }}
+        run: python3 scripts/ci/release_gate.py audit-gate --repo "$REPO"
+
+  frontend-release:
+    name: Frontend release (semantic-release)
+    needs: verify-tested
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write # tag, chore(release) commit and GitHub release on main
+      issues: write # @semantic-release/github (comments/labels are disabled, kept as before)
+      pull-requests: write
+    steps:
+      - name: Check CI pipeline status
+        if: github.event.workflow_run.conclusion != 'success'
+        run: |
+          echo "❌ CI pipeline failed. Aborting release."
+          exit 1
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # Release exactly the commit CI tested, not whatever the default branch points to now.
+          ref: ${{ github.event.workflow_run.head_sha }}
+          fetch-depth: 0
+      - name: Setup Node
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: 'npm'
+          cache-dependency-path: package-lock.json
+      - name: Install dependencies
+        working-directory: App/Frontend
+        run: npm ci
+      - name: Run semantic-release (frontend)
+        working-directory: App/Frontend
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        # cosmiconfig v9 (used by semantic-release) defaults to searchStrategy
+        # "none" — it only checks cwd, it does not walk up to find the
+        # repo-root .releaserc.json anymore. Without --extends, semantic-release
+        # silently falls back to its plugin defaults (npm + github only, no
+        # changelog/git, no successComment/releasedLabels suppression) instead
+        # of erroring, so this was never caught until GitHub comment/label
+        # spam showed up in a real release run.
+        run: npx semantic-release --no-ci --extends ../../.releaserc.json
+
+  # AT-248: runs AFTER frontend-release. semantic-release (frontend) owns the
+  # version bump, the `chore(release)` commit and the vX.Y.Z tag on main; the
+  # backend step only attaches release assets to that tag (python-semantic-release
+  # >= 8 `publish` no longer bumps anything). Running in parallel raced on main
+  # and picked the previous tag.
+  backend-release:
+    name: Backend release (python-semantic-release)
+    needs: [verify-tested, frontend-release]
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write # attaches release assets to the tag
+    steps:
+      - name: Check CI pipeline status
+        if: github.event.workflow_run.conclusion != 'success'
+        run: |
+          echo "❌ CI pipeline failed. Aborting release."
+          exit 1
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # Start from exactly the commit CI tested ...
+          ref: ${{ github.event.workflow_run.head_sha }}
+          fetch-depth: 0
+      # ... then take over ONLY the release commit(s) the frontend job pushed on
+      # top of it. Any other commit on main (a newer merge) is left alone: it was
+      # not verified by this run and gets its own release run.
+      - name: Fast-forward to the frontend release commit
+        env:
+          HEAD_SHA: ${{ github.event.workflow_run.head_sha }}
+        run: |
+          git fetch --tags origin main
+          target="$HEAD_SHA"
+          for c in $(git rev-list --reverse --first-parent "$HEAD_SHA..origin/main"); do
+            case "$(git log -1 --format=%s "$c")" in
+              "chore(release): "*) target="$c" ;;
+              *) break ;;
+            esac
+          done
+          echo "Tested commit: $HEAD_SHA, releasing from: $target"
+          git merge --ff-only "$target"
+          # The checkout by SHA leaves a detached HEAD; python-semantic-release
+          # resolves its release group (branch `main`) from the current branch and
+          # aborts on a detached HEAD (#875). Point a local `main` at exactly $target.
+          git checkout -B main "$target"
+      - name: Setup Python
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+          cache: 'pip'
+          cache-dependency-path: App/Backend/requirements-release.txt
+      # Version and hashes are pinned in requirements-release.in/.txt (make lock).
+      - name: Install python-semantic-release (pinned)
+        run: pip install --require-hashes -r App/Backend/requirements-release.txt
+      - name: Assert a branch is checked out
+        run: |
+          branch="$(git branch --show-current)"
+          if [ "$branch" != "main" ]; then
+            echo "::error::Expected local branch 'main' before semantic-release publish, got '${branch:-detached HEAD}'. python-semantic-release cannot match a release group on a detached HEAD (#875)."
+            exit 1
+          fi
+          echo "Releasing from branch $branch at $(git rev-parse HEAD)"
+      - name: Run python-semantic-release (backend)
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: semantic-release publish

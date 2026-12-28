@@ -1,0 +1,1 @@
+export { useCurrencyPriceFormat } from './useCurrencyPriceFormat'

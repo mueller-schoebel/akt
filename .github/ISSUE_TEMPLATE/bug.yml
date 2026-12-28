@@ -1,0 +1,27 @@
+name: Bug
+description: Something behaves differently than expected. Lands in the AdventskalenderTombola Roadmap project with status Todo.
+labels: [bug]
+projects: ["MaxNize/7"]
+body:
+  - type: textarea
+    id: steps
+    attributes:
+      label: Given / When / Then
+      description: Starting state, action, expected and actual result. This becomes the regression test.
+      value: |
+        Given:
+        When:
+        Then expected:
+        Actual:
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Version and environment
+      description: Version from the app footer, and whether it happened on production or test.
+  - type: textarea
+    id: context
+    attributes:
+      label: Context
+      description: Browser, device, screenshots. No customer or donor personal data in the issue.

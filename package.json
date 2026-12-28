@@ -1,0 +1,74 @@
+{
+  "name": "adventskalender-tombola",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Management software for Advent calendar tombola events with full-stack i18n support",
+  "license": "PolyForm-Noncommercial-1.0.0",
+  "type": "module",
+  "workspaces": [
+    "App/Frontend",
+    "App/Backend",
+    "App/CustomerPWA"
+  ],
+  "scripts": {
+    "dev": "cd App/Frontend && npm run dev",
+    "dev:pwa": "cd App/CustomerPWA && npm run dev",
+    "dev:all": "concurrently -n backend,frontend,pwa -c blue,green,magenta \"cd App/Backend && make run\" \"cd App/Frontend && npm run dev\" \"cd App/CustomerPWA && npm run dev\"",
+    "build": "cd App/Frontend && npm run build",
+    "build:pwa": "cd App/CustomerPWA && npm run build",
+    "lint": "cd App/Frontend && npm run lint && cd ../Backend && node -e \"const { spawnSync } = require('child_process'); const python = process.platform === 'win32' ? 'python' : 'python3'; process.exit(spawnSync(python, ['scripts/lint.py'], { stdio: 'inherit', shell: true }).status || 0)\"",
+    "fallow:audit": "npm run --prefix App/Frontend fallow:audit",
+    "fallow:health": "npm run --prefix App/Frontend fallow:health",
+    "test": "cd App/Frontend && npm run test",
+    "test:backend": "node -e \"const { spawnSync } = require('child_process'); const python = process.platform === 'win32' ? 'python' : 'python3'; process.exit(spawnSync(python, ['scripts/run_tests.py'], { stdio: 'inherit', cwd: 'App/Backend', shell: true }).status || 0)\"",
+    "test:all": "cd App/Frontend && npm run test:run && cd ../CustomerPWA && npm run test:run && cd ../.. && npm run test:backend",
+    "test:e2e": "cd App/Frontend && npm run test:e2e",
+    "integration-test": "cd App/Frontend && npm run integration-test",
+    "format": "prettier --write \"**/*.{js,jsx,ts,tsx,json,css,md,yml,yaml}\" --ignore-unknown && npm run format:backend",
+    "format:backend": "node -e \"const { spawnSync } = require('child_process'); const python = process.platform === 'win32' ? 'python' : 'python3'; process.exit(spawnSync(python, ['scripts/format.py'], { stdio: 'inherit', cwd: 'App/Backend', shell: true }).status || 0)\"",
+    "prepare": "husky || true"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/maxnize/AdventskalenderTombola"
+  },
+  "keywords": [
+    "advent-calendar",
+    "tombola",
+    "lottery",
+    "event-management",
+    "internationalization",
+    "i18n",
+    "react",
+    "python",
+    "flask"
+  ],
+  "authors": [
+    {
+      "name": "AdventskalenderTombola Team"
+    }
+  ],
+  "devDependencies": {
+    "@commitlint/cli": "21.2.4",
+    "@commitlint/config-conventional": "21.2.4",
+    "concurrently": "10.0.7",
+    "husky": "9.1.7",
+    "i18next-browser-languagedetector": "8.3.1",
+    "prettier": "3.10.1"
+  },
+  "overrides": {
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "@babel/core": "7.29.7",
+    "basic-ftp": "5.3.1",
+    "ip-address": "10.2.0",
+    "markdown-it": "14.2.0",
+    "undici": "6.27.0",
+    "ws": "8.21.0",
+    "esbuild": "0.28.1"
+  },
+  "engines": {
+    "node": ">=18.0.0",
+    "npm": ">=9.0.0"
+  }
+}

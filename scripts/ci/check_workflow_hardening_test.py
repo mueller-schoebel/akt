@@ -1,0 +1,209 @@
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import check_workflow_hardening as g
+
+SHA = "a" * 40
+OK = f"""name: x
+permissions:
+  contents: read
+jobs:
+  j:
+    steps:
+      - uses: actions/checkout@{SHA} # v7
+      - uses: ./.github/actions/local
+      - uses: docker://alpine@sha256:{"b" * 64}
+"""
+
+
+class CheckTextTest(unittest.TestCase):
+    def test_clean_workflow(self):
+        self.assertEqual(g.check_text("w.yml", OK), [])
+
+    def test_tag_pin_rejected(self):
+        problems = g.check_text("w.yml", OK + "      - uses: actions/setup-node@v7\n")
+        self.assertEqual(len(problems), 1)
+        self.assertIn("setup-node@v7", problems[0])
+
+    def test_short_sha_and_branch_rejected(self):
+        text = OK + "      - uses: a/b@abc1234\n      - uses: a/c@main\n"
+        self.assertEqual(len(g.check_text("w.yml", text)), 2)
+
+    def test_docker_tag_rejected(self):
+        self.assertEqual(len(g.check_text("w.yml", OK + "      - uses: docker://alpine:3\n")), 1)
+
+    def test_missing_permissions(self):
+        text = OK.replace("permissions:\n  contents: read\n", "")
+        self.assertEqual(g.check_text("w.yml", text), ["w.yml: missing top-level 'permissions:' block"])
+
+    def test_job_level_permissions_do_not_count(self):
+        text = "name: x\njobs:\n  j:\n    permissions:\n      contents: read\n    steps: []\n"
+        self.assertEqual(len(g.check_text("w.yml", text)), 1)
+
+    def test_empty_permissions_mapping_counts(self):
+        self.assertEqual(g.check_text("w.yml", "permissions: {}\njobs: {}\n"), [])
+
+    def test_commented_uses_ignored(self):
+        self.assertEqual(g.check_text("w.yml", OK + "      # uses: a/b@v1\n"), [])
+
+    def test_quoted_ref(self):
+        self.assertEqual(len(g.check_text("w.yml", OK + "      - uses: 'a/b@v1'\n")), 1)
+
+
+GUARDED = "${{ fromJSON(" + g.runner_guard("AUDIT_RUNNER") + ") }}"
+
+
+def workflow(trigger: str, runs_on: str, name: str = "w.yml") -> list[str]:
+    text = f"on:\n{trigger}\npermissions:\n  contents: read\njobs:\n  j:\n    runs-on: {runs_on}\n"
+    return g.check_runners(name, text)
+
+
+class RunnerRulesTest(unittest.TestCase):
+    SCHEDULE = "  schedule:\n    - cron: '1 1 * * 1'\n  workflow_dispatch:"
+    PR = "  pull_request:\n    branches: [dev]\n  schedule:\n    - cron: '1 1 * * 1'"
+
+    def test_guard_requires_exact_audit_value(self):
+        guard = g.runner_guard("AUDIT_RUNNER")
+        self.assertIn("vars.AUDIT_RUNNER == '[\"self-hosted\",\"audit\"]'", guard)
+        self.assertTrue(guard.endswith("|| '\"ubuntu-latest\"'"))
+
+    def test_guarded_variable_allowed_even_with_pull_request(self):
+        self.assertEqual(workflow(self.SCHEDULE, GUARDED), [])
+        self.assertEqual(workflow(self.PR, GUARDED), [])
+
+    def test_unguarded_variable_rejected(self):
+        problems = workflow(self.SCHEDULE, "${{ fromJSON(vars.AUDIT_RUNNER || '\"ubuntu-latest\"') }}")
+        self.assertEqual(len(problems), 1)
+        self.assertIn("vars.AUDIT_RUNNER", problems[0])
+
+    def test_unguarded_variable_rejected_any_case_and_bracket_form(self):
+        self.assertEqual(len(workflow(self.SCHEDULE, "${{ fromJSON(vars.audit_runner) }}")), 1)
+        self.assertEqual(len(workflow(self.SCHEDULE, "${{ fromJSON(vars['AUDIT_RUNNER']) }}")), 1)
+
+    def test_second_unguarded_read_on_guarded_line_rejected(self):
+        runs_on = GUARDED.replace(") }}", ") || vars.OTHER_RUNNER }}")
+        self.assertEqual(len(workflow(self.SCHEDULE, runs_on)), 1)
+
+    def test_guard_of_other_variable_does_not_count(self):
+        runs_on = GUARDED.replace("vars.AUDIT_RUNNER", "vars.AUDIT_DOCKER_RUNNER", 1)
+        self.assertTrue(workflow(self.SCHEDULE, runs_on))
+
+    def test_guarded_reusable_input_allowed(self):
+        text = (
+            "on:\n  schedule:\n    - cron: '1 1 * * 1'\npermissions: {}\njobs:\n  d:\n"
+            "    uses: ./.github/workflows/docker-checks.yml\n    with:\n"
+            "      runner: ${{ " + g.runner_guard("AUDIT_DOCKER_RUNNER") + " }}\n"
+        )
+        self.assertEqual(g.check_runners("w.yml", text), [])
+
+    def test_reusable_input_read_needs_input_guard(self):
+        ok = "${{ fromJSON(" + g.INPUT_RUNNER_GUARD + ") }}"
+        self.assertEqual(workflow("  workflow_call:", ok), [])
+        bad = "${{ fromJSON(inputs.runner || '\"ubuntu-latest\"') }}"
+        self.assertTrue(workflow("  workflow_call:", bad))
+
+    def test_literal_self_hosted_rejected_with_pull_request(self):
+        self.assertEqual(len(workflow(self.PR, "[self-hosted, audit]")), 1)
+        self.assertEqual(len(workflow("  pull_request_target:", "Self-Hosted")), 1)
+
+    def test_every_non_push_schedule_dispatch_trigger_is_untrusted(self):
+        for trigger in ("workflow_run", "issue_comment", "pull_request_review", "workflow_call"):
+            with self.subTest(trigger=trigger):
+                self.assertEqual(len(workflow(f"  {trigger}:", "[self-hosted, audit]")), 1)
+
+    def test_on_forms(self):
+        for head in ("on: [push, pull_request]", "on: pull_request", '"on":\n  pull_request:',
+                     "'on':\n  - push\n  - issue_comment", "on: {push: {}, workflow_run: {}}"):
+            with self.subTest(head=head):
+                text = f"{head}\npermissions: {{}}\njobs:\n  j:\n    runs-on: [self-hosted]\n"
+                self.assertEqual(len(g.check_runners("w.yml", text)), 1)
+
+    def test_self_hosted_via_matrix_rejected(self):
+        text = (
+            "on:\n  pull_request:\npermissions: {}\njobs:\n  j:\n    strategy:\n      matrix:\n"
+            "        os: [self-hosted]\n    runs-on: ${{ matrix.os }}\n"
+        )
+        self.assertEqual(len(g.check_runners("w.yml", text)), 1)
+
+    def test_dynamic_runner_rejected_with_untrusted_trigger(self):
+        for runs_on in ("${{ vars.SOME_LABEL }}", "${{ needs.a.outputs.runner }}",
+                        "${{ fromJSON(inputs.labels) }}"):
+            with self.subTest(runs_on=runs_on):
+                self.assertTrue(workflow(self.PR, runs_on))
+        self.assertEqual(workflow(self.PR, "${{ matrix.os }}"), [])
+        self.assertEqual(workflow(self.SCHEDULE, "${{ vars.SOME_LABEL }}"), [])
+
+    def test_runner_group_form_rejected_with_untrusted_trigger(self):
+        block = "\n      group: home\n      labels: [audit]"
+        self.assertEqual(len(workflow(self.PR, block)), 1)
+        self.assertEqual(workflow(self.SCHEDULE, block), [])
+
+    def test_self_hosted_runner_input_rejected_with_pull_request(self):
+        text = (
+            "on:\n  pull_request:\npermissions: {}\njobs:\n  d:\n"
+            "    uses: ./.github/workflows/docker-checks.yml\n    with:\n"
+            "      runner: '[\"self-hosted\",\"audit\"]'\n"
+        )
+        self.assertEqual(len(g.check_runners("w.yml", text)), 1)
+
+    def test_harmless_self_hosted_mentions_ignored(self):
+        text = (
+            "on:\n  workflow_call:\n    inputs:\n      runner:\n"
+            "        description: 'e.g. [\"self-hosted\",\"audit\"]'\npermissions: {}\njobs:\n  j:\n"
+            "    runs-on: ${{ fromJSON(" + g.INPUT_RUNNER_GUARD + ") }}\n    steps:\n"
+            "      - if: runner.environment == 'self-hosted'\n        run: true\n"
+            "      # never on self-hosted\n"
+        )
+        self.assertEqual(g.check_runners("w.yml", text), [])
+
+    def test_literal_self_hosted_allowed_with_trusted_triggers_only(self):
+        self.assertEqual(workflow(self.SCHEDULE, "[self-hosted, audit]"), [])
+
+    def test_deploy_workflow_run_exception(self):
+        self.assertEqual(workflow("  workflow_run:", "[self-hosted, prod]", name="deploy.yml"), [])
+        self.assertTrue(workflow(self.PR, "[self-hosted, prod]", name="deploy.yml"))
+
+    def test_deploy_workflow_is_called_only_by_the_manual_public_deploy(self):
+        def call(trigger, name, uses="uses: ./.github/deploy.yml.template"):
+            return g.check_runners(name, f"on:\n{trigger}\npermissions: {{}}\njobs:\n  d:\n    {uses}\n")
+
+        remote = f"uses: a/b/.github/deploy.yml.template@{SHA}"
+        self.assertEqual(call("  workflow_dispatch:", "deploy-from-public.yml"), [])
+        self.assertEqual(len(call("  workflow_dispatch:", "other.yml")), 1)
+        self.assertEqual(len(call("  pull_request:", "other.yml")), 1)
+        self.assertEqual(len(call("  workflow_dispatch:", "other.yml", remote)), 1)
+        for extra in ("push", "schedule", "workflow_run", "workflow_call", "pull_request"):
+            with self.subTest(extra=extra):
+                self.assertEqual(len(call(f"  workflow_dispatch:\n  {extra}:", "deploy-from-public.yml")), 1)
+        self.assertEqual(workflow("  workflow_call:", "[self-hosted, prod]", name="deploy.yml"), [])
+        self.assertEqual(workflow("  workflow_dispatch:", "[self-hosted, prod]", name="deploy-from-public.yml"), [])
+        for trigger in ("push", "schedule", "pull_request"):
+            with self.subTest(trigger=trigger):
+                self.assertTrue(workflow(f"  {trigger}:", "[self-hosted, prod]", name="deploy-from-public.yml"))
+
+    def test_prod_label_rejected_outside_deploy_any_case(self):
+        self.assertEqual(len(workflow(self.SCHEDULE, "[self-hosted, PROD]")), 1)
+        block = "\n      - self-hosted\n      - prod"
+        self.assertEqual(len(workflow(self.SCHEDULE, block)), 1)
+
+    def test_production_word_is_not_the_prod_label(self):
+        self.assertEqual(workflow(self.SCHEDULE, "production-box"), [])
+
+
+class CheckDirTest(unittest.TestCase):
+    def test_dir_and_repo_workflows(self):
+        with tempfile.TemporaryDirectory() as d:
+            self.assertEqual(len(g.check_dir(Path(d))), 1)  # nothing found
+            (Path(d) / "a.yml").write_text(OK)
+            self.assertEqual(g.check_dir(Path(d)), [])
+
+    def test_repo_workflows_are_hardened(self):
+        root = Path(__file__).resolve().parents[2] / ".github" / "workflows"
+        self.assertEqual(g.check_dir(root), [])
+
+
+if __name__ == "__main__":
+    unittest.main()

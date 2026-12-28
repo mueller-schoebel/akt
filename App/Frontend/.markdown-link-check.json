@@ -1,0 +1,37 @@
+{
+  "ignorePatterns": [
+    {
+      "pattern": "^http://localhost",
+      "comment": "Localhost URLs in development/local docs"
+    },
+    {
+      "pattern": "^https?://github\\.com/(?:MaxNize/AdventskalenderTombola|mueller-schoebel/akt)",
+      "comment": "Private repo — GitHub URLs 404 for the anonymous link checker"
+    },
+    {
+      "pattern": "^https://github\\.com/users/MaxNize/projects/7$",
+      "comment": "Private GitHub Project (AT user board) — 404 without login; exact URL only"
+    },
+    {
+      "pattern": "^https://github\\.com/users/MaxNize/projects/5$",
+      "comment": "Private GitHub Project (GbR user board) — 404 without login; exact URL only"
+    },
+    {
+      "pattern": "^https://www\\.gnu\\.org/software/gettext/manual/?$",
+      "comment": "gnu.org drops connections from CI runners intermittently (Status 0); the page is a stable reference"
+    }
+  ],
+  "timeout": "10s",
+  "retryOn": [
+    429,
+    503
+  ],
+  "retryCount": 2,
+  "fallbackRetryDelay": "30s",
+  "aliveStatusCodes": [
+    200,
+    206,
+    304
+  ],
+  "ignoreHttpsErrors": false
+}

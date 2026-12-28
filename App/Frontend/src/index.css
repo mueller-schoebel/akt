@@ -1,0 +1,35 @@
+/* Minimale Reset Styles - Ant Design übernimmt die meisten Styles */
+
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  font-family:
+    -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Roboto', 'Oxygen', 'Ubuntu', 'Cantarell',
+    'Fira Sans', 'Droid Sans', 'Helvetica Neue', sans-serif;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+#root {
+  min-height: 100vh;
+}
+
+/*
+ * AT-350: antd's Table clones every column title into a zero-height,
+ * aria-hidden "measure row" to measure column widths (@rc-component/table
+ * MeasureRow; unchanged up to antd 6.6.7 / rc-table 1.12.0). Antd only
+ * neutralises its own tooltips/filter dropdowns there, so focusable content in
+ * a custom title (e.g. our HelpTooltip button) stays keyboard-reachable inside
+ * an aria-hidden subtree (axe `aria-hidden-focus`). `visibility: hidden` keeps
+ * the layout (and thus the width measurement) intact but removes the clones
+ * from the tab order and the accessibility tree. Remove once antd makes the
+ * measure row inert itself.
+ */
+.ant-table-measure-row {
+  visibility: hidden;
+}

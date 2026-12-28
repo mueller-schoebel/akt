@@ -1,0 +1,82 @@
+# Ruff configuration for AdventskalenderTombola Backend
+# Ruff is a fast, unified Python linter that replaces flake8, pylint, and black formatting.
+# See: https://docs.astral.sh/ruff/
+#
+# Split out of pyproject.toml (2026-08-24) to keep pyproject.toml under the
+# repo's 200-line-per-file limit (scripts/check_file_lengths.py) without
+# suppressing that check — ruff auto-discovers this file with no config flag
+# needed, since scripts/lint.py always runs from App/Backend (see its
+# `os.chdir(backend_dir)`). Ruff uses either this file or a `[tool.ruff]`
+# section in pyproject.toml, never both, so pyproject.toml's `[tool.ruff.*]`
+# sections were removed when this file was added.
+
+line-length = 88
+target-version = "py311"
+
+[lint]
+# Enable most checks; see https://docs.astral.sh/ruff/rules/ for all rule codes
+select = [
+    "E",      # pycodestyle errors
+    "W",      # pycodestyle warnings
+    "F",      # Pyflakes (undefined names, unused imports, etc.)
+    "I",      # isort (import sorting)
+    "N",      # pep8-naming
+    "UP",     # pyupgrade
+    "B",      # flake8-bugbear
+    "C4",     # flake8-comprehensions
+    "BLE",    # flake8-blind-except
+    "ARG",    # flake8-unused-arguments
+    "SIM",    # flake8-simplify
+    "TRY",    # tryceratops (try/except style)
+    "RSE",    # flake8-raise (better exception syntax)
+    "C90",    # mccabe (complexity check)
+]
+
+# Rules to ignore (adjust as needed during Phase 2 enforcement)
+ignore = [
+    "E501",   # Line too long (handled by formatter)
+    "ARG001", # Unused function argument (common in Flask routes)
+    "ARG002", # Unused method argument (common in class methods)
+    # TRY003 (avoid long/vague messages in raise) was already suppressed at
+    # every one of its ~117 hits across the codebase — 5 per-file-ignore
+    # entries plus 2 file-level "# ruff: noqa: TRY003" directives plus 117
+    # inline "# noqa: TRY003" comments (AT-189 audit, 2026-08-14) — and a
+    # sweep of every hit found none actually vague: this codebase's domain
+    # exceptions (ValidationError/NotFoundError/AlreadyExistsError/...,
+    # see app/core/shared/exceptions.py) always pair a specific message
+    # with a required error_code kwarg (AGENTS.md §5), which is exactly
+    # the pattern TRY003 exists to discourage in favor of a custom
+    # exception class per error. The rule's heuristic (any inline string
+    # literal passed to a raise looks suspicious) doesn't fit that
+    # deliberate architecture, so it was providing zero real signal here
+    # while costing a suppression at every single call site. Disabled
+    # globally instead of leaving that patchwork in place.
+    #
+    # Note this isn't "the rule is worthless" in general, nor "we didn't
+    # want to deal with it" — TRY003 can't tell a good specific message
+    # from a lazy vague one anyway (it flags every inline-string raise
+    # regardless of quality), so it was never the right tool for keeping
+    # messages good here. The thing actually worth enforcing in this
+    # codebase — every domain-exception raise carrying an explicit
+    # error_code — has its own dedicated, precise check instead:
+    # scripts/check_error_code_required.py (AT-190), wired into CI.
+    "TRY003",
+]
+
+# Per-directory rule ignores
+[lint.per-file-ignores]
+"**/*_test.py" = ["ARG", "BLE", "E501"]  # Tests can have unused args, broad exceptions, and long lines
+"app/conftest.py" = ["ARG", "BLE", "E501"]  # Conftest can have unused fixtures, broad exceptions, etc.
+".ruff_cache/*" = ["E501"]  # Cache files can have long lines
+"app/core/cli/*" = ["ARG"]  # CLI commands have unused args
+"app/core/shared/utils/validation.py" = ["TRY004"]  # Validation utilities raise TypeError intentionally
+
+[format]
+quote-style = "double"  # Prefer double quotes (Python standard)
+skip-magic-trailing-comma = false
+
+[lint.isort]
+known-first-party = ["app"]  # Mark 'app' as local imports
+
+[lint.mccabe]
+max-complexity = 15

@@ -1,0 +1,11 @@
+{
+  "entryPoints": ["src/index.ts", "src/main.tsx"],
+  "out": "docs/typedoc",
+  "theme": "default",
+  "includeVersion": true,
+  "excludePrivate": true,
+  "excludeInternal": true,
+  "excludeProtected": false,
+  "disableSources": false,
+  "searchInComments": true
+}

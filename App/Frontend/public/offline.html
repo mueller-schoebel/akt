@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="de">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Offline – Adventskalender Tombola</title>
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <!-- AT-287: served by the service worker when a navigation fails without network.
+         Static on purpose (CSP script-src 'self', no app code). Colours = light tokens. -->
+    <style>
+      body { margin: 0; min-height: 100vh; display: flex; align-items: center; justify-content: center;
+        font-family: system-ui, sans-serif; background: #FBFAF7; color: #223A52; padding: 16px; box-sizing: border-box; }
+      main { max-width: 28rem; text-align: center; }
+      img { width: 64px; height: 64px; }
+      a { display: inline-block; margin-top: 16px; padding: 8px 16px; border-radius: 8px;
+        background: #223A52; color: #FBFAF7; text-decoration: none; }
+      p[lang="en"] { opacity: 0.75; }
+    </style>
+  </head>
+  <body>
+    <main>
+      <img src="/icon-192.png" alt="" />
+      <h1>Keine Verbindung</h1>
+      <p>Die Tombola-Verwaltung braucht eine Internetverbindung. Bitte prüfe das Netz und lade die Seite neu.</p>
+      <p lang="en">You are offline. The tombola admin needs a network connection; please reconnect and reload.</p>
+      <a href="/">Neu laden / Reload</a>
+    </main>
+  </body>
+</html>

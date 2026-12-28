@@ -1,0 +1,51 @@
+# Heartbeat register of the scheduled audits (Issue #932). Names, workflow files and
+# expected ages only, never secrets, tokens or values.
+#
+# The watchdog (scripts/ci/audit_watchdog.py) reads it
+# every day. Per audit it looks for a heartbeat within max_age_days:
+#   source: workflow  the newest completed SCHEDULED run of the workflow on main (original
+#                     attempt only; manual runs and re-runs never count)
+#   source: branch    the newest pull request against dev from head_glob, opened by author,
+#                     same repository (no forks), optionally with a title matching title_regex
+# See the private operations documentation.
+#
+# Fields per entry (only these names are allowed; comments only on their own line):
+#   name              Used in the issue title "Audit überfällig: <name>" (a-z, 0-9, -).
+#   source            workflow | branch
+#   max_age_days      Expected maximum age of the last heartbeat in days (1 to 60). Inclusive.
+#   workflow          source workflow: file name under .github/workflows (needs a schedule trigger).
+#   gate_max_age_days source workflow, optional: the same limit for the release audit gate
+#                     (default: max_age_days). Lets the gate and the watchdog differ.
+#   head_glob         source branch: fnmatch pattern of the head branch name, e.g. audit/*-tech-debt.
+#   author            source branch, required: GitHub login of the routine account.
+#   title_regex       source branch, optional: regex (re.search) the PR title must match.
+#
+# Backup freshness is out of scope; codeql is not listed (its scheduled job is skipped on a
+# private repository without code scanning).
+
+audits:
+  - name: security-scans
+    source: workflow
+    workflow: security-scans.yml
+    max_age_days: 8
+    gate_max_age_days: 8
+  - name: trend-report
+    source: workflow
+    workflow: trend-report.yml
+    max_age_days: 8
+  - name: token-expiry
+    source: workflow
+    workflow: token-expiry.yml
+    max_age_days: 8
+  # #946: weekly schedule (Sundays), so 8 days instead of 2.
+  - name: nightly-full
+    source: workflow
+    workflow: nightly-full.yml
+    max_age_days: 8
+    gate_max_age_days: 8
+  - name: tech-debt-routine
+    source: branch
+    head_glob: "audit/*-tech-debt"
+    max_age_days: 8
+    author: MaxNize
+    title_regex: 'docs\(process\): add tech-debt audit report \d{4}-\d{2}-\d{2}'

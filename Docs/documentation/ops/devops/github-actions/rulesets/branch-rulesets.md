@@ -1,0 +1,65 @@
+# Branch rulesets (AT-241)
+
+The branch protection of `dev` and `main` is versioned in the repo as GitHub rulesets:
+
+- [`.github/rulesets/dev.json`](../../../../../../.github/rulesets/dev.json) (`protect-dev`, live id `25665828`)
+- [`.github/rulesets/main.json`](../../../../../../.github/rulesets/main.json) (`protect-main`, live id `25665861`)
+
+These files are the source of truth. The files also contain the defaults GitHub adds on create (e.g. `allowed_merge_methods`,
+`do_not_enforce_on_create`), so file == live. GitHub does **not** apply them automatically; a maintainer
+applies them by hand (see below), and `check_rulesets.py diff` reports drift.
+
+## Rules
+
+| Rule                                 | `dev` | `main` | Why                                                            |
+| ------------------------------------ | ----- | ------ | -------------------------------------------------------------- |
+| `deletion` (no branch deletion)      | yes   | yes    | Long-lived branches must not disappear.                        |
+| `non_fast_forward` (no force-push)   | yes   | yes    | History is never rewritten.                                    |
+| `pull_request` (0 approvals)         | yes   | no     | Every change reaches `dev` via a PR, so the PR checks run.     |
+| `required_status_checks`             | yes   | no     | `CI Status Check`, `PR Fast Check`, `Secret Scan (gitleaks)`.  |
+| Bypass actors                        | none  | none   | Nobody, including admins, skips the rules.                     |
+
+The required checks are job `name:` values in `.github/workflows/*.yml`. `check_rulesets.py validate`
+(runs in [PR dev checks](../pr-checks/pr-dev-checks.md)) fails when a context no longer exists, so
+renaming a job cannot silently break the ruleset.
+
+## Why `main` is weaker
+
+semantic-release pushes the release commit to `main` with `GITHUB_TOKEN`. A PR or status-check rule
+would block that push, and in a personal repository the GitHub Actions integration cannot be added as
+a bypass actor (AT-329). Until then `main` is protected by:
+
+- the `verify-tested` release gate (AT-242) and
+- the [`Dev Deploy Gate`](../deploy-gate/dev-deploy-gate.md) check.
+
+Plan: after the move to an organization (AT-272 ff.) add the Actions integration as bypass actor and
+require PR + checks on `main` as well.
+
+## Apply (maintainer only)
+
+Create a ruleset:
+
+```bash
+gh api -X POST repos/MaxNize/AdventskalenderTombola/rulesets --input .github/rulesets/dev.json
+gh api -X POST repos/MaxNize/AdventskalenderTombola/rulesets --input .github/rulesets/main.json
+```
+
+Update an existing ruleset (id from `gh api repos/MaxNize/AdventskalenderTombola/rulesets`):
+
+```bash
+gh api -X PUT repos/MaxNize/AdventskalenderTombola/rulesets/25665828 --input .github/rulesets/dev.json
+gh api -X PUT repos/MaxNize/AdventskalenderTombola/rulesets/25665861 --input .github/rulesets/main.json
+```
+
+## Check drift
+
+```bash
+python3 scripts/ci/check_rulesets.py diff
+```
+
+Read-only: fetches the live rulesets, compares rules, conditions and bypass actors with the files and
+exits 1 on any difference.
+
+## Before making the repository public
+
+See AT-346.

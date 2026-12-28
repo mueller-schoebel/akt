@@ -1,0 +1,28 @@
+# Gitleaks configuration (AT-250).
+# Extends the default ruleset; every allowlist entry below needs a reason and a
+# review date. Do not add blanket path ignores.
+[extend]
+useDefault = true
+
+# Dev-only default Fernet key (LocalSecretDefaults; in config.py before #1141); production refuses to start without
+# CLAIM_SECRET_ENCRYPTION_KEY set (see Config.validate). Review: 2027-04-15.
+[[allowlists]]
+description = "Dev-default CLAIM_SECRET_ENCRYPTION_KEY (prod requires env var)"
+targetRules = ["generic-api-key"]
+paths = ['''App/Backend/app/core/config/(config|local_secret_defaults)\.py''']
+
+# Documentation placeholders, not credentials. Review: 2027-04-15.
+[[allowlists]]
+description = "Placeholder example values in docs"
+paths = [
+  '''Docs/[Dd]ocumentation/Specs/customer-pwa\.md''',
+  '''Docs/documentation/specs/customer/customer-pwa\.md''',
+  '''App/Backend/TESTDATA_README\.md''',
+]
+
+# Synthetic fixture: a made-up "unknown claim secret" used to assert that claim secrets never reach the
+# log (customer_claim.failed, #1076). Not a real secret. Review: 2027-06-09.
+[[allowlists]]
+description = "Synthetic claim-secret fixture in claim_logging_test.py (#1076)"
+targetRules = ["generic-api-key"]
+paths = ['''^App/Backend/app/features/membership/customer_account/domain/claim_logging_test\.py$''']

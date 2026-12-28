@@ -1,0 +1,14 @@
+echo "Running pre-push checks (lint + structure + typecheck)..."
+
+npm run --prefix App/Frontend lint || exit 1
+npm run --prefix App/Frontend type-check || exit 1
+
+python3 scripts/check_principles.py || exit 1
+
+python3 scripts/ci/check_make_target_drift.py || exit 1
+
+python3 scripts/ci/ratchet.py check || exit 1
+
+cd App/Backend && \
+  if [ -d venv ]; then . venv/bin/activate; fi && \
+  make lint || exit 1

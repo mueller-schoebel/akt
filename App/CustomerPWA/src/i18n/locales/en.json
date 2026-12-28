@@ -1,0 +1,144 @@
+{
+  "common": {
+    "loading": "Loading …",
+    "cancel": "Cancel"
+  },
+  "nav": {
+    "label": "Navigation",
+    "calendar": "Calendar",
+    "myPrizes": "My Prizes",
+    "account": "Account"
+  },
+  "konto": {
+    "logoutFailedNotice": "Logging out could not reach the server. If you reload the page, your session may be restored. Please log out again then.",
+    "title": "Account",
+    "loggedIn": "You're logged in.",
+    "profileTitle": "Your Account",
+    "statusBadge": "Logged in",
+    "logoutButton": "Log out",
+    "contactSectionLabel": "Contact details",
+    "firstNameLabel": "First name",
+    "lastNameLabel": "Last name",
+    "streetLabel": "Street",
+    "cityLabel": "City",
+    "postalCodeLabel": "Postal code",
+    "contactSaveButton": "Save",
+    "contactSaved": "Your contact details have been saved.",
+    "contactRetryButton": "Try again",
+    "contactPendingReview": "Your change is awaiting review by the organizer.",
+    "notificationsSectionLabel": "Notifications",
+    "notificationsToggleLabel": "Notify me when I win",
+    "notificationsDoorOpenToggleLabel": "Notify me when a new door opens",
+    "notificationsSendTimeHint": "Notifications are sent every morning from 9 a.m.",
+    "notificationsSaved": "Your preference has been saved.",
+    "dangerZone": {
+      "sectionLabel": "Delete account & data",
+      "deleteOrgDataButton": "Delete my data in this event",
+      "deleteOrgDataConfirmTitle": "Delete your data in this event?",
+      "deleteOrgDataConfirmBody": "Your contact details and numbers in this event will be deleted. If a draw has already taken place for one of your numbers, your personal data will be anonymized instead, so the organizer can meet their legal retention obligations. In that case, numbers from years that have already been drawn are kept, but are no longer linked to you.",
+      "deleteOrgDataConfirmButton": "Delete permanently",
+      "deleteOrgDataDeletedMessage": "Your data in this event has been deleted.",
+      "deleteOrgDataAnonymizedMessage": "Your personal data has been anonymized, since a draw has already taken place for one of your numbers.",
+      "deleteOrgDataNothingMessage": "There was no data stored for this event.",
+      "deleteAccountButton": "Delete account permanently",
+      "deleteAccountConfirmTitle": "Delete your account permanently?",
+      "deleteAccountConfirmBody": "Your account and access to it will be permanently deleted. Your data at individual events is unaffected — delete it separately beforehand if you'd like.",
+      "deleteAccountConfirmButton": "Delete account"
+    },
+    "deliveryPreferenceSectionLabel": "Preferred delivery method",
+    "deliveryPreferenceHint": "Applies to new prizes and is applied directly to prizes not yet being processed. For prizes already in progress, submit a change request under \"My prizes\".",
+    "deliveryPreferenceNone": "No selection",
+    "deliveryPreferenceSaveButton": "Save delivery method",
+    "deliveryPreferenceSaved": "Your preferred delivery method has been saved.",
+    "deliveryPreferenceSavedApplied_one": "Saved – 1 open prize was switched to the new delivery method.",
+    "deliveryPreferenceSavedApplied_other": "Saved – {{count}} open prizes were switched to the new delivery method.",
+    "deliveryPreferenceUnavailable": "The organizer hasn't set up delivery methods yet."
+  },
+  "modal": {
+    "close": "Close"
+  },
+  "calendar": {
+    "title": "Advent Calendar",
+    "doorTitle": "Door {{day}}",
+    "loading": "Loading calendar …",
+    "sponsorLabel": "Sponsored by",
+    "winningNumberLabel": "Winning number",
+    "noPrizeYet": "Nothing drawn yet",
+    "todayLabel": "Today",
+    "todayPrizeCount_one": "{{count}} prize · drawn",
+    "todayPrizeCount_other": "{{count}} prizes · drawn",
+    "notStartedYet": "The calendar starts soon.",
+    "archiveLabel": "Previous doors",
+    "watchedHit": "Number {{number}} is in there"
+  },
+  "watchlist": {
+    "inputLabel": "Watch a winning number",
+    "inputPlaceholder": "Your winning number",
+    "addButton": "Add",
+    "invalidNumber": "Please enter a valid winning number.",
+    "wonMarker": "Your watched number won",
+    "watchedListLabel": "Watched winning numbers",
+    "removeButton": "Stop watching winning number {{number}}",
+    "sectionLabel": "Watch a winning number",
+    "ticketCaption": "Your number"
+  },
+  "account": {
+    "registerTitle": "Create account",
+    "loginTitle": "Log in",
+    "emailLabel": "Email address",
+    "passwordLabel": "Password",
+    "registerButton": "Create account",
+    "loginButton": "Log in",
+    "registerLink": "No account yet? Create one",
+    "loginLink": "Already have an account? Log in",
+    "registerSuccess": "Account created successfully.",
+    "loginSuccess": "Logged in successfully."
+  },
+  "claim": {
+    "title": "Register your winning number",
+    "codeLabel": "Your code",
+    "codePlaceholder": "Enter or scan your code",
+    "claimButton": "Register",
+    "numberLabel": "Your winning number",
+    "numberPlaceholder": "Enter your winning number",
+    "invalidNumber": "Please enter a valid winning number.",
+    "loginRequired": "Please log in or create an account to register your winning number.",
+    "success": "Winning number {{number}} registered successfully!",
+    "deliveryPreferenceLabel": "Preferred delivery method (optional)",
+    "deliveryPreferenceNone": "Decide later",
+    "scan": {
+      "title": "Scan ticket",
+      "intro": "Scan the QR code on your Advent calendar, or enter the code below by hand.",
+      "startButton": "Scan QR code",
+      "cancelButton": "Stop scanning",
+      "hint": "Hold the QR code inside the frame.",
+      "starting": "Starting camera …",
+      "permissionDenied": "No camera access. Allow it in your browser settings or enter the code by hand.",
+      "unsupported": "The camera isn't available here (it needs a secure HTTPS connection). Please enter the code by hand.",
+      "cameraError": "The camera couldn't be started. Please enter the code by hand.",
+      "invalidCode": "That isn't a valid Advent calendar ticket code.",
+      "manualSectionLabel": "Enter code by hand",
+      "continueButton": "Continue",
+      "entryLink": "Register a ticket"
+    }
+  },
+  "header": {
+    "appName": "Advent calendar"
+  },
+  "orgSwitcher": {
+    "label": "My orgs",
+    "claimCount_one": "{{count}} prize claimed",
+    "claimCount_other": "{{count}} prizes claimed",
+    "hint": "Other orgs show up here automatically once you redeem a QR code there."
+  },
+  "landing": {
+    "loading": "Checking …",
+    "notFoundLoggedOut": "We don't recognize this link. Did you scan the right QR code?",
+    "loginLink": "Log in",
+    "emptyLoggedIn": "You haven't redeemed anything yet. Scan a QR code to get started.",
+    "pickerLabel": "Choose your org",
+    "orgLookupLabel": "Know your org's name?",
+    "orgLookupPlaceholder": "e.g. falken04",
+    "orgLookupButton": "Let's go"
+  }
+}

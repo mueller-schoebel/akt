@@ -1,0 +1,22 @@
+import { describe, it, expect, vi } from 'vitest'
+import { fireEvent, render, screen } from '@testing-library/react'
+import i18n from '@shared/i18n/i18n'
+import { CreateUserModal } from './CreateUserModal'
+
+const t = i18n.t.bind(i18n)
+const TOO_LONG =
+  'Das Passwort ist zu lang: höchstens 72 Zeichen, Umlaute und Sonderzeichen wie ä oder € zählen doppelt bzw. dreifach.'
+
+describe('CreateUserModal', () => {
+  it('blocks a password over 72 bytes with a field error and does not create the user', async () => {
+    const onCreate = vi.fn()
+    render(<CreateUserModal open onCancel={vi.fn()} onCreate={onCreate} t={t} />)
+
+    // 4 + 69 ASCII bytes = 73 bytes, below 128 characters.
+    fireEvent.change(screen.getByLabelText('Passwort'), { target: { value: `Aa1!${'x'.repeat(69)}` } })
+    fireEvent.click(screen.getByRole('button', { name: /OK/ }))
+
+    expect(await screen.findByText(TOO_LONG)).toBeInTheDocument()
+    expect(onCreate).not.toHaveBeenCalled()
+  })
+})

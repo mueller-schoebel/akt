@@ -1,0 +1,373 @@
+# TEMPLATE, NOT EXECUTED. The public export moves the deploy workflow here because it targets self-hosted runners.
+# Never copy it back to .github/workflows/ with a self-hosted runner: fork pull requests could then reach that server.
+
+name: Deploy via Self-Hosted Runner
+
+on:
+  workflow_run:
+    workflows: [Release (semantic)]
+    types: [completed]
+    branches:
+      - main
+  # Test environment: manual only (Actions -> Deploy -> Run workflow, or
+  # `gh workflow run deploy.yml -f environment=test --ref dev`). A successful test deploy of the
+  # PR head SHA is required to merge into main (main-deploy-gate.yml).
+  workflow_dispatch:
+    inputs:
+      environment:
+        description: 'Target environment'
+        type: choice
+        options: [production, test]
+        default: test
+      ref:
+        description: 'Commit SHA, branch or tag to deploy (default: the ref this run was started from)'
+        type: string
+        required: false
+  # #1181: called only by deploy-from-public.yml (enforced by check_workflow_hardening.py), which
+  # has already resolved and checked the commit. Not available to a manual run of this workflow.
+  workflow_call:
+    inputs:
+      environment:
+        description: 'Target environment (production or test)'
+        type: string
+        required: true
+      ref:
+        description: 'Full commit SHA to deploy'
+        type: string
+        required: true
+      public_source:
+        description: 'Check out mueller-schoebel/akt instead of this repository'
+        type: boolean
+        default: false
+      version:
+        description: 'Display version X.Y.Z (default: the newest tag of the checkout)'
+        type: string
+        default: ''
+
+permissions:
+  contents: read
+
+# One deploy per target at a time: two parallel runs would race on
+# `flask db upgrade` and `compose up`.
+concurrency:
+  group: deploy-${{ github.event_name == 'workflow_run' && 'production' || inputs.environment }}
+  cancel-in-progress: false
+
+env:
+  NODE_VERSION: '22'
+  PYTHON_VERSION: '3.13'
+
+jobs:
+  deploy:
+    # #1140: job level, so a rejected run never reaches the self-hosted runner. release.yml
+    # itself runs on workflow_run, so any other event is a spoofed workflow name.
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (github.event.workflow_run.conclusion == 'success' &&
+       github.event.workflow_run.event == 'workflow_run' &&
+       github.event.workflow_run.head_repository.full_name == github.repository)
+    # A release on main (workflow_run) deploys to production, a manual dispatch picks the target
+    # (default test). The runner label ("prod"/"test") selects the host.
+    environment: ${{ github.event_name == 'workflow_run' && 'production' || inputs.environment }}
+    # 2026-11-23: successful runs now take up to 22.6 min (median 5.8 over 21 manual
+    # dispatches; 17.2 min max on workflow_run), i.e. 76 % of the 30 min limit.
+    # Bumped to 50 for >100 % headroom over the max.
+    timeout-minutes: 50
+    runs-on:
+      - self-hosted
+      - ${{ (github.event_name == 'workflow_run' || inputs.environment == 'production') && 'prod' || 'test' }}
+    env:
+      DEPLOY_ENV: ${{ github.event_name == 'workflow_run' && 'production' || inputs.environment }}
+    steps:
+      - name: Check Release workflow status
+        if: github.event_name == 'workflow_run' && github.event.workflow_run.conclusion != 'success'
+        run: |
+          echo "❌ Release workflow failed. Aborting deployment."
+          exit 1
+      - name: Validate deploy ref
+        if: github.event_name == 'workflow_dispatch' && inputs.ref != ''
+        env:
+          INPUT_REF: ${{ inputs.ref }}
+        run: |
+          # Only plain SHAs / branch / tag names; no option-like or path-traversing values.
+          if ! printf '%s' "$INPUT_REF" | grep -Eq '^[A-Za-z0-9][A-Za-z0-9._/-]{0,199}$' \
+             || printf '%s' "$INPUT_REF" | grep -Fq '..'; then
+            echo "❌ Invalid ref '$INPUT_REF'."
+            exit 1
+          fi
+
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: ${{ inputs.public_source && 'mueller-schoebel/akt' || github.repository }}
+          # workflow_run: the commit that was released/tested; dispatch: validated input;
+          # push: the pushed commit (github.sha).
+          ref: ${{ github.event.workflow_run.head_sha || inputs.ref || github.sha }}
+          fetch-depth: 0 # Retrieve all history and tags to resolve the version
+
+      - name: Set up Docker Compose
+        run: |
+          docker --version
+          docker compose version || docker-compose --version
+
+      - name: Build and start services
+        working-directory: App
+        env:
+          DOCKER_NETWORK: ${{ secrets.DOCKER_NETWORK }}
+          # --- Sensitive values: individual GitHub Secrets (AT-170) ---
+          SECRET_KEY: ${{ secrets.SECRET_KEY }}
+          JWT_SECRET_KEY: ${{ secrets.JWT_SECRET_KEY }}
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          POSTGRES_PASSWORD: ${{ secrets.POSTGRES_PASSWORD }}
+          SUPER_ADMIN_DB_ROLE_PASSWORD: ${{ secrets.SUPER_ADMIN_DB_ROLE_PASSWORD }}
+          ADMIN_PASSWORD: ${{ secrets.ADMIN_PASSWORD }}
+          VAPID_PUBLIC_KEY: ${{ secrets.VAPID_PUBLIC_KEY }}
+          VAPID_PRIVATE_KEY: ${{ secrets.VAPID_PRIVATE_KEY }}
+          CLAIM_SECRET_ENCRYPTION_KEY: ${{ secrets.CLAIM_SECRET_ENCRYPTION_KEY }}
+          # --- Non-sensitive config: individual GitHub Variables (AT-170) ---
+          POSTGRES_USER: ${{ vars.POSTGRES_USER }}
+          POSTGRES_DB: ${{ vars.POSTGRES_DB }}
+          FLASK_APP: ${{ vars.FLASK_APP }}
+          GUNICORN_BIND: ${{ vars.GUNICORN_BIND }}
+          GUNICORN_WORKERS: ${{ vars.GUNICORN_WORKERS }}
+          GUNICORN_THREADS: ${{ vars.GUNICORN_THREADS }}
+          GUNICORN_TIMEOUT: ${{ vars.GUNICORN_TIMEOUT }}
+          JWT_ACCESS_TOKEN_EXPIRES: ${{ vars.JWT_ACCESS_TOKEN_EXPIRES }}
+          JWT_REFRESH_TOKEN_EXPIRES: ${{ vars.JWT_REFRESH_TOKEN_EXPIRES }}
+          CORS_ORIGINS: ${{ vars.CORS_ORIGINS }}
+          VITE_API_BASE_URL: ${{ vars.VITE_API_BASE_URL }}
+          # Demo mode: off unless set to "true" for this environment (AT-152). Default false.
+          DEMO_ENABLED: ${{ vars.DEMO_ENABLED }}
+          # Test only: comma-separated IPs/CIDRs of the reverse proxy (Nginx Proxy Manager) whose
+          # X-Forwarded-For is trusted. Production takes it from docker-compose.prod.yml (edge subnet),
+          # so a value set for production is refused below. Required for test: unset = backend refuses to start.
+          TRUSTED_PROXIES: ${{ vars.TRUSTED_PROXIES }}
+          VITE_API_TIMEOUT: ${{ vars.VITE_API_TIMEOUT }}
+          VITE_APP_NAME: ${{ vars.VITE_APP_NAME }}
+          # Only set on non-production environments: shows the "go to production" banner.
+          PRODUCTION_URL: ${{ vars.PRODUCTION_URL }}
+          VAPID_CLAIMS_EMAIL: ${{ vars.VAPID_CLAIMS_EMAIL }}
+          SITE_ADDRESS: ${{ vars.SITE_ADDRESS }}
+          LEGACY_ADDRESS: ${{ vars.LEGACY_ADDRESS }}
+          PUBLIC_APP_BASE_URL: ${{ vars.PUBLIC_APP_BASE_URL }}
+          # Pre-migration backup (AT-244): public age key only. Production is fail closed (#913):
+          # the key is required below and deploy.sh forces BACKUP_ENCRYPTION_FAIL_CLOSED=1
+          # (auto -> required, off refused). Test may stay on auto.
+          BACKUP_AGE_RECIPIENT: ${{ vars.BACKUP_AGE_RECIPIENT }}
+          BACKUP_ENCRYPTION: ${{ vars.BACKUP_ENCRYPTION || 'auto' }}
+          DEPLOY_BACKUP_DIR: ${{ vars.DEPLOY_BACKUP_DIR }}
+          # Only set by deploy-from-public.yml (#1181), empty otherwise.
+          RELEASE_VERSION: ${{ inputs.version }}
+        run: |
+          set -eu
+
+          # Fail loudly if any required secret/variable is missing, so a
+          # half-populated .env never reaches production (AT-170).
+          missing=""
+          for name in SECRET_KEY JWT_SECRET_KEY DATABASE_URL POSTGRES_PASSWORD \
+                      SUPER_ADMIN_DB_ROLE_PASSWORD ADMIN_PASSWORD \
+                      VAPID_PUBLIC_KEY VAPID_PRIVATE_KEY \
+                      CLAIM_SECRET_ENCRYPTION_KEY \
+                      CORS_ORIGINS VITE_API_BASE_URL; do
+            eval "value=\${$name:-}"
+            [ -z "$value" ] && missing="$missing $name"
+          done
+          if [ "${DEPLOY_ENV}" = "production" ]; then
+            for name in SITE_ADDRESS PUBLIC_APP_BASE_URL BACKUP_AGE_RECIPIENT; do
+              eval "value=\${$name:-}"
+              [ -z "$value" ] && missing="$missing $name"
+            done
+          fi
+          if [ "${DEPLOY_ENV}" != "production" ] && [ -z "${TRUSTED_PROXIES:-}" ]; then
+            missing="$missing TRUSTED_PROXIES"
+            echo "TRUSTED_PROXIES is required for ${DEPLOY_ENV}: the backend refuses to start without it (#1013)." \
+                 "See the private operations documentation."
+          fi
+          if [ -n "$missing" ]; then
+            echo "Missing required GitHub secrets/variables:$missing"
+            exit 1
+          fi
+          if [ "${DEPLOY_ENV}" = "production" ] && [ -n "${TRUSTED_PROXIES:-}" ]; then
+            echo "TRUSTED_PROXIES must not be set for production: docker-compose.prod.yml pins it to the Caddy edge subnet."
+            exit 1
+          fi
+          # Test and production builds must not bake in a localhost API URL (AT-152 hardening).
+          case "$VITE_API_BASE_URL" in
+            *localhost*|*127.0.0.1*)
+              echo "VITE_API_BASE_URL must not point to localhost on test or production."
+              exit 1 ;;
+          esac
+
+          # Display version: prod shows the release tag, test shows <tag>-dev.<sha>
+          # so a dev build is never mistaken for the released version.
+          git fetch --tags --force
+          LATEST_TAG=$(git describe --tags "$(git rev-list --tags --max-count=1)" 2>/dev/null || echo "")
+          BASE_VERSION="${RELEASE_VERSION:-${LATEST_TAG#v}}"
+          BASE_VERSION="${BASE_VERSION:-${VITE_APP_VERSION:-1.0.0}}"
+          if [ "${DEPLOY_ENV}" = "production" ]; then
+            VERSION="${BASE_VERSION}"
+          else
+            VERSION="${BASE_VERSION}-dev.$(git rev-parse --short HEAD)"
+          fi
+          echo "Deploying version ${VERSION} (commit $(git rev-parse HEAD)) to ${DEPLOY_ENV}"
+          export VITE_APP_VERSION="${VERSION}" APP_VERSION="${VERSION}"
+
+          # Assemble the runtime env files from the individual secrets/variables
+          # above, with restrictive permissions. Non-sensitive values fall back
+          # to sane defaults so only the deployment-specific ones must be set.
+          umask 077
+          {
+            printf 'FLASK_APP=%s\n'                     "${FLASK_APP:-app.py}"
+            printf 'FLASK_ENV=production\n'
+            printf 'GUNICORN_BIND=%s\n'                 "${GUNICORN_BIND:-0.0.0.0:5000}"
+            printf 'GUNICORN_WORKERS=%s\n'              "${GUNICORN_WORKERS:-2}"
+            printf 'GUNICORN_THREADS=%s\n'              "${GUNICORN_THREADS:-4}"
+            printf 'GUNICORN_TIMEOUT=%s\n'              "${GUNICORN_TIMEOUT:-60}"
+            printf 'SECRET_KEY=%s\n'                    "${SECRET_KEY}"
+            printf 'JWT_SECRET_KEY=%s\n'                "${JWT_SECRET_KEY}"
+            printf 'DATABASE_URL=%s\n'                  "${DATABASE_URL}"
+            printf 'POSTGRES_USER=%s\n'                 "${POSTGRES_USER:-tombola}"
+            printf 'POSTGRES_PASSWORD=%s\n'             "${POSTGRES_PASSWORD}"
+            printf 'POSTGRES_DB=%s\n'                   "${POSTGRES_DB:-tombola}"
+            printf 'SUPER_ADMIN_DB_ROLE_PASSWORD=%s\n'  "${SUPER_ADMIN_DB_ROLE_PASSWORD}"
+            printf 'JWT_ACCESS_TOKEN_EXPIRES=%s\n'      "${JWT_ACCESS_TOKEN_EXPIRES:-3600}"
+            printf 'JWT_REFRESH_TOKEN_EXPIRES=%s\n'     "${JWT_REFRESH_TOKEN_EXPIRES:-2592000}"
+            printf 'CORS_ORIGINS=%s\n'                  "${CORS_ORIGINS}"
+            printf 'ADMIN_PASSWORD=%s\n'                "${ADMIN_PASSWORD}"
+            printf 'VAPID_PUBLIC_KEY=%s\n'               "${VAPID_PUBLIC_KEY}"
+            printf 'VAPID_PRIVATE_KEY=%s\n'              "${VAPID_PRIVATE_KEY}"
+            printf 'VAPID_CLAIMS_EMAIL=%s\n'             "${VAPID_CLAIMS_EMAIL:-admin@example.com}"
+            printf 'CLAIM_SECRET_ENCRYPTION_KEY=%s\n'    "${CLAIM_SECRET_ENCRYPTION_KEY}"
+            printf 'PUBLIC_APP_BASE_URL=%s\n'            "${PUBLIC_APP_BASE_URL:-}"
+            # Demo mode is off unless a deployment opts in (AT-152).
+            printf 'DEMO_ENABLED=%s\n'                   "${DEMO_ENABLED:-false}"
+            # TRUSTED_PROXIES: one source per environment. Production: docker-compose.prod.yml only.
+            # Test: this file (required and checked above; unset = backend refuses to start).
+            if [ "${DEPLOY_ENV}" != "production" ] && [ -n "${TRUSTED_PROXIES:-}" ]; then
+              printf 'TRUSTED_PROXIES=%s\n'              "${TRUSTED_PROXIES}"
+            fi
+            printf 'APP_VERSION=%s\n'                    "${APP_VERSION}"
+          } > ./Backend/.env
+
+          {
+            printf 'VITE_API_BASE_URL=%s\n'  "${VITE_API_BASE_URL}"
+            printf 'VITE_API_TIMEOUT=%s\n'   "${VITE_API_TIMEOUT:-10000}"
+            printf 'VITE_APP_NAME=%s\n'      "${VITE_APP_NAME:-AdventskalenderTombola}"
+            printf 'VITE_PRODUCTION_URL=%s\n' "${PRODUCTION_URL:-}"
+          } > ./Frontend/.env
+
+          # CustomerPWA (HAP-38): no VITE_* build vars are needed — the app
+          # calls the backend via relative fetch('/api/...') paths rather
+          # than a baked-in base URL (see App/CustomerPWA/Dockerfile), so
+          # this env_file only exists to satisfy docker-compose.yml's
+          # `required: true` env_file entry for the customer-pwa service.
+          : > ./CustomerPWA/.env
+
+          # Escape '$' to prevent docker compose variable interpolation in env_file values
+          sed -i 's/\$/\$\$/g' ./Backend/.env ./Frontend/.env ./CustomerPWA/.env
+
+          # Compose-interpolated values that are not in an env_file; scripts/ops/compose_prod.sh
+          # reads this so manual compose calls use the same environment as this deploy.
+          if [ "${DEPLOY_ENV}" = "production" ]; then
+            printf 'SITE_ADDRESS=%s\nLEGACY_ADDRESS=%s\n' "${SITE_ADDRESS}" "${LEGACY_ADDRESS:-}" > ./.env.prod
+          fi
+
+          # `depends_on.required: false` (used for clamav/docker-proxy) needs
+          # Docker Compose >= 2.20.
+          compose_version="$(docker compose version --short 2>/dev/null || true)"
+          compose_version="${compose_version#v}"
+          compose_major="${compose_version%%.*}"
+          compose_rest="${compose_version#*.}"
+          compose_minor="${compose_rest%%.*}"
+          case "${compose_major}${compose_minor}" in
+            ''|*[!0-9]*)
+              echo "Cannot determine Docker Compose version (got '${compose_version}'). Docker Compose >= 2.20 is required."
+              exit 1 ;;
+          esac
+          if [ "$compose_major" -lt 2 ] || { [ "$compose_major" -eq 2 ] && [ "$compose_minor" -lt 20 ]; }; then
+            echo "Docker Compose ${compose_version} is too old; >= 2.20 is required (depends_on.required)."
+            exit 1
+          fi
+
+          # The docker-proxy container runs with the host's docker group so it can
+          # open /var/run/docker.sock; a wrong GID makes ClamAV status unavailable.
+          DOCKER_GID="$(getent group docker | cut -d: -f3)"
+          if [ -z "$DOCKER_GID" ]; then
+            echo "Could not determine the host 'docker' group GID (getent group docker returned nothing)."
+            exit 1
+          fi
+          export DOCKER_GID
+
+          # Use secret if set, otherwise default to proxy-tier
+          DOCKER_NETWORK="${DOCKER_NETWORK:-proxy-tier}"
+          export DOCKER_NETWORK
+
+          # Ensure external network exists (created by infra/proxy, e.g. Nginx Proxy Manager)
+          echo "Using external network: ${DOCKER_NETWORK}"
+          docker network inspect "${DOCKER_NETWORK}" >/dev/null 2>&1 || docker network create "${DOCKER_NETWORK}"
+
+          # Export only VITE_* build variables safely (without sourcing the file)
+          while IFS= read -r line || [ -n "$line" ]; do
+            line="${line%$'\r'}"
+            case "$line" in
+              ''|'#'*) continue ;;
+            esac
+
+            key="${line%%=*}"
+            value="${line#*=}"
+
+            case "$key" in
+              VITE_*) export "$key=$value" ;;
+            esac
+          done < ./Frontend/.env
+
+          # The test environment runs in its own compose project, so its volumes are separate from the
+          # old production stack's (project "app"). It must never take over that stack's containers:
+          # refuse while any advent-* container belongs to another project.
+          if [ "${DEPLOY_ENV}" = "test" ]; then
+            export COMPOSE_PROJECT_NAME=tombola-test
+            for c in advent-db advent-clamav advent-docker-proxy advent-backend advent-frontend advent-customer-pwa; do
+              owner="$(docker inspect -f '{{ index .Config.Labels "com.docker.compose.project" }}' "$c" 2>/dev/null || true)"
+              if [ -n "$owner" ] && [ "$owner" != "${COMPOSE_PROJECT_NAME}" ]; then
+                echo "❌ Container '$c' belongs to compose project '$owner' (the old production stack?)."
+                echo "   Retire it first with scripts/ops/retire_old_stack.sh (its volumes and images are kept for a rollback)."
+                exit 1
+              fi
+            done
+          fi
+
+          # Production adds the Caddy override (no published ports, TLS).
+          # (-f is explicit in both cases: rollback adds an override file, which would disable the default.)
+          COMPOSE="docker compose -f docker-compose.yml"
+          if [ "${DEPLOY_ENV}" = "production" ]; then
+            COMPOSE="docker compose -f docker-compose.yml -f docker-compose.prod.yml"
+          fi
+
+          # Hardened sequence (AT-244, scripts/deploy/deploy.sh, docs: deploy-gate/deploy-hardening.md):
+          # snapshot the running images -> build -> pg_dump backup -> migrate in a one-off container
+          # (old backend keeps serving) -> start new services + health check -> roll back the
+          # images if the health check fails. The migration is never rolled back (forward-only).
+          DEPLOY=./scripts/deploy/deploy.sh
+          export COMPOSE DEPLOY_ENV
+
+          # NOTE (HAP-38): customer-pwa only starts its own container (port 5174); /kunde on the shared
+          # public domain is routed by Caddy in production (docker-compose.prod.yml / Caddyfile).
+          "$DEPLOY" snapshot
+          $COMPOSE build
+          "$DEPLOY" backup
+          "$DEPLOY" migrate
+          if ! "$DEPLOY" release; then
+            echo "❌ Deploy failed the health check - rolling back to the previous images."
+            "$DEPLOY" rollback || echo "Rollback not possible (see above)."
+            exit 1
+          fi
+      - name: Tighten permissions of the generated env files
+        # They must stay: compose reads them for every later command (scripts/ops/compose_prod.sh) and
+        # the DB backup timer reads Backend/.env. Running containers keep their env in their own config.
+        if: always()
+        working-directory: App
+        run: |
+          for f in Backend/.env Frontend/.env CustomerPWA/.env .env.prod; do
+            [ -f "$f" ] && chmod 600 "$f"
+          done
+          exit 0

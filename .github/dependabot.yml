@@ -1,0 +1,186 @@
+version: 2
+updates:
+  # Frontend + CustomerPWA Dependencies (npm workspaces)
+  #
+  # Directory MUST be the workspace root ('/'), not '/App/Frontend': this
+  # repo uses npm workspaces (App/Frontend, App/Backend, App/CustomerPWA)
+  # with a single lockfile at the root. Pointing Dependabot at a workspace
+  # subdirectory made it bump that workspace's package.json without ever
+  # touching the shared package-lock.json, so `npm ci` failed on every
+  # resulting PR ("lock file's X does not satisfy X") — and it silently
+  # never tracked App/CustomerPWA's own dependencies at all.
+  - package-ecosystem: 'npm'
+    directory: '/'
+    target-branch: 'dev'
+    # #946: monthly (first day of the month) to stay inside the CI minutes budget.
+    schedule:
+      interval: 'monthly'
+      time: '06:00'
+    # #946: at most 2 open PRs (the groups below bundle the updates)
+    open-pull-requests-limit: 2
+    assignees:
+      - 'MaxNize'
+    # Gruppiere Dependencies intelligent
+    groups:
+      # Patch-Updates für alle production dependencies
+      production-patches:
+        dependency-type: 'production'
+        update-types: ['patch']
+      # Minor-Updates für production dependencies
+      production-minor:
+        dependency-type: 'production'
+        update-types: ['minor']
+      # Alle development dependency updates zusammen
+      development-dependencies:
+        dependency-type: 'development'
+        update-types: ['minor', 'patch']
+    # Bessere Commit Messages
+    commit-message:
+      prefix: 'chore(deps)'
+      prefix-development: 'chore(deps-dev)'
+    # Labels für Priorisierung
+    labels:
+      - 'dependencies'
+      - 'frontend'
+    # #946: no automatic rebase. Every rebase re-ran the CI suite on every open
+    # Dependabot PR whenever dev moved (33 runs, ~1,600 min in Nov 2026). dev
+    # does not require up-to-date branches (strict=false), so a PR only needs a
+    # rebase on a real conflict: comment `@dependabot rebase` on the PR.
+    rebase-strategy: 'disabled'
+    # Ignores für problematische Dependencies
+    ignore:
+      # vitest 5.1.x hoists to the repo root when App/Frontend and App/CustomerPWA
+      # both use it. The root then resolves the vite 7 copy that
+      # @vitejs/plugin-react 5.x (peer vite <= 7) needs, and App/Frontend's
+      # vite.config.ts no longer type checks (TS2769 in `tsc -p tsconfig.node.json`).
+      # Ignored until plugin-react moves to a vite-8-compatible major.
+      - dependency-name: 'vitest'
+        update-types: ['version-update:semver-minor', 'version-update:semver-patch']
+      - dependency-name: '@vitest/coverage-v8'
+        update-types: ['version-update:semver-minor', 'version-update:semver-patch']
+
+  # Backend Dependencies (pip)
+  - package-ecosystem: 'pip'
+    directory: '/App/Backend'
+    target-branch: 'dev'
+    # #946: monthly (first day of the month) to stay inside the CI minutes budget.
+    schedule:
+      interval: 'monthly'
+      time: '06:00'
+    # #946: one open (grouped) PR at a time
+    open-pull-requests-limit: 1
+    assignees:
+      - 'MaxNize'
+    # Gruppiere Python-Dependencies
+    groups:
+      # Security patches sofort
+      security-patches:
+        patterns:
+          - '*'
+        update-types: ['patch']
+      # Minor updates zusammengefasst
+      minor-updates:
+        patterns:
+          - '*'
+        update-types: ['minor']
+    commit-message:
+      prefix: 'chore(deps)'
+      include: 'scope'
+    labels:
+      - 'dependencies'
+      - 'backend'
+    rebase-strategy: 'disabled' # #946, see the npm entry
+
+  # GitHub Actions Updates
+  - package-ecosystem: 'github-actions'
+    directory: '/'
+    target-branch: 'dev'
+    # #946: monthly (first day of the month) to stay inside the CI minutes budget.
+    schedule:
+      interval: 'monthly'
+      time: '06:00'
+    open-pull-requests-limit: 1
+    assignees:
+      - 'MaxNize'
+    commit-message:
+      prefix: 'ci'
+      include: 'scope'
+    labels:
+      - 'dependencies'
+      - 'ci/cd'
+    rebase-strategy: 'disabled' # #946, see the npm entry
+
+  # Docker base images (backend) (#1081): monthly, one open PR, same budget rules as above.
+  - package-ecosystem: 'docker'
+    directory: '/App/Backend'
+    target-branch: 'dev'
+    schedule:
+      interval: 'monthly'
+      time: '06:00'
+    open-pull-requests-limit: 1
+    assignees:
+      - 'MaxNize'
+    commit-message:
+      prefix: 'chore(deps)'
+      include: 'scope'
+    labels:
+      - 'dependencies'
+      - 'docker'
+      - 'backend'
+    rebase-strategy: 'disabled' # #946, see the npm entry
+
+  # Docker base images (frontend) (#1081): monthly, one open PR, same budget rules as above.
+  - package-ecosystem: 'docker'
+    directory: '/App/Frontend'
+    target-branch: 'dev'
+    schedule:
+      interval: 'monthly'
+      time: '06:00'
+    open-pull-requests-limit: 1
+    assignees:
+      - 'MaxNize'
+    commit-message:
+      prefix: 'chore(deps)'
+      include: 'scope'
+    labels:
+      - 'dependencies'
+      - 'docker'
+      - 'frontend'
+    rebase-strategy: 'disabled' # #946, see the npm entry
+
+  # Docker base images (pwa) (#1081): monthly, one open PR, same budget rules as above.
+  - package-ecosystem: 'docker'
+    directory: '/App/CustomerPWA'
+    target-branch: 'dev'
+    schedule:
+      interval: 'monthly'
+      time: '06:00'
+    open-pull-requests-limit: 1
+    assignees:
+      - 'MaxNize'
+    commit-message:
+      prefix: 'chore(deps)'
+      include: 'scope'
+    labels:
+      - 'dependencies'
+      - 'docker'
+      - 'pwa'
+    rebase-strategy: 'disabled' # #946, see the npm entry
+
+  # Docker Compose images (postgres, clamav, caddy ...) (#1081)
+  - package-ecosystem: 'docker-compose'
+    directory: '/App'
+    target-branch: 'dev'
+    schedule:
+      interval: 'monthly'
+      time: '06:00'
+    open-pull-requests-limit: 1
+    assignees:
+      - 'MaxNize'
+    commit-message:
+      prefix: 'chore(deps)'
+      include: 'scope'
+    labels:
+      - 'dependencies'
+      - 'docker'
+    rebase-strategy: 'disabled' # #946, see the npm entry

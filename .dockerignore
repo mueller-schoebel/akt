@@ -1,0 +1,34 @@
+# Root .dockerignore — scoped for the frontend Docker build context (App/Frontend/Dockerfile)
+# The build context is the repo root, so we exclude everything not needed by the frontend build.
+
+# Version control
+.git
+.gitignore
+
+# Node modules (Docker installs these fresh via npm ci)
+node_modules
+App/Frontend/node_modules
+App/Backend/node_modules
+
+# Python / Backend
+App/Backend/
+pyproject.toml
+
+# CI/CD and tooling
+.github/
+.vscode/
+.agents/
+
+# Build artifacts
+App/Frontend/dist
+App/Frontend/dist-ssr
+
+# Docs and examples
+Docs/
+example/
+api_examples.json
+
+# Misc
+*.log
+*.local
+.DS_Store

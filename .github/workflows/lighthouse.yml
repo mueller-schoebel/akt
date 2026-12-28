@@ -1,0 +1,70 @@
+name: Lighthouse CI
+
+# AT-217: real merge gate. AT-197 introduced this report-only (assertions
+# on "warn", continue-on-error: true) to collect a baseline before setting
+# real budgets. Two weeks of PR runs consistently showed performance stuck
+# at 0.46-0.51 (with the placeholder minScore already 0.6) because of a
+# ~1.86MB main JS bundle; AT-217 fixed that by route-level code-splitting
+# the org-scoped screens and SuperAdminScreen out of the main chunk
+# (App/Frontend/src/App/tabItems.tsx, MainContent.tsx), which brought
+# performance to a consistent ~0.67-0.69 locally. See .lighthouserc.json
+# for the resulting thresholds.
+on:
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# #946: a newer push to the release PR supersedes the running audit.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  lighthouse:
+    name: Lighthouse Audit
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    # vite.config.ts refuses production mode without VITE_API_BASE_URL. Both the
+    # build and `vite preview` (started by `lhci autorun`) run in production
+    # mode, so the job sets it, not only the build step.
+    # #1135: same origin as the audited page (lighthouserc url), like
+    # production, where frontend and API share one origin. With the former
+    # http://localhost:5000 (a second, unreachable origin) Lighthouse's
+    # simulated throttling charged the login screen's GET /api/demo/status a
+    # fresh cross-origin connection on the LCP path: about +1.2 s LCP and
+    # -0.10 performance, which pushed the median under minScore 0.6. No
+    # backend runs here; the request still fails, as before. The preview
+    # proxy (vite.config.ts preview.proxy) forwards /api to a closed local
+    # port so that failure is an immediate connection refusal instead of a
+    # DNS lookup of the compose hostname `backend`.
+    env:
+      VITE_API_BASE_URL: http://localhost:4173
+      VITE_DEV_PROXY_TARGET: http://127.0.0.1:5000
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Setup Node.js
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: '22'
+          cache: 'npm'
+          cache-dependency-path: package-lock.json
+
+      - name: Install dependencies
+        working-directory: App/Frontend
+        # Plain `npm ci`: the lockfile (generated with npm 10) carries the
+        # optional @rollup/rollup-* platform packages, so no workaround.
+        run: npm ci --prefer-offline
+
+      - name: Build frontend
+        working-directory: App/Frontend
+        run: npm run build
+
+      - name: Run Lighthouse CI
+        working-directory: App/Frontend
+        run: npx --no-install lhci autorun

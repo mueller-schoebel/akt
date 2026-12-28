@@ -1,0 +1,57 @@
+name: CodeQL
+
+# AT-250: CodeQL for Python and JavaScript/TypeScript.
+# Code scanning on PRIVATE repos requires GitHub Advanced Security (not
+# available for this personal private repo as of 2026-10-15: the code-scanning
+# API answers 403 "not enabled"). The job is therefore gated: it runs when the
+# repo is public OR the repository variable CODEQL_ENABLED is set to 'true'
+# (Settings > Variables) once GHAS/public visibility exists. Until then the
+# job is skipped, never red. See Docs/documentation/ops/security/security-scanning.md.
+
+on:
+  pull_request:
+    branches: [dev, main]
+  push:
+    branches: [main]
+  schedule:
+    - cron: '41 3 * * 2' # Tuesdays 03:41 UTC
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: codeql-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  analyze:
+    name: CodeQL (${{ matrix.language }})
+    if: vars.CODEQL_ENABLED == 'true' || github.event.repository.private == false
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      security-events: write
+      actions: read
+    strategy:
+      fail-fast: false
+      matrix:
+        language: [python, javascript-typescript]
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Initialize CodeQL
+        uses: github/codeql-action/init@33d7b85da1a04171e211befe2c739303b9a4c066 # v4.39.3
+        with:
+          languages: ${{ matrix.language }}
+          build-mode: none
+          queries: security-extended
+
+      - name: Analyze
+        uses: github/codeql-action/analyze@915412ff23e8b7659517e607487dbeae018f2934 # v4.39.5
+        with:
+          category: /language:${{ matrix.language }}

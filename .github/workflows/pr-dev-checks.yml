@@ -1,0 +1,300 @@
+name: PR Checks (dev)
+
+# AT-246: lightweight CI for feature -> dev pull requests.
+#
+# tests.yml deliberately runs nothing for these PRs (AT-203: the full suite
+# was too expensive per PR; AT-219 only re-enabled it for Dependabot). That
+# left the husky pre-push hook as the only guard, and hooks can be skipped.
+# This workflow re-runs the same static checks the pre-push hook runs, plus
+# the cheap structure/translation gates from tests.yml — no unit tests, no
+# Postgres, no build, no E2E.
+#
+# Runtime budget: < 5 minutes wall-clock (jobs run in parallel; each has a
+# hard timeout below). If a step pushes the workflow over budget, move it to
+# tests.yml (dev -> main) instead of raising the budget.
+# See Docs/documentation/ops/devops/github-actions/pr-checks/pr-dev-checks.md.
+#
+# The required-check candidate is the aggregator job "PR Fast Check" — keep
+# its name stable. There is intentionally NO workflow-level `paths:` filter:
+# a skipped workflow leaves a required check pending forever.
+#
+# #946 (CI minutes budget): draft PRs skip the check jobs, and PR Fast
+# Check reports them as failed ("draft, not checked") so a draft never shows
+# green. `ready_for_review` is in the trigger types, so marking the PR ready
+# re-runs everything on the same commit before it can be merged.
+on:
+  pull_request:
+    branches: [dev]
+    types: [opened, synchronize, reopened, ready_for_review]
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  NODE_VERSION: '22'
+  PYTHON_VERSION: '3.13'
+
+jobs:
+  frontend:
+    name: Frontend Lint, Structure & Types
+    runs-on: ubuntu-latest
+    # Dependabot PRs into dev get a scoped suite from tests.yml (AT-219, #946).
+    if: github.event.pull_request.user.login != 'dependabot[bot]' && !github.event.pull_request.draft
+    timeout-minutes: 5
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+
+      - name: Setup Node.js
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: 'npm'
+          cache-dependency-path: package-lock.json
+
+      - name: Install dependencies
+        working-directory: App/Frontend
+        run: |
+          npm ci --prefer-offline --no-optional
+          # Native binaries skipped by --no-optional (same set as tests.yml)
+          npm install --no-save @rollup/rollup-linux-x64-gnu || true
+          npm install --no-save @rolldown/binding-linux-x64-gnu || true
+          npm install --no-save @fallow-cli/linux-x64-gnu || true
+
+      # `npm run lint` = eslint + fallow audit + lint:structure + lint:arch
+      - name: Lint (eslint, fallow, component structure, architecture)
+        working-directory: App/Frontend
+        run: npm run lint
+
+      # AT-314: eslint warning count may only shrink.
+      - name: Check eslint warning ratchet
+        working-directory: App/Frontend
+        run: |
+          npm run lint:eslint-json
+          python3 ../../scripts/ci/ratchet.py check --only frontend_eslint_warnings --eslint-json eslint-report.json
+
+      - name: Check i18n key usage
+        working-directory: App/Frontend
+        run: npm run lint:i18n
+
+      - name: Type checking
+        working-directory: App/Frontend
+        run: npm run type-check
+
+  backend:
+    name: Backend Lint, Structure & Principles
+    runs-on: ubuntu-latest
+    if: github.event.pull_request.user.login != 'dependabot[bot]' && !github.event.pull_request.draft
+    timeout-minutes: 5
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Setup Python
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+          cache: 'pip'
+          cache-dependency-path: |
+            App/Backend/requirements.txt
+            App/Backend/requirements-semgrep.txt
+
+      - name: Install dependencies
+        working-directory: App/Backend
+        run: |
+          pip install --upgrade pip
+          pip install -r requirements.txt
+          pip install -r requirements-dev.txt
+
+      - name: Check review principles register
+        run: python3 scripts/check_principles.py
+
+      # AT-247: every action pinned to a commit SHA, every workflow with a
+      # top-level `permissions:` block.
+      - name: Check workflow hardening (SHA pins, permissions)
+        run: |
+          python3 scripts/ci/check_workflow_hardening.py
+          python3 -m unittest scripts/ci/check_workflow_hardening_test.py
+
+      # AT-272 / #911: the token register (.github/token-register.yml) is valid and its renewal
+      # docs exist; the expiry logic is tested offline. The reminder job itself runs only on
+      # schedule, because it holds PROJECT_TOKEN.
+      - name: Check token register
+        run: |
+          python3 scripts/ci/token_expiry.py validate
+          python3 -m unittest scripts/ci/token_expiry_test.py
+
+      # Issue #932: the audit register (names, scheduled workflows, ages) is valid; the watchdog
+      # and the audit gate are tested offline. release_gate_test.py is run here as well.
+      - name: Check audit register, watchdog and release gate
+        run: |
+          python3 scripts/ci/audit_watchdog.py validate
+          python3 -m unittest scripts/ci/release_gate_test.py
+
+      # AT-241: versioned branch rulesets parse and their required checks
+      # exist as job names.
+      - name: Check branch rulesets (.github/rulesets)
+        run: |
+          python3 scripts/ci/check_rulesets.py validate
+          python3 -m unittest scripts/ci/check_rulesets_test.py
+
+      # AT-315: workflows/hooks/docs only call existing, documented make
+      # targets; lint/test tools go through make unless allowlisted.
+      - name: Check make-target drift (workflows, hooks, docs)
+        run: |
+          python3 scripts/ci/check_make_target_drift.py
+          python3 -m unittest scripts/ci/check_make_target_drift_test.py
+
+      # AT-314: baselines/allowlists may only shrink (see
+      # Docs/documentation/ops/devops/github-actions/ratchets/ratchets.md).
+      - name: Check ratchets (allowlists, known drift)
+        run: |
+          python3 scripts/ci/ratchet.py check
+          python3 -m unittest scripts/ci/ratchet_test.py
+          python3 -m unittest scripts/ci/trend_report_test.py # AT-304
+
+      # #946: CI minutes report (fake gh, no GitHub calls) and the tests.yml scope decision.
+      - name: Test CI minutes report and CI scope
+        run: python3 -m unittest scripts/ci/ci_minutes_report_test.py scripts/ci/ci_scope_test.py
+
+      # AT-276: project status rules (pull request and release events).
+      - name: Test project-status rules
+        run: python3 -m unittest scripts/ci/project_status_test.py
+
+      # merge-dev gate (scripts/merge_dev_pr.sh, `make merge-dev`): fake-gh tests
+      # only, no GitHub calls.
+      - name: Test merge-dev gate
+        run: python3 -m unittest scripts/merge_dev_pr_test.py
+
+      # Release review scripts (issue #879): stdlib only; the tests use fixtures and a
+      # local http.server stub, no GitHub or internet access.
+      - name: Test release scripts (briefing, smoke check)
+        run: python3 -m unittest scripts/release/release_briefing_test.py scripts/release/smoke_check_test.py
+
+      # `make lint` = ruff, mypy, bandit, pydocstyle, file lengths,
+      # check_project_structure.py, check_architecture_boundaries.py
+      - name: Lint (incl. project structure & architecture)
+        working-directory: App/Backend
+        run: |
+          export PYTHONPATH="${PYTHONPATH}:$(pwd)"
+          make lint
+
+      # AT-351: tenant-isolation rules (.semgrep/) — rule self-tests, scan of
+      # App/Backend/app, finding count gated by the semgrep_tenant_findings
+      # ratchet. Semgrep is hash-locked (requirements-semgrep.txt) and gets its
+      # own venv so its pins cannot shift the app's dependencies.
+      - name: Install semgrep (hash-locked, own venv)
+        run: |
+          python -m venv "$RUNNER_TEMP/semgrep-venv"
+          "$RUNNER_TEMP/semgrep-venv/bin/pip" install --require-hashes -r App/Backend/requirements-semgrep.txt
+
+      - name: Semgrep tenant-isolation rules + ratchet
+        working-directory: App/Backend
+        run: make lint-semgrep SEMGREP="$RUNNER_TEMP/semgrep-venv/bin/semgrep"
+
+      - name: Check error_code/i18n translation parity
+        working-directory: App/Backend
+        run: python3 scripts/check_error_code_translations.py
+
+      - name: Check domain exceptions pass error_code
+        working-directory: App/Backend
+        run: python3 scripts/check_error_code_required.py
+
+      - name: Check Babel translation catalog
+        working-directory: App/Backend
+        run: python3 scripts/check_translation_catalog.py
+
+  # Backup encryption scripts (#913): stubbed docker, real age; no Postgres, no systemd.
+  backup-scripts:
+    name: Backup Encryption Script Tests
+    runs-on: ubuntu-latest
+    if: github.event.pull_request.user.login != 'dependabot[bot]' && !github.event.pull_request.draft
+    timeout-minutes: 5
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Install age
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq age
+
+      - name: Run backup_encryption_test.sh
+        env:
+          REQUIRE_AGE: '1'
+        run: bash App/scripts/backup_encryption_test.sh
+
+  # #1070: a broken Caddyfile takes production down, and docker-checks.yml only runs for PRs into
+  # main. Same check as its compose-config job (check_prod_compose.sh, incl. `caddy validate` with
+  # the pinned prod image), but only when the edge config changed.
+  edge-config:
+    name: Edge Config (Caddyfile, prod compose)
+    runs-on: ubuntu-latest
+    if: github.event.pull_request.user.login != 'dependabot[bot]' && !github.event.pull_request.draft
+    timeout-minutes: 5
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+
+      - name: Detect edge config changes
+        id: changes
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: |
+          if git diff --name-only "$BASE_SHA"...HEAD -- App/Caddyfile 'App/docker-compose*.yml' \
+              App/scripts/check_prod_compose.sh | grep -q .; then
+            echo "run=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "run=false" >> "$GITHUB_OUTPUT"
+            echo "No edge config change, skipping."
+          fi
+
+      - name: Validate Caddyfile and prod compose
+        if: steps.changes.outputs.run == 'true'
+        working-directory: App
+        env:
+          DOCKER_NETWORK: proxy-tier
+          SITE_ADDRESS: ci.example.test
+        run: bash scripts/check_prod_compose.sh
+
+  # Stable, single check name for branch protection (AT-241). Always runs so
+  # the check is reported even when the jobs above are skipped (Dependabot, drafts).
+  pr-fast-check:
+    name: PR Fast Check
+    runs-on: ubuntu-latest
+    needs: [frontend, backend, backup-scripts, edge-config]
+    if: always()
+    timeout-minutes: 2
+
+    steps:
+      - name: Verify upstream jobs
+        env:
+          RESULTS: ${{ needs.frontend.result }} ${{ needs.backend.result }} ${{ needs['backup-scripts'].result }} ${{ needs['edge-config'].result }}
+          DRAFT: ${{ github.event.pull_request.draft }}
+        run: |
+          echo "Job results: $RESULTS"
+          # #946: a draft is not checked, so it must never show a green PR Fast
+          # Check. It fails with a clear message instead (drafts cannot be
+          # merged anyway); marking the PR ready re-runs everything.
+          if [[ "$DRAFT" == "true" ]]; then
+            echo "::error::Draft PR, not checked. Mark it ready for review to run the PR checks."
+            exit 1
+          fi
+          # "skipped" is fine (Dependabot PRs); failure/cancelled is not.
+          for r in $RESULTS; do
+            if [[ "$r" != "success" && "$r" != "skipped" ]]; then
+              echo "::error::A fast PR check failed or was cancelled ($r)."
+              exit 1
+            fi
+          done
+          echo "All fast PR checks passed."

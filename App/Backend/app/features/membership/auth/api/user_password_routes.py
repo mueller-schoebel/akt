@@ -1,0 +1,69 @@
+"""Admin password reset of another user in the caller's own organization.
+
+Resetting another admin's password needs the caller's ``current_password``
+(#868); an admin's own password changes only through ``PUT /api/auth/profile``.
+"""
+
+from flask_jwt_extended import get_current_user
+from flask_restx import Resource
+
+from app.core.shared.common_models import error_model
+from app.core.shared.utils.auth import admin_required
+from app.core.shared.utils.validation import validate_password_strength
+from app.features.membership.auth.api.reauth_rate_limit import (
+    reauth_limit,
+    require_admin_reauth,
+)
+from app.features.membership.auth.api.routes import auth_ns
+from app.features.membership.auth.api.user_api_models import user_reset_password_model
+from app.features.membership.auth.api.user_routes import (
+    _current_organization_id,
+    _target_user,
+)
+from app.features.membership.auth.domain.admin_reauth import (
+    ACTION_RESET_ADMIN_PASSWORD,
+    ADMIN_ROLE,
+    log_admin_privileged_action,
+)
+from app.features.membership.auth.domain.user_role_guard import (
+    reject_own_credentials_change,
+)
+from app.features.membership.auth.domain.user_service import UserService
+
+
+@auth_ns.route("/users/<int:user_id>/reset-password")
+@auth_ns.param("user_id", "The user identifier")
+class UserResetPassword(Resource):
+    """Handle resetting a user's password (admin only)."""
+
+    @auth_ns.doc("reset_user_password", security="jwt")
+    @auth_ns.expect(user_reset_password_model, validate=True)
+    @auth_ns.response(200, "Password reset successfully")
+    @auth_ns.response(400, "Validation error or current password missing (admin target)", error_model)
+    @auth_ns.response(403, "Admin access required or current password wrong", error_model)
+    @auth_ns.response(404, "User not found", error_model)
+    @auth_ns.response(429, "Rate limit exceeded", error_model)
+    @admin_required
+    @reauth_limit()
+    def post(self, user_id):
+        """Reset a user's password (admin only, scoped to the caller's own organization).
+
+        Resetting another admin's password requires the caller's
+        ``current_password`` (#868).
+        """
+        organization_id = _current_organization_id()
+        UserService.reject_if_demo_org(organization_id)
+        caller = get_current_user()
+        reject_own_credentials_change(caller, user_id)
+
+        data = auth_ns.payload or {}
+        target = _target_user(user_id, organization_id)
+        actions = [ACTION_RESET_ADMIN_PASSWORD] if target.role == ADMIN_ROLE else []
+        require_admin_reauth(caller, actions=actions, target_id=user_id)
+
+        password = data.get("password", "")
+        validate_password_strength(password)
+
+        UserService.update_password(user_id, password, organization_id=organization_id)
+        log_admin_privileged_action(caller, user_id, actions)
+        return {"message": "Password reset successfully"}, 200

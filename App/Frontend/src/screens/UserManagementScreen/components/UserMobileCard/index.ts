@@ -1,0 +1,1 @@
+export { renderUserMobileCard } from './UserMobileCard'

@@ -1,0 +1,70 @@
+"""Tests for the app factory's reverse-proxy handling (create_app in app/__init__.py)."""
+
+import pytest
+
+from app import create_app
+from app.core.config.config import ProductionConfig
+from app.core.shared.utils.trusted_proxy import TrustedProxyFix
+
+
+@pytest.fixture
+def production_env(monkeypatch):
+    """Provide the env a production boot needs and skip its DB-touching startup steps."""
+    for var, value in {
+        "SECRET_KEY": "test-secret",
+        "JWT_SECRET_KEY": "test-jwt-secret",
+        "DATABASE_URL": "sqlite:///:memory:",
+        "VAPID_PUBLIC_KEY": "test-vapid-public",
+        "VAPID_PRIVATE_KEY": "test-vapid-private",
+        "CLAIM_SECRET_ENCRYPTION_KEY": "test-claim-secret-encryption-key",
+    }.items():
+        monkeypatch.setenv(var, value)
+    # CORS_ORIGINS is evaluated once at class-body/import time (see
+    # config.py), so a plain setenv here is too late — must patch the
+    # already-computed class attribute directly, like config_test.py does.
+    monkeypatch.setattr(ProductionConfig, "CORS_ORIGINS", ["https://example.com"])
+    # Skip the DB-touching startup steps — these tests only care about
+    # the WSGI middleware stack create_app assembles, not a full boot.
+    monkeypatch.setattr(
+        "app.core.config.app_factory_helpers.seed_admin_and_register_cli",
+        lambda app, config_name: None,
+    )
+    monkeypatch.setattr(
+        "app.core.config.app_factory_jobs.register_background_jobs",
+        lambda app, config_name: None,
+    )
+    return monkeypatch
+
+
+class TestProxyFix:
+    """Test cases for the trusted-proxy middleware per environment."""
+
+    @pytest.mark.parametrize(
+        ("trusted_proxies", "expected_networks"),
+        [("", []), ("172.31.250.0/28", ["172.31.250.0/28"])],
+        ids=["empty-trust-nobody", "subnet"],
+    )
+    def test_production_trusts_only_the_configured_networks(
+        self, production_env, trusted_proxies, expected_networks
+    ):
+        """Production: a set value trusts only those networks, an explicitly empty one nobody."""
+        production_env.setattr(ProductionConfig, "TRUSTED_PROXIES", trusted_proxies)
+
+        app = create_app("production")
+
+        assert isinstance(app.wsgi_app, TrustedProxyFix)
+        assert [str(n) for n in app.wsgi_app.networks] == expected_networks
+
+    def test_production_without_trusted_proxies_refuses_to_start(self, production_env):
+        """F-10 (#1013): unset in production fails closed instead of trusting any peer's X-Forwarded-For."""
+        production_env.setattr(ProductionConfig, "TRUSTED_PROXIES", None)
+
+        with pytest.raises(ValueError, match="TRUSTED_PROXIES"):
+            create_app("production")
+
+    def test_testing_trusts_no_proxy_by_default(self):
+        """Tests/local dev have no trusted proxy unless TRUSTED_PROXIES says so."""
+        app = create_app("testing")
+
+        assert isinstance(app.wsgi_app, TrustedProxyFix)
+        assert app.wsgi_app.networks == []

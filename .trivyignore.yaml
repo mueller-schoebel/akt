@@ -1,0 +1,27 @@
+# Trivy ignore list for the CI image scan (AT-245), see
+# Docs/documentation/ops/devops/docker-setup/operations/image-scanning.md
+#
+# Every entry MUST carry `statement` (why it is acceptable / what the plan is)
+# and `expired_at` (max. 90 days out). Trivy stops suppressing an entry once
+# `expired_at` has passed, so an expired exception turns the CI job red again
+# and forces a re-review instead of silently hiding the finding.
+#
+# Example:
+#   vulnerabilities:
+#     - id: CVE-2099-0001
+#       paths:
+#         - 'usr/lib/libexample.so'   # optional: restrict to one path
+#       statement: 'No fix available; not reachable (library unused). Tracked in AT-xxx.'
+#       expired_at: 2026-12-31
+vulnerabilities:
+  # Finding below is in pip's own vendored libraries (pip/_vendor/*), a
+  # build-time tool that is never imported by the application or reachable
+  # from network input. pip is pinned to the latest release in
+  # App/Backend/Dockerfile (26.3), which still vendors setuptools 70.3.0.
+  # Extended on 2026-12-27 (#1116): the newest pip, 26.3.1, still vendors
+  # setuptools 70.3.0 too, so a pip bump does not fix it yet.
+  # Re-check on the next pip bump. (msgpack/urllib3 entries removed: fixed by
+  # pip 26.3, which vendors msgpack 1.2.4 and urllib3 2.8.0.)
+  - id: CVE-2025-47273 # setuptools 70.3.0 (pip vendored)
+    statement: 'Vendored in pip, not used by the app at runtime. pip 26.3.1 (latest) still vendors setuptools 70.3.0, no fix available. Re-check on next pip/base-image bump. Tracked in #1116.'
+    expired_at: 2027-03-27

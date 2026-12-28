@@ -1,0 +1,1 @@
+export { useSystemCapabilities } from './useSystemCapabilities'

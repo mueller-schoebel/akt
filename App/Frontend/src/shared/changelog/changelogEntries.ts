@@ -1,0 +1,303 @@
+/**
+ * Curated "what's new" entries shown on the Dashboard (AT-139).
+ *
+ * Written in plain language for non-technical organizers — NOT auto-generated
+ * from commit messages or CHANGELOG.md (those are for developers: scoped,
+ * hash-linked, and full of internal-only changes). Add one entry per
+ * user-facing feature or fix as part of the PR that ships it; a CI check on
+ * PRs into `main` (.github/workflows/tests.yml's require-changelog-entry job)
+ * flags PRs with feat:/fix: commits that didn't touch this file, as a nudge
+ * — it can't judge content quality, only that an entry was added.
+ *
+ * Ordered newest first. Keep entries short: one sentence title, one sentence
+ * description, both languages.
+ */
+
+/** One curated, non-technical "what's new" entry shown on the Dashboard. */
+export interface ChangelogEntry {
+  /** ISO date (YYYY-MM-DD) the change shipped. */
+  date: string
+  /** Whether this is a new capability or a fix to existing behavior. */
+  type: 'feature' | 'fix'
+  title: { de: string; en: string }
+  description: { de: string; en: string }
+}
+
+export const changelogEntries: ChangelogEntry[] = [
+  {
+    date: '2026-12-09',
+    type: 'feature',
+    title: {
+      de: 'Plattform-Übersicht: Auslosungen je Monat und Vereinszahlen',
+      en: 'Platform overview: draws per month and organization counts',
+    },
+    description: {
+      de: 'Die Plattform-Betreuung sieht jetzt, wie viele Auslosungen je Monat laufen und wie viele Vereine angelegt, aktiv oder gelöscht sind. Demo-Vereine werden getrennt gezählt. Es werden nur Summen über alle Vereine gezeigt.',
+      en: 'The platform operators now see how many draws run per month and how many organizations are created, active, or deleted. Demo organizations are counted separately. Only totals across all organizations are shown.',
+    },
+  },
+  {
+    date: '2026-12-09',
+    type: 'feature',
+    title: {
+      de: 'Auslieferungen je Türchen-Tag',
+      en: 'Deliveries per door day',
+    },
+    description: {
+      de: 'Ein Balkendiagramm im Dashboard zeigt für jeden Türchen-Tag, wie viele Gewinne noch offen, schon verteilt oder problematisch sind. Die Zahlen gibt es auch als Tabelle.',
+      en: 'A bar chart on the dashboard shows for each door day how many prizes are still open, already delivered, or have a problem. The figures are also available as a table.',
+    },
+  },
+  {
+    date: '2026-12-09',
+    type: 'feature',
+    title: {
+      de: 'Kennzahlen des Jahres auf einen Blick',
+      en: 'This year’s key figures at a glance',
+    },
+    description: {
+      de: 'Das Dashboard zeigt oben, wie viele Preise und Stück Sie erfasst haben, ihren Sachwert, wie viele Stück ausgelost sind und welcher Anteil der Gewinne schon ausgeliefert ist.',
+      en: 'The top of the dashboard now shows how many prizes and units you have recorded, their value, how many units have been drawn, and what share of the won prizes has been delivered.',
+    },
+  },
+  {
+    date: '2026-12-04',
+    type: 'feature',
+    title: {
+      de: 'Administrator-Konten ändern verlangt jetzt Ihr Passwort',
+      en: 'Changing administrator accounts now asks for your password',
+    },
+    description: {
+      de: 'Wer einen Administrator anlegt, ein Konto zum Administrator macht oder bei einem Administrator das Passwort oder die E-Mail-Adresse ändert, gibt dafür sein eigenes aktuelles Passwort ein. Das schützt Administrator-Konten, falls jemand eine offene Sitzung mitbenutzt.',
+      en: 'If you create an administrator, make an account an administrator, or change an administrator’s password or e-mail address, you now enter your own current password. This protects administrator accounts if someone uses an open session.',
+    },
+  },
+  {
+    date: '2026-11-22',
+    type: 'fix',
+    title: {
+      de: 'Druckerei-Export braucht jetzt das Recht „Kunden: Bearbeiten“',
+      en: 'Print-shop export now needs the “Customers: Edit” permission',
+    },
+    description: {
+      de: 'Der Druckerei-Export und die QR-Code-Sammlung enthalten die Geheimnisse aller Lose. Wer nur das Recht „Berichte“ hat, braucht dafür jetzt zusätzlich „Kunden: Bearbeiten“.',
+      en: 'The print-shop export and the QR code bundle contain the secrets of all tickets. Users who only have the “Reports” permission now also need “Customers: Edit” for them.',
+    },
+  },
+  {
+    date: '2026-09-23',
+    type: 'fix',
+    title: {
+      de: 'Spendernamen in der Spenderliste besser lesbar',
+      en: 'Donor names are easier to read in the donor list',
+    },
+    description: {
+      de: 'Die Namensspalte der Spenderliste ist jetzt breiter, sodass auch längere Namen vollständig angezeigt werden.',
+      en: 'The name column in the donor list is now wider, so longer names are shown in full.',
+    },
+  },
+  {
+    date: '2026-09-23',
+    type: 'fix',
+    title: {
+      de: 'Preis-Anzahl und Block-Zuordnung lassen sich wieder korrigieren',
+      en: 'Prize quantity and block assignment can be corrected again',
+    },
+    description: {
+      de: 'Wenn weniger Preise eintreffen als geplant, kannst du Anzahl und Blockverteilung gemeinsam ändern und Block-Zuordnungen vollständig entfernen.',
+      en: 'If fewer prizes arrive than planned, you can change the quantity and block distribution together and fully remove block assignments.',
+    },
+  },
+  {
+    date: '2026-09-23',
+    type: 'fix',
+    title: {
+      de: 'Kein „Serverfehler“ mehr nach längerer Pause',
+      en: 'No more “server error” after a long break',
+    },
+    description: {
+      de: 'Wenn du eine Weile nichts getan hast, funktioniert die Anwendung beim Weiterarbeiten wieder – ein Neustart ist nicht mehr nötig.',
+      en: 'After being idle for a while, the app now just keeps working when you come back – no restart needed.',
+    },
+  },
+  {
+    date: '2026-09-23',
+    type: 'fix',
+    title: {
+      de: 'Handy-Ansicht: Aufklappen, Sortieren und stabile Formulare',
+      en: 'Mobile view: expanding, sorting and stable forms',
+    },
+    description: {
+      de: 'Auf dem Handy lassen sich Blöcke mit ihren Preisen aufklappen, Listen sortieren, und Formulare behalten beim Drehen des Geräts ihre Eingaben.',
+      en: 'On mobile you can expand blocks to see their prizes, sort lists, and forms keep your input when you rotate the device.',
+    },
+  },
+  {
+    date: '2026-09-23',
+    type: 'feature',
+    title: {
+      de: 'Verschiedene Preise und Einzelpreise getrennt ausgewiesen',
+      en: 'Distinct prizes and individual prizes shown separately',
+    },
+    description: {
+      de: 'In der Auslosungs-Statistik und der Organisationsübersicht siehst du jetzt beides: wie viele verschiedene Preise es gibt und wie viele Einzelpreise insgesamt.',
+      en: 'The draw statistics and the organization overview now show both: how many distinct prizes exist and how many individual prizes in total.',
+    },
+  },
+  {
+    date: '2026-09-23',
+    type: 'feature',
+    title: {
+      de: 'Alle Neuerungen durchsuchen, filtern und sortieren',
+      en: 'Browse, filter and sort all updates',
+    },
+    description: {
+      de: 'Über „Alle anzeigen“ im Dashboard siehst du jetzt die komplette Liste der Neuerungen – nach Art gefiltert, durchsuchbar und nach Datum sortierbar.',
+      en: 'Use “View all” on the dashboard to see the complete list of updates – filtered by type, searchable and sortable by date.',
+    },
+  },
+  {
+    date: '2026-09-23',
+    type: 'feature',
+    title: {
+      de: 'Übersichtlichere Einstellungen und neues Kopfmenü',
+      en: 'Clearer settings and a new header menu',
+    },
+    description: {
+      de: 'Einstellungen sind jetzt mit Erklärungen und Vorschau gegliedert; Design, Sprache und Abmelden findest du im Menü oben rechts.',
+      en: 'Settings now come with explanations and a preview; theme, language and logout live in the menu at the top right.',
+    },
+  },
+  {
+    date: '2026-09-23',
+    type: 'feature',
+    title: {
+      de: 'Neu: Website und Logo der Spender in Liste und Excel-Export',
+      en: 'New: Donor website and logo in the list and Excel export',
+    },
+    description: {
+      de: 'Die Spenderliste zeigt jetzt die Website an, und der Druck-Layout-Export enthält Website und Logo des jeweiligen Spenders.',
+      en: 'The donor list now shows the website, and the print layout export includes the donor’s website and logo.',
+    },
+  },
+  {
+    date: '2026-09-23',
+    type: 'feature',
+    title: {
+      de: 'Neu: Logo für Spender hochladen',
+      en: 'New: Upload a logo for donors',
+    },
+    description: {
+      de: 'Spendern kann jetzt ein Logo und eine Website hinterlegt werden; das Logo erscheint in der Spenderliste sowie bei der Preisvergabe.',
+      en: "A logo and website can now be added to a donor's record; the logo shows up in the donor list and when assigning prizes.",
+    },
+  },
+  {
+    date: '2026-09-23',
+    type: 'feature',
+    title: {
+      de: 'Neu: Eigene Währung je Organisation',
+      en: 'New: Your own currency per organization',
+    },
+    description: {
+      de: 'Organisationen können jetzt in den Einstellungen ihre eigene Währung festlegen; Preise, Ziehungsergebnisse und Excel-Exporte zeigen diese Währung an.',
+      en: 'Organizations can now set their own currency in settings; prices, draw results, and Excel exports display it.',
+    },
+  },
+  {
+    date: '2026-09-23',
+    type: 'feature',
+    title: {
+      de: 'Neu: Verbesserte Darstellung auf dem Smartphone',
+      en: 'New: Improved display on mobile phones',
+    },
+    description: {
+      de: 'Login-Bildschirm, Kopfzeile, Tabellen und Formulare passen sich jetzt an schmale Bildschirme an, statt abgeschnitten zu werden.',
+      en: 'The login screen, header, tables, and forms now adapt to narrow screens instead of getting cut off.',
+    },
+  },
+  {
+    date: '2026-09-15',
+    type: 'feature',
+    title: {
+      de: 'Neu: Lose & QR-Codes in der Kundenverwaltung',
+      en: 'New: Tickets & QR codes in customer management',
+    },
+    description: {
+      de: 'Alle Lose eines Jahres – auch noch nicht vergebene – samt QR-Code ansehen, einzeln als PNG/SVG oder gesammelt als ZIP bzw. Druckerei-Excel herunterladen und leere Lose direkt generieren.',
+      en: 'See every ticket of a year, including unassigned ones, with its QR code; download codes as PNG/SVG, all at once as ZIP or print-shop Excel, and generate blank tickets directly.',
+    },
+  },
+  {
+    date: '2026-09-13',
+    type: 'feature',
+    title: {
+      de: 'Neu: Organisationen im Kundenportal wechseln',
+      en: 'New: Switch between organizations in the customer portal',
+    },
+    description: {
+      de: 'Kunden, die in mehreren Vereinen/Organisationen einen Gewinn eingelöst haben, können jetzt direkt zwischen ihnen wechseln, statt jedes Mal einen neuen QR-Code zu scannen.',
+      en: "Customers who've claimed a prize in more than one organization can now switch between them directly, instead of scanning a fresh QR code each time.",
+    },
+  },
+  {
+    date: '2026-09-13',
+    type: 'feature',
+    title: {
+      de: 'Neu: Kunden können ihr Konto oder ihre Daten selbst löschen',
+      en: 'New: Customers can delete their account or their data themselves',
+    },
+    description: {
+      de: 'Im Kundenportal können Kunden jetzt selbst ihr gesamtes Konto oder nur ihre Daten bei einer einzelnen Organisation löschen lassen.',
+      en: 'In the customer portal, customers can now delete their whole account, or just their data at one organization, themselves.',
+    },
+  },
+  {
+    date: '2026-09-13',
+    type: 'feature',
+    title: {
+      de: 'Neu: Kundenportal pro Organisation ein- oder ausschalten',
+      en: 'New: Turn the customer portal on or off per organization',
+    },
+    description: {
+      de: 'Super-Admins können jetzt für jede Organisation einzeln festlegen, ob das Kundenportal (die "PWA") erreichbar ist.',
+      en: 'Super-Admins can now switch the customer portal (the "PWA") on or off individually for each organization.',
+    },
+  },
+  {
+    date: '2026-09-13',
+    type: 'feature',
+    title: {
+      de: 'Neu: Eigene Daten herunterladen',
+      en: 'New: Download your own data',
+    },
+    description: {
+      de: 'Kunden können im Kundenportal jetzt eine Kopie der über sie gespeicherten Daten anfordern und herunterladen.',
+      en: 'Customers can now request and download a copy of the data held about them, right in the customer portal.',
+    },
+  },
+  {
+    date: '2026-09-13',
+    type: 'feature',
+    title: {
+      de: 'Neu: Impressum und Datenschutz immer sichtbar',
+      en: 'New: Legal notice and privacy policy always visible',
+    },
+    description: {
+      de: 'Impressum und Datenschutzerklärung sind jetzt über einen dauerhaften Link am Seitenende in beiden Anwendungen erreichbar.',
+      en: 'The legal notice and privacy policy are now reachable via a persistent footer link in both apps.',
+    },
+  },
+  {
+    date: '2026-09-03',
+    type: 'feature',
+    title: {
+      de: 'Neu: Was gibt’s Neues, direkt im Dashboard',
+      en: "New: What's new, right on your dashboard",
+    },
+    description: {
+      de: 'Ab sofort zeigt das Dashboard die letzten Neuerungen der Anwendung in verständlicher Sprache an.',
+      en: "From now on, the dashboard shows the app's recent changes in plain language.",
+    },
+  },
+]

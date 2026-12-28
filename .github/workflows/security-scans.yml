@@ -1,0 +1,233 @@
+name: Security Scans
+
+# AT-250: secret scanning (blocking, PR/push) and a dev-dependency audit
+# (scheduled, see Docs/documentation/ops/security/security-scanning.md).
+# Bandit and the production npm/pip audits stay in tests.yml (security-checks).
+# AT-340: the weekly schedule (runs from the default branch `main` only) also
+# re-runs pip-audit + Bandit and the Docker build + Trivy scan against `main`,
+# so a release has a fresh scanner result even when no PR touched the code.
+# Every job writes its result to the job summary; a red scheduled run is the
+# alert (no issue creation, no secrets needed).
+
+on:
+  pull_request:
+    branches: [dev, main]
+  push:
+    branches: [main]
+  schedule:
+    - cron: '17 4 * * 1' # Mondays 04:17 UTC
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: security-scans-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  gitleaks:
+    name: Secret Scan (gitleaks)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout (full history)
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      # Pinned by image digest (gitleaks v8.30.1). Redacted: findings never
+      # print secret values into the log.
+      - name: Run gitleaks over full git history
+        run: |
+          docker run --rm -v "$PWD":/repo \
+            zricethezav/gitleaks@sha256:c00b6bd0aeb3071cbcb79009cb16a60dd9e0a7c60e2be9ab65d25e6bc8abbb7f \
+            git /repo --config /repo/.gitleaks.toml --redact --no-banner --verbose
+
+      - name: Job summary
+        if: always()
+        env:
+          OUTCOME: ${{ job.status }}
+        run: |
+          echo "### gitleaks (full history): ${OUTCOME}" >> "$GITHUB_STEP_SUMMARY"
+          echo "Commit: ${GITHUB_SHA} (${GITHUB_REF_NAME}, event ${GITHUB_EVENT_NAME})" >> "$GITHUB_STEP_SUMMARY"
+
+  npm-audit-dev:
+    name: npm audit (incl. dev dependencies)
+    # Dev tooling currently has known findings (AT-250), so this does not run
+    # on PRs (would be permanently red). Scheduled/manual only; see docs.
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Setup Node.js
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: '22'
+
+      - name: Audit all dependencies, fail on critical
+        run: |
+          npm audit --json > npm-audit.json || true
+          npm audit || true # full listing for the log
+          npm audit --audit-level=critical
+
+      - name: Job summary
+        if: always()
+        run: |
+          {
+            echo "### npm audit incl. dev dependencies (fails on critical)"
+            echo "Commit: ${GITHUB_SHA} (${GITHUB_REF_NAME})"
+            if [ -s npm-audit.json ]; then
+              echo '```'
+              jq -r '.metadata.vulnerabilities | to_entries[] | "\(.key): \(.value)"' npm-audit.json || true
+              echo '```'
+            fi
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload audit report
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: npm-audit-dev-report
+          path: npm-audit.json
+          retention-days: 30
+
+  backend-audit:
+    name: Backend audit (pip-audit + Bandit)
+    # AT-340: scheduled re-run of the tests.yml security-checks backend steps
+    # against `main` (same thresholds), so new CVEs surface between PRs.
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: App/Backend
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Setup Python
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.13'
+
+      - name: Install audit tools
+        run: pip install pip-audit bandit
+
+      - name: pip-audit (fails on any finding)
+        id: pipaudit
+        # Pillow CVE-2026-137940: no fix available, not reachable (ImageMath unused).
+        # Same exception as in tests.yml (security-checks).
+        run: |
+          pip-audit -r requirements.txt -f json -o pip-audit-report.json \
+            --ignore-vuln CVE-2026-137940 # expires 2027-01-31, Ticket #1162
+
+      - name: Bandit (low and up, tests excluded)
+        id: bandit
+        if: always()
+        # Same excludes and severity (all, low and up) as tests.yml; via the
+        # shared make target so local == CI (drift guard).
+        working-directory: App/Backend
+        # AT-351: also writes a JSON copy for the weekly trend report.
+        env:
+          BANDIT_REPORT: bandit-report.json
+        run: make lint-bandit
+
+      - name: Job summary
+        if: always()
+        env:
+          PIP_AUDIT: ${{ steps.pipaudit.outcome }}
+          BANDIT: ${{ steps.bandit.outcome }}
+        run: |
+          {
+            echo "### Backend audit on ${GITHUB_REF_NAME} (${GITHUB_SHA})"
+            echo "- pip-audit: ${PIP_AUDIT}"
+            echo "- Bandit: ${BANDIT}"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload pip-audit report
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: pip-audit-scheduled-report
+          path: App/Backend/pip-audit-report.json
+          retention-days: 30
+
+      - name: Upload Bandit report (trend report, AT-351)
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: bandit-scheduled-report
+          path: App/Backend/bandit-report.json
+          retention-days: 30
+          if-no-files-found: ignore
+
+  docker-scan:
+    name: Docker build + Trivy (scheduled)
+    # AT-340: rebuild the images from `main` and run the Trivy scan of
+    # docker-checks.yml weekly, so new base-image CVEs surface between PRs.
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+    permissions:
+      contents: read
+    uses: ./.github/workflows/docker-checks.yml
+
+  license-gate:
+    # #1154: dependency licence gate. Backend: pip-licenses over the hash-locked runtime
+    # requirements; frontend and customer PWA: license-checker over the whole npm workspace
+    # tree (dev dependencies included, own packages excluded in license_policy.json).
+    # Policy and reasons: Docs/documentation/ops/security/dependency-management/license-gate.md.
+    # A finding is reported, never silenced here: exceptions need a reviewed reason in the policy.
+    name: Dependency licence gate (pip-licenses + license-checker)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Setup Python
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.13'
+
+      - name: Setup Node.js
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: '22'
+
+      - name: Install backend runtime dependencies (hash-locked) and pip-licenses
+        working-directory: App/Backend
+        run: |
+          python3 -m venv "$RUNNER_TEMP/license-venv"
+          "$RUNNER_TEMP/license-venv/bin/pip" install --require-hashes -r requirements.txt
+          "$RUNNER_TEMP/license-venv/bin/pip" install pip-licenses==6.0.2
+
+      - name: Install npm workspace dependencies
+        run: npm ci
+
+      - name: Unit tests of the gate
+        run: python3 -m unittest scripts/licenses/check_licenses_test.py
+
+      - name: Collect licence data
+        working-directory: App/Backend
+        run: |
+          "$RUNNER_TEMP/license-venv/bin/pip-licenses" --format=json --output-file="$RUNNER_TEMP/pip-licenses.json"
+
+      - name: Collect npm licence data
+        run: npx --yes license-checker-rseidelsohn@4.4.2 --start . --json --out "$RUNNER_TEMP/license-checker.json"
+
+      - name: Gate (fails on GPL/AGPL/LGPL, unknown or disallowed licences)
+        run: |
+          python3 scripts/licenses/check_licenses.py \
+            --python "$RUNNER_TEMP/pip-licenses.json" \
+            --npm "$RUNNER_TEMP/license-checker.json" \
+            --summary "$GITHUB_STEP_SUMMARY"

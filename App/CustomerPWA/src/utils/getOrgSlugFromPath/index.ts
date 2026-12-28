@@ -1,0 +1,1 @@
+export { getOrgSlugFromPath } from './getOrgSlugFromPath'

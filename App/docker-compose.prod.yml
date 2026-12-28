@@ -1,0 +1,76 @@
+# Production override (Netcup). Usage:
+#   docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d
+# Requires Docker Compose >= 2.24 for `!reset`.
+services:
+  db:
+    ports: !reset []
+  clamav:
+    ports: !reset []
+  backend:
+    ports: !reset []
+    networks:
+      # `advent-backend-edge` resolves only on `edge`, so Caddy's /api traffic
+      # always arrives from Caddy's edge address (see App/Caddyfile). The
+      # container name `advent-backend` also resolves on `proxy` and must not
+      # be used as Caddy's upstream.
+      edge:
+        aliases:
+          - advent-backend-edge
+    environment:
+      # Single source for production (deploy.yml does not write it here): only
+      # peers on the private edge subnet, i.e. Caddy, may set X-Forwarded-For
+      # (see app/core/shared/utils/trusted_proxy.py). Keep in sync with
+      # networks.edge below; App/scripts/check_prod_compose.sh enforces it.
+      TRUSTED_PROXIES: 172.31.250.0/28
+  frontend:
+    ports: !reset []
+  customer-pwa:
+    ports: !reset []
+
+  caddy:
+    # caddy:2 index (2.11.9-alpine), pinned 2026-12-09, Trivy 0/8 crit/high (was 2.11.4: 1/39); bump deliberately
+    image: caddy@sha256:05d7be1eb161002c57802c6e55758fb833decec4de0ad085a91306d42c7dba41
+    container_name: advent-caddy
+    restart: unless-stopped
+    # Access log with raw client IPs (App/Caddyfile, #1070): 5 x 20 MB, about a week
+    # at the December peak. Size-based, so quiet weeks keep lines longer; see
+    # Docs/documentation/ops/devops/docker-setup/operations/access-log.md
+    logging:
+      driver: json-file
+      options:
+        max-size: 20m
+        max-file: '5'
+    environment:
+      SITE_ADDRESS: ${SITE_ADDRESS:?SITE_ADDRESS is required}
+      LEGACY_ADDRESS: ${LEGACY_ADDRESS:-http://legacy.invalid}
+    ports:
+      - '80:80'
+      - '443:443'
+    # Go >= 1.24 listens via MPTCP by default; plain TCP shrinks the kernel attack surface (CVE-2026-98432)
+    sysctls:
+      net.mptcp.enabled: 0
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on:
+      - backend
+      - frontend
+      - customer-pwa
+    networks:
+      proxy: {}
+      # Fixed address on a private network shared only with the backend; the
+      # backend trusts X-Forwarded-For only from this subnet (AT-152 hardening).
+      edge:
+        ipv4_address: 172.31.250.10
+
+volumes:
+  caddy_data:
+  caddy_config:
+
+networks:
+  edge:
+    ipam:
+      config:
+        # /28 = 172.31.250.0-15: room for the gateway (.1), Caddy (.10) and the backend.
+        - subnet: 172.31.250.0/28

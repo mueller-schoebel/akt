@@ -1,0 +1,62 @@
+name: Token expiry check
+
+# Weekly check of the token and secret register (.github/token-register.yml, AT-272, #911).
+# For every token that expires within 14 days, is expired, has no recorded expiry date or
+# cannot be checked in this run, one reminder issue is opened (label human-only, priority P1
+# in the text). An open reminder with the same token name is never duplicated. The register
+# holds names and dates only, never values. Runs only on the weekly schedule and on manual
+# start. It must not run on pull requests: PR code could read the token that is passed in.
+# scripts/ci/token_expiry_test.py checks the triggers and where the token is referenced.
+
+on:
+  schedule:
+    - cron: "0 7 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    # PROJECT_TOKEN lives in this environment (limited to main and dev) after the board move.
+    environment: project-status
+    permissions:
+      contents: read
+      issues: write
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Read open reminder issues
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          gh issue list -R "$GITHUB_REPOSITORY" --state open --limit 1000 --json title > "$RUNNER_TEMP/open-issues.json"
+
+      - name: Plan reminders from the register
+        env:
+          PROJECT_TOKEN: ${{ secrets.PROJECT_TOKEN }}
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/reminders"
+          python3 scripts/ci/token_expiry.py plan \
+            --register .github/token-register.yml \
+            --open-issues "$RUNNER_TEMP/open-issues.json" \
+            --reminders-dir "$RUNNER_TEMP/reminders" \
+            --doc-base-url "https://github.com/$GITHUB_REPOSITORY/blob/main/"
+
+      - name: Open reminder issues
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          jq -c '.[]' "$RUNNER_TEMP/reminders/plan.json" | while IFS= read -r item; do
+            title=$(jq -r '.title' <<< "$item")
+            body_file=$(jq -r '.body_file' <<< "$item")
+            gh issue create -R "$GITHUB_REPOSITORY" --title "$title" --body-file "$body_file" --label ops --label human-only
+          done

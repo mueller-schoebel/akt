@@ -1,0 +1,44 @@
+# Docker Image CI Checks and Scanning
+
+Workflow: `.github/workflows/docker-checks.yml` (reusable, called by the `docker-checks` job in `tests.yml`). The job is part of the aggregate `CI Status Check` (`ci-status`) and therefore follows the same scope as the other test jobs: it runs on pull requests into `main` (and dependabot PRs into `dev`), not on regular feature PRs into `dev`.
+
+The weekly scan of the registry images that production runs (`db`, `clamav`, `docker-proxy`, `caddy`) is not part of this workflow. It runs on the home server, reports counts only and has no gate: see image-scan.md (#1081).
+
+## What runs
+
+| Job              | Check                                                                                                                                                                                                         |
+| ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `hadolint`       | Lints `App/Backend`, `App/Frontend` and `App/CustomerPWA` Dockerfiles with `.hadolint.yaml` (fails at `warning`).                                                                                             |
+| `compose-config` | Requires Docker Compose >= 2.24 (`depends_on.required` needs 2.20, `!reset` in the prod override needs 2.24), validates `docker-compose.yml` and the prod override, runs `App/scripts/check_prod_compose.sh`. |
+| `build-scan`     | `docker compose build` per service (backend, frontend, customer-pwa), then a Trivy vulnerability scan of the built image.                                                                                     |
+
+The jobs create empty `Backend/.env`, `Frontend/.env` and `CustomerPWA/.env` files because the compose file marks them `required: true`; no secrets are used.
+
+## Trivy severity threshold
+
+- Fails on `HIGH` and `CRITICAL` findings that have a fix available (`ignore-unfixed: true`). Unfixed findings are not actionable and would keep CI permanently red; they are still visible by running Trivy without that flag.
+- Only vulnerabilities are scanned (`scanners: vuln`).
+
+## Exceptions (.trivyignore.yaml)
+
+Accepted findings go into `.trivyignore.yaml` in the repo root. Each entry needs:
+
+- `id` (CVE or GHSA), optionally `paths`
+- `statement`: why it is acceptable and where it is tracked
+- `expired_at`: date, at most 90 days ahead
+
+Trivy stops honoring an entry after `expired_at`, so an expired exception makes the job fail again and forces a re-review. Do not add entries without an expiry date.
+
+## Hadolint exceptions
+
+`.hadolint.yaml` ignores `DL3008` (apt version pinning) with the reason documented in the file. Add new ignores only with a comment.
+
+## Running locally
+
+```bash
+docker run --rm -i hadolint/hadolint hadolint --config /dev/null - < App/Backend/Dockerfile
+cd App && docker compose config --quiet
+docker compose build backend && trivy image --severity HIGH,CRITICAL --ignore-unfixed --ignorefile ../.trivyignore.yaml app-backend
+```
+
+Locally the image is named `<project>-<service>`; CI sets `COMPOSE_PROJECT_NAME=advent` (`advent-backend`).

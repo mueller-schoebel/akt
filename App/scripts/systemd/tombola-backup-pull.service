@@ -1,0 +1,15 @@
+# Home-server unit: pulls, encrypts and rotates the production backups.
+# Install on the HOME SERVER; adjust ExecStart to the checkout path. See
+# the private operations documentation.
+[Unit]
+Description=Pull and encrypt AdventskalenderTombola production backups
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+# A hung connection or container must not keep a oneshot unit "running" forever.
+TimeoutStartSec=30min
+# NETCUP_HOST, AGE_RECIPIENT, optional HC_PING_URL / BACKUP_DEST (file mode 0600)
+EnvironmentFile=/etc/tombola/backup.env
+ExecStart=/opt/AdventskalenderTombola/App/scripts/ops/pull_backups.sh

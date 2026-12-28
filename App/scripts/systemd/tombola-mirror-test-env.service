@@ -1,0 +1,19 @@
+# Home-server unit (AT-261): mirrors the newest encrypted production backup, anonymized, into the
+# test environment. Install on the HOME SERVER only after the steps in
+# the private operations documentation (incl. the association's instruction, D14).
+[Unit]
+Description=Mirror anonymized production data into the AdventskalenderTombola test environment
+After=docker.service tombola-backup-pull.service
+Requires=docker.service
+# Alerting: a failed run also triggers this unit (configure it per the runbook).
+OnFailure=tombola-mirror-alert@%n.service
+
+[Service]
+Type=oneshot
+# Decrypt + restore + anonymize + copy of a large dump; a hung step must not run forever.
+TimeoutStartSec=2h
+# AGE_IDENTITY, TEST_SUPER_ADMIN_* / TEST_ORG_ADMIN_*, optional HC_PING_URL and MIRROR_* (file mode 0600).
+# Template: App/scripts/systemd/tombola-mirror-test-env.env.example
+EnvironmentFile=/etc/tombola/mirror-test-env.env
+ExecStart=/opt/AdventskalenderTombola/App/scripts/mirror/mirror_test_env.sh
+# Exit 3 = k-anonymity violated: still a failure (alert), never a swap.

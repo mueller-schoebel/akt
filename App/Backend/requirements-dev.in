@@ -1,0 +1,41 @@
+# Development and Security Dependencies
+# Source file; install the compiled, hash-locked requirements-dev.txt.
+# Update: make lock (see Docs/guides/setup/backend/dependency-locking.md)
+
+# Runtime deps are pinned by requirements.txt (passed as constraint when compiling)
+-r requirements.in
+
+# Modern linting stack (ruff replaces flake8, pylint, black)
+ruff==0.17.6
+flake8==7.5.0
+
+# Type checking
+mypy==2.3.1
+pyright==1.1.414
+types-qrcode==8.2.0.20260518
+
+# Documentation enforcement
+pydocstyle==6.3.0
+
+# Security scanning
+bandit==1.9.4
+
+# Code quality (kept for migration, can be removed after Phase 2)
+black==26.10.1
+
+# Testing
+pytest==9.2.0
+pytest-cov==7.1.0
+pytest-mock==3.17.0
+pytest-timeout==2.5.0
+pytest-xdist==3.8.0
+
+# Development tools
+filelock==4.3.2
+virtualenv==21.15.14
+
+# Complexity checking (optional, Phase 3+)
+# radon==6.1.1
+
+# Dependency checking
+deptry==0.25.1

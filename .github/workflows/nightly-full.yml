@@ -1,0 +1,239 @@
+name: Nightly full suite (dev)
+
+# Issue #903: the full CI suite (backend, frontend, customer PWA, security,
+# docker, migrations, integration, E2E) once a week (temporarily, #946; the
+# name stays "nightly") against the current dev head. The run is a
+# workflow_dispatch of tests.yml on dev, so the jobs, the
+# checkout and the gates are the PR pipeline's own, with no second copy here.
+#
+# A red result (failure, cancelled, or no result at all) opens the tracking
+# issue "Nightly full run failed" (label bug) or comments on it. A green result
+# comments on it and closes it. Only the report job has `issues: write`.
+# Nothing here needs a secret.
+#
+# Activation: GitHub fires schedule triggers only from the default branch
+# (main), so the cron starts after the next dev -> main release. Until this
+# file is on main, `gh workflow run tests.yml --ref dev` gives the same suite
+# result by hand (without the tracking issue). Release use of the result:
+# Docs/documentation/ops/release/release-playbook.md, section d.
+
+on:
+  schedule:
+    # #946: WEEKLY (Sundays 01:23 UTC), temporarily, to stay inside the 2,000
+    # hosted CI minutes per month: one run costs ~77 min for the dispatched
+    # tests.yml plus up to ~60 min for the hosted job below that waits for it,
+    # i.e. ~4,000 min/month if daily. Back to daily ('23 1 * * *') once the
+    # repo is public;
+    # then also set nightly-full back to max_age_days 2 in audit-register.yml.
+    # Off the full hour and clear of codeql (Tue 03:41), security-scans
+    # (Mon 04:17) and trend-report (Mon 06:43).
+    - cron: '23 1 * * 0'
+  workflow_dispatch:
+
+# Read-only by default; the two jobs below grant what they need.
+permissions:
+  contents: read
+
+# One nightly at a time. A run that is still going is never cancelled by the
+# next trigger.
+concurrency:
+  group: nightly-full-dev
+  cancel-in-progress: false
+
+jobs:
+  run-full-suite:
+    name: Full suite on dev
+    runs-on: ubuntu-latest
+    # Timeout derivation (measurements from PR #897, max over successful runs):
+    # tests.yml's critical path is the frontend job (14.2 min), then the
+    # integration job (15.5 min), i.e. 29.7 min. Rule from #897: 2 x max, rounded
+    # up to 5 min = 60 min. Plus 5 min for the dispatch and the run lookup = 65.
+    # Not measured as a whole run yet.
+    timeout-minutes: 65
+    permissions:
+      contents: read
+      actions: write # needed to dispatch tests.yml (GITHUB_TOKEN)
+    outputs:
+      conclusion: ${{ steps.run.outputs.conclusion }}
+      run-url: ${{ steps.run.outputs.run_url }}
+      head-sha: ${{ steps.run.outputs.head_sha }}
+    steps:
+      - name: Dispatch tests.yml on dev and wait for the result
+        id: run
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+        run: |
+          # GitHub's default shell is `bash -eo pipefail`. The polling loops must
+          # survive a failed API call, so -e is switched off here.
+          set +e
+          set -uo pipefail
+          # Run ids come from GitHub and increase with every run, so the run we
+          # start is the smallest dev dispatch id above the highest one that
+          # exists before the dispatch. No runner clock is compared with GitHub's.
+          before=$(gh run list -R "$REPO" --workflow tests.yml --branch dev \
+            --event workflow_dispatch --limit 1 --json databaseId \
+            --jq '.[0].databaseId // 0') || {
+            echo "::error::Could not read the current dev dispatch runs"
+            echo "conclusion=lookup-failed" >> "$GITHUB_OUTPUT"
+            exit 1
+          }
+          [[ "$before" =~ ^[0-9]+$ ]] || before=0
+          if ! gh workflow run tests.yml --ref dev -R "$REPO"; then
+            echo "::error::Could not dispatch tests.yml on dev"
+            echo "conclusion=dispatch-failed" >> "$GITHUB_OUTPUT"
+            exit 1
+          fi
+
+          # Up to 2 minutes for the new run to show up.
+          run_id=""
+          for _ in $(seq 1 24); do
+            run_id=$(gh run list -R "$REPO" --workflow tests.yml --branch dev \
+              --event workflow_dispatch --limit 20 --json databaseId \
+              --jq "[.[] | select(.databaseId > $before)] | sort_by(.databaseId) | first | .databaseId // empty")
+            [ -n "$run_id" ] && break
+            sleep 5
+          done
+          if [ -z "$run_id" ]; then
+            echo "::error::The dispatched tests.yml run did not show up within 2 minutes"
+            echo "conclusion=not-found" >> "$GITHUB_OUTPUT"
+            exit 1
+          fi
+          echo "Dispatched tests.yml run: $run_id"
+
+          # Poll every 30 s, at most 120 times (60 min), inside the job timeout.
+          for _ in $(seq 1 120); do
+            status=$(gh run view "$run_id" -R "$REPO" --json status --jq .status)
+            [ "$status" = "completed" ] && break
+            sleep 30
+          done
+
+          # "|" rather than a tab: tab is IFS whitespace, so an empty conclusion
+          # would shift the url into its field.
+          for _ in 1 2 3; do
+            view=$(gh run view "$run_id" -R "$REPO" --json conclusion,url,headSha \
+              --jq '[(.conclusion // "unfinished"), .url, .headSha] | join("|")') && break
+            sleep 10
+          done
+          IFS='|' read -r conclusion url head_sha <<< "$view"
+          {
+            echo "conclusion=$conclusion"
+            echo "run_url=$url"
+            echo "head_sha=$head_sha"
+          } >> "$GITHUB_OUTPUT"
+          echo "tests.yml on dev: $conclusion ($url)"
+          # The job itself is red unless the suite is green.
+          [ "$conclusion" = "success" ]
+
+  report:
+    name: Report nightly result
+    runs-on: ubuntu-latest
+    needs: [run-full-suite]
+    # Also when the run was cancelled or broke before it produced a result:
+    # silence would hide exactly the failures this job exists to report.
+    if: always()
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      issues: write # the only job that writes issues
+    env:
+      GH_TOKEN: ${{ github.token }}
+      REPO: ${{ github.repository }}
+      JOB_RESULT: ${{ needs.run-full-suite.result }}
+      CONCLUSION: ${{ needs.run-full-suite.outputs.conclusion }}
+      TESTS_URL: ${{ needs.run-full-suite.outputs.run-url }}
+      HEAD_SHA: ${{ needs.run-full-suite.outputs.head-sha }}
+      NIGHTLY_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+    steps:
+      - name: Open, update or close the tracking issue
+        run: |
+          set -euo pipefail
+          title="Nightly full run failed"
+          body="$RUNNER_TEMP/nightly-issue-body.md"
+
+          if [ "$JOB_RESULT" = "success" ] && [ "$CONCLUSION" = "success" ]; then
+            verdict="green"
+          else
+            verdict="red"
+          fi
+
+          number=$(gh issue list -R "$REPO" --state open --limit 200 --json number,title \
+            --jq "[.[] | select(.title == \"$title\")] | first | .number // empty")
+
+          if [ "$verdict" = "red" ]; then
+            cat > "$body" <<EOF
+          Der nächtliche Voll-Lauf auf dev ist nicht grün (Ergebnis: \`${CONCLUSION:-kein Ergebnis}\`, Job: \`${JOB_RESULT}\`).
+
+          - Nightly-Lauf: ${NIGHTLY_URL}
+          - Voll-Lauf (tests.yml auf dev): ${TESTS_URL:-nicht gestartet}
+          - dev-Commit: \`${HEAD_SHA:-unbekannt}\`
+
+          Ein Abbruch durch einen zweiten Lauf auf dev (Concurrency von tests.yml) zählt als rot: dann den Nightly-Lauf neu starten.
+          Dieses Issue wird beim nächsten grünen Lauf kommentiert und geschlossen.
+          EOF
+            if [ -z "$number" ]; then
+              gh issue create -R "$REPO" --title "$title" --label bug --body-file "$body"
+            else
+              gh issue comment "$number" -R "$REPO" --body-file "$body"
+            fi
+            echo "Nightly red (${CONCLUSION:-no result}); tracking issue ${number:-created}." >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "Nightly green on ${HEAD_SHA}." >> "$GITHUB_STEP_SUMMARY"
+            if [ -n "$number" ]; then
+              cat > "$body" <<EOF
+          Der nächtliche Voll-Lauf auf dev ist wieder grün (dev-Commit \`${HEAD_SHA}\`, ${TESTS_URL}). Das Issue wird geschlossen.
+          EOF
+              gh issue comment "$number" -R "$REPO" --body-file "$body"
+              gh issue close "$number" -R "$REPO" --reason completed
+            fi
+          fi
+
+  # #933: run-full-suite may wait for a runner that is down. If that
+  # runner is down the job stays queued and `report` (which needs it) never
+  # runs, so this hosted job raises the alarm on its own. It ends as soon as
+  # run-full-suite has started (seconds when the runner is up or the job is
+  # hosted) and spends at most ~60 hosted minutes when the runner is down.
+  runner-watchdog:
+    name: Watchdog (full suite started?)
+    runs-on: ubuntu-latest
+    timeout-minutes: 70
+    permissions:
+      actions: read # read the jobs of this run
+      issues: write # open/comment the tracking issue
+    env:
+      GH_TOKEN: ${{ github.token }}
+      REPO: ${{ github.repository }}
+      RUN_ID: ${{ github.run_id }}
+      NIGHTLY_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+    steps:
+      - name: Wait up to 60 minutes for run-full-suite to start
+        run: |
+          set -uo pipefail
+          status=""
+          for _ in $(seq 1 120); do
+            status=$(gh api "repos/${REPO}/actions/runs/${RUN_ID}/jobs" \
+              --jq '[.jobs[] | select(.name == "Full suite on dev")][0].status // "unknown"') || status="api-error"
+            case "$status" in
+              in_progress | completed)
+                echo "run-full-suite: $status"
+                exit 0
+                ;;
+            esac
+            sleep 30
+          done
+          title="Nightly full run failed"
+          body="$RUNNER_TEMP/watchdog-body.md"
+          cat > "$body" <<MSG
+          Der nächtliche Voll-Lauf ist nach 60 Minuten nicht gestartet (Status: \`${status}\`). Vermutlich steht der Job in der Warteschlange oder der Runner ist nicht erreichbar.
+
+          - Nightly-Lauf: ${NIGHTLY_URL}
+          MSG
+          number=$(gh issue list -R "$REPO" --state open --limit 200 --json number,title \
+            --jq "[.[] | select(.title == \"$title\")] | first | .number // empty")
+          if [ -z "$number" ]; then
+            gh issue create -R "$REPO" --title "$title" --label bug --body-file "$body"
+          else
+            gh issue comment "$number" -R "$REPO" --body-file "$body"
+          fi
+          echo "::error::run-full-suite did not start within 60 minutes (status: ${status})"
+          exit 1

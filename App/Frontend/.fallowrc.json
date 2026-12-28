@@ -1,0 +1,56 @@
+{
+  "$schema": "https://raw.githubusercontent.com/fallow-rs/fallow/main/schema.json",
+  "entry": ["src/main.{ts,tsx,js,jsx}", "src/shared/pwa/serviceWorker/sw.ts", "vite-plugins/*.ts"],
+  "ignorePatterns": [
+    "**/node_modules/**",
+    "**/dist/**",
+    "**/*.spec.ts",
+    "**/*.test.{ts,tsx,mjs}",
+    "vite.config.ts",
+    "playwright.config.ts",
+    "eslint.config.js",
+    "tsconfig*.json"
+  ],
+  "ignoreDependencies": [
+    "eslint",
+    "@eslint/js",
+    "eslint-plugin-jsdoc",
+    "eslint-plugin-react-refresh",
+    "eslint-plugin-i18next",
+    "markdown-link-check",
+    "globals",
+    "typescript-eslint",
+    "prettier",
+    "vitest",
+    "@testing-library/react",
+    "@testing-library/dom",
+    "@testing-library/jest-dom",
+    "@testing-library/user-event",
+    "@types/react",
+    "@types/react-dom",
+    "@types/node",
+    "jsdom",
+    "@vitejs/plugin-react",
+    "typescript",
+    "typedoc",
+    "@semantic-release/changelog",
+    "@semantic-release/commit-analyzer",
+    "@semantic-release/git",
+    "@semantic-release/github",
+    "@semantic-release/release-notes-generator",
+    "semantic-release",
+    "@axe-core/playwright"
+  ],
+  "duplicates": {
+    "minOccurrences": 3
+  },
+  "rules": {
+    "unused-dependencies": "error",
+    "unresolved-imports": "error"
+  },
+  "health": {
+    "maxCyclomatic": 20,
+    "maxCognitive": 30,
+    "maxCrap": 450
+  }
+}

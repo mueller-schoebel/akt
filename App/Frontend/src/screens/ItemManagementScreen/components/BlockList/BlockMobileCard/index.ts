@@ -1,0 +1,1 @@
+export { renderBlockMobileCard } from './BlockMobileCard'

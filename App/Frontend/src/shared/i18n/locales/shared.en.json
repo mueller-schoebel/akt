@@ -1,0 +1,1385 @@
+{
+  "legal": {
+    "impressumLink": "Legal notice",
+    "datenschutzLink": "Privacy policy",
+    "impressumTitle": "Legal notice",
+    "datenschutzTitle": "Privacy policy",
+    "impressumSections": [
+      {
+        "heading": "Information pursuant to Sec. 5 DDG (German Digital Services Act)",
+        "body": "Müller & Schoebel Digital Partner GbR\nEisenacher Weg 33\n65931 Frankfurt am Main, Germany\n\nRepresented by:\nMaximilian Müller and Marlene Schoebel"
+      },
+      {
+        "heading": "Contact",
+        "body": "Email: Mueller.Schoebel@gmail.com\nPhone: +49 173 2770392"
+      },
+      {
+        "heading": "VAT",
+        "body": "As a small business under Sec. 19 of the German VAT Act (Kleinunternehmerregelung), no VAT is shown on invoices."
+      },
+      {
+        "heading": "Dispute resolution",
+        "body": "The European Commission provides a platform for online dispute resolution (ODR): https://ec.europa.eu/consumers/odr/. We are not obliged and not willing to participate in dispute resolution proceedings before a consumer arbitration board."
+      }
+    ],
+    "datenschutzSections": [
+      {
+        "heading": "Data controller",
+        "body": "The controller responsible for data processing under the General Data Protection Regulation (GDPR) is:\n\nMüller & Schoebel Digital Partner GbR\nEisenacher Weg 33, 65931 Frankfurt am Main, Germany\nEmail: Mueller.Schoebel@gmail.com"
+      },
+      {
+        "heading": "Data we process",
+        "body": "Depending on the application (admin interface or participant access), we process:\n– Login data of administrative users (username, password hash, session token)\n– Customer/ticket-holder data of the respective raffle organizer (name, optionally email/phone/address, winning number)\n– Donor data (name, address, contact details) for prize management\n\nNo payment or banking data is processed."
+      },
+      {
+        "heading": "Purpose and legal basis",
+        "body": "Processing takes place to carry out the respective organizer's Advent calendar raffle (Art. 6(1)(b), (f) GDPR) and to provide and secure the application technically (Art. 6(1)(f) GDPR, legitimate interest in secure operation).\n\nWhere an organizer (e.g. an association) runs the raffle, that organizer is generally the data controller for participant data under data protection law; we then process this data as a processor under Art. 28 GDPR on the organizer's instructions."
+      },
+      {
+        "heading": "Hosting",
+        "body": "The application currently runs on a private server at a partner's home in Germany. A move to the hosting provider netcup GmbH, Emmy-Noether-Straße 10, 76131 Karlsruhe, Germany (German data center), is planned. In both cases, data remains in Germany; no transfer to countries outside the EU/EEA takes place."
+      },
+      {
+        "heading": "Retention period",
+        "body": "Data is retained only as long as necessary for the respective processing purpose or as required by statutory retention obligations."
+      },
+      {
+        "heading": "Cookies and tracking",
+        "body": "We do not use analytics or tracking cookies. During login to the administrative application, a technically necessary session token is stored in the browser (Art. 6(1)(f) GDPR)."
+      },
+      {
+        "heading": "Your rights",
+        "body": "You have the right to access, rectification, erasure, restriction of processing, data portability, and objection to processing. Please contact us at the address above. You also have the right to lodge a complaint with a data protection supervisory authority, e.g. the Hessian Commissioner for Data Protection and Freedom of Information."
+      }
+    ]
+  },
+  "common": {
+    "app_title": "AdventskalenderTombola",
+    "company_name": "Müller & Schoebel Digital Partner GbR",
+    "brand_name_line1": "Adventskalender",
+    "brand_name_line2": "Tombola",
+    "save": "Save",
+    "cancel": "Cancel",
+    "back": "Back",
+    "add": "Add",
+    "create": "Create",
+    "update": "Update",
+    "loading": "Loading...",
+    "error": "Error",
+    "error_load": "Error loading",
+    "year": "Year",
+    "yes": "Yes",
+    "no": "No",
+    "confirm_logout": "Are you sure you want to sign out?",
+    "name": "Name",
+    "contact": "Contact",
+    "website": "Website",
+    "address": "Address",
+    "notes": "Notes",
+    "winning_numbers": "Winning Numbers",
+    "raffle_period": "Raffle Period",
+    "blocks": "Blocks",
+    "home": "Home"
+  },
+  "navigation": {
+    "customers": "Customers",
+    "donors": "Donors",
+    "items": "Prizes",
+    "draw": "Draw",
+    "dashboard": "Dashboard",
+    "logout": "Sign Out",
+    "users": "Users",
+    "demo_calendar_clock": "Demo Clock",
+    "theme_toggle_to_dark": "Switch to dark theme",
+    "theme_toggle_to_light": "Switch to light theme",
+    "settings": "Settings",
+    "menu": "Menu",
+    "language": "Language",
+    "profile": "My profile"
+  },
+  "auth": {
+    "login": {
+      "title": "Login",
+      "subtitle": "Sign in to continue",
+      "username_or_email": "Username or Email",
+      "username_or_email_placeholder": "Username or Email",
+      "org_slug_label": "Organization",
+      "org_slug_placeholder": "e.g. my-club-ev",
+      "password_label": "Password",
+      "password_placeholder": "Password",
+      "submit_button": "Sign In",
+      "submit_loading": "Signing in...",
+      "try_demo_button": "Try the demo",
+      "try_demo_loading": "Starting demo...",
+      "switch_to_register": "Sign up now",
+      "username_required": "Please enter your username",
+      "password_required": "Please enter your password"
+    },
+    "register": {
+      "title": "Sign Up",
+      "subtitle": "Create a new account",
+      "username_label": "Username",
+      "username_placeholder": "At least 3 characters",
+      "username_required": "Please enter a username",
+      "username_min_length": "Username must be at least 3 characters long",
+      "username_max_length": "Username must be at most 50 characters long",
+      "username_pattern": "Username must start with a letter or number and can only contain letters, numbers, dot, underscore or hyphen",
+      "username_consecutive_special_chars": "Username cannot contain consecutive special characters",
+      "username_tooltip": "Usernames are automatically converted to lowercase",
+      "email_label": "Email",
+      "email_placeholder": "your@example.com",
+      "email_required": "Please enter your email",
+      "email_invalid": "Please enter a valid email address",
+      "password_label": "Password",
+      "password_placeholder": "At least 8 characters",
+      "password_required": "Please enter a password",
+      "password_min_length": "Password must be at least 8 characters long",
+      "password_pattern": "Password must contain uppercase and lowercase letters, a number and a special character",
+      "password_requirements": "Password Requirements",
+      "password_requirements_8_chars": "At least 8 characters",
+      "password_requirements_uppercase": "At least one uppercase letter (A-Z)",
+      "password_requirements_lowercase": "At least one lowercase letter (a-z)",
+      "password_requirements_digit": "At least one number (0-9)",
+      "password_requirements_special": "At least one special character (!@#$%...)",
+      "confirm_password_label": "Confirm Password",
+      "confirm_password_placeholder": "Repeat password",
+      "confirm_password_required": "Please confirm your password",
+      "confirm_password_mismatch": "Passwords do not match",
+      "submit_button": "Sign Up",
+      "submit_loading": "Signing up...",
+      "switch_to_login": "Sign in now",
+      "error_failed": "Registration failed"
+    },
+    "login_failed": "Login failed",
+    "demo_start_failed": "Could not start the demo",
+    "no_account": "Don't have an account?",
+    "already_have_account": "Already have an account?",
+    "session_expired": "Your session has expired. Please log in again.",
+    "logout_failed": "Sign-out could not be confirmed by the server. Your session may be restored when you reload the page - please try signing out again."
+  },
+  "errors": {
+    "not_found": "Not found",
+    "unauthorized": "Unauthorized",
+    "forbidden": "Forbidden",
+    "server_error": "Server error",
+    "network_error": "Network error",
+    "invalid_input": "Invalid input",
+    "anonymize": {
+      "app_setting_unknown": "The configuration contains a setting that is not allowed for anonymization.",
+      "category_unknown": "Unknown data category in the anonymization rules.",
+      "config_invalid": "The anonymization configuration is invalid.",
+      "k_anonymity_violated": "The anonymity check failed: some groups stay smaller than the required size.",
+      "key_required": "A pseudonymization key is required.",
+      "key_too_short": "The pseudonymization key is too short.",
+      "leak_detected": "An original value survived anonymization; the run was aborted.",
+      "legacy_table_not_empty": "A legacy table is not empty and must be cleaned up first.",
+      "linkage_detected": "Anonymized records could still be linked to the originals; the run was aborted.",
+      "rule_not_value_level": "This rule cannot be applied to single values.",
+      "rule_unknown": "Unknown anonymization rule.",
+      "staging_marker_missing": "The target database is not marked as a staging database.",
+      "table_without_pk": "A table needs a single-column primary key to be anonymized.",
+      "target_is_configured_db": "The target is a database configured for this app. Anonymization was refused.",
+      "target_is_production_db": "Anonymizing the production database is not allowed.",
+      "target_not_postgres": "The target must be a PostgreSQL database.",
+      "target_required": "A target database must be specified explicitly.",
+      "unclassified_columns": "Some columns have no anonymization rule."
+    },
+    "audit": {
+      "account_not_provisioned": "The audit account is not set up.",
+      "action_forbidden": "This action is not allowed with an audit token.",
+      "broker_key_format": "The audit broker key has the wrong format.",
+      "broker_key_invalid": "Invalid audit broker key.",
+      "broker_unavailable": "The audit broker is not available here.",
+      "org_unusable": "The audit organization exists but is deleted or a demo organization.",
+      "persona_invalid": "Unknown audit persona or organization.",
+      "super_admin_not_allowed": "The super admin persona is not enabled for this audit window.",
+      "window_closed": "The audit window is closed.",
+      "window_invalid": "Invalid audit window length."
+    },
+    "auth": {
+      "account_deactivated": "Your account has been deactivated.",
+      "admin_required": "Administrator privileges required.",
+      "credentials_required": "Username and password are required.",
+      "csrf_invalid": "The session check failed. Please reload the page and sign in again.",
+      "customer_account_required": "This action requires a customer account.",
+      "feature_permission_required": "You don't have permission to access this feature.",
+      "invalid_credentials": "Invalid username or password.",
+      "organization_deleted": "Your organization has been deleted. Please contact the operator.",
+      "organization_required": "This action requires an organization.",
+      "rate_limited": "Too many attempts. Please wait a few minutes and try again.",
+      "reauth_invalid": "The current password is incorrect.",
+      "reauth_required": "Please confirm this action with your current password.",
+      "registration_disabled": "Registration is currently disabled.",
+      "session_expired": "Your session has reached its maximum duration. Please sign in again.",
+      "super_admin_profile_unsupported": "Super admin profile updates are not supported here.",
+      "super_admin_required": "This action requires super admin access.",
+      "token_expired": "Your session has expired. Please sign in again.",
+      "token_invalid": "Your session is invalid. Please sign in again.",
+      "token_missing": "You are not signed in. Please sign in.",
+      "token_revoked": "Your session was ended. Please sign in again.",
+      "user_not_found_or_inactive": "User not found or inactive.",
+      "write_permission_required": "You only have read access to this area."
+    },
+    "validation": {
+      "field_too_long": "An entered value is too long. Please shorten it."
+    },
+    "block": {
+      "already_exists": "A block with this name already exists.",
+      "create_failed": "Failed to create the block.",
+      "day_range_invalid": "Start and end day must be between 1 and 24.",
+      "day_range_order_invalid": "The start day cannot be after the end day.",
+      "incompatible_item_period": "The prize's raffle period is not compatible with the block's period.",
+      "locked_after_draw": "A draw has already been run for the current year. Blocks can no longer be created, edited, or deleted.",
+      "name_required": "The block name is required.",
+      "not_found": "Block not found.",
+      "update_failed": "Failed to update the block."
+    },
+    "block_assignment": {
+      "create_failed": "Failed to create the block assignment.",
+      "locked_after_draw": "A draw has already been run for this year. Block assignments can no longer be changed.",
+      "not_found": "Block assignment not found.",
+      "period_incompatible": "The raffle period is not compatible with the block's period.",
+      "quantity_exceeds_item": "The assignment would exceed the available prize quantity.",
+      "quantity_invalid": "Quantity must be at least 1."
+    },
+    "calendar": {
+      "demo_only": "This feature is only available for the demo organization.",
+      "invalid_simulated_date": "The date entered is not valid.",
+      "year_not_found": "No calendar data is available for this year yet."
+    },
+    "contact_change": {
+      "value_too_long": "One of the entered values is too long."
+    },
+    "customer": {
+      "no_pending_contact_change": "This customer has no pending contact change.",
+      "not_found": "Customer not found.",
+      "not_linked": "This account is not linked to a customer in this organization yet."
+    },
+    "customer_account": {
+      "email_exists": "This email address is already registered.",
+      "invalid_credentials": "Email address or password is incorrect.",
+      "not_found": "Customer account not found.",
+      "password_too_weak": "The password must be at least 8 characters long and contain uppercase and lowercase letters, a number and a special character."
+    },
+    "delivery_method": {
+      "already_exists": "A delivery method with this name already exists for this year.",
+      "default_undeletable": "Default delivery methods cannot be deleted.",
+      "in_use_by_draw": "This delivery method is used in this year's draw and can no longer be deleted.",
+      "name_required": "The delivery method name cannot be empty.",
+      "name_too_long": "The name must not exceed 100 characters.",
+      "not_found": "Delivery method not found."
+    },
+    "demo": {
+      "feature_disabled": "The demo feature is currently disabled.",
+      "action_not_allowed": "This action is not available in the demo.",
+      "enabled_field_invalid": "The 'enabled' field must be a boolean."
+    },
+    "demo_org_pwa_default": {
+      "enabled_field_invalid": "The 'enabled' field must be a boolean."
+    },
+    "demo_org_lifetime": {
+      "minutes_field_invalid": "The lifetime must be a positive integer (in minutes)."
+    },
+    "donator": {
+      "create_failed": "Failed to create the donator.",
+      "delete_failed": "Failed to delete the donator.",
+      "logo_infected": "The uploaded file failed the virus scan.",
+      "logo_invalid_format": "Only PNG, JPG, or SVG files are allowed.",
+      "logo_scan_unavailable": "The virus scanner is temporarily unavailable. Please try again later.",
+      "logo_too_large": "The file exceeds the maximum size of 2 MB.",
+      "not_found": "Donator not found.",
+      "update_failed": "Failed to update the donator.",
+      "website_url_invalid": "The website must be a full address starting with http:// or https://."
+    },
+    "draw": {
+      "already_exists": "A draw has already been run for this year.",
+      "in_progress": "A draw is currently running for this year. Please try again shortly.",
+      "no_items": "No prizes found for this year. Cannot execute the draw.",
+      "not_found": "Draw result not found.",
+      "year_busy": "This year's data is currently being changed. Please start the draw again shortly.",
+      "year_metadata_missing": "Please fill in the year metadata completely before starting the draw."
+    },
+    "draw_assignment": {
+      "delivery_method_invalid": "Please choose one of the available delivery methods.",
+      "invalid_status": "Invalid status.",
+      "no_changes": "Please enter a delivery method or address before saving.",
+      "not_found": "Assignment not found.",
+      "no_pending_change": "This assignment has no unresolved change request.",
+      "value_too_long": "One of the entered values is too long.",
+      "already_distributed": "This prize has already been distributed and can no longer be changed."
+    },
+    "export": {
+      "no_winning_numbers": "There are no tickets for this year yet.",
+      "public_base_url_not_configured": "The public base URL is not configured for production use. Please contact an administrator."
+    },
+    "item": {
+      "create_failed": "Failed to create the prize.",
+      "day_range_invalid": "Start and end day must be between 1 and 24.",
+      "day_range_order_invalid": "The start day must be before or equal to the end day.",
+      "locked_after_draw": "A draw has already been run for this year. Prizes can no longer be created, edited, or deleted.",
+      "name_required": "Name is required.",
+      "not_found": "Prize not found.",
+      "quantity_below_assigned": "The new quantity is less than the already assigned amount.",
+      "quantity_invalid": "Quantity must be at least 1.",
+      "single_block_assignments_locked": "Block assignments are locked while the prize is drawn as one block.",
+      "unit_price_negative": "The unit price cannot be negative.",
+      "update_failed": "Failed to update the prize."
+    },
+    "import": {
+      "feature_disabled": "Excel import is currently disabled.",
+      "invalid_file": "The file could not be read. Please upload a valid .xlsx file.",
+      "sheet_not_found": "The \"2026\" sheet was not found in the file.",
+      "parse_error": "The file could not be processed.",
+      "invalid_payload": "The import data is invalid."
+    },
+    "organization": {
+      "already_deleted": "This organization has already been deleted.",
+      "currency_field_invalid": "The 'currency' value must be a string.",
+      "invalid_currency": "Invalid currency code",
+      "not_deleted": "This organization is not deleted.",
+      "not_found": "Organization not found.",
+      "pwa_disabled": "The PWA is not enabled for this organization.",
+      "pwa_enabled_field_invalid": "The 'enabled' value must be a boolean.",
+      "restore_window_expired": "The restore window for this organization has expired.",
+      "slug_exists": "This slug is already used by another organization.",
+      "slug_reserved": "This slug is reserved."
+    },
+    "org_retention": {
+      "days_field_invalid": "The retention period must be a positive integer (in days)."
+    },
+    "pagination": {
+      "invalid_page": "Page must be at least 1.",
+      "invalid_per_page": "Items per page must be between 1 and 100.",
+      "invalid_sort_by": "Invalid sort field.",
+      "invalid_sort_order": "Sort order must be 'asc' or 'desc'."
+    },
+    "push": {
+      "endpoint_not_allowed": "This browser uses a notification service that is not supported. Please try a different browser.",
+      "not_configured": "Notifications are currently unavailable. Please try again later."
+    },
+    "push_subscription": {
+      "invalid": "Notifications could not be enabled on this device.",
+      "not_found": "This device is no longer registered for notifications.",
+      "owned_by_other_account": "Notifications on this device are already enabled for another account. Reset this site's notification setting in your browser and try again."
+    },
+    "user": {
+      "create_failed": "Failed to create the user.",
+      "delete_failed": "Failed to delete the user.",
+      "delete_self_forbidden": "Administrators cannot delete their own account.",
+      "demo_org_restricted": "User management is disabled in the shared demo organization.",
+      "email_exists": "This email address already exists.",
+      "email_invalid": "Please enter a valid email address.",
+      "invalid_is_active": "The active status must be a boolean.",
+      "invalid_permission_feature": "One or more selected permissions are not valid.",
+      "invalid_role": "Invalid role.",
+      "invalid_role_filter": "Invalid role filter.",
+      "last_admin": "The last active administrator of the organization cannot be demoted, deactivated or deleted.",
+      "no_change_data": "No change data was provided.",
+      "not_found": "User not found.",
+      "password_too_long": "The password is too long: at most 72 characters, and characters such as ä or € count two or three times.",
+      "password_too_weak": "The password must be at least 8 characters and at most 72 bytes long and contain upper- and lowercase letters, a digit and a special character.",
+      "self_credentials_via_profile": "Change your own password and email in your profile (it asks for your current password).",
+      "self_lockout": "You cannot remove your own administrator rights or deactivate your own account.",
+      "set_permissions_failed": "Failed to save the permissions.",
+      "update_failed": "Failed to update the user.",
+      "username_exists": "This username already exists.",
+      "username_invalid": "The username may only contain letters (a-z), digits, dot, underscore and hyphen, and must start with a letter or digit.",
+      "username_too_long": "The username must not be longer than 50 characters.",
+      "username_too_short": "The username must be at least 3 characters long."
+    },
+    "winning_number": {
+      "add_locked_after_draw": "A draw has already been run for this year. Winning numbers can no longer be added.",
+      "already_assigned": "This winning number has already been assigned for this year.",
+      "already_claimed": "This winning number has already been claimed.",
+      "bulk_already_generated": "Winning numbers have already been generated for this year.",
+      "bulk_count_invalid": "Count must be at least 1.",
+      "bulk_generation_failed": "Failed to generate the winning numbers.",
+      "claim_secret_not_found": "This code was not found.",
+      "customer_not_found": "No customer found with this winning number.",
+      "invalid_claim_secret": "This code is invalid.",
+      "locked_after_draw": "A draw has already been run for this year. Winning numbers can no longer be removed or moved to another customer.",
+      "not_found": "Winning number not found.",
+      "params_required": "Winning number and year are required.",
+      "qr_format_invalid": "This QR code format is not supported.",
+      "status_invalid": "Invalid ticket status."
+    },
+    "xlsx_import": {
+      "enabled_field_invalid": "The 'enabled' field must be a boolean."
+    },
+    "year_metadata": {
+      "already_exists": "Metadata already exists for this year.",
+      "create_failed": "Failed to create the metadata.",
+      "delete_failed": "Failed to delete the metadata.",
+      "invalid_year_range": "Year must be between 2020 and 2100.",
+      "not_found": "No metadata found for this year.",
+      "update_failed": "Failed to update the metadata.",
+      "validation_failed": "Validation failed."
+    },
+    "platform": {
+      "clamav_container_missing": "The ClamAV container does not exist.",
+      "clamav_docker_unavailable": "Docker is unreachable – the container cannot be controlled."
+    },
+    "retention": {
+      "customer_months_invalid": "The customer retention period must be 0 (unlimited) or between 12 and 120 months.",
+      "donor_months_invalid": "The donor retention period must be 0 (unlimited) or between 12 and 120 months."
+    },
+    "request": {
+      "too_large": "The upload or request is too large. Please choose a smaller file."
+    },
+    "dashboard": {
+      "invalid_year": "Invalid year. Years from 2020 to 2100 are allowed."
+    }
+  },
+  "year_metadata": {
+    "no_year_selected": "No year selected",
+    "select_year_desc": "Please select a year to manage metadata.",
+    "title": "Year Metadata",
+    "last_updated": "Last updated:",
+    "what_is_title": "What is year metadata?",
+    "what_is_desc": "The metadata defines important parameters for the tombola draw of this year:",
+    "highest_ticket_number_label": "Highest winning number",
+    "highest_ticket_number_desc": "The maximum valid ticket number (e.g. 5000)",
+    "highest_ticket_number_tooltip": "The highest valid ticket number for this year",
+    "highest_ticket_number_required": "Please enter the highest winning number",
+    "highest_ticket_number_placeholder": "e.g. 5000",
+    "max_double_winners_label": "Max. double winners",
+    "max_double_winners_desc": "How many different numbers are allowed to win exactly twice",
+    "max_double_winners_tooltip": "How many different numbers may win exactly twice?",
+    "max_double_winners_required": "Please enter quantity",
+    "max_double_winners_placeholder": "e.g. 3",
+    "max_triple_winners_label": "Max. triple winners",
+    "max_triple_winners_desc": "How many different numbers are allowed to win exactly three times",
+    "max_triple_winners_tooltip": "How many different numbers may win exactly three times?",
+    "max_triple_winners_required": "Please enter quantity",
+    "max_triple_winners_placeholder": "e.g. 1",
+    "validation_min_0": "Must be >= 0",
+    "loading_msg": "Loading metadata...",
+    "success_reset": "Metadata reset to 0",
+    "error_reset": "Error resetting: ",
+    "success_update": "Metadata successfully updated",
+    "success_create": "Metadata successfully created",
+    "error_save": "Error saving: ",
+    "label_max_double": "Maximum number of double winners",
+    "label_max_triple": "Maximum number of triple winners",
+    "reset_btn": "Reset",
+    "unknown_error": "Unknown error"
+  },
+  "demoCalendarClock": {
+    "title": "Demo Calendar Clock",
+    "description": "Move the simulated date to demonstrate door openings and draws live. Pick an Advent day in the grid or return to the real date.",
+    "usingRealDate": "Using the real calendar date.",
+    "resetButton": "Reset to real date",
+    "loadError": "Failed to load the calendar clock status.",
+    "saveError": "Failed to save the simulated date.",
+    "status": {
+      "simulated": "Simulated date",
+      "real": "Real date today",
+      "tagActive": "Simulation active",
+      "tagInactive": "Real time",
+      "demoOnlyHint": "Affects this demo organization only. Real organizations and data are untouched."
+    },
+    "grid": {
+      "label": "Select Advent day",
+      "cellLabel": "December {{day}}",
+      "cellLabelToday": "December {{day}}, today's real date",
+      "legend": "Dashed outline: today's real date"
+    }
+  },
+  "dashboard": {
+    "title": "Dashboard",
+    "load_error": "Failed to load dashboard data.",
+    "no_data": "No data yet",
+    "registration": {
+      "title": "Customer Registrations",
+      "pwa": "PWA",
+      "paper": "Paper",
+      "customers": "Customers"
+    },
+    "fulfillment": {
+      "title": "Fulfillment Status",
+      "assignments": "Units with a winner",
+      "status": {
+        "offen": "Open",
+        "verteilt": "Delivered",
+        "problem": "Problem"
+      }
+    },
+    "delivery_method": {
+      "title": "Delivery Methods",
+      "assignments": "Units with a winner"
+    },
+    "whats_new": {
+      "title": "What's New",
+      "type_feature": "New",
+      "type_fix": "Fixed",
+      "view_all": "View all",
+      "all_title": "All updates",
+      "filter_all": "All",
+      "sort_label": "Sort order",
+      "sort_newest": "Newest first",
+      "sort_oldest": "Oldest first",
+      "search_placeholder": "Search updates",
+      "no_results": "No matching updates"
+    },
+    "pending_requests": {
+      "title": "Open requests",
+      "change_requests": "Open change requests (prizes)",
+      "contact_changes": "Open contact changes (customers)",
+      "show": "Show requests"
+    },
+    "progress": {
+      "load_error": "Key figures could not be loaded.",
+      "empty": "No prizes have been recorded for {{year}} yet.",
+      "items": "Prizes",
+      "items_hint": "Positions",
+      "units": "Units",
+      "units_hint": "Units in total",
+      "value": "Prize value",
+      "value_hint": "Unit price × quantity",
+      "drawn": "Prizes drawn",
+      "drawn_progress_label": "Share of prizes drawn",
+      "drawn_suffix": "/ {{total}} units",
+      "unassigned": "{{count}} units without a winner",
+      "no_draw": "No draw yet",
+      "delivery_rate": "Delivery rate",
+      "delivery_detail": "{{delivered}} of {{drawn}} units with a winner delivered",
+      "no_winners": "No units with a winner yet"
+    },
+    "delivery_by_day": {
+      "title": "Deliveries per door day",
+      "load_error": "Deliveries per door day could not be loaded.",
+      "no_draw": "There is no draw for {{year}} yet.",
+      "day": "Day",
+      "day_label": "Day {{day}}",
+      "summary": "Stacked bar chart of the units with a winner per door day 1 to 24 by status. In total {{offen}} open, {{verteilt}} delivered, {{problem}} with a problem.",
+      "unassigned": "Not included: {{count}} units without a winner.",
+      "show_table": "Show figures as a table",
+      "total": "Total"
+    }
+  },
+  "home": {
+    "welcome_back": "Welcome back!",
+    "subtitle": "Manage your Adventskalender tombola",
+    "features": {
+      "customers": "Customer management with search functionality",
+      "donors": "Donator management",
+      "items": "Prize management with block assignments",
+      "winning_numbers": "Winning numbers management",
+      "auth": "Secure JWT authentication",
+      "ui": "Modern and intuitive user interface"
+    }
+  },
+  "customers": {
+    "title": "Customer Management",
+    "entity_name_singular": "Customer",
+    "entity_name_plural": "Customers",
+    "description": "Manage customer data and winning numbers for the year {{year}}",
+    "search_placeholder": "Search by name, address, phone, email or notes...",
+    "winning_number_remove_success": "Winning number successfully removed",
+    "winning_number_remove_error": "Error removing winning number",
+    "winning_number_add_success": "Winning number {{number}} successfully added",
+    "winning_number_add_error": "Error adding winning number",
+    "contact_change_accept_success": "Contact change applied.",
+    "contact_change_accept_error": "Could not apply the contact change.",
+    "contact_change_reject_success": "Contact change rejected.",
+    "contact_change_reject_error": "Could not reject the contact change.",
+    "accept_contact_change": "Accept contact change",
+    "reject_contact_change": "Reject contact change",
+    "form": {
+      "first_name_label": "First Name",
+      "first_name_placeholder": "Max",
+      "first_name_required": "Please enter first name",
+      "first_name_min": "At least 2 characters",
+      "first_name_max": "Maximum 50 characters",
+      "last_name_label": "Last Name",
+      "last_name_placeholder": "Mustermann",
+      "last_name_required": "Please enter last name",
+      "last_name_min": "At least 2 characters",
+      "last_name_max": "Maximum 50 characters",
+      "email_label": "Email (optional)",
+      "email_placeholder": "max@example.com",
+      "email_invalid": "Please enter a valid email",
+      "email_max": "Maximum 255 characters",
+      "phone_label": "Phone Number (optional)",
+      "phone_placeholder": "+49 123 456789",
+      "phone_max": "Maximum 50 characters",
+      "street_label": "Street & House Number (optional)",
+      "street_placeholder": "Musterstrasse 123",
+      "street_max": "Maximum 100 characters",
+      "postal_code_label": "Postal Code (optional)",
+      "postal_code_placeholder": "12345",
+      "postal_code_invalid": "Please enter a valid 5-digit postal code",
+      "city_label": "City (optional)",
+      "city_placeholder": "Musterstadt",
+      "city_max": "Maximum 50 characters",
+      "notes_label": "Notes (optional)",
+      "notes_placeholder": "Additional information...",
+      "notes_max": "Maximum 500 characters",
+      "success_update": "Customer successfully updated",
+      "success_create": "Customer successfully created",
+      "error_general": "An error occurred"
+    },
+    "winning_number_form": {
+      "winning_number_label": "Winning Number",
+      "winning_number_placeholder": "e.g. 42",
+      "winning_number_required": "Please enter winning number",
+      "winning_number_min": "Winning number must be greater than 0",
+      "year_label": "Year",
+      "year_placeholder": "{{year}}",
+      "year_required": "Please enter year",
+      "year_invalid": "Please enter a valid year",
+      "success_add": "Winning number successfully added"
+    }
+  },
+  "tickets": {
+    "tab_title": "Tickets & QR codes",
+    "pwa_disabled_note": "PWA not enabled for this organization. Tickets and QR codes can only be created and downloaded once a super admin enables the PWA.",
+    "write_permission_note": "Tickets and QR codes contain the secret that lets a ticket be claimed in the customer app, so they are only visible with write access to customers.",
+    "title": "Tickets & QR codes",
+    "entity_name_singular": "ticket",
+    "entity_name_plural": "tickets",
+    "description": "All tickets for {{year}} (blank and assigned) with their QR codes",
+    "search_placeholder": "Search by ticket number...",
+    "columns": {
+      "number": "Ticket number",
+      "status": "Status",
+      "claim_url": "QR code link",
+      "created_at": "Created"
+    },
+    "status": {
+      "all": "All",
+      "assigned": "Assigned",
+      "unassigned": "Blank"
+    },
+    "actions": {
+      "show_qr": "Show QR code",
+      "download_png": "Download QR code as PNG"
+    },
+    "toolbar": {
+      "bulk_generate": "Generate blank tickets",
+      "print_shop_export": "Print-shop export (Excel)",
+      "qr_zip": "All QR codes (ZIP)"
+    },
+    "bulk": {
+      "title": "Generate blank tickets",
+      "hint": "Creates tickets 1 to N for {{year}}, each with its own QR code. This can only be done once per year.",
+      "count_label": "Number of tickets",
+      "submit": "Generate",
+      "success": "{{count}} tickets were generated.",
+      "error": "The tickets could not be generated."
+    },
+    "qr_modal": {
+      "title": "QR code for ticket {{number}} ({{year}})",
+      "load_error": "The QR code could not be loaded.",
+      "download_png": "Download PNG",
+      "download_svg": "Download SVG",
+      "image_alt": "QR code for ticket {{number}}"
+    },
+    "download_error": "The download failed."
+  },
+  "donators": {
+    "title": "Donator Management",
+    "entity_name_singular": "Donator",
+    "entity_name_plural": "Donators",
+    "description": "Manage all donators and their contact information",
+    "search_placeholder": "Search by name, address, phone or email...",
+    "form": {
+      "name_label": "Name",
+      "name_placeholder": "Max Mustermann",
+      "name_required": "Please enter name",
+      "name_min": "At least 2 characters",
+      "name_max": "Maximum 100 characters",
+      "street_label": "Street (optional)",
+      "street_placeholder": "Musterstrasse",
+      "street_max": "Maximum 100 characters",
+      "house_number_label": "House Number (optional)",
+      "house_number_placeholder": "123a",
+      "house_number_max_limit": "Maximum 20 characters",
+      "postal_code_label": "Postal Code (optional)",
+      "postal_code_placeholder": "12345",
+      "postal_code_invalid": "Please enter a valid 5-digit postal code",
+      "city_label": "City (optional)",
+      "city_placeholder": "Musterstadt",
+      "city_max": "Maximum 100 characters",
+      "phone_label": "Phone Number (optional)",
+      "phone_placeholder": "+49 123 456789",
+      "phone_max": "Maximum 20 characters",
+      "email_label": "Email (optional)",
+      "email_placeholder": "max@example.com",
+      "email_invalid": "Please enter a valid email",
+      "email_max": "Maximum 120 characters",
+      "notes_label": "Notes (optional)",
+      "notes_placeholder": "Internal notes about this donator",
+      "notes_max": "Maximum 2000 characters",
+      "website_url_label": "Website (optional)",
+      "website_url_placeholder": "https://example.com",
+      "website_url_invalid": "Please enter a valid URL",
+      "website_url_max": "Maximum 255 characters",
+      "logo_label": "Logo",
+      "logo_upload_hint": "PNG, JPG, or SVG, max 2MB",
+      "logo_upload_success": "Logo uploaded",
+      "logo_upload_error": "Error uploading logo",
+      "logo_delete_success": "Logo removed",
+      "logo_delete_error": "Error removing logo",
+      "logo_delete_confirm_title": "Remove logo?",
+      "success_update": "Donator successfully updated",
+      "success_create": "Donator successfully created"
+    },
+    "import": {
+      "button_label": "Import from Excel",
+      "modal_title": "Import donators from Excel",
+      "upload_hint": "Drag a file here or click to select",
+      "format_label": "Expected file format",
+      "year_label": "Target year",
+      "preview_button": "Show preview",
+      "commit_button": "Import",
+      "cancel_button": "Cancel",
+      "preview_error": "The file could not be processed.",
+      "commit_error": "The import failed.",
+      "commit_success": "Imported {{donators}} donators and {{items}} items.",
+      "no_file_error": "Please select a file first.",
+      "value_missing_badge": "Value missing",
+      "quantity_missing_badge": "Quantity missing",
+      "range_invalid_badge": "Day range corrected",
+      "name_too_long_badge": "Name too long",
+      "merged_badge": "{{count}} rows merged",
+      "column_donator": "Donator",
+      "column_item": "Prize",
+      "column_quantity": "Quantity",
+      "column_unit_price": "Unit price",
+      "selected_count": "{{selected}} of {{total}} rows selected"
+    }
+  },
+  "items": {
+    "title": "Prizes",
+    "entity_name_singular": "Prize",
+    "entity_name_plural": "Prizes",
+    "description": "Manage all prizes and their raffle periods for the year {{year}}",
+    "raffle_period_format": "Dec {{start}} - Dec {{end}}, {{year}}",
+    "locked_banner": "A draw has already been run for this year. Prizes can no longer be created, edited, or deleted.",
+    "form": {
+      "load_error": "Error loading data",
+      "save_error": "Error saving prize",
+      "success_update": "Prize successfully updated",
+      "success_create": "Prize successfully created",
+      "overlimit_error": "Sum of block assignments ({{totalAssigned}}) exceeds prize quantity ({{quantity}})",
+      "name_label": "Name",
+      "name_placeholder": "e.g. iPhone 15, Voucher 50€",
+      "name_required": "Please enter name",
+      "name_max": "Maximum 200 characters",
+      "quantity_label": "Quantity",
+      "quantity_required": "Please enter quantity",
+      "donator_label": "Donator",
+      "donator_placeholder": "Select donator",
+      "donator_required": "Please select donator",
+      "raffle_start_label": "Raffle period - From day (1-24)",
+      "raffle_start_required": "Please enter start day",
+      "raffle_end_label": "To day (1-24)",
+      "raffle_end_required": "Please enter end day",
+      "unit_price_label": "Unit Price",
+      "unit_price_required": "Please enter unit price",
+      "year_label": "Year",
+      "notes_label": "Notes",
+      "notes_placeholder": "Optional notes for the prize",
+      "blocks_section_title": "Block Assignments (optional)",
+      "incompatible_block_error": "The block '{{blockName}}' is incompatible with the selected raffle period.",
+      "new_donator_option": "Create new donator",
+      "single_block_label": "Draw all units in one block",
+      "single_block_help": "All units of this prize are drawn together on one day within the raffle period, as if a block containing all units had been created. Each unit draws its own winning number. Manual block assignments are not possible then.",
+      "single_block_remove_notice": "{{count}} existing block assignments will be removed when saving.",
+      "single_block_removed": "{{count}} block assignments were removed",
+      "single_block_locked_notice": "Block assignments are locked while all units are drawn in one block."
+    },
+    "donator_modal": {
+      "title": "Create New Donator",
+      "name_label": "Donator Name",
+      "name_placeholder": "e.g. Miller's Bakery",
+      "name_required": "Please enter a donator name",
+      "name_min": "At least 2 characters",
+      "name_max": "At most 100 characters",
+      "success_create": "Donator created successfully",
+      "error_create": "Error creating the donator"
+    },
+    "block_table": {
+      "block_header": "Block",
+      "quantity_header": "Quantity",
+      "actions_header": "Actions",
+      "block_placeholder": "Select block",
+      "new_block_option": "Create new block",
+      "incompatible_period": "Incompatible period",
+      "remove_confirm_title": "Remove assignment?",
+      "remove_confirm_yes": "Yes",
+      "remove_confirm_no": "No",
+      "total": "Total: {{count}}",
+      "assigned": "Assigned: {{count}}",
+      "available": "Available: {{count}}",
+      "overlimit_warning": "⚠️ Assignments exceed prize quantity!",
+      "empty_text": "No block assignments",
+      "add_btn": "Add block assignment",
+      "no_blocks_tip": "💡 No blocks available. Click \"Add block assignment\" and select \"Create new block\"."
+    },
+    "block_modal": {
+      "title": "Create New Block",
+      "title_edit": "Edit Block",
+      "name_label": "Block Name",
+      "name_placeholder": "e.g. Day 1, Week 1-7, Premium Prizes",
+      "name_required": "Please enter block name",
+      "name_max": "Maximum 255 characters",
+      "start_day_label": "Start Day (1-24)",
+      "start_day_required": "Please enter start day",
+      "end_day_label": "End Day (1-24)",
+      "end_day_required": "Please enter end day",
+      "success_create": "Block successfully created",
+      "success_update": "Block successfully updated",
+      "error_create": "Error creating block",
+      "error_update": "Error updating block",
+      "period_invalid": "Start day cannot be after end day"
+    },
+    "blocks_management": {
+      "tab_title": "Blocks",
+      "entity_name_singular": "Block",
+      "entity_name_plural": "Blocks",
+      "search_placeholder": "Search by block name...",
+      "cols": {
+        "name": "Block Name",
+        "period": "Period (December)"
+      },
+      "sub_cols": {
+        "item_name": "Prize Name",
+        "donator": "Donator",
+        "quantity": "Quantity",
+        "unit_price": "Unit Price"
+      },
+      "empty_items": "No prizes assigned to this block",
+      "locked_banner": "A draw has already been run for this year. Blocks can no longer be created, edited, or deleted."
+    }
+  },
+  "draw": {
+    "select_year_message": "Select year",
+    "select_year_desc": "Please select a year to manage the draw.",
+    "shipping_select_placeholder": "Select or enter shipping method...",
+    "shipping_select_add_new": "➕ Add \"{{value}}\" as a new shipping method",
+    "export_error": "Error exporting",
+    "export_loading": "Exporting...",
+    "export_download": "Download exports",
+    "export_zip": "Download all (ZIP)",
+    "delivery_methods": {
+      "shipping": "Shipping",
+      "pickup": "Pickup"
+    },
+    "results": {
+      "load_error": "Error loading draw",
+      "success_draw": "Draw successfully executed!",
+      "shipping_added": "Shipping method \"{{value}}\" added",
+      "delete_error": "Assignment {{id}} cannot be deleted",
+      "save_error": "Error saving",
+      "change_accepted": "Change applied",
+      "change_rejected": "Change rejected",
+      "overwrite_modal_title": "Overwrite draw?",
+      "overwrite_modal_desc1": "A draw already exists for this year.",
+      "overwrite_modal_desc2": "Do you want to run the draw again and overwrite the previous one?",
+      "overwrite_modal_ok": "Yes, draw again",
+      "overwrite_modal_cancel": "Cancel",
+      "start_modal_title": "Start the draw now?",
+      "start_modal_desc": "Do you want to run the draw for {{year}} now? All prizes will be assigned winning numbers.",
+      "start_modal_ok": "Yes, start the draw",
+      "start_modal_cancel": "Cancel",
+      "title": "Detailed Assignments",
+      "entity_name_singular": "Assignment",
+      "entity_name_plural": "Assignments",
+      "search_placeholder": "Search by prize, winner, address, notes...",
+      "header_title": "Draw {{year}}",
+      "header_subtitle": "Executed on: {{date}}",
+      "header_reexecute": "Draw again",
+      "header_execute": "Start Draw",
+      "empty_title": "No draw executed yet for {{year}}",
+      "empty_desc": "Click \"Start Draw\" to execute the first draw.",
+      "empty_btn": "Start Draw",
+      "metadata_required_hint": "Please fill in the year metadata above completely first.",
+      "filter_status": "Status",
+      "filter_delivery": "Shipping Method",
+      "filter_count": "{{filtered}} of {{total}} entries",
+      "status_all": "All",
+      "status_open": "Open",
+      "status_distributed": "Distributed",
+      "status_problem": "Problem",
+      "stat_total_items": "Distinct Prizes",
+      "stat_assigned_items": "Individual Prizes Assigned",
+      "stat_winners": "Winners",
+      "stat_days_with_prizes": "Days with Prizes",
+      "col_day": "Day",
+      "col_day_val": "{{day}}. Dec",
+      "col_item": "Prize",
+      "col_value": "Value",
+      "col_winning_number": "Winning Number",
+      "col_winner": "Winner",
+      "col_address": "Address",
+      "col_status": "Status",
+      "col_delivery_method": "Shipping Method",
+      "col_notes": "Notes",
+      "col_block": "Block",
+      "notes_placeholder": "Notes...",
+      "notes_save": "✓ Save",
+      "notes_cancel": "✕ Cancel",
+      "notes_click_to_edit": "Click to edit",
+      "filter_pending": "Change requests",
+      "pending_only": "Open only ({{count}})",
+      "col_pending_change": "Change request",
+      "pending_delivery_method": "{{from}} → {{to}}",
+      "pending_address": "New address: {{address}}",
+      "pending_requested_at": "Requested on {{date}}",
+      "pending_alert": "Open change requests from winners: {{count}}",
+      "pending_alert_show": "Show"
+    }
+  },
+  "renderers": {
+    "blocks": {
+      "empty": "No blocks",
+      "more": "+{{count}} more",
+      "fallback_name": "Block {{id}}"
+    },
+    "prices": {
+      "total_suffix": "(tot.)"
+    },
+    "winning_numbers": {
+      "empty": "No winning numbers",
+      "remove_confirm_title": "Remove winning number?",
+      "remove_confirm_desc": "Do you really want to remove winning number {{number}} ({{year}})?"
+    }
+  },
+  "entity_list": {
+    "sort_by": "Sort by",
+    "sort_ascending": "Sorted ascending",
+    "sort_descending": "Sorted descending",
+    "invalid_response": "Invalid response format from server",
+    "load_failed": "Error loading {{entity}}",
+    "delete_success": "{{entity}} successfully deleted",
+    "delete_failed": "Error deleting {{entity}}",
+    "actions": "Actions",
+    "delete_confirm_title": "Delete {{entity}}?",
+    "delete_confirm_desc": "Do you really want to delete this {{entity}}?",
+    "yes": "Yes",
+    "no": "No",
+    "edit_entity": "Edit {{entity}}",
+    "new_entity": "New {{entity}}",
+    "total_count": "Total: {{total}} {{entity}}",
+    "search_placeholder": "Search by {{entity}}..."
+  },
+  "users": {
+    "title": "User Management",
+    "singular": "User",
+    "plural": "Users",
+    "search_placeholder": "Search username or email...",
+    "create_modal_title": "Add New User",
+    "username": "Username",
+    "email": "Email Address",
+    "password": "Password",
+    "role": "Role",
+    "roles": {
+      "admin": "Admin",
+      "user": "User",
+      "demo": "Demo visitor"
+    },
+    "filters": {
+      "role_placeholder": "All roles",
+      "status_placeholder": "All statuses"
+    },
+    "status_active": "Status Active",
+    "edit_modal_title": "Edit User",
+    "reset_password_modal_title": "Reset Password",
+    "new_password": "New Password",
+    "status_label": "Status",
+    "status_active_val": "Active",
+    "status_inactive_val": "Inactive",
+    "permissions_modal_title": "Manage Permissions: {{username}}",
+    "permissions": {
+      "features": {
+        "items": "Prizes",
+        "customers": "Customers",
+        "donors": "Donors",
+        "draws": "Draws",
+        "reports": "Reports",
+        "analytics": "Analytics"
+      },
+      "levels": {
+        "read": "Read",
+        "write": "Edit"
+      },
+      "levels_hint": "\"Read\" shows the area; \"Edit\" also allows creating, changing and deleting."
+    },
+    "messages": {
+      "create_success": "User created successfully",
+      "create_error": "Error creating user",
+      "update_success": "User updated successfully",
+      "update_error": "Error updating user",
+      "delete_success": "User deleted successfully",
+      "delete_error": "Error deleting user",
+      "reset_password_success": "Password reset successfully",
+      "reset_password_error": "Error resetting password",
+      "set_permissions_success": "Permissions updated successfully",
+      "set_permissions_error": "Error updating permissions"
+    },
+    "validation": {
+      "username_required": "Please enter a username.",
+      "email_required": "Please enter an email address.",
+      "email_invalid": "Please enter a valid email address.",
+      "password_required": "Please enter a password.",
+      "password_too_short": "Password must be at least 8 characters long.",
+      "password_too_long": "Password must be at most 72 bytes long (umlauts count twice, characters such as € three times).",
+      "password_no_uppercase": "Password must contain at least one uppercase letter.",
+      "password_no_lowercase": "Password must contain at least one lowercase letter.",
+      "password_no_digit": "Password must contain at least one digit.",
+      "password_no_special": "Password must contain at least one special character.",
+      "password_requirements_title": "Password Requirements:",
+      "role_required": "Please select a role.",
+      "current_password_required": "Please enter your current password."
+    },
+    "reauth": {
+      "current_password": "Your current password",
+      "delete_admin_confirm": "The administrator \"{{username}}\" will be deleted permanently. Confirm this with your own password.",
+      "delete_admin_title": "Delete administrator",
+      "hint": "This change grants or affects administrator rights. Confirm it with your own password.",
+      "permissions_hint": "You are granting new permissions. Confirm this with your own password."
+    },
+    "self_credentials_hint": "Change your own password and email address via \"My profile\" in the user menu."
+  },
+  "clamav_status": {
+    "title": "Virus scanner (ClamAV)",
+    "load_error": "Could not load ClamAV status.",
+    "state": {
+      "ok": "Running",
+      "starting": "Starting (loading signatures)",
+      "down": "Unavailable",
+      "unknown": "Unknown"
+    },
+    "reason": {
+      "container_missing": "The container does not exist. Create it with docker compose up -d clamav.",
+      "container_stopped": "The container is stopped. Bring it up with \"Start\".",
+      "unhealthy": "The container is running but unhealthy (check signature download or insufficient RAM).",
+      "scanner_unreachable": "The scanner is not responding.",
+      "docker_unavailable": "Docker proxy unreachable – status and control are limited."
+    },
+    "start": "Start",
+    "restart": "Restart",
+    "restart_confirm_title": "Restart ClamAV? Uploads are disabled meanwhile.",
+    "action_success": "Request sent.",
+    "action_error": "Action failed.",
+    "logo_upload_disabled": "Logo upload is disabled while the virus scanner is unavailable."
+  },
+  "platform_stats": {
+    "load_error": "Failed to load platform stats.",
+    "total_customer_accounts": "Total Customer Accounts",
+    "cross_org_customer_rate": "Cross-Org Customer Rate",
+    "active_web_push_subscribers": "Active Web Push Subscribers"
+  },
+  "usage_stats": {
+    "load_error": "Failed to load usage stats.",
+    "active_organizations": "Active Organizations",
+    "draws_started": "Draws Started",
+    "items_created": "Prizes Created",
+    "donators_created": "Donators Created",
+    "customers_created": "Customers Created",
+    "logins": "Logins",
+    "demo_excluded_note": "All figures exclude demo organizations; they appear only in the \"Demo Organizations\" tile.",
+    "org_states": {
+      "created": "Organizations Created",
+      "soft_deleted": "Organizations Deleted (restorable)",
+      "demo": "Demo Organizations"
+    },
+    "draws_per_month": {
+      "title": "Draws per month (last 12 months)",
+      "summary": "Bar chart: {{total}} draws started in the last 12 months, at most {{max}} in one month.",
+      "empty": "No draw was started in the last 12 months.",
+      "show_table": "Show figures as a table",
+      "month": "Month",
+      "draws": "Draws",
+      "total": "Total"
+    }
+  },
+  "organizations": {
+    "title": "Organization Management",
+    "singular": "Organization",
+    "plural": "Organizations",
+    "search_placeholder": "Search name or slug...",
+    "create_modal_title": "Create New Organization",
+    "name": "Name",
+    "slug": "Slug",
+    "admin_username": "Admin Username",
+    "admin_email": "Admin Email Address",
+    "restore_confirm_title": "Restore organization?",
+    "restore_confirm_desc": "Do you really want to restore this organization?",
+    "demo_badge": "Demo",
+    "demo_feature": {
+      "toggle_label": "Allow demo mode",
+      "enabled_success": "Demo mode has been enabled",
+      "disabled_success": "Demo mode has been disabled",
+      "toggle_error": "Error changing the demo mode setting",
+      "load_error": "Error loading the demo mode setting"
+    },
+    "xlsx_import": {
+      "toggle_label": "Allow Excel import",
+      "enabled_success": "Excel import was enabled",
+      "disabled_success": "Excel import was disabled",
+      "toggle_error": "Error changing the Excel import setting",
+      "load_error": "Error loading the Excel import setting"
+    },
+    "demo_org_pwa_default": {
+      "toggle_label": "PWA enabled on new demo organizations",
+      "enabled_success": "Customer PWA on new demo organizations was enabled",
+      "disabled_success": "Customer PWA on new demo organizations was disabled",
+      "toggle_error": "Error changing the PWA default for demo organizations",
+      "load_error": "Error loading the PWA default for demo organizations"
+    },
+    "demo_org_lifetime": {
+      "label": "Demo org lifetime (minutes)",
+      "save_success": "Demo org lifetime was updated",
+      "save_error": "Error changing the demo org lifetime",
+      "load_error": "Error loading the demo org lifetime"
+    },
+    "org_retention": {
+      "label": "Retention period (days)",
+      "save_success": "Retention period was updated",
+      "save_error": "Error changing the retention period",
+      "load_error": "Error loading the retention period",
+      "confirm_title": "Set the retention period to {{days}} days?",
+      "confirm_body": "The following deleted organizations will then be expired and permanently, irreversibly deleted (schema, data, users) the next time the cleanup job runs:",
+      "confirm_ok": "Delete permanently",
+      "deleted_on": "deleted on {{date}}",
+      "preview_error": "Could not load the affected organizations – retention period was not changed"
+    },
+    "pwa_enabled": {
+      "column_label": "PWA",
+      "enabled_success": "PWA was enabled for this organization",
+      "disabled_success": "PWA was disabled for this organization",
+      "toggle_error": "Error changing the PWA setting"
+    },
+    "columns": {
+      "name": "Name",
+      "slug": "Slug",
+      "user_count": "Users",
+      "item_count": "Distinct Prizes",
+      "prize_units": "Individual Prizes",
+      "donor_count": "Donors",
+      "customer_count": "Customers",
+      "total_item_value": "Total Value",
+      "years": "Years",
+      "status": "Status",
+      "regular": "Regular",
+      "pwa_enabled": "PWA"
+    },
+    "status": {
+      "active": "Active",
+      "deleted": "Deleted",
+      "deleted_expires": "Deleted, expires on {{date}}"
+    },
+    "messages": {
+      "create_success": "Organization created successfully",
+      "create_error": "Error creating organization",
+      "delete_success": "Organization deleted successfully",
+      "delete_error": "Error deleting organization",
+      "restore_success": "Organization restored successfully",
+      "restore_error": "Error restoring organization"
+    },
+    "validation": {
+      "name_required": "Please enter a name.",
+      "slug_required": "Please enter a slug.",
+      "slug_invalid": "Slug may only contain lowercase letters, digits, and hyphens.",
+      "admin_username_required": "Please enter an admin username.",
+      "admin_email_required": "Please enter an admin email address.",
+      "admin_email_invalid": "Please enter a valid email address."
+    },
+    "temp_password_modal": {
+      "title": "Organization Created",
+      "warning": "This password is shown only once and cannot be retrieved afterwards. Please note it down now.",
+      "label": "Temporary Password",
+      "copy_button": "Copy to clipboard",
+      "copy_success": "Password copied to clipboard",
+      "close_button": "Close"
+    },
+    "platform_settings": {
+      "title": "Platform settings",
+      "description": "Apply to every organization on this platform.",
+      "demo_description": "Allows starting the shared demo organization.",
+      "xlsx_description": "Allows organizations to import donors from Excel.",
+      "lifetime_description": "How long a demo session stays valid.",
+      "demo_pwa_description": "New demo organizations start with the customer PWA (tickets/QR) enabled. Existing demos are unchanged.",
+      "retention_description": "How many days a deleted organization stays restorable before it is permanently deleted.",
+      "retention_defaults_description": "Default in months after season end until customer or donor data is anonymized (0 = never, else 12 to 120). Organizations may override it."
+    },
+    "retention_defaults": {
+      "label": "Customer/donor data retention (months)",
+      "customers": "Customers",
+      "donors": "Donors",
+      "save_success": "Default retention saved",
+      "save_error": "Default retention could not be saved",
+      "load_error": "Default retention could not be loaded"
+    }
+  },
+  "environment_banner": {
+    "message": "Test environment – the production system is available here:"
+  },
+  "demo": {
+    "shared_sandbox_notice": "This is a shared demo sandbox. Other visitors may be using it right now — any changes they make are visible to everyone, and vice versa.",
+    "expires_in_hours_minutes": "Demo expires in {{hours}}h {{minutes}}min",
+    "expires_in_minutes": "Demo expires in {{minutes}}min",
+    "expired": "Demo session has expired"
+  },
+  "error_boundary": {
+    "title": "Something went wrong",
+    "description": "An unexpected error occurred. Please reload the page.",
+    "reload": "Reload page"
+  },
+  "settings": {
+    "title": "Organization Settings",
+    "currency": {
+      "label": "Currency",
+      "save_button": "Save",
+      "save_success": "Currency saved",
+      "save_error": "Currency could not be saved",
+      "description": "Sets the currency used to display and export prices and totals across the whole organization.",
+      "preview": "Preview"
+    },
+    "retention": {
+      "title": "Retention of personal data",
+      "description": "Sets how long names, contact details and notes of customers and donors are kept after the end of their last season (31 Dec). After that they are anonymized; winning numbers, draws and prizes stay for statistics. Customers with prizes not yet handed over are never anonymized. Proposal, not legal advice: please agree the periods with the association and a tax advisor.",
+      "customers_label": "Customers",
+      "donors_label": "Donors",
+      "mode_default": "Platform default ({{months}} months)",
+      "mode_custom": "Custom period",
+      "mode_never": "Unlimited (never anonymize)",
+      "months_unit": "months",
+      "save_button": "Save periods",
+      "save_success": "Retention periods saved",
+      "save_error": "Retention periods could not be saved",
+      "load_error": "Retention periods could not be loaded",
+      "preview": "Would currently affect {{customers}} customers and {{donors}} donors.",
+      "preview_note": "Preview based on the saved values; no data is changed. A further {{spared}} customers are waiting because of open prizes."
+    }
+  },
+  "theme": {
+    "label": "Color theme",
+    "light": "Light",
+    "dark": "Dark",
+    "system": "System"
+  },
+  "pwa": {
+    "install": {
+      "action": "Install app",
+      "ios_title": "Install the app on iPhone/iPad",
+      "ios_intro": "Safari has no direct install. To put the tombola admin on your home screen:",
+      "ios_step_share": "In Safari, tap “Share” (square with an arrow pointing up).",
+      "ios_step_add": "Choose “Add to Home Screen” (German: “Zum Home-Bildschirm”).",
+      "ios_step_confirm": "Confirm with “Add”.",
+      "ios_close": "Got it"
+    },
+    "update": {
+      "available": "New version available",
+      "reload": "Reload"
+    }
+  },
+  "person_export": {
+    "action": "Export personal data (GDPR)",
+    "confirm_title": "Create a data export for this person?",
+    "confirm_intro": "A JSON file with all personal data stored about this person (Art. 15/20 GDPR) is generated, across all years. The export is logged.",
+    "included_customer": "Included: master data, pending contact change, winning numbers, prizes won with delivery status and address snapshots, and account facts (email, notification settings, push consents).",
+    "included_donor": "Included: master data, notes and all donated items.",
+    "excluded": "Not included: passwords, claim secrets, push credentials, and data in backups and logs. The file contains personal data and must only be handed to the data subject.",
+    "confirm_ok": "Download export",
+    "success": "The data export was downloaded.",
+    "error": "The data export failed. If you exported repeatedly, wait a minute and try again."
+  },
+  "help": {
+    "blocks": {
+      "endDay": "Last day (1–24) on which prizes of this block can be drawn. All units of a block are drawn on the same day within this period.",
+      "startDay": "First day (1–24) on which prizes of this block can be drawn. The period must lie within the raffle period of the assigned prizes."
+    },
+    "common": {
+      "info_label": "Help"
+    },
+    "customers": {
+      "winningNumbers": "This customer's ticket numbers in the selected year. Click a number to remove it (with confirmation); \"Add\" assigns another number.",
+      "winningNumberYear": "Year the ticket number applies to. Each number can belong to only one customer per year.",
+      "notes": "Visible internally only. Do not enter sensitive personal data – notes are part of this person's data export."
+    },
+    "donators": {
+      "logo": "PNG, JPG or SVG. The logo appears in lists and reports. Uploading is only possible while the virus scanner is available.",
+      "logoDelete": "Remove the logo. The file is deleted permanently.",
+      "notes": "Visible internally only. Do not enter sensitive personal data – notes are part of this donor's data export.",
+      "importFile": "Excel file (.xlsx) in the donor-list format: one row per prize with e.g. \"Firma\", \"Anzahl\", prize name, \"Wert\" and optionally \"min. Tag\"/\"max. Tag\". Identical prizes of a donor are merged; in the preview you choose what gets imported.",
+      "importYear": "Year in which the imported prizes are created.",
+      "importBadges": "Orange: value missing or day range corrected – check after import. Red: name exceeds the allowed length – deselect the row or fix the file. Blue: several rows merged."
+    },
+    "draw": {
+      "acceptChange": "Accept the winner's change request: the shipping method or address of this assignment is overwritten.",
+      "pendingFilter": "Shows only assignments for which winners requested a change of shipping method or address that has not been accepted or rejected yet.",
+      "reexecute": "Drawing again discards all previous assignments of this year, including status, shipping method and notes. This cannot be undone.",
+      "rejectChange": "Reject the winner's change request. The assignment stays unchanged.",
+      "statAssignedItems": "Number of individual prizes drawn: a prize with several units counts once per unit.",
+      "statDaysWithPrizes": "Number of calendar days (1–24) on which at least one prize was drawn.",
+      "statTotalItems": "Number of distinct prizes this year, regardless of their quantity.",
+      "statWinners": "Number of distinct winning numbers with at least one prize. A number can win at most 3 prizes.",
+      "status": "Open: prize not handed over yet. Distributed: prize has reached the winner. Problem: handover failed or needs clarification, e.g. winner not reachable."
+    },
+    "entityList": {
+      "edit": "Edit",
+      "delete": "Delete"
+    },
+    "export": {
+      "moreFormats": "More exports: choose individual reports instead of the ZIP package with all files"
+    },
+    "items": {
+      "blockAssignments": "A block groups units that are drawn on the same day – each with its own winning number. The sum of block quantities must not exceed the prize quantity; unassigned units are distributed individually.",
+      "donator": "Donator who sponsored the prize. New donators can be created directly from the dropdown.",
+      "quantity": "Number of identical units of this prize. Each unit is drawn separately and gets its own winning number.",
+      "raffleEnd": "Last day in December (1–24) on which units of this prize may be drawn. Must be on or after the start day.",
+      "raffleStart": "First day in December (1–24) on which units of this prize may be drawn. The draw spreads the units over days within this period.",
+      "removeBlockAssignment": "Remove block assignment. The units are then distributed freely over the raffle period again.",
+      "unitPrice": "Value of a single unit. The total value is unit price × quantity and is used in reports."
+    },
+    "organization": {
+      "retentionPeriod": "How many months after season end personal data is anonymized. \"Platform default\" uses the operator's value, \"Unlimited\" keeps the data. Saving anonymizes nothing immediately – an operator-run job does that; anonymization cannot be undone."
+    },
+    "superadmin": {
+      "deleteOrg": "Delete organization – it is locked and permanently removed with all its data once the restore period ends",
+      "restoreOrg": "Restore organization – only possible until the shown expiry date"
+    },
+    "tickets": {
+      "showQr": "Preview this ticket's QR code – exactly as it will be printed.",
+      "downloadPng": "Download this ticket's QR code as a PNG file.",
+      "status": "\"Unassigned\": the ticket exists but belongs to no customer yet. \"Assigned\": the ticket belongs to a customer.",
+      "claimUrl": "Personal link containing a secret key. The customer uses it (or the QR code) to claim the ticket in the app. Do not share publicly.",
+      "bulkCount": "Creates tickets 1 up to the given count. Possible only once per year and cannot be undone – agree on the count with the print shop first."
+    },
+    "users": {
+      "edit": "Edit user (name, email, role, active/inactive)",
+      "resetPassword": "Reset password – the user must then sign in with the new password",
+      "permissions": "Set permissions: which areas this user may view and edit (admins always have all rights)",
+      "delete": "Delete user – you cannot delete your own account"
+    }
+  },
+  "profile": {
+    "title": "My profile",
+    "intro": "Change your own email address and password here.",
+    "email": "Email address",
+    "new_password": "New password",
+    "new_password_hint": "Leave empty to keep your password. At least 8 characters, at most 72 bytes, with upper- and lowercase letters, a digit and a special character.",
+    "confirm_password": "Repeat new password",
+    "current_password_hint": "Confirm every change with your current password.",
+    "save": "Save",
+    "cancel": "Cancel",
+    "success_email": "Your email address has been changed.",
+    "success_password": "Your password has been changed. Other sessions have been signed out.",
+    "validation": {
+      "email_required": "Please enter an email address.",
+      "email_invalid": "Please enter a valid email address.",
+      "password_too_weak": "The password must be at least 8 characters and at most 72 bytes long and contain upper- and lowercase letters, a digit and a special character.",
+      "confirm_password_required": "Please repeat the new password.",
+      "confirm_password_mismatch": "The passwords do not match.",
+      "no_changes": "You have changed neither the email address nor the password."
+    },
+    "errors": {
+      "current_password_wrong": "The current password is incorrect.",
+      "save_failed": "The profile could not be saved."
+    }
+  }
+}

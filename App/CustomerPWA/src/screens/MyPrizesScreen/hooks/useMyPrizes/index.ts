@@ -1,0 +1,1 @@
+export { useMyPrizes } from './useMyPrizes'

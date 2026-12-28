@@ -1,0 +1,33 @@
+{
+  "myPrizes": {
+    "title": "My prizes",
+    "loading": "Loading prizes …",
+    "yearLabel": "Year",
+    "emptyForYear": "No registered winning numbers for {{year}}.",
+    "loginRequired": "Please log in to see your prizes.",
+    "empty": "You don't have any registered winning numbers yet.",
+    "unnamedPrize": "Prize",
+    "deliveryMethodLabel": "Delivery method",
+    "donorLabel": "Donor",
+    "organizationLabel": "Event",
+    "pendingReview": "Change request open – awaiting review by the organizer.",
+    "status": {
+      "offen": "In progress",
+      "problem": "Needs clarification",
+      "verteilt": "Delivered"
+    },
+    "pendingDeliveryMethod": "Delivery method: {{from}} → {{to}}",
+    "pendingAddress": "New address: {{address}}",
+    "pendingRequestedAt": "Requested on {{date}}",
+    "withdrawRequest": "Withdraw request",
+    "saveDeliveryMethod": "Save delivery method",
+    "requestChange": "Request change",
+    "requestChangeConfirmTitle": "Request a change?",
+    "requestChangeConfirmBody": "Your prize is already being processed. Changing from \"{{from}}\" to \"{{to}}\" must first be confirmed by the organizer.",
+    "distributedLocked": "This prize has already been delivered – the delivery method can no longer be changed."
+  },
+  "push": {
+    "prompt": "Get notified the moment your door opens — enable notifications?",
+    "enableButton": "Enable notifications"
+  }
+}

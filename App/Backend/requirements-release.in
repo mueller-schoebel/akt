@@ -1,0 +1,5 @@
+# Release tooling only (used by .github/workflows/release.yml, never by the app image).
+# Source file; install the compiled, hash-locked requirements-release.txt.
+# Update: make lock (see Docs/guides/setup/backend/dependency-locking.md)
+# Bumping the major version changes the CLI: re-verify `semantic-release publish` first (AT-248).
+python-semantic-release==10.7.0

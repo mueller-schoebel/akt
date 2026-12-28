@@ -1,0 +1,27 @@
+# Local development ports, published on 127.0.0.1 only.
+#
+# Selected explicitly, never auto-loaded: the Makefile targets use
+#   docker compose -f docker-compose.yml -f docker-compose.dev.yml ...
+# and App/.env.example sets COMPOSE_FILE=docker-compose.yml:docker-compose.dev.yml
+# for plain `docker compose` calls. Test and production deploys pass their own
+# `-f` files (see .github/deploy.yml.template and scripts/deploy/deploy.sh), so
+# this file never reaches those hosts. docker-compose.prod.yml publishes only
+# Caddy's 80/443. A personal, untracked docker-compose.override.yml (gitignored)
+# is still picked up by the Makefile on top of this file.
+services:
+  db:
+    ports:
+      - '127.0.0.1:5432:5432'
+  clamav:
+    # ClamAV has no authentication: loopback only, for the local dev backend.
+    ports:
+      - '127.0.0.1:3310:3310'
+  backend:
+    ports:
+      - '127.0.0.1:5000:5000'
+  frontend:
+    ports:
+      - '127.0.0.1:5173:80'
+  customer-pwa:
+    ports:
+      - '127.0.0.1:5174:80'

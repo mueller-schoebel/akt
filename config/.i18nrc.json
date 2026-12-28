@@ -1,0 +1,12 @@
+{
+  "locales": ["de", "en"],
+  "defaultNamespace": "shared",
+  "namespace": true,
+  "resourceRoots": ["App/Frontend/src/shared/i18n/locales", "App/Frontend/src/components"],
+  "include": ["**/*.json", "**/*.po"],
+  "exclude": ["**/node_modules", "**/dist", "**/build", "**/venv", "**/.git"],
+  "pathMatcher": "{locale}.json",
+  "enablePathParsing": true,
+  "displayLanguage": "en",
+  "telemetry": false
+}

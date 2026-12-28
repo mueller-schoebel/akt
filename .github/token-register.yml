@@ -1,0 +1,46 @@
+# Token- und Secret-Register (Issue #911). Enthält NUR Metadaten, nie Werte.
+# Niemals Token, Passwörter oder Teile davon hier, in Issues, Commits oder Logs ablegen.
+# Anleitungen (erzeugen, ablegen, rotieren, Datum eintragen): Docs/documentation/ops/release/token-renewal/README.md
+#
+# Der Workflow Token expiry check (.github/workflows/token-expiry.yml) liest diese Datei
+# jede Woche. Ein Token, der in 14 Tagen oder früher abläuft, abgelaufen ist, kein
+# Datum hat oder in diesem Lauf nicht prüfbar ist, bekommt ein Erinnerungs-Issue
+# (Label human-only, Priorität P1 im Text). Ein offenes Issue mit gleichem Namen
+# wird nicht doppelt angelegt.
+#
+# Felder je Eintrag (alle Pflicht, nur diese Namen sind erlaubt):
+#   name         Name des Secrets bzw. Logins, GROSS_SCHREIBEN. Bei expiry auto nur
+#                PROJECT_TOKEN (die Umgebungsvariable gleichen Namens liefert der Workflow).
+#   purpose      Wofür der Token gebraucht wird.
+#   location     Wo der Wert liegt: Repo-Secret, Env-Secret (Umgebung), Host-Login.
+#   expiry       auto        Ablauf wird aus der GitHub-Antwort gelesen.
+#                YYYY-MM-DD  manuell eingetragenes Ablaufdatum (nach jeder Erneuerung ändern).
+#                unset       Datum noch unbekannt, der Workflow erinnert daran.
+#                none        Token läuft nicht ab, keine Erinnerung.
+#   renewal_doc  Anleitung unter Docs/ (Pfad relativ zum Repo-Root).
+#   owner        Verantwortliche Person (GitHub-Login).
+#
+# Format: nur die Untermenge, die scripts/ci/token_expiry.py liest. Kommentare beginnen
+# mit # in der ersten Spalte, danach 'tokens:', Einträge mit '  - feld: wert' und
+# weitere Felder mit 4 Leerzeichen. Keine Verschachtelung. Ein # innerhalb eines Werts
+# bleibt erhalten; ein Kommentar am Zeilenende braucht ein Leerzeichen davor.
+
+tokens:
+  - name: PROJECT_TOKEN
+    purpose: Projekt-Board-Felder (Workflow project-status) und Audit-Tickets
+    location: Env-Secret in der Umgebung project-status (Fallback Repo-Secret)
+    expiry: auto
+    renewal_doc: Docs/documentation/ops/release/token-renewal/project-token.md
+    owner: MaxNize
+  - name: GHCR_PULL_TOKEN
+    purpose: Images aus ghcr.io pullen (docker login auf Test-Host und Netcup-VPS)
+    location: Host-Login auf Test-Host und Netcup-VPS, kein GitHub-Secret
+    expiry: unset
+    renewal_doc: Docs/documentation/ops/release/token-renewal/ghcr-pull-token.md
+    owner: MaxNize
+  - name: CODECOV_TOKEN
+    purpose: Coverage-Upload zu Codecov (Workflow tests)
+    location: Repo-Secret CODECOV_TOKEN
+    expiry: unset
+    renewal_doc: Docs/documentation/ops/release/token-renewal/codecov-token.md
+    owner: MaxNize

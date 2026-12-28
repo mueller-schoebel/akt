@@ -1,0 +1,1 @@
+export { DonatorLogoControl } from './DonatorLogoControl'

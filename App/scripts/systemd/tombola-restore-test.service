@@ -1,0 +1,13 @@
+# Home-server unit: restores the newest encrypted backup into a throwaway container.
+[Unit]
+Description=Restore test for AdventskalenderTombola production backups
+After=docker.service
+Requires=docker.service
+
+[Service]
+Type=oneshot
+# A hung connection or container must not keep a oneshot unit "running" forever.
+TimeoutStartSec=30min
+# AGE_IDENTITY (path to the private key), optional HC_PING_URL / BACKUP_DEST
+EnvironmentFile=/etc/tombola/restore-test.env
+ExecStart=/opt/AdventskalenderTombola/App/scripts/ops/restore_test.sh

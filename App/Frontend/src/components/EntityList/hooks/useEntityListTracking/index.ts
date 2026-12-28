@@ -1,0 +1,1 @@
+export { useEntityListTracking } from './useEntityListTracking'

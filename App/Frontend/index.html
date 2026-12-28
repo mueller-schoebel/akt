@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="icon" type="image/x-icon" sizes="48x48" href="/favicon.ico" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <!-- Installable admin PWA (AT-286). theme-color is deliberately NOT static:
+         theme-init.js creates it before paint and ThemeProvider keeps it in sync
+         with the selected light/dark mode. -->
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-title" content="Tombola" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <!-- Login screen's LCP element (AuthLayout). It's only discovered after
+         React renders, so the browser doesn't start fetching it until the JS
+         bundle has loaded and executed — preloading here lets it start
+         downloading immediately, in parallel with the bundle. -->
+    <link rel="preload" as="image" href="/logo-mark-light.svg" />
+    <!-- Lets the browser pick matching native UI/canvas colours before CSS loads. -->
+    <meta name="color-scheme" content="light dark" />
+    <!-- Sets data-theme before first paint (no flash of the wrong theme, AT-292).
+         External + synchronous because the CSP only allows script-src 'self'. -->
+    <script src="/theme-init.js"></script>
+    <title>AdventskalenderTombola</title>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

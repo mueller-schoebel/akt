@@ -1,0 +1,70 @@
+name: Main Deploy Gate
+
+# A PR into main may only merge after its head commit was deployed successfully to the
+# `test` environment (manual run of deploy.yml). Make the job "Dev Deploy Gate" a required
+# check for main (AT-241). See Docs/documentation/ops/devops/github-actions/deploy-gate/.
+on:
+  pull_request:
+    branches: [main]
+    types: [opened, synchronize, reopened, ready_for_review]
+  workflow_dispatch:
+    inputs:
+      sha:
+        description: 'Commit SHA to check (default: the commit of the ref this run was started from)'
+        type: string
+        required: false
+
+permissions:
+  contents: read
+  deployments: read
+  pull-requests: read
+
+jobs:
+  dev-deploy-gate:
+    name: Dev Deploy Gate
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Require a successful test deployment of the head commit
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          EVENT: ${{ github.event_name }}
+          HEAD_REF: ${{ github.event.pull_request.head.ref }}
+          HEAD_REPO: ${{ github.event.pull_request.head.repo.full_name }}
+          PR_SHA: ${{ github.event.pull_request.head.sha }}
+          INPUT_SHA: ${{ inputs.sha }}
+        run: |
+          set -euo pipefail
+
+          if [ "$EVENT" = "pull_request" ]; then
+            sha="$PR_SHA"
+            if [ "$HEAD_REF" != "dev" ] || [ "$HEAD_REPO" != "$REPO" ]; then
+              echo "::error::PRs into main must come from the 'dev' branch of this repository (got '$HEAD_REPO:$HEAD_REF')."
+              echo "Exception procedure: deploy the branch to test via Actions -> Deploy -> Run workflow (environment=test, ref=<sha>), then re-run this check. See Docs/documentation/ops/devops/github-actions/deploy-gate/dev-deploy-gate.md."
+              exit 1
+            fi
+          else
+            sha="${INPUT_SHA:-$GITHUB_SHA}"
+          fi
+          if ! printf '%s' "$sha" | grep -Eq '^[0-9a-f]{40}$'; then
+            echo "::error::'$sha' is not a full 40-character commit SHA."
+            exit 1
+          fi
+
+          # All deployments to environment `test` for this exact SHA (paginated), then the
+          # latest status of each; one `success` is enough.
+          ids="$(gh api --paginate "repos/${REPO}/deployments?environment=test&sha=${sha}&per_page=100" --jq '.[].id')"
+          for id in $ids; do
+            state="$(gh api "repos/${REPO}/deployments/${id}/statuses?per_page=1" --jq '.[0].state // "none"')"
+            echo "Deployment ${id}: ${state}"
+            if [ "$state" = "success" ]; then
+              echo "OK: ${sha} was deployed successfully to test (deployment ${id})."
+              exit 0
+            fi
+          done
+
+          echo "::error::No successful deployment of ${sha} to the 'test' environment found."
+          echo "Run the deploy on dev for exactly this commit: 'gh workflow run deploy.yml -f environment=test --ref dev' (or Actions -> Deploy -> Run workflow, environment=test), wait until it is green, verify test, then re-run this check."
+          echo "If dev moved on since (new commits), the new head SHA needs a new test deploy."
+          exit 1

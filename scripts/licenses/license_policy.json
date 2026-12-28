@@ -1,0 +1,121 @@
+{
+  "_comment": "Policy for scripts/licenses/check_licenses.py (dependency licence gate, #1154). Edit with review: every change here changes what CI accepts.",
+  "allowed": [
+    "MIT",
+    "MIT-0",
+    "MIT-CMU",
+    "BSD-2-Clause",
+    "BSD-3-Clause",
+    "ISC",
+    "Apache-2.0",
+    "0BSD",
+    "Unlicense",
+    "CC0-1.0",
+    "Python-2.0",
+    "PSF-2.0",
+    "BlueOak-1.0.0",
+    "OFL-1.1"
+  ],
+  "conditional": {
+    "MPL-2.0": "Weak copyleft: allowed only for unmodified use. The gate cannot see modifications; a reviewer must confirm no MPL file is changed.",
+    "CC-BY-4.0": "Attribution licence, allowed for data dependencies only (for example caniuse-lite). Code dependencies under CC-BY-4.0 need a reviewed exception.",
+    "BSD": "Generic BSD (no clause count in the package metadata). Accepted as BSD-2/3-Clause family; check the upstream LICENSE file if in doubt."
+  },
+  "aliases": {
+    "MIT": "MIT",
+    "MIT License": "MIT",
+    "MIT-0": "MIT-0",
+    "MIT-CMU": "MIT-CMU",
+    "BSD-2-Clause": "BSD-2-Clause",
+    "BSD-3-Clause": "BSD-3-Clause",
+    "BSD License": "BSD",
+    "BSD": "BSD",
+    "ISC": "ISC",
+    "Apache-2.0": "Apache-2.0",
+    "Apache 2.0": "Apache-2.0",
+    "Apache Software License": "Apache-2.0",
+    "0BSD": "0BSD",
+    "Unlicense": "Unlicense",
+    "The Unlicense (Unlicense)": "Unlicense",
+    "CC0-1.0": "CC0-1.0",
+    "Python-2.0": "Python-2.0",
+    "PSF-2.0": "PSF-2.0",
+    "PSFL": "PSF-2.0",
+    "Python Software Foundation License": "PSF-2.0",
+    "BlueOak-1.0.0": "BlueOak-1.0.0",
+    "OFL-1.1": "OFL-1.1",
+    "CC-BY-4.0": "CC-BY-4.0",
+    "MPL-2.0": "MPL-2.0",
+    "Mozilla Public License 2.0 (MPL 2.0)": "MPL-2.0",
+    "GNU Library or Lesser General Public License (LGPL)": "LGPL"
+  },
+  "own_packages": {
+    "npm": [
+      "adventskalender-tombola",
+      "frontend",
+      "customer-pwa"
+    ],
+    "python": [
+      "adventskalender-tombola"
+    ]
+  },
+  "exceptions": [
+    {
+      "ecosystem": "python",
+      "name": "psycopg",
+      "license": "LGPL-3.0-only",
+      "reason": "LGPL-3.0 (weak copyleft). Used unmodified as a PostgreSQL driver, loaded dynamically at runtime; no linking or modification of the library by this project. Re-assess if the library is modified or statically bundled.",
+      "reviewed": "2026-12-27"
+    },
+    {
+      "ecosystem": "python",
+      "name": "psycopg-binary",
+      "license": "LGPL-3.0-only",
+      "reason": "LGPL-3.0 (weak copyleft). Unmodified binary distribution of psycopg, loaded dynamically at runtime; no modification by this project. Re-assess if the library is modified or statically bundled.",
+      "reviewed": "2026-12-27"
+    },
+    {
+      "ecosystem": "python",
+      "name": "psycopg2-binary",
+      "license": "GNU Library or Lesser General Public License (LGPL); LGPL with exceptions",
+      "reason": "LGPL with the psycopg2 exceptions. Unmodified, used as a PostgreSQL driver and loaded dynamically at runtime; no linking or modification by this project. Re-assess if the library is modified or statically bundled.",
+      "reviewed": "2026-12-27"
+    },
+    {
+      "ecosystem": "python",
+      "name": "clamd",
+      "license": "GNU Library or Lesser General Public License (LGPL)",
+      "reason": "LGPL (weak copyleft). Pure client for the ClamAV daemon socket, used unmodified and dynamically at runtime; the project does not link or modify it. Re-assess if the library is modified or statically bundled.",
+      "reviewed": "2026-12-27"
+    },
+    {
+      "ecosystem": "python",
+      "name": "qrcode",
+      "license": "BSD; BSD License; Other/Proprietary License",
+      "reason": "Package metadata is ambiguous, but the upstream LICENSE shipped in the package is BSD-3-Clause (checked 2026-12-27). Parts forked from pyqrnative are MIT-licensed and attributed in the same file. Both permissive.",
+      "reviewed": "2026-12-27"
+    },
+    {
+      "ecosystem": "npm",
+      "name": "npm",
+      "license": "Artistic-2.0",
+      "reason": "npm CLI as a dev dependency only (lockfile dev:true, via @semantic-release/npm). Tooling, not shipped in the application. Re-assess if it becomes a runtime dependency.",
+      "reviewed": "2026-12-27"
+    },
+    {
+      "ecosystem": "npm",
+      "name": "spdx-exceptions",
+      "license": "CC-BY-3.0",
+      "reason": "SPDX exception list data, a transitive dev dependency of the npm tooling (lockfile dev:true). Not shipped in the application. Re-assess if it becomes a runtime dependency.",
+      "reviewed": "2026-12-27"
+    },
+    {
+      "ecosystem": "npm",
+      "name": "sentry",
+      "license": "Apache*",
+      "reason": "Sentry CLI 0.50.0, dev dependency only (lockfile dev:true); not shipped in the application. Licensed FSL-1.1-Apache-2.0 (package.json, LICENSE.md), not Apache-2.0: a source-available licence with a Competing Use restriction that converts to Apache-2.0 two years after each release. Competing Use does not apply to use as a dev tool here. Maintainer decision on #1154. Re-assess if it becomes a runtime dependency.",
+      "reviewed": "2026-12-27"
+    }
+  ],
+  "_exceptions_format": "Each entry: {\"ecosystem\": \"npm|python\", \"name\": \"<package>\", \"license\": \"<as reported>\", \"reason\": \"<why this is acceptable>\", \"reviewed\": \"YYYY-MM-DD\"}. Exceptions are per package, never per licence class. An empty reason or a missing or malformed review date is a configuration error (exit 2)."
+}

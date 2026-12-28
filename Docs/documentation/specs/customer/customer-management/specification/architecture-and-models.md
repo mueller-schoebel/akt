@@ -1,0 +1,97 @@
+# Customer Management Architecture and Models
+
+## 📊 Database Schema
+
+### Customer Table
+
+| Column      | Type        | Nullable | Description                 |
+| ----------- | ----------- | -------- | --------------------------- |
+| id          | Integer     | No       | Primary key                 |
+| first_name  | String(100) | No       | Customer's first name       |
+| last_name   | String(100) | No       | Customer's last name        |
+| street      | String(200) | Yes      | Street and house number     |
+| city        | String(100) | Yes      | City name                   |
+| postal_code | String(20)  | Yes      | Postal/ZIP code             |
+| notes       | Text        | Yes      | Additional notes            |
+| created_at  | DateTime    | No       | Creation timestamp (UTC)    |
+| updated_at  | DateTime    | No       | Last update timestamp (UTC) |
+
+### WinningNumber Table
+
+| Column      | Type     | Nullable | Description                |
+| ----------- | -------- | -------- | -------------------------- |
+| id          | Integer  | No       | Primary key                |
+| customer_id | Integer  | No       | Foreign key to customer    |
+| number      | Integer  | No       | The winning number         |
+| year        | Integer  | No       | Year of the winning number |
+| created_at  | DateTime | No       | Creation timestamp (UTC)   |
+
+**Constraints:**
+
+- `UNIQUE(number, year)`: A winning number can only be assigned once per year
+- `ON DELETE CASCADE`: Deleting a customer deletes all their winning numbers
+
+## Models
+
+- `Customer` (first_name, last_name, address, notes, timestamps)
+- `WinningNumber` (customer_id, number, year, unique(number, year))
+
+## Relationships
+
+- `Customer` 1:N `WinningNumber`
+- On delete customer -> cascade delete winning numbers
+
+## Service layer (clean architecture)
+
+- `CustomerService.create_customer()`
+- `get_customer_by_id()`
+- `get_all_customers()` with page/per_page/search
+- `update_customer()`, `delete_customer()`
+- `add_winning_number()`, `remove_winning_number()`
+- `get_winning_numbers_by_year()`, `get_customer_by_winning_number()`
+
+## Migration
+
+- Alembic version: `43d69d803404_add_customer_and_winning_number_tables.py`
+- Index: `ix_winning_number_customer_id`
+- Unique constraint: `uix_winning_number_year`
+
+## 🎯 Year Integration Data Relationships
+
+### Important Business Rules
+
+1. **A customer can have multiple winning numbers per year**
+   - Example: Customer "Max Mustermann" has 2024: [42, 123, 456]
+
+2. **In one year, a winning number can only belong to one customer**
+   - Constraint: `UNIQUE (number, year)` on `WinningNumber` table
+   - Example: Winning number 42 in year 2024 → only 1 customer
+
+3. **ALL customers are displayed (regardless of year)**
+   - Year filter affects only the `winning_numbers` list
+   - Customers without winning numbers in the selected year have an empty list
+
+## 📊 Database Queries
+
+### Get customers by year
+
+```sql
+-- Without year filter (all customers)
+SELECT * FROM customer;
+
+-- With year filter (only customers with winning numbers in 2024)
+SELECT DISTINCT c.*
+FROM customer c
+JOIN winning_number wn ON wn.customer_id = c.id
+WHERE wn.year = 2024;
+```
+
+### Filter winning numbers of a customer
+
+```sql
+-- All winning numbers of a customer
+SELECT * FROM winning_number WHERE customer_id = 1;
+
+-- Only winning numbers for 2024
+SELECT * FROM winning_number WHERE customer_id = 1 AND year = 2024;
+```

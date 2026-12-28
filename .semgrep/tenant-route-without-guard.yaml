@@ -1,0 +1,145 @@
+# AT-351: every HTTP handler needs an auth/permission guard, or must be on the
+# explicit public allowlist below. Guards: app/core/shared/utils/auth.py,
+# feature_permission.py, customer_account_auth.py (and flask_jwt_extended's
+# jwt_required). The allowlist matches the AT-305 route inventory (SA1 in
+# the private audit checklist).
+# Adding a public route = adding it here, with its reason, in a reviewed PR.
+rules:
+  - id: tenant-route-without-guard
+    languages: [python]
+    severity: ERROR
+    message: >-
+      HTTP handler '$METHOD' has no auth/permission guard (login_required,
+      admin_required, super_admin_required, customer_account_required,
+      feature_permission_required, jwt_required). Add one, or add the route to
+      the public allowlist in .semgrep/tenant-route-without-guard.yaml with a reason.
+    metadata:
+      category: security
+      ticket: AT-351
+    patterns:
+      - pattern-either:
+          - patterns:
+              - pattern-inside: |
+                  @$NS.route(...)
+                  class $CLS(...):
+                    ...
+              - pattern: |
+                  def $METHOD(self, ...):
+                    ...
+              - metavariable-regex:
+                  metavariable: $METHOD
+                  regex: ^(get|post|put|patch|delete)$
+          - pattern: |
+              @$APP.route(...)
+              def $METHOD(...):
+                ...
+      - pattern-not: |
+          @login_required
+          def $F(...):
+            ...
+      - pattern-not: |
+          @admin_required
+          def $F(...):
+            ...
+      - pattern-not: |
+          @super_admin_required
+          def $F(...):
+            ...
+      - pattern-not: |
+          @customer_account_required
+          def $F(...):
+            ...
+      - pattern-not: |
+          @feature_permission_required(...)
+          def $F(...):
+            ...
+      - pattern-not: |
+          @jwt_required(...)
+          def $F(...):
+            ...
+      # --- Public allowlist (intentionally unauthenticated) -----------------
+      # Liveness/info endpoints: no tenant data.
+      - pattern-not: |
+          @app.route("/")
+          def $F(...):
+            ...
+      - pattern-not: |
+          @app.route("/health")
+          def $F(...):
+            ...
+      - pattern-not-inside: |
+          @main_ns.route("/health")
+          class $C(...):
+            ...
+      # Staff auth entry points: they issue/revoke the token itself.
+      - pattern-not-inside: |
+          @auth_ns.route("/register")
+          class $C(...):
+            ...
+      - pattern-not-inside: |
+          @auth_ns.route("/login")
+          class $C(...):
+            ...
+      # Logout validates the refresh cookie + CSRF header itself (an expired
+      # access token must still be able to log out).
+      - pattern-not-inside: |
+          @auth_ns.route("/logout")
+          class $C(...):
+            ...
+      # Customer-account auth entry points.
+      - pattern-not-inside: |
+          @customer_account_ns.route("/register")
+          class $C(...):
+            ...
+      - pattern-not-inside: |
+          @customer_account_ns.route("/login")
+          class $C(...):
+            ...
+      # Customer cookie session (#996): refresh validates the HttpOnly
+      # customer_refresh_token cookie + X-CSRF-TOKEN header itself
+      # (verify_customer_refresh_cookie), there is no access token to guard with.
+      - pattern-not-inside: |
+          @customer_account_ns.route("/session/refresh")
+          class $C(...):
+            ...
+      # Customer logout validates the refresh cookie + CSRF header and an optional
+      # customer Bearer token itself (an expired access token must still be able to log out).
+      - pattern-not-inside: |
+          @customer_account_ns.route("/session/logout")
+          class $C(...):
+            ...
+      # Demo org: status + rate-limited start (Docs/documentation/specs/platform/demo-org.md §8).
+      - pattern-not-inside: |
+          @demo_ns.route("/status")
+          class $C(...):
+            ...
+      - pattern-not-inside: |
+          @demo_ns.route("/start")
+          class $C(...):
+            ...
+      # Customer PWA public, slug-addressed, read-only endpoints
+      # (org resolved via get_public_org_session, pwa_enabled checked).
+      - pattern-not-inside: |
+          @customer_portal_ns.route("/status")
+          class $C(...):
+            ...
+      - pattern-not-inside: |
+          @customer_portal_ns.route("/calendar/<string:org_slug>")
+          class $C(...):
+            ...
+      - pattern-not-inside: |
+          @customer_portal_ns.route("/organization/<string:org_slug>")
+          class $C(...):
+            ...
+      - pattern-not-inside: |
+          @customer_portal_ns.route("/calendar-clock/<string:org_slug>")
+          class $C(...):
+            ...
+      - pattern-not-inside: |
+          @customer_portal_ns.route("/delivery-methods/<string:org_slug>/<int:year>")
+          class $C(...):
+            ...
+      - pattern-not-inside: |
+          @customer_portal_ns.route("/vapid-public-key")
+          class $C(...):
+            ...

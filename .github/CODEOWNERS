@@ -1,0 +1,8 @@
+# Fallback: everything not matched below is owned by the mainline maintainer.
+* @maxnize
+
+# PP team's own paths (informational — shows in GitHub's file browser who
+# owns what; no branch-protection review gate attached). Replace the
+# placeholder handles below once the team is known.
+# App/CustomerPWA/** @pp-team-handle-1 @pp-team-handle-2
+# App/Backend/app/features/customer_portal/** @pp-team-handle-1 @pp-team-handle-2

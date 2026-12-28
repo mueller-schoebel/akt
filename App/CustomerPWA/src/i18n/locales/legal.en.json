@@ -1,0 +1,56 @@
+{
+  "legal": {
+    "impressumLink": "Legal notice",
+    "datenschutzLink": "Privacy policy",
+    "impressumTitle": "Legal notice",
+    "datenschutzTitle": "Privacy policy",
+    "impressumSections": [
+      {
+        "heading": "Information pursuant to Sec. 5 DDG (German Digital Services Act)",
+        "body": "Müller & Schoebel Digital Partner GbR\nEisenacher Weg 33\n65931 Frankfurt am Main, Germany\n\nRepresented by:\nMaximilian Müller and Marlene Schoebel"
+      },
+      {
+        "heading": "Contact",
+        "body": "Email: Mueller.Schoebel@gmail.com\nPhone: +49 173 2770392"
+      },
+      {
+        "heading": "VAT",
+        "body": "As a small business under Sec. 19 of the German VAT Act (Kleinunternehmerregelung), no VAT is shown on invoices."
+      },
+      {
+        "heading": "Dispute resolution",
+        "body": "The European Commission provides a platform for online dispute resolution (ODR): https://ec.europa.eu/consumers/odr/. We are not obliged and not willing to participate in dispute resolution proceedings before a consumer arbitration board."
+      }
+    ],
+    "datenschutzSections": [
+      {
+        "heading": "Data controller",
+        "body": "The controller responsible for data processing under the General Data Protection Regulation (GDPR) is:\n\nMüller & Schoebel Digital Partner GbR\nEisenacher Weg 33, 65931 Frankfurt am Main, Germany\nEmail: Mueller.Schoebel@gmail.com"
+      },
+      {
+        "heading": "Data we process",
+        "body": "Depending on the application (admin interface or participant access), we process:\n– Login data of administrative users (username, password hash, session token)\n– Customer/ticket-holder data of the respective raffle organizer (name, optionally email/phone/address, winning number)\n– Donor data (name, address, contact details) for prize management\n\nNo payment or banking data is processed."
+      },
+      {
+        "heading": "Purpose and legal basis",
+        "body": "Processing takes place to carry out the respective organizer's Advent calendar raffle (Art. 6(1)(b), (f) GDPR) and to provide and secure the application technically (Art. 6(1)(f) GDPR, legitimate interest in secure operation).\n\nWhere an organizer (e.g. an association) runs the raffle, that organizer is generally the data controller for participant data under data protection law; we then process this data as a processor under Art. 28 GDPR on the organizer's instructions."
+      },
+      {
+        "heading": "Hosting",
+        "body": "The application currently runs on a private server at a partner's home in Germany. A move to the hosting provider netcup GmbH, Emmy-Noether-Straße 10, 76131 Karlsruhe, Germany (German data center), is planned. In both cases, data remains in Germany; no transfer to countries outside the EU/EEA takes place."
+      },
+      {
+        "heading": "Retention period",
+        "body": "Data is retained only as long as necessary for the respective processing purpose or as required by statutory retention obligations."
+      },
+      {
+        "heading": "Cookies and tracking",
+        "body": "We do not use analytics or tracking cookies. During login to the administrative application, a technically necessary session token is stored in the browser (Art. 6(1)(f) GDPR)."
+      },
+      {
+        "heading": "Your rights",
+        "body": "You have the right to access, rectification, erasure, restriction of processing, data portability, and objection to processing. Please contact us at the address above. You also have the right to lodge a complaint with a data protection supervisory authority, e.g. the Hessian Commissioner for Data Protection and Freedom of Information."
+      }
+    ]
+  }
+}

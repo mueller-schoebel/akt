@@ -1,0 +1,31 @@
+# systemd unit for the AdventskalenderTombola production DB backup (AT-202).
+#
+# Install: see the private operations documentation. Adjust
+# WorkingDirectory to the actual deploy checkout path on the host first.
+
+[Unit]
+Description=AdventskalenderTombola Postgres backup
+After=docker.service
+Requires=docker.service
+# A failed run (e.g. "BACKUP ENCRYPTION ERROR") alerts at once instead of waiting for the home
+# server's 30 h freshness check. Install tombola-db-backup-alert@.service alongside.
+OnFailure=tombola-db-backup-alert@%n.service
+
+[Service]
+Type=oneshot
+WorkingDirectory=/home/runner/AdventskalenderTombola/App
+# Fail closed (#913): production backups must be age-encrypted. Without a recipient the run
+# aborts (unit fails, nothing written) instead of silently writing plaintext.
+Environment=BACKUP_ENCRYPTION=required
+# REQUIRED on the host: /etc/tombola/db-backup.env (0600) with BACKUP_AGE_RECIPIENT=age1...
+# (PUBLIC key only) — see backup.md. The file is read with "-" so a missing file shows up as the
+# clear "BACKUP ENCRYPTION ERROR" line in the journal rather than a unit-load error.
+# systemd lets EnvironmentFile= override Environment=, so the file could set BACKUP_ENCRYPTION=auto;
+# BACKUP_ENCRYPTION_FAIL_CLOSED=1 below (set on the command line, not overridable by the file) makes
+# backup_db.sh treat `auto` as `required` and refuse `off`. Backend/.env cannot weaken it either
+# (backup_db.sh ignores BACKUP_* keys there). Opting out needs an edited unit, on purpose.
+EnvironmentFile=-/etc/tombola/db-backup.env
+ExecStart=/usr/bin/env BACKUP_ENCRYPTION_FAIL_CLOSED=1 /home/runner/AdventskalenderTombola/App/scripts/backup_db.sh
+# Backups go to /var/backups/adventskalender-tombola by default (DB_BACKUP_DIR).
+# Production (Netcup) keeps 7 days locally; the home server holds the long history.
+Environment=DB_BACKUP_RETENTION_DAYS=7

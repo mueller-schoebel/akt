@@ -1,0 +1,30 @@
+# AT-351: inside an org, tombola data is scoped by year. A read of a
+# year-scoped model (it has a `year` column) with no filter at all returns
+# every year's rows - in request code that is a scoping bug. Filtered reads
+# (filter/filter_by/where/join, any criterion), primary-key lookups
+# (session.get) and aggregate reads over all years are not flagged.
+# Keep the model list in sync with the org models that have a `year` column.
+rules:
+  - id: tenant-year-unscoped-read
+    languages: [python]
+    severity: WARNING
+    message: >-
+      Unfiltered read of year-scoped model '$M' returns all years. Filter by
+      year (or by another criterion that scopes it, e.g. a customer id).
+    metadata:
+      category: security
+      ticket: AT-351
+    patterns:
+      - pattern-either:
+          - pattern: $S.query($M).$TERMINAL(...)
+          - pattern: $S.query($M).order_by(...).$TERMINAL(...)
+          - pattern: $S.scalars(select($M)).$TERMINAL(...)
+          - pattern: $S.scalars(select($M).order_by(...)).$TERMINAL(...)
+          - pattern: $S.execute(select($M)).$TERMINAL(...)
+          - pattern: $S.execute(select($M).order_by(...)).$TERMINAL(...)
+      - metavariable-regex:
+          metavariable: $TERMINAL
+          regex: ^(all|first|one|one_or_none|scalars|delete|update|count)$
+      - metavariable-regex:
+          metavariable: $M
+          regex: ^(DeliveryMethod|DrawResult|Item|WinningNumber)$

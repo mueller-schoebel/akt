@@ -1,0 +1,128 @@
+name: Migration Checks
+
+# AT-251: guard the Alembic setup (two labelled branches: `default` in public,
+# `org` once per tenant schema) against the failures that otherwise only show
+# up in deploy.yml on production:
+#   1. exactly one head per branch (no DB needed)
+#   2. migrating an empty database + provisioning org schemas works
+#   3. models and migrated schemas do not drift (default + every org schema)
+#   4. downgrade to the documented floor and back up again works, with org
+#      schemas present, and leaves no drift behind
+#   5. (AT-318) every foreign key and tenant/year column has an index in the
+#      migrated schemas; known gaps are the shrink-only baseline in
+#      .ratchets/db-index-baseline.json, which may not gain entries the PR's
+#      base branch lacks (complements AT-251, does not replace it)
+#
+# `flask db check` is deliberately not used: with two branches no database is
+# ever "at all heads", so it always aborts with "Target database is not up to
+# date". App/Backend/scripts/check_migration_db.py runs the same Alembic
+# autogenerate comparison per branch instead.
+#
+# Reusable workflow: invoked from the `migration-checks` job in tests.yml
+# (part of the aggregate `CI Status Check`, same gate / PR scoping as the
+# other test jobs).
+on:
+  workflow_call:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  PYTHON_VERSION: '3.13'
+
+jobs:
+  migration-checks:
+    name: Alembic Migration Checks
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: tombola
+          POSTGRES_PASSWORD: ci-db-${{ github.run_id }}
+          POSTGRES_DB: tombola_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U tombola"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+
+    # Not secrets: throwaway values for a service container that lives and
+    # dies with this job.
+    env:
+      FLASK_APP: app.py
+      FLASK_ENV: testing
+      SECRET_KEY: ci-migration-checks-secret-key
+      JWT_SECRET_KEY: ci-migration-checks-jwt-secret
+      DATABASE_URL: postgresql://tombola:ci-db-${{ github.run_id }}@localhost:5432/tombola_test
+      CORS_ORIGINS: http://localhost:5173
+      PYTHONPATH: ${{ github.workspace }}/App/Backend
+
+    defaults:
+      run:
+        working-directory: App/Backend
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Setup Python
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+          cache: 'pip'
+          cache-dependency-path: App/Backend/requirements-dev.txt
+
+      - name: Install dependencies
+        run: |
+          # requirements-dev.txt is hash-locked (--universal --generate-hashes), so
+          # pip enforces --require-hashes for every requirement on the command
+          # line: nothing unpinned may be added here. The check-script unit test
+          # below needs pytest, which is a dev-only package (requirements-dev.in);
+          # the runtime requirements.txt no longer carries it (AT-376 / #873).
+          pip install --upgrade pip
+          pip install --require-hashes -r requirements-dev.txt
+
+      - name: Unit-test the check scripts
+        run: python -m pytest scripts/check_migration_heads_test.py scripts/create_super_admin_db_role_test.py scripts/ensure_test_db_test.py scripts/check_db_indexes_test.py -q
+
+      - name: One Alembic head per branch
+        run: python scripts/check_migration_heads.py
+
+      - name: Migrate empty database and provision org schemas
+        run: |
+          flask db upgrade default@head
+          python scripts/check_migration_db.py seed-org 2
+          flask migrate-org-schemas
+
+      - name: No model/migration drift
+        run: python scripts/check_migration_db.py drift
+
+      # AT-318: every foreign key and tenant/year column has a covering index
+      # (default + every org schema). The PR's base branch is fetched so that the
+      # gate can refuse baseline entries that base does not have (the baseline only
+      # shrinks; a release PR into main is compared with main). Push events have no
+      # base ref and skip that comparison.
+      - name: DB index gate (foreign keys and tenant/year columns)
+        env:
+          BASE_REF: ${{ github.base_ref }}
+        run: |
+          if [ -n "$BASE_REF" ]; then
+            git fetch --no-tags --depth=1 origin "+refs/heads/$BASE_REF:refs/remotes/origin/$BASE_REF"
+            python scripts/check_db_indexes.py --base-ref "origin/$BASE_REF"
+          else
+            python scripts/check_db_indexes.py --base-ref ''
+          fi
+
+      - name: Downgrade to floor and upgrade again
+        run: |
+          python scripts/check_migration_db.py roundtrip
+          flask migrate-org-schemas
+
+      - name: No drift after the round-trip
+        run: python scripts/check_migration_db.py drift

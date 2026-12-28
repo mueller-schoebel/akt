@@ -1,0 +1,288 @@
+# Workflow Orchestration & Gates
+
+<!-- MAX_LINES_IGNORE: detailed CI/Release/Deploy troubleshooting reference -->
+
+How CI, Release, and Deploy workflows coordinate with dependency gates.
+
+## Overview
+
+AdventskalenderTombola uses **workflow orchestration gates** to ensure code quality before deployment:
+
+```text
+┌─────────────────────────────────────────────────────┐
+│ Push to main                                        │
+└────────────────────┬────────────────────────────────┘
+                     │
+        ┌────────────▼────────────┐
+        │   CI Pipeline runs      │ (tests.yml)
+        │  ├─ quick-checks        │
+        │  ├─ frontend-tests      │
+        │  ├─ backend-tests       │
+        │  ├─ security-checks     │
+        │  ├─ integration-tests   │
+        │  └─ ci-status (gate)    │
+        └────────────┬────────────┘
+                     │
+          ┌──────────┴──────────┐
+          │ All tests pass?    │
+          │ ci-status: success │
+          └──────────┬──────────┘
+                     │
+        ┌────────────┴─────────────┐
+        │ workflow_run: completed  │
+        └────────┬─────────────┬───┘
+                 │             │
+      ┌──────────▼──┐   ┌──────▼──────┐
+      │ Release     │   │ Deploy      │
+      │ (parallel)  │   │ (parallel)  │
+      └─────────────┘   └─────────────┘
+```
+
+## Workflow Files
+
+| File          | Trigger                       | Purpose                | Depends On |
+| ------------- | ----------------------------- | ---------------------- | ---------- |
+| `tests.yml`   | Push to `main`, `dev`         | Run all checks         | (none)     |
+| `nightly-full.yml` | weekly Sun 01:23 UTC (`main`, temporarily, #946), manual | Dispatch `tests.yml` on dev; red/green tracking issue (#903) | `tests.yml` |
+| `pr-dev-checks.yml` | PR into `dev` | Fast static checks (AT-246) | (none) |
+| `release.yml` | `workflow_run` from tests.yml | Create releases & tags | CI success |
+| `project-status.yml` | PR into `dev`; `workflow_run` of Release (semantic); manual | Project board status (AT-276) | `PROJECT_TOKEN` |
+| `deploy.yml`  | `workflow_run` from tests.yml | Deploy to production   | CI success |
+| `migration-checks.yml` | `workflow_call` from tests.yml | Alembic heads, drift, up/down | (none) |
+| `deploy.yml`  | `workflow_dispatch` (manual)  | Deploy to test         | (none)     |
+| `main-deploy-gate.yml` | PR into `main`   | Require a test deploy  | (none)     |
+| `trend-report.yml` | weekly (Mon 06:43 UTC, `main`), manual | Trend report, report only (AT-304) | artifacts of other runs |
+
+Deploy safety nets (backup, health check, rollback): [deploy-hardening.md](deploy-gate/deploy-hardening.md).
+
+Test deploys are manual only and PRs into `main` need a successful test deploy of their head commit, see [deploy-gate/dev-deploy-gate.md](deploy-gate/dev-deploy-gate.md).
+
+## The Gate: `ci-status` Job
+
+The `ci-status` job aggregates all test results and acts as a **"green light" gate**:
+
+```yaml
+# In tests.yml
+ci-status:
+  name: CI Status Check
+  runs-on: ubuntu-latest
+  needs: [quick-checks, frontend-tests, backend-tests, security-checks, integration-tests]
+  if: always() # Run even if some jobs fail
+  steps:
+    - name: Check all jobs status
+      run: |
+        if [[ "${{ needs.quick-checks.result }}" == "failure" ]] || ...
+          exit 1  # Fails if ANY upstream job failed
+        fi
+        echo "✅ All checks passed!"
+```
+
+**Key behavior:**
+
+- Only succeeds if **all** upstream jobs pass
+- Provides **single point of reference** for CI health
+- Simplifies downstream job dependencies
+- A `cancelled` upstream job (e.g. timeout) also fails the gate, via a separate `Fail on cancelled jobs` step (AT-249)
+
+### Soft-gate policy (AT-249)
+
+No check in `tests.yml` may be silently non-blocking:
+
+- **`continue-on-error: true`** is only allowed with an inline comment giving the justification and a ticket. Currently there is none (the docs link check is blocking).
+- **`pip-audit --ignore-vuln`** needs an inline comment `# expires YYYY-MM-DD, Ticket #<n>` and must be removed once the date passes or a fix exists. Currently there is one: CVE-2026-137940 (Pillow, no fix available, not reachable), expires 2027-01-31, #1162. (CVE-2026-4539 was dropped: not in `requirements.txt`, no findings without it.)
+- **Codecov upload** fails the job when `CODECOV_TOKEN` is available; without a token (forks, dependabot) it stays best-effort.
+- **Backend coverage** is a global `--cov-fail-under` threshold, not diff-based. The target value is a team decision.
+- `npm run type-check` is identical to `tsc --noEmit` and is what CI runs.
+
+## `workflow_run` Trigger
+
+Release and Deploy use `workflow_run` to gate on CI completion:
+
+```yaml
+# In release.yml and deploy.yml
+on:
+  workflow_run:
+    workflows: [CI Pipeline] # Triggers when tests.yml completes
+    types: [completed] # Waits for final status
+    branches:
+      - main
+```
+
+**Behavior:**
+
+- Triggers **after** `tests.yml` finishes (pass OR fail)
+- Access workflow result via `github.event.workflow_run.conclusion`
+- Release's jobs are **serialized** (see below); Release and Deploy are separate workflows
+
+## Checking out the tested commit
+
+`workflow_run` workflows run on the default branch's latest commit by default, which may be newer than the commit CI tested. Release and Deploy therefore pin the checkout:
+
+```yaml
+- uses: actions/checkout@v6
+  with:
+    ref: ${{ github.event.workflow_run.head_sha }}
+```
+
+`deploy.yml` uses `${{ github.event.workflow_run.head_sha || inputs.ref || github.sha }}`: for a manual `workflow_dispatch` the optional `ref` input (SHA, branch or tag, format-validated before checkout) selects the commit, and a `push` to `dev` deploys the pushed commit. The deploy log prints the deployed version and commit SHA. Keep the `actions/checkout` major version aligned with `tests.yml`.
+
+## Release job order and pinned tooling (AT-248)
+
+`release.yml` writes to `main` (release commit and tag), so its jobs must not run concurrently:
+
+`verify-tested` → `frontend-release` → `backend-release` (`needs` chain), and the workflow has `concurrency: group: release-main` (`cancel-in-progress: false`) so two release runs queue instead of racing.
+
+- **Frontend first**: `semantic-release` (npm) owns the version bump, the `chore(release): X.Y.Z [skip ci]` commit and the `vX.Y.Z` tag. `python-semantic-release` (>= 8) `publish` only attaches assets to the GitHub release of the latest tag; it does not bump. Backend therefore must run after the tag exists.
+- **Checkout vs. moved `main`**: both jobs start at `workflow_run.head_sha` (the tested commit). `backend-release` then fast-forwards over the `chore(release): ...` commit(s) the frontend job pushed on top of it, and stops at the first other commit. It then checks out a local `main` at that commit (`git checkout -B main "$target"`): the SHA checkout leaves a detached HEAD, on which `python-semantic-release` finds no release group and aborts (#875); a guard step fails early with a clear message if no `main` branch is checked out. A newer merge on `main` is never pulled in; it gets its own release run. The only untested content released is the bot's own release commit (version/changelog files).
+- **Pinned tool**: `python-semantic-release` is pinned in `App/Backend/requirements-release.in` / `.txt` (hash-locked, `make lock`, installed with `pip install --require-hashes`). Bumping its major version can change the CLI: verify `semantic-release --help`, `publish --help` and `--noop publish` in a temp clone first.
+- `PYPI_TOKEN` was removed (nothing uploads to PyPI). Jobs have `timeout-minutes`.
+
+## Hardening: SHA pins and least privilege (AT-247)
+
+- **Pinned actions**: every `uses:` of a third-party/GitHub action is pinned to a full 40-character commit SHA with the tag as a trailing comment (`uses: actions/checkout@<sha> # v7.0.1`). Local `./` workflows and `docker://...@sha256:` digests are exempt. One version per action across all workflows. For annotated tags, resolve the commit, not the tag object: `gh api repos/<owner>/<repo>/git/ref/tags/<tag>` (if `object.type` is `tag`, follow `git/tags/<sha>` to `.object.sha`). Dependabot's `github-actions` ecosystem (`.github/dependabot.yml`, monthly since #946) keeps SHA + comment up to date.
+- **Least privilege**: every workflow starts with a top-level `permissions: contents: read`; jobs that need more declare it themselves (`codeql`: `security-events: write`; `release`: `contents: write` on the release jobs, `issues`/`pull-requests: write` only on the frontend release job; `dependabot-auto-merge`: `contents`/`pull-requests: write` on its single job).
+- **No context in `run:`**: `github.event.*`, `inputs.*`, `matrix.*` and `github.base_ref` reach shell scripts only through `env:`, never as inline `${{ }}` (script injection).
+- **Guard**: `scripts/ci/check_workflow_hardening.py` (unit tests next to it) fails when a `uses:` is not SHA-pinned or a workflow lacks a top-level `permissions:`. It runs in the `PR Checks (dev)` backend job.
+- A permission regression only shows at runtime (a `403 Resource not accessible by integration`): after changing `permissions:`, watch the first real run of the affected workflow.
+
+## Make-target drift (AT-315)
+
+Local and CI run the same commands: `scripts/ci/check_make_target_drift.py` (unit tests next to it, also run in the `pre-push` hook, about 0.2 s) fails when
+
+- a `make` call in a workflow `run:` step, `.husky/*`, a Makefile recipe or a `make ...` code span in the docs names a target that does not exist (`make -C dir`, `cd dir && make` and the step's `working-directory` select the Makefile; docs without a directory match any Makefile),
+- a Makefile's `help` output or usage header and its targets disagree, or a target is not in `.PHONY`,
+- a workflow calls `ruff`, `mypy`, `bandit`, `pydocstyle`, `pyright`, `pytest`, `flake8`, `eslint` or `tsc` directly instead of through `make`, unless `(workflow, tool)` is in `DIRECT_ALLOWLIST` (each entry carries a reason; allowlist edits are gate-file changes).
+
+Variables (`$(VAR)`, `VAR=x`) are never guessed. It runs in the `PR Checks (dev)` backend job.
+
+## Ratchets (AT-314)
+
+Fixed thresholds (`--cov-fail-under=75` against a real 97 %) leave room to slip unnoticed. `scripts/ci/ratchet.py` compares measured values with the committed `.ratchets/baseline.json` and fails when one gets worse. Coverage runs in the `tests.yml` backend job (full suite, PRs into `main`); allowlist and drift counts run in the `PR Checks (dev)` backend job and in `pre-push`; the eslint warning count runs in the `PR Checks (dev)` frontend job; the a11y violation count runs in the `tests.yml` E2E job. Details and the update procedure: [Ratchets](ratchets/ratchets.md). A weekly [trend report](ratchets/trend-report.md) collects these values with deltas.
+
+## Status Check in Each Workflow
+
+Each downstream workflow explicitly verifies CI passed:
+
+```yaml
+steps:
+  - name: Check CI pipeline status
+    if: github.event.workflow_run.conclusion != 'success'
+    run: |
+      echo "❌ CI pipeline failed. Aborting release."
+      exit 1
+```
+
+This prevents accidental deployments if a CI job fails but workflow_run still triggers.
+
+## No "empty green" releases (AT-242)
+
+On `push` to `main` the `gate` job skips the full suite (it already ran on the dev→main PR), so `CI Status Check` is green without having tested anything. A green `workflow_run` alone therefore proves nothing. Two guards:
+
+- **`CI Status Check`** delegates to `scripts/ci/release_gate.py ci-status`: `failure`, `cancelled` and any skipped job are errors, except when `gate` explicitly output `run-full-suite=false` (deliberate skip; only `require-changelog-entry` may skip in a full run). A missing gate decision fails.
+- **`release.yml` → `verify-tested`** (both release jobs `needs` it) runs `release_gate.py verify-release`: `github.event.workflow_run.head_sha` must be the merge commit of a merged PR into `main` (`GET /commits/<sha>/pulls`), and that PR's head commit needs a successful `Full Suite Verified` check-run (a job in `tests.yml` that only runs and succeeds when the full suite ran and `CI Status Check` passed) plus a successful `CI Status Check`. The latest run per check name wins, so a later failed re-run denies. A direct push (no PR) is denied.
+
+Tests: `python -m pytest scripts/ci/release_gate_test.py` (merge with green checks → allow; direct push, skipped-only, cancelled, missing checks → deny).
+
+Limits: this gates the **release** (and any consumer that copies the check). `deploy.yml` is not covered here, and the push to `main` itself can only be blocked by branch protection (AT-241). If `main` moved between PR CI and merge, the merged state is not re-tested; "require branches to be up to date" (AT-241) closes that.
+
+## Scenario Examples
+
+### Scenario 1: PR to `dev` (No Release/Deploy)
+
+```text
+1. Push code to dev
+2. tests.yml triggers
+3. Release/Deploy do NOT trigger (only main branch)
+4. Tests results visible in PR checks
+✅ Outcome: Code reviewed, no auto-release/deploy
+```
+
+### Scenario 2: Push to `main` with Passing Tests
+
+```text
+1. Push code to main
+2. tests.yml runs all checks → ci-status: success
+3. workflow_run triggers release.yml + deploy.yml
+4. Both run in parallel (no ordering between them)
+5. Release creates GitHub Release + semantic tags
+6. Deploy pushes to production via self-hosted runner
+✅ Outcome: Code auto-released and deployed
+```
+
+### Scenario 3: Push to `main` with Failing Tests
+
+```text
+1. Push code to main
+2. tests.yml runs → quick-checks FAILS
+3. ci-status detects failure → exits with code 1
+4. workflow_run still receives "completed" signal
+5. Release/Deploy check: github.event.workflow_run.conclusion = 'failure'
+6. Both workflows exit early with "❌ CI pipeline failed"
+✅ Outcome: No release/deploy happens (safe)
+```
+
+## Troubleshooting
+
+### Release/Deploy Didn't Trigger After Push to Main
+
+**Check 1:** Did all tests pass?
+
+- Go to Actions → tests.yml run → See if `ci-status` shows green ✅
+- If red ❌, fix the failing test first
+
+**Check 2:** Did you push to `main` branch?
+
+- Release/Deploy only trigger on `main`
+- Feature branches only run tests
+
+**Check 3:** Workflow_run timing delay
+
+- `workflow_run` triggers **after** the triggering workflow completes
+- Can take 1-2 minutes after `tests.yml` finishes
+- Check Actions tab — you should see a new release/deploy run starting
+
+**Check 4:** Secrets / variables missing?
+
+The deploy assembles `Backend/.env` and `Frontend/.env` from **individual** GitHub
+secrets and repository variables (AT-170), not from one large blob secret.
+
+- Deploy **secrets** (sensitive, required): `SECRET_KEY`, `JWT_SECRET_KEY`,
+  `DATABASE_URL`, `POSTGRES_PASSWORD`, `SUPER_ADMIN_DB_ROLE_PASSWORD`,
+  `ADMIN_PASSWORD` (plus optional `DOCKER_NETWORK`, defaults to `proxy-tier`)
+- Deploy **variables** (`vars.*`, non-sensitive): `CORS_ORIGINS` and
+  `VITE_API_BASE_URL` are **required**; `POSTGRES_USER`, `POSTGRES_DB`,
+  `FLASK_APP`, `GUNICORN_BIND/WORKERS/THREADS/TIMEOUT`,
+  `JWT_ACCESS_TOKEN_EXPIRES`, `JWT_REFRESH_TOKEN_EXPIRES`, `VITE_API_TIMEOUT`,
+  `VITE_APP_NAME` are optional (sane defaults in the workflow)
+- `FLASK_ENV` is forced to `production`; `VITE_APP_VERSION` comes from the git tag
+- Release needs: `GITHUB_TOKEN` (automatic)
+- A missing **required** secret/variable now makes the deploy **fail loudly**
+  (it prints which names are missing and exits non-zero)
+
+### Workflow Shows "Waiting for ..."
+
+If Release/Deploy shows status "Waiting for workflow_run from tests.yml":
+
+- This is normal if tests.yml is still running
+- Wait for tests.yml to complete (ci-status job)
+- Then Release/Deploy should start within 2 minutes
+
+### Manual Trigger Doesn't Work
+
+Deploy supports `workflow_dispatch` (manual trigger):
+
+```bash
+# GitHub UI: Actions → Deploy → Run workflow
+```
+
+**Note:** Manual deploy skips the CI gate (use only for emergencies).
+
+Release does NOT support manual trigger — use GitHub Releases API or UI instead.
+
+## Related Documentation
+
+- — Self-hosted runner configuration
+- [Ratchets](ratchets/ratchets.md) - Baselines that may only improve
+- [Testing in CI/CD](../testing-ci-cd.md) — Test coverage, matrix strategies
+- [Troubleshooting Workflows](troubleshooting/workflow-execution.md) — Job-level debugging
+- — General deployment procedures

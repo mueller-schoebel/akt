@@ -1,0 +1,1109 @@
+name: CI Pipeline
+
+on:
+  # AT-203: this push trigger is what release.yml's workflow_run gate
+  # chains off (filtered to branches:[main] — a pull_request-triggered run
+  # reports under the head branch, not main, so workflow_run wouldn't match
+  # it). The dev->main PR below already runs the full suite before merge,
+  # so the individual test jobs skip themselves on this push event
+  # (`if: github.event_name != 'push'`) to avoid redundantly re-running
+  # what was just verified — only ci-status still completes. AT-242: that
+  # gate-skipped success alone does NOT release anything; release.yml's
+  # verify-tested job requires the merged PR's head commit to have a
+  # successful "Full Suite Verified" check-run.
+  push:
+    branches: [main]
+  # Full suite runs on PRs into main (the dev->main release PR). PRs into
+  # dev run here too, but the `gate` job below only lets the ones whose
+  # author (not whoever pushed the triggering commit — a maintainer may push
+  # directly to a dependabot branch to fix a conflict) is dependabot[bot]
+  # through, and since #946 only with a scoped suite chosen from the diff
+  # (see `gate`; AT-219 had given them the full suite). Regular feature->dev
+  # PRs don't run tests here (excessive for day-to-day work, per AT-203) —
+  # they get the lightweight static checks from pr-dev-checks.yml (AT-246).
+  pull_request:
+    branches: [main, dev]
+  workflow_dispatch: # Ermöglicht manuelles Triggern
+
+# AT-247: least privilege by default; jobs that need more declare it themselves.
+permissions:
+  contents: read
+
+# Automatisch alte Runs canceln wenn neuer Push
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  NODE_VERSION: '22'
+  PYTHON_VERSION: '3.13'
+
+jobs:
+  # AT-219: single source of truth for "should the full suite run" so each
+  # job below doesn't have to re-derive the push/dependabot/dev-PR logic.
+  # Push-to-main and regular (non-dependabot) feature->dev PRs skip (same
+  # as before AT-219); PRs into main (release PR) and manual
+  # workflow_dispatch runs (incl. nightly-full.yml) get the full suite.
+  #
+  # #946 (CI minutes budget): Dependabot PRs into dev no longer get the full
+  # ~48 min suite. They get a scoped suite chosen from the files the PR
+  # changes (diff of the PR merge commit against its base parent; decided by
+  # scripts/ci/ci_scope.py, which also holds the job lists below):
+  #   npm manifests/lockfile only    -> quick-checks, docs-validation,
+  #                                     frontend-tests, customer-pwa-tests,
+  #                                     security-checks (npm audit + pip-audit)
+  #   App/Backend/requirements*.txt  -> quick-checks, docs-validation,
+  #                                     backend-tests, security-checks,
+  #                                     migration-checks
+  #   .github/workflows/** only      -> workflow-checks
+  # Anything else (a maintainer fix in app code, mixed ecosystems, an empty
+  # or unreadable diff) falls back to the full suite. The scoped job list is
+  # the `scoped-jobs` output; ci-status (scripts/ci/release_gate.py) fails if
+  # any listed job is skipped, so "skipped" still only passes when the gate
+  # deliberately skipped that job. Full Suite Verified stays tied to
+  # run-full-suite == 'true', so a scoped run never counts as release proof:
+  # the dev -> main release PR always runs the full suite.
+  gate:
+    name: Determine CI Scope
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      run-full-suite: ${{ steps.decide.outputs.run }}
+      scoped-jobs: ${{ steps.decide.outputs.scoped }}
+      scope: ${{ steps.decide.outputs.scope }}
+    steps:
+      # The decision lives in scripts/ci/ci_scope.py (tested). Depth 2 = the PR
+      # merge commit plus its parents (base and PR head) for the diff.
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+
+      - name: Decide the CI scope
+        id: decide
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          BASE_REF: ${{ github.base_ref }}
+          PR_AUTHOR: ${{ github.event.pull_request.user.login }}
+        run: |
+          set -euo pipefail
+          args=(--event "$EVENT_NAME" --base-ref "$BASE_REF" --author "$PR_AUTHOR")
+          if [[ "$EVENT_NAME" == "pull_request" && "$BASE_REF" == "dev" && "$PR_AUTHOR" == "dependabot[bot]" ]]; then
+            # NUL-separated, renames as delete + add. An unreadable diff leaves
+            # the file empty, which ci_scope.py turns into the full suite.
+            diff_file="$RUNNER_TEMP/pr-diff"
+            git diff --name-only --no-renames -z HEAD^1 HEAD > "$diff_file" || : > "$diff_file"
+            python3 scripts/ci/ci_scope.py "${args[@]}" --files-from-stdin < "$diff_file" > "$RUNNER_TEMP/scope.out"
+          else
+            python3 scripts/ci/ci_scope.py "${args[@]}" > "$RUNNER_TEMP/scope.out"
+          fi
+          cat "$RUNNER_TEMP/scope.out" >> "$GITHUB_OUTPUT"
+          grep -E '^(run|scope)=' "$RUNNER_TEMP/scope.out" | sed 's/^/gate output /' >> "$GITHUB_STEP_SUMMARY"
+
+  # #946: cheap stdlib checks of the workflow files themselves (SHA pins,
+  # permissions, rulesets, make-target drift). Part of the full suite and the
+  # whole scope of a github-actions Dependabot PR (pr-dev-checks.yml skips
+  # Dependabot PRs).
+  workflow-checks:
+    name: Workflow Checks (hardening, rulesets)
+    runs-on: ubuntu-latest
+    needs: [gate]
+    if: needs.gate.outputs.run-full-suite == 'true' || contains(fromJSON(needs.gate.outputs.scoped-jobs), 'workflow-checks')
+    timeout-minutes: 5
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Check workflow hardening (SHA pins, permissions)
+        run: |
+          python3 scripts/ci/check_workflow_hardening.py
+          python3 -m unittest scripts/ci/check_workflow_hardening_test.py
+
+      - name: Check branch rulesets (.github/rulesets)
+        run: |
+          python3 scripts/ci/check_rulesets.py validate
+          python3 -m unittest scripts/ci/check_rulesets_test.py
+
+      - name: Check make-target drift (workflows, hooks, docs)
+        run: |
+          python3 scripts/ci/check_make_target_drift.py
+          python3 -m unittest scripts/ci/check_make_target_drift_test.py
+
+  # Schneller Check für offensichtliche Probleme
+  quick-checks:
+    name: Quick Checks (Secret Scan)
+    runs-on: ubuntu-latest
+    needs: [gate]
+    if: needs.gate.outputs.run-full-suite == 'true' || contains(fromJSON(needs.gate.outputs.scoped-jobs), 'quick-checks')
+    timeout-minutes: 5
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Check for hardcoded secrets
+        run: |
+          echo "🔍 Checking for hardcoded secrets..."
+
+          FOUND=0
+
+          # Prüfe auf hardcoded API Keys (z.B. "api_key": "sk-...")
+          if grep -rE "(api[_-]?key|token|secret)[\"'\s]*[:=][\"'\s]*[a-zA-Z0-9_-]{20,}" \
+            --include="*.py" --include="*.ts" --include="*.tsx" --include="*.js" \
+            --exclude-dir=tests --exclude-dir=__tests__ --exclude-dir=node_modules \
+            --exclude-dir=migrations --exclude="*.test.*" --exclude="*.spec.*" \
+            --exclude="test_*.py" --exclude="*_test.py" .; then
+            echo "::error::Possible hardcoded API keys or tokens found!"
+            FOUND=1
+          fi
+
+          # Prüfe auf hardcoded Passwörter (z.B. password = "actual_password")
+          if grep -rE "(password|passwd)[\"'\s]*[:=][\"'\s]*['\"][^'\"]{8,}['\"]" \
+            --include="*.py" --include="*.ts" --include="*.tsx" --include="*.js" \
+            --exclude-dir=tests --exclude-dir=__tests__ --exclude-dir=node_modules \
+            --exclude-dir=migrations --exclude="*.test.*" --exclude="*.spec.*" \
+            --exclude="test_*.py" --exclude="*_test.py" --exclude="config.py" --exclude="__init__.py" .; then
+            echo "::error::Possible hardcoded passwords found!"
+            FOUND=1
+          fi
+
+          if [ $FOUND -eq 1 ]; then
+            echo "❌ Security check failed! Review the findings above."
+            exit 1
+          fi
+
+          echo "✅ No hardcoded secrets detected!"
+
+  # Gate (not a semantic check — it can't judge content quality, only that
+  # the file was touched) on a dev→main release PR: if it carries a
+  # feat:/fix: commit, it must also update the plain-language Dashboard
+  # changelog (AT-139). Escape hatch for PRs with no user-visible change:
+  # include "[skip-changelog]" anywhere in the PR description. Runs only on
+  # PRs into main, not on push (by then it's too late to ask for a change).
+  require-changelog-entry:
+    name: Dashboard Changelog Entry Check
+    runs-on: ubuntu-latest
+    needs: [gate]
+    if: needs.gate.outputs.run-full-suite == 'true' && github.event_name == 'pull_request' && github.event.pull_request.user.login != 'dependabot[bot]'
+    timeout-minutes: 5
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+
+      - name: 'Check for a changelog entry alongside feat:/fix: commits'
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          PR_BODY: ${{ github.event.pull_request.body }}
+        run: |
+          CHANGELOG_FILE="App/Frontend/src/shared/changelog/changelogEntries.ts"
+
+          if echo "$PR_BODY" | grep -qi '\[skip-changelog\]'; then
+            echo "PR description contains [skip-changelog] — skipping."
+            exit 0
+          fi
+
+          QUALIFYING_COMMITS=$(git log --pretty=%s "$BASE_SHA..$HEAD_SHA" \
+            | grep -E '^(feat|fix)(\([^)]*\))?!?:' \
+            | grep -v '^chore(release)' || true)
+
+          if [ -z "$QUALIFYING_COMMITS" ]; then
+            echo "No feat:/fix: commits in this PR — nothing to check."
+            exit 0
+          fi
+
+          echo "Feature/fix commits in this PR:"
+          echo "$QUALIFYING_COMMITS"
+
+          if git diff --name-only "$BASE_SHA" "$HEAD_SHA" | grep -qxF "$CHANGELOG_FILE"; then
+            echo "✅ $CHANGELOG_FILE was updated — thanks!"
+            exit 0
+          fi
+
+          echo "::error::This PR has feat:/fix: commits but didn't add a plain-language entry to $CHANGELOG_FILE (AT-139). If any of these changes are user-visible, add a short, non-technical entry there. If none of them are (internal/dev-only), add \"[skip-changelog]\" to the PR description instead of forcing an entry."
+          exit 1
+
+  # Documentation & Type Hints Validation (runs in parallel with other checks)
+  docs-validation:
+    name: Documentation & Types Validation
+    runs-on: ubuntu-latest
+    needs: [gate]
+    if: needs.gate.outputs.run-full-suite == 'true' || contains(fromJSON(needs.gate.outputs.scoped-jobs), 'docs-validation')
+    timeout-minutes: 10
+
+    strategy:
+      matrix:
+        include:
+          - layer: 'backend'
+            description: 'Python Docstrings & Type Hints'
+          - layer: 'frontend'
+            description: 'TypeScript JSDoc'
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+
+      - name: 'Validate ${{ matrix.description }}'
+        if: matrix.layer == 'backend'
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+          cache: 'pip'
+          cache-dependency-path: App/Backend/requirements-dev.txt
+
+      - name: 'Validate ${{ matrix.description }}'
+        if: matrix.layer == 'frontend'
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: 'npm'
+          cache-dependency-path: package-lock.json
+
+      - name: Install backend dev dependencies
+        if: matrix.layer == 'backend'
+        working-directory: App/Backend
+        run: |
+          pip install -r requirements.txt
+          pip install -q -r requirements-dev.txt
+
+      - name: Install frontend dev dependencies
+        if: matrix.layer == 'frontend'
+        working-directory: App/Frontend
+        run: |
+          npm ci --prefer-offline --no-optional
+          # Explicitly install fallow's native binary (skipped by --no-optional)
+          npm install --no-save @fallow-cli/linux-x64-gnu || true
+
+      - name: Check Python docstrings (pydocstyle)
+        if: matrix.layer == 'backend'
+        working-directory: App/Backend
+        run: |
+          echo "🔍 Checking docstring compliance (Google-style)..."
+          make lint-docs
+
+      - name: Check Python type safety (mypy)
+        if: matrix.layer == 'backend'
+        working-directory: App/Backend
+        run: |
+          echo "🔍 Checking type safety..."
+          make lint-mypy
+
+      - name: Check Python type safety (pyright, report-only)
+        if: matrix.layer == 'backend'
+        working-directory: App/Backend
+        run: |
+          echo "🔍 Running pyright (non-blocking — see AT-187 for the tightening plan)..."
+          make lint-pyright
+
+      - name: Check backend project structure
+        if: matrix.layer == 'backend'
+        working-directory: App/Backend
+        run: python scripts/check_project_structure.py
+
+      - name: Check JSDoc & TypeScript documentation
+        if: matrix.layer == 'frontend'
+        working-directory: App/Frontend
+        run: |
+          echo "🔍 Checking JSDoc on exported functions/components..."
+          npm run lint
+
+  # Frontend-Tests parallel ausführen
+  frontend-tests:
+    name: Frontend Tests & Lint
+    runs-on: ubuntu-latest
+    needs: [gate]
+    if: needs.gate.outputs.run-full-suite == 'true' || contains(fromJSON(needs.gate.outputs.scoped-jobs), 'frontend-tests')
+    # Was 10 until 2026-09-23: vitest 5 + the growing test-file count pushed
+    # a normal run past 10 minutes on GitHub's shared 2-4 core runners (each
+    # file gets its own jsdom environment under vitest 5's isolation model,
+    # and this repo's CPU-cap in vite.config.ts caps parallelism at half the
+    # runner's cores) — a passing run got cancelled by the timeout, not a
+    # real hang. Bumped to 15 to keep headroom as the suite keeps growing.
+    # 2026-11-23: now 12-14 min (max 14.2, median 12.3 over the 8 successful PR
+    # runs in the last 40), and 7 runs were cut off at 15 min mid-coverage.
+    # Bumped to 30 for >100 % headroom over the max.
+    timeout-minutes: 30
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+
+      - name: Setup Node.js
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: 'npm'
+          cache-dependency-path: package-lock.json
+
+      - name: Install dependencies
+        working-directory: App/Frontend
+        run: |
+          npm ci --prefer-offline --no-optional
+          # Explicitly install Rollup native bindings
+          npm install --no-save @rollup/rollup-linux-x64-gnu || true
+          # Explicitly install Rolldown's native binding (Vite 8 uses rolldown,
+          # not classic Rollup, for its dependency scan/build — also skipped by
+          # --no-optional)
+          npm install --no-save @rolldown/binding-linux-x64-gnu || true
+          # Explicitly install fallow's native binary (skipped by --no-optional)
+          npm install --no-save @fallow-cli/linux-x64-gnu || true
+
+      - name: Run linting
+        working-directory: App/Frontend
+        run: |
+          npm run lint
+          npm run lint:docs
+
+      - name: Check documentation links
+        working-directory: App/Frontend
+        run: npm run lint:docs:links
+
+      - name: Check i18n key usage
+        working-directory: App/Frontend
+        run: npm run lint:i18n
+
+      - name: Check component structure
+        working-directory: App/Frontend
+        run: npm run lint:structure
+
+      - name: Type checking
+        working-directory: App/Frontend
+        run: npm run type-check # = tsc -p tsconfig.app.json + tsconfig.node.json (package.json), same as pre-push
+
+      - name: Run tests with coverage
+        working-directory: App/Frontend
+        # #906: two vitest forks on this 2-vCPU runner (vite.config.ts reads
+        # VITEST_MAX_FORKS as the worker cap). Without it the cap falls back to
+        # 1 fork here, so the suite ran serially.
+        env:
+          VITEST_MAX_FORKS: 2
+        run: npm run test:coverage
+
+      # #946: a scoped npm Dependabot run skips integration-tests, which is
+      # where the full suite builds the frontend. Build it here so a bundler or
+      # plugin bump that breaks `vite build` fails before auto-merge into dev.
+      - name: Production build (scoped npm Dependabot suite)
+        if: needs.gate.outputs.scope == 'npm'
+        working-directory: App/Frontend
+        run: npm run build
+        env:
+          VITE_API_BASE_URL: http://localhost:5000
+
+      # AT-304: input for the weekly trend report (trend-report.yml).
+      - name: Upload frontend coverage summary
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: frontend-coverage-summary
+          path: App/Frontend/coverage/coverage-summary.json
+          retention-days: 30
+          if-no-files-found: warn
+
+  # Customer PWA tests (separate npm workspace under App/CustomerPWA)
+  customer-pwa-tests:
+    name: Customer PWA Tests & Lint
+    runs-on: ubuntu-latest
+    needs: [gate]
+    if: needs.gate.outputs.run-full-suite == 'true' || contains(fromJSON(needs.gate.outputs.scoped-jobs), 'customer-pwa-tests')
+    timeout-minutes: 10
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+
+      - name: Setup Node.js
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: 'npm'
+          cache-dependency-path: package-lock.json
+
+      - name: Install dependencies
+        working-directory: App/CustomerPWA
+        run: |
+          npm ci --prefer-offline --no-optional
+          # Explicitly install native binaries skipped by --no-optional (vitest/vite needs rollup)
+          npm install --no-save @rollup/rollup-linux-x64-gnu || true
+          # Explicitly install Rolldown's native binding (Vite 8 uses rolldown,
+          # not classic Rollup, for its dependency scan/build — also skipped by
+          # --no-optional)
+          npm install --no-save @rolldown/binding-linux-x64-gnu || true
+
+      - name: Run linting
+        working-directory: App/CustomerPWA
+        run: npm run lint
+
+      - name: Type checking
+        working-directory: App/CustomerPWA
+        run: npx tsc --noEmit -p tsconfig.app.json && npx tsc --noEmit -p tsconfig.sw.json
+
+      - name: Run tests
+        working-directory: App/CustomerPWA
+        run: npm run test:run
+
+      - name: Build
+        working-directory: App/CustomerPWA
+        run: npm run build
+
+  # Backend-Tests parallel ausführen
+  backend-tests:
+    name: Backend Tests & Lint
+    runs-on: ubuntu-latest
+    needs: [gate]
+    if: needs.gate.outputs.run-full-suite == 'true' || contains(fromJSON(needs.gate.outputs.scoped-jobs), 'backend-tests')
+    # Was 10 until 2026-09-23: this job passed comfortably under 10 minutes
+    # on a quieter run, then got cancelled by the timeout on a re-run of the
+    # same commit — shared-runner contention, not a real hang. Matching the
+    # Frontend Tests & Lint job's headroom bump for the same reason.
+    # 2026-11-23: now up to 12.9 min (median 11.6 over 15 successful PR runs),
+    # i.e. 86 % of the 15 min limit. Bumped to 30 for >100 % headroom over the max.
+    timeout-minutes: 30
+
+    env:
+      # Throwaway per run: the role script creates super_admin_app with it and the
+      # isolation tests log in with it. No default in the code (#1141).
+      SUPER_ADMIN_DB_ROLE_PASSWORD: ci-super-admin-${{ github.run_id }}
+
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: tombola
+          POSTGRES_PASSWORD: ci-db-${{ github.run_id }}
+          POSTGRES_DB: tombola_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U tombola"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Setup Python
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+          cache: 'pip'
+          cache-dependency-path: App/Backend/requirements.txt
+
+      - name: Install dependencies
+        working-directory: App/Backend
+        run: | # KORREKTUR: Run-Block korrigiert und Upgrade pip hinzugefügt
+          pip install --upgrade pip
+          pip install -r requirements.txt
+          pip install -r requirements-dev.txt
+          pip install pytest-cov
+
+      - name: Run linting
+        working-directory: App/Backend
+        run: |
+          export PYTHONPATH="${PYTHONPATH}:$(pwd)"
+          make lint
+
+      - name: Check error_code/i18n translation parity
+        working-directory: App/Backend
+        run: python3 scripts/check_error_code_translations.py
+
+      - name: Check domain exceptions pass error_code
+        working-directory: App/Backend
+        run: python3 scripts/check_error_code_required.py
+
+      - name: Check Babel translation catalog
+        working-directory: App/Backend
+        run: python3 scripts/check_translation_catalog.py
+
+      - name: Initialize database
+        working-directory: App/Backend
+        run: |
+          export PYTHONPATH="${PYTHONPATH}:$(pwd)"
+          flask db upgrade default@head
+          flask migrate-org-schemas
+        env:
+          FLASK_APP: app.py
+          FLASK_ENV: testing
+          # KORREKTUR: Dynamische Secrets für den Test-Run
+          SECRET_KEY: test-secret-key-${{ github.run_id }}
+          JWT_SECRET_KEY: test-jwt-secret-${{ github.run_id }}
+          DATABASE_URL: postgresql://tombola:ci-db-${{ github.run_id }}@localhost:5432/tombola_test
+          CORS_ORIGINS: http://localhost:5173,http://127.0.0.1:5173
+
+      # #946: a scoped pip Dependabot run skips integration-tests, which is
+      # where the full suite boots `flask run` and probes /health. Do the same
+      # boot check here (seconds) so a framework bump that breaks app start-up
+      # fails before auto-merge into dev.
+      - name: Boot smoke test (scoped pip Dependabot suite)
+        if: needs.gate.outputs.scope == 'pip'
+        working-directory: App/Backend
+        run: |
+          export PYTHONPATH="${PYTHONPATH}:$(pwd)"
+          nohup flask run --host=127.0.0.1 --port=5000 > "$RUNNER_TEMP/flask-smoke.log" 2>&1 &
+          pid=$!
+          ok=0
+          for _ in $(seq 1 15); do
+            if curl -fsS http://127.0.0.1:5000/health; then ok=1; break; fi
+            sleep 2
+          done
+          kill "$pid" || true
+          if [ "$ok" != 1 ]; then
+            echo "::error::flask run did not answer /health within 30 s"
+            tail -n 50 "$RUNNER_TEMP/flask-smoke.log"
+            exit 1
+          fi
+        env:
+          FLASK_APP: app.py
+          FLASK_ENV: testing
+          SECRET_KEY: test-secret-key-${{ github.run_id }}
+          JWT_SECRET_KEY: test-jwt-secret-${{ github.run_id }}
+          DATABASE_URL: postgresql://tombola:ci-db-${{ github.run_id }}@localhost:5432/tombola_test
+          CORS_ORIGINS: http://localhost:5173,http://127.0.0.1:5173
+
+      - name: Provision super_admin_app Postgres role
+        working-directory: App/Backend
+        # The DSGVO-isolation tests in app/core/shared/db/test_super_admin_role.py
+        # connect as this role directly (not through the app's own engine) — on a
+        # fresh CI Postgres it must be provisioned before pytest runs, or those
+        # tests fail with "role does not exist" (an auth error, not the intended
+        # permission-denied proof). CI's Postgres service only creates the
+        # `tombola_test` database (no `tombola` maintenance DB exists here), so
+        # both the maintenance connection and the granted database are pointed
+        # at `tombola_test`.
+        run: |
+          export PYTHONPATH="${PYTHONPATH}:$(pwd)"
+          python3 scripts/create_super_admin_db_role.py
+        env:
+          MAINTENANCE_DATABASE_URL: postgresql://tombola:ci-db-${{ github.run_id }}@localhost:5432/tombola_test
+          SUPER_ADMIN_ROLE_DATABASES: tombola_test
+
+      - name: Run tests with coverage
+        working-directory: App/Backend
+        # -n auto: pytest-xdist, one worker process per CPU. Each worker gets
+        # its own Postgres schema (app/conftest.py's `app` fixture), so this
+        # is safe for the same reason it's safe locally — see
+        # scripts/run_tests.py's module comment for the full story (a single
+        # long-lived process accumulating hundreds of tests' worth of
+        # SQLAlchemy Engine/QueuePool churn was the original memory-growth
+        # problem xdist exists to fix here).
+        run: | # KORREKTUR: Fehlendes pytest Kommando hinzugefügt
+          export PYTHONPATH="${PYTHONPATH}:$(pwd)"
+          pytest app/ -v -n auto \
+            --cov=app \
+            --cov-report=term \
+            --cov-report=xml \
+            --cov-report=html \
+            --cov-fail-under=75
+        env:
+          FLASK_ENV: testing
+          SECRET_KEY: test-secret-key-${{ github.run_id }}
+          JWT_SECRET_KEY: test-jwt-secret-${{ github.run_id }}
+          TEST_DATABASE_URL: postgresql://tombola:ci-db-${{ github.run_id }}@localhost:5432/tombola_test
+          # Used by super_admin_role_test.py's default super_admin DSN host/port
+          # and by default_bind_migration_cli_test.py to bootstrap a genuinely fresh
+          # scratch database (CI has no `tombola` maintenance DB, only `tombola_test`).
+          MAINTENANCE_DATABASE_URL: postgresql://tombola:ci-db-${{ github.run_id }}@localhost:5432/tombola_test
+          CORS_ORIGINS: http://localhost:5173,http://127.0.0.1:5173
+
+      # AT-314: coverage may only get better. --cov-fail-under above stays a
+      # floor; this compares against .ratchets/baseline.json (0.2pp tolerance).
+      - name: Coverage ratchet
+        run: python3 scripts/ci/ratchet.py check --only backend_coverage --coverage-xml App/Backend/coverage.xml
+
+      - name: Upload coverage to Codecov
+        uses: codecov/codecov-action@303a32d7a59b442fa8d48b6a1cc6825c09c847a5 # v7.1.1
+        with:
+          files: ./App/Backend/coverage.xml
+          flags: backend
+          name: backend-coverage
+          # AT-249: blocking whenever the upload can actually authenticate
+          # (token present). Fork/dependabot runs have no secret access, so
+          # the upload is best-effort there instead of failing every PR.
+          token: ${{ secrets.CODECOV_TOKEN }}
+          fail_ci_if_error: ${{ secrets.CODECOV_TOKEN != '' }}
+
+      - name: Archive coverage report
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: backend-coverage
+          path: App/Backend/htmlcov/
+          retention-days: 7
+
+      # AT-304: small, longer-lived input for the weekly trend report.
+      - name: Upload coverage.xml for the trend report
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: backend-coverage-xml
+          path: App/Backend/coverage.xml
+          retention-days: 30
+          if-no-files-found: warn
+
+  # Security-Checks früh ausführen für schnelle Rejection (bevor Unit-Tests)
+  security-checks:
+    name: Security Audit
+    runs-on: ubuntu-latest
+    needs: [gate, quick-checks]
+    if: needs.gate.outputs.run-full-suite == 'true' || contains(fromJSON(needs.gate.outputs.scoped-jobs), 'security-checks')
+    timeout-minutes: 10
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Setup Node.js
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: 'npm'
+          cache-dependency-path: package-lock.json
+
+      - name: Setup Python
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+          cache: 'pip'
+          cache-dependency-path: App/Backend/requirements.txt
+
+      - name: Install frontend dependencies
+        working-directory: App/Frontend
+        run: npm ci --prefer-offline --no-optional
+
+      - name: Install backend audit tools (reuse cache from test job)
+        working-directory: App/Backend
+        run: |
+          pip install -r requirements.txt
+          pip install pip-audit bandit
+
+      - name: Frontend security audit (npm)
+        working-directory: App/Frontend
+        run: |
+          npm audit --audit-level=high --omit=dev
+        continue-on-error: false
+
+      - name: Backend security audit (pip-audit)
+        working-directory: App/Backend
+        run: |
+          # pip-audit bricht automatisch mit Exit-Code 1 bei Findings
+          # Keine --ignore-vuln ohne Ablaufdatum + Ticket (AT-249): jede neue
+          # Ausnahme als `--ignore-vuln CVE-… # expires YYYY-MM-DD, AT-xxx`
+          # dokumentieren und in Docs/…/ci-gates.md eintragen.
+          # (CVE-2026-4539 / Pygments entfernt: nicht in requirements.txt,
+          # pip-audit meldet auch ohne Ignore nichts.)
+          # Pillow CVE-2026-137940: kein Fix verfügbar, nicht erreichbar (ImageMath ungenutzt).
+          # Gleiche Ausnahme in security-scans.yml (backend-audit).
+          pip-audit -r requirements.txt -f json -o pip-audit-report.json \
+            --ignore-vuln CVE-2026-137940 # expires 2027-01-31, Ticket #1162
+        continue-on-error: false
+
+      - name: Upload pip-audit report
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: pip-audit-report
+          path: App/Backend/pip-audit-report.json
+          retention-days: 30
+
+      - name: Backend static analysis (Bandit)
+        working-directory: App/Backend
+        run: bandit -r app/ -x "**/test_*.py,**/*_test.py,**/conftest.py" -l -f json # AT-250: low+ (all severities), measured 0 findings
+        continue-on-error: false
+
+  # Runs in parallel with frontend-tests / backend-tests / security-checks
+  # (#906): it consumes no outputs or artifacts from them, and ci-status and
+  # full-suite-verified still require its result, so the release gate is
+  # unchanged while this job no longer sits behind frontend (~13 min) on the
+  # critical path. Its pytest step repeats backend-tests' test set (same
+  # Postgres DB; conftest forces FLASK_ENV=testing); what it adds is the
+  # `flask run` boot + /health probe and the frontend production build.
+  # AT-203: skip on push-to-main — the dev->main PR already ran this, and
+  # re-running it here would just be a redundant repeat of what already
+  # gated the merge.
+  integration-tests:
+    name: Integration Tests
+    runs-on: ubuntu-latest
+    needs: [gate]
+    # The suite now needs ~17 min (the backend suite was at 78% after 13 min
+    # when the 15 min limit cut it off). 30 min leaves a buffer.
+    # 2026-11-23: PR run 45064418395 (head 8049d7aa, branch predating this 30 min
+    # limit) was cut off at 15 min. Successful runs peak at 15.5 min (median 13.4),
+    # so 30 min left only 93 % headroom. Bumped to 35 for >100 % headroom.
+    timeout-minutes: 35
+    if: needs.gate.outputs.run-full-suite == 'true' && (github.event_name == 'pull_request' || github.event_name == 'workflow_dispatch')
+
+    env:
+      # Throwaway per run: the role script creates super_admin_app with it and the
+      # isolation tests log in with it. No default in the code (#1141).
+      SUPER_ADMIN_DB_ROLE_PASSWORD: ci-super-admin-${{ github.run_id }}
+
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: tombola
+          POSTGRES_PASSWORD: ci-db-${{ github.run_id }}
+          POSTGRES_DB: tombola_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U tombola"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Setup Node.js
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: 'npm'
+          cache-dependency-path: package-lock.json
+
+      - name: Setup Python
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+          cache: 'pip'
+          cache-dependency-path: App/Backend/requirements.txt
+
+      - name: Install backend dependencies
+        working-directory: App/Backend
+        run: |
+          pip install -r requirements.txt
+          pip install -r requirements-dev.txt
+
+      - name: Initialize database
+        working-directory: App/Backend
+        run: | # KORREKTUR: run block hinzugefügt
+          export PYTHONPATH="${PYTHONPATH}:$(pwd)"
+          flask db upgrade default@head
+          flask migrate-org-schemas
+        env:
+          FLASK_APP: app.py
+          FLASK_ENV: integration
+          SECRET_KEY: integration-test-secret-${{ github.run_id }} # KORREKTUR: Dynamische Secrets
+          JWT_SECRET_KEY: integration-test-jwt-secret-${{ github.run_id }} # KORREKTUR: Dynamische Secrets
+          DATABASE_URL: postgresql://tombola:ci-db-${{ github.run_id }}@localhost:5432/tombola_test
+          CORS_ORIGINS: http://localhost:5173,http://127.0.0.1:5173
+
+      - name: Provision super_admin_app Postgres role
+        working-directory: App/Backend
+        # Same rationale as the backend-tests job: a fresh CI Postgres has no
+        # super_admin_app role until this runs. Kept here too so any test in
+        # this job that exercises the DSGVO isolation role has it available.
+        run: |
+          export PYTHONPATH="${PYTHONPATH}:$(pwd)"
+          python3 scripts/create_super_admin_db_role.py
+        env:
+          MAINTENANCE_DATABASE_URL: postgresql://tombola:ci-db-${{ github.run_id }}@localhost:5432/tombola_test
+          SUPER_ADMIN_ROLE_DATABASES: tombola_test
+
+      - name: Start backend server in background
+        working-directory: App/Backend
+        run: | # KORREKTUR: Start des Servers mit '&' und nohup für Hintergrundbetrieb
+          nohup flask run --host=0.0.0.0 --port=5000 &
+          echo "Backend started in background (PID $!)."
+          sleep 5 # Kurze Wartezeit, um sicherzustellen, dass Flask gestartet ist
+        env:
+          FLASK_APP: app.py
+          FLASK_ENV: integration # KORREKTUR: ENV muss mit DB-Initialisierung übereinstimmen
+          SECRET_KEY: integration-test-secret-${{ github.run_id }}
+          JWT_SECRET_KEY: integration-test-jwt-secret-${{ github.run_id }}
+          DATABASE_URL: postgresql://tombola:ci-db-${{ github.run_id }}@localhost:5432/tombola_test
+          CORS_ORIGINS: http://localhost:5173,http://127.0.0.1:5173
+
+      - name: Install frontend dependencies
+        working-directory: App/Frontend
+        run: |
+          npm ci --prefer-offline --no-optional
+          # Explicitly install Rollup native bindings (required for vite build on Linux x64)
+          npm install --no-save @rollup/rollup-linux-x64-gnu || true
+          # Explicitly install Rolldown's native binding (Vite 8 uses rolldown,
+          # not classic Rollup, for its dependency scan/build — also skipped by
+          # --no-optional)
+          npm install --no-save @rolldown/binding-linux-x64-gnu || true
+
+      - name: Build frontend
+        working-directory: App/Frontend
+        run: npm run build
+        env:
+          VITE_API_BASE_URL: http://localhost:5000
+
+      - name: Health check (Wait for Backend)
+        run: |
+          for i in {1..10}; do
+            if curl -f http://localhost:5000/health; then
+              echo "✅ Backend is healthy"
+              exit 0
+            fi
+            echo "⏳ Waiting for backend... ($i/10)"
+            sleep 2
+          done
+          echo "❌ Backend health check failed"
+          exit 1
+
+      - name: Run Integration Tests
+        working-directory: App/Frontend
+        # Runs the whole backend suite (App/Backend/scripts/run_tests.py
+        # --quick) a second time here, against the same real Postgres this
+        # job already migrated and started the backend against — not the
+        # script's own SQLite-in-memory default, which the app's
+        # Postgres-specific architecture (schema-per-org, partial unique
+        # indexes) isn't compatible with. run_tests.py only *defaults* to
+        # SQLite when these aren't already set, so this env block is what
+        # makes the job's Postgres setup upstream actually apply here.
+        run: npm run integration-test
+        env:
+          FLASK_ENV: integration
+          SECRET_KEY: integration-test-secret-${{ github.run_id }}
+          JWT_SECRET_KEY: integration-test-jwt-secret-${{ github.run_id }}
+          DATABASE_URL: postgresql://tombola:ci-db-${{ github.run_id }}@localhost:5432/tombola_test
+          # Used by default_bind_migration_cli_test.py to bootstrap a
+          # genuinely fresh scratch database (this job's Postgres service
+          # has no `tombola` maintenance DB, only `tombola_test`) — same
+          # rationale as the backend-tests job's identical setting.
+          MAINTENANCE_DATABASE_URL: postgresql://tombola:ci-db-${{ github.run_id }}@localhost:5432/tombola_test
+
+  # AT-203: skip on push-to-main — see integration-tests above for why.
+  e2e-tests:
+    name: Playwright E2E Tests
+    runs-on: ubuntu-latest
+    needs: [gate, frontend-tests, backend-tests, security-checks]
+    timeout-minutes: 15
+    if: needs.gate.outputs.run-full-suite == 'true' && (github.event_name == 'pull_request' || github.event_name == 'workflow_dispatch')
+
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: tombola
+          POSTGRES_PASSWORD: ci-db-${{ github.run_id }}
+          POSTGRES_DB: tombola_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U tombola"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Setup Node.js
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: 'npm'
+          cache-dependency-path: package-lock.json
+
+      - name: Setup Python
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+          cache: 'pip'
+          cache-dependency-path: App/Backend/requirements.txt
+
+      - name: Install backend dependencies
+        working-directory: App/Backend
+        run: pip install -r requirements.txt
+
+      # Root-caused (after two failed attempts — see git history for the
+      # abandoned "combined cd script" and "separate working-directory
+      # steps" theories, plus the temporary debug steps that found it):
+      # this is an npm workspaces monorepo, and `npm ci` — no matter which
+      # workspace member's directory it's invoked from — always
+      # reconciles the *entire* workspace tree against the lockfile, not
+      # just the invoking member. Calling it twice in one job (once cd'd
+      # into App/Frontend, once into App/CustomerPWA) made the second call
+      # re-prune the tree and silently drop App/Frontend's own non-hoisted
+      # packages (verified locally: App/Frontend/node_modules had 5
+      # entries after the first npm ci, 0 after the second one ran).
+      # A single `npm ci` from the repo root installs every workspace
+      # member correctly in one pass — verified locally to resolve `antd`
+      # cleanly afterward. Every other job in this file only ever installs
+      # one app per job, which is why none of them hit this.
+      - name: Install npm workspace dependencies (Frontend + CustomerPWA)
+        run: |
+          npm ci --prefer-offline --no-optional
+          # Explicitly install native binaries skipped by --no-optional:
+          # classic Rollup (vite dev server) and Rolldown (Vite 8's actual
+          # bundler/dependency scanner) native bindings.
+          npm install --no-save @rollup/rollup-linux-x64-gnu || true
+          npm install --no-save @rolldown/binding-linux-x64-gnu || true
+
+      - name: Install Playwright browsers
+        working-directory: App/Frontend
+        run: npx playwright install --with-deps chromium
+
+      - name: Run Playwright E2E Tests (Frontend)
+        run: |
+          make test-e2e
+        env:
+          CI: true
+
+      # AT-304: the a11y smoke (src/App/e2e/a11y.spec.ts) runs inside the E2E
+      # suite above and writes one axe report per screen/theme. Serious and
+      # critical rule violations may only shrink (a11y_violations ratchet);
+      # minor/moderate ones are only reported in the job summary.
+      - name: a11y ratchet (serious/critical axe violations)
+        run: |
+          python3 scripts/ci/trend_report.py a11y App/Frontend/a11y-report >> "$GITHUB_STEP_SUMMARY"
+          python3 scripts/ci/ratchet.py check --only a11y_violations --a11y-report App/Frontend/a11y-report
+
+      - name: Upload a11y report
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: a11y-report
+          path: App/Frontend/a11y-report/
+          retention-days: 30
+          if-no-files-found: warn
+
+      - name: Upload Playwright Report (Frontend)
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: playwright-report
+          path: App/Frontend/playwright-report/
+          retention-days: 7
+
+      # Own webServer-managed backend (app_e2e_pwa.py) + dev server (port
+      # 5180), same pattern as Frontend's suite above — see
+      # App/CustomerPWA/playwright.config.ts and App/Backend/app_e2e_pwa.py.
+      - name: Run Playwright E2E Tests (Customer PWA)
+        working-directory: App/CustomerPWA
+        run: npm run test:e2e
+        env:
+          CI: true
+
+      - name: Upload Playwright Report (Customer PWA)
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: playwright-report-pwa
+          path: App/CustomerPWA/playwright-report/
+          retention-days: 7
+
+  # Summary Job
+  # AT-245: Dockerfile lint (hadolint), compose config validation, image build
+  # and Trivy scan - see docker-checks.yml.
+  docker-checks:
+    name: Docker Checks
+    needs: [gate]
+    if: needs.gate.outputs.run-full-suite == 'true'
+    permissions:
+      contents: read
+    uses: ./.github/workflows/docker-checks.yml
+
+  ci-status:
+    name: CI Status Check
+    runs-on: ubuntu-latest
+    # KORREKTUR: Integration & E2E Tests zur needs Liste hinzugefügt
+    needs:
+      [
+        gate,
+        workflow-checks,
+        quick-checks,
+        require-changelog-entry,
+        docs-validation,
+        frontend-tests,
+        customer-pwa-tests,
+        backend-tests,
+        security-checks,
+        integration-tests,
+        e2e-tests,
+        migration-checks,
+        docker-checks,
+      ]
+    if: always()
+    timeout-minutes: 2
+
+    permissions:
+      contents: read
+    env:
+      NEEDS_JSON: ${{ toJSON(needs) }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          sparse-checkout: scripts/ci
+      - name: Check all jobs status
+        run: |
+          echo "## 📊 CI Pipeline Results" >> $GITHUB_STEP_SUMMARY
+          echo "" >> $GITHUB_STEP_SUMMARY
+          echo "| Job | Status |" >> $GITHUB_STEP_SUMMARY
+          echo "|-----|--------|" >> $GITHUB_STEP_SUMMARY
+          echo "| Determine CI Scope | ${{ needs.gate.result }} |" >> $GITHUB_STEP_SUMMARY
+          echo "| Workflow Checks | ${{ needs.workflow-checks.result }} |" >> $GITHUB_STEP_SUMMARY
+          echo "| Quick Checks | ${{ needs.quick-checks.result }} |" >> $GITHUB_STEP_SUMMARY
+          echo "| Dashboard Changelog Entry | ${{ needs.require-changelog-entry.result }} |" >> $GITHUB_STEP_SUMMARY
+          echo "| Documentation & Types | ${{ needs.docs-validation.result }} |" >> $GITHUB_STEP_SUMMARY
+          echo "| Frontend Tests | ${{ needs.frontend-tests.result }} |" >> $GITHUB_STEP_SUMMARY
+          echo "| Customer PWA Tests | ${{ needs.customer-pwa-tests.result }} |" >> $GITHUB_STEP_SUMMARY
+          echo "| Backend Tests | ${{ needs.backend-tests.result }} |" >> $GITHUB_STEP_SUMMARY
+          echo "| Security Checks | ${{ needs.security-checks.result }} |" >> $GITHUB_STEP_SUMMARY
+          echo "| Integration Tests | ${{ needs.integration-tests.result }} |" >> $GITHUB_STEP_SUMMARY
+          echo "| Playwright E2E Tests | ${{ needs.e2e-tests.result }} |" >> $GITHUB_STEP_SUMMARY
+          echo "| Migration Checks | ${{ needs.migration-checks.result }} |" >> $GITHUB_STEP_SUMMARY
+          echo "| Docker Checks | ${{ needs.docker-checks.result }} |" >> $GITHUB_STEP_SUMMARY
+
+          # AT-242: decision logic lives in scripts/ci/release_gate.py (tested).
+          # A skipped job only passes when `gate` explicitly decided to skip the
+          # full suite; failure/cancelled/unexpected skips and a missing gate
+          # decision fail the check.
+          if ! python3 scripts/ci/release_gate.py ci-status; then
+            echo "" >> $GITHUB_STEP_SUMMARY
+            echo "❌ CI Pipeline failed" >> $GITHUB_STEP_SUMMARY
+            exit 1
+          fi
+
+          echo "" >> $GITHUB_STEP_SUMMARY
+          echo "✅ All checks passed!" >> $GITHUB_STEP_SUMMARY
+
+      # AT-249: a cancelled needed job (e.g. timeout) is neither "failure" nor
+      # "success" and used to let the check above pass silently.
+      - name: Fail on cancelled jobs
+        if: always() && contains(needs.*.result, 'cancelled')
+        run: |
+          echo "❌ A required job was cancelled" >> $GITHUB_STEP_SUMMARY
+          exit 1
+
+  # AT-242: positive proof for release.yml. Only runs (and is only `success`)
+  # when the full suite ran and CI Status Check passed; a gate-skipped run
+  # leaves it `skipped`, which release.yml's verify job treats as "untested".
+  full-suite-verified:
+    name: Full Suite Verified
+    runs-on: ubuntu-latest
+    needs: [gate, ci-status]
+    if: needs.gate.outputs.run-full-suite == 'true' && needs.ci-status.result == 'success'
+    timeout-minutes: 2
+    steps:
+      - env:
+          SHA: ${{ github.sha }}
+        run: echo "Full suite ran and CI Status Check passed for $SHA"
+
+  # AT-251: single Alembic head per branch, no model drift, empty-DB migration
+  # and downgrade round-trip incl. org schemas - see migration-checks.yml.
+  migration-checks:
+    name: Migration Checks
+    needs: [gate]
+    if: needs.gate.outputs.run-full-suite == 'true' || contains(fromJSON(needs.gate.outputs.scoped-jobs), 'migration-checks')
+    permissions:
+      contents: read
+    uses: ./.github/workflows/migration-checks.yml

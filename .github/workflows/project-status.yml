@@ -1,0 +1,134 @@
+# AT-276: the project board status follows the pull requests and the releases.
+# Rules, tests and token split: scripts/ci/project_status.py. Convention:
+# Docs/documentation/strategy/process/workflows/issue-tracking.md.
+#
+# pr-status:      pull request into dev -> In Progress / On dev / Todo
+# release-status: release (v* tag on main, published by release.yml) -> closed + Done
+# Trigger deviation from the first draft (#664): a push to main cannot know the version,
+# the v* tag is created by release.yml after the merge, so the release side runs on
+# workflow_run of "Release (semantic)".
+#
+# Board: owner and number come from the repository variables BOARD_OWNER and
+# BOARD_NUMBER; while they are unset the jobs use the old org board (mueller-schoebel, 1).
+#
+# Security: PROJECT_TOKEN is a classic PAT (repo, project) with all rights of its account;
+# the environment below is the main containment. Since 2025-12-08
+# pull_request_target and workflow_run take the workflow file and GITHUB_REF from the
+# default branch (main), so this file takes effect only once it is on main. The PR job
+# checks out the script from dev, never from the pull request; it reads only the event
+# JSON and gh, never the PR head code. release-status runs only from main (workflow_run)
+# or from main/dev (manual). Both jobs use the environment "project-status": once it holds
+# PROJECT_TOKEN and is limited to main and dev, a changed workflow copy on another branch
+# cannot read the token (pull_request_target and workflow_run are evaluated against main).
+# Until that environment exists, GitHub creates it on the first run without protection
+# rules and the repository secret PROJECT_TOKEN applies as before (issue-tracking.md).
+name: Project status
+
+on:
+  pull_request_target:
+    # No `edited`: every PR body/title edit would start a billed run (Actions minutes).
+    # The status rules only need these events; a missing "Refs #n" is fixed by reopening.
+    types: [opened, reopened, ready_for_review, converted_to_draft, closed]
+    branches: [dev]
+  workflow_run:
+    workflows: ["Release (semantic)"]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: "Only print the planned changes (no writes)"
+        type: boolean
+        default: true
+      tag:
+        description: "Release tag to process (empty: newest v* tag on main)"
+        type: string
+        default: ""
+
+permissions:
+  contents: read
+
+jobs:
+  pr-status:
+    # pull_request_target hands secrets to fork PRs too, so fork PRs are skipped here
+    # (a fork body must not move board items); Dependabot PRs get no PROJECT_TOKEN.
+    if: >-
+      github.event_name == 'pull_request_target' &&
+      github.event.pull_request.head.repo.full_name == github.repository &&
+      github.actor != 'dependabot[bot]'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    environment: project-status
+    permissions:
+      contents: read
+      pull-requests: read
+    # One queue per pull request: events of different PRs run in parallel, events of
+    # one PR run in order (a newer queued event replaces an older queued one).
+    concurrency:
+      group: project-status-pr-${{ github.event.pull_request.number }}
+      cancel-in-progress: false
+    steps:
+      # Script from dev, never from the pull request head (no PR code is checked out).
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: dev
+          sparse-checkout: scripts/ci
+          persist-credentials: false
+      - name: Move project status for the pull request
+        env:
+          PROJECT_TOKEN: ${{ secrets.PROJECT_TOKEN }}
+          GITHUB_TOKEN: ${{ github.token }}
+          BOARD_OWNER: ${{ vars.BOARD_OWNER || 'mueller-schoebel' }}
+          BOARD_NUMBER: ${{ vars.BOARD_NUMBER || '1' }}
+        run: python3 scripts/ci/project_status.py event "$GITHUB_EVENT_PATH"
+
+  release-status:
+    if: >-
+      (github.event_name == 'workflow_run' &&
+       github.event.workflow_run.conclusion == 'success' &&
+       github.event.workflow_run.event == 'workflow_run' &&
+       github.event.workflow_run.head_repository.full_name == github.repository &&
+       github.event.workflow_run.head_branch == 'main') ||
+      (github.event_name == 'workflow_dispatch' &&
+       (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/dev'))
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    environment: project-status
+    # Two releases never write to the board at the same time; a queued run waits.
+    concurrency:
+      group: project-status-release
+      cancel-in-progress: false
+    permissions:
+      contents: read
+      issues: write
+      pull-requests: read
+    steps:
+      # Full history and tags: the release range is computed from git.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: main
+          fetch-depth: 0
+          fetch-tags: true
+          persist-credentials: false
+      - name: Move project status for the release
+        env:
+          PROJECT_TOKEN: ${{ secrets.PROJECT_TOKEN }}
+          GITHUB_TOKEN: ${{ github.token }}
+          BOARD_OWNER: ${{ vars.BOARD_OWNER || 'mueller-schoebel' }}
+          BOARD_NUMBER: ${{ vars.BOARD_NUMBER || '1' }}
+          HEAD_SHA: ${{ github.event.workflow_run.head_sha }}
+          TAG: ${{ inputs.tag }}
+          DRY_RUN: ${{ github.event_name == 'workflow_dispatch' && inputs.dry_run || 'false' }}
+        run: |
+          tag_re='^v[0-9]+\.[0-9]+\.[0-9]+([.-][0-9A-Za-z.]+)?$'
+          args=(release)
+          if [ -n "$HEAD_SHA" ]; then args+=("--head-sha=$HEAD_SHA"); fi
+          if [ -n "$TAG" ]; then
+            if ! [[ "$TAG" =~ $tag_re ]]; then
+              echo "::error::tag input is not a release tag (vX.Y.Z)"
+              exit 1
+            fi
+            args+=("--tag=$TAG")
+          fi
+          if [ "$DRY_RUN" = "true" ]; then args+=(--dry-run); fi
+          python3 scripts/ci/project_status.py "${args[@]}"

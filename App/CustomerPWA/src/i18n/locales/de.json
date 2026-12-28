@@ -1,0 +1,144 @@
+{
+  "common": {
+    "loading": "Wird geladen …",
+    "cancel": "Abbrechen"
+  },
+  "nav": {
+    "label": "Navigation",
+    "calendar": "Kalender",
+    "myPrizes": "Meine Preise",
+    "account": "Konto"
+  },
+  "konto": {
+    "logoutFailedNotice": "Die Abmeldung konnte den Server nicht erreichen. Wenn du die Seite neu lädst, kann deine Sitzung wiederhergestellt werden. Melde dich dann bitte erneut ab.",
+    "title": "Konto",
+    "loggedIn": "Du bist angemeldet.",
+    "profileTitle": "Dein Kundenkonto",
+    "statusBadge": "Angemeldet",
+    "logoutButton": "Abmelden",
+    "contactSectionLabel": "Kontaktdaten",
+    "firstNameLabel": "Vorname",
+    "lastNameLabel": "Nachname",
+    "streetLabel": "Straße",
+    "cityLabel": "Stadt",
+    "postalCodeLabel": "Postleitzahl",
+    "contactSaveButton": "Speichern",
+    "contactSaved": "Deine Kontaktdaten wurden gespeichert.",
+    "contactRetryButton": "Erneut versuchen",
+    "contactPendingReview": "Deine Änderung wartet auf die Prüfung durch den Veranstalter.",
+    "notificationsSectionLabel": "Benachrichtigungen",
+    "notificationsToggleLabel": "Benachrichtigung bei Gewinn",
+    "notificationsDoorOpenToggleLabel": "Benachrichtigung bei neuem Türchen",
+    "notificationsSendTimeHint": "Benachrichtigungen werden jeden Morgen ab 9 Uhr verschickt.",
+    "notificationsSaved": "Deine Einstellung wurde gespeichert.",
+    "dangerZone": {
+      "sectionLabel": "Konto & Daten löschen",
+      "deleteOrgDataButton": "Meine Daten in dieser Veranstaltung löschen",
+      "deleteOrgDataConfirmTitle": "Daten in dieser Veranstaltung löschen?",
+      "deleteOrgDataConfirmBody": "Deine Kontaktdaten und Nummern in dieser Veranstaltung werden gelöscht. Falls für eine deiner Nummern bereits eine Auslosung stattgefunden hat, werden deine persönlichen Daten stattdessen anonymisiert, damit der Veranstalter seinen gesetzlichen Aufbewahrungspflichten nachkommen kann. Nummern aus bereits ausgelosten Jahren bleiben dann erhalten, sind aber nicht mehr dir zugeordnet.",
+      "deleteOrgDataConfirmButton": "Endgültig löschen",
+      "deleteOrgDataDeletedMessage": "Deine Daten in dieser Veranstaltung wurden gelöscht.",
+      "deleteOrgDataAnonymizedMessage": "Deine persönlichen Daten wurden anonymisiert, da für eine deiner Nummern bereits eine Auslosung stattgefunden hat.",
+      "deleteOrgDataNothingMessage": "Es waren keine Daten zu dieser Veranstaltung gespeichert.",
+      "deleteAccountButton": "Konto endgültig löschen",
+      "deleteAccountConfirmTitle": "Konto endgültig löschen?",
+      "deleteAccountConfirmBody": "Dein Konto und der Zugriff darauf werden endgültig gelöscht. Deine Daten bei den einzelnen Veranstaltungen bleiben davon unberührt — lösche sie vorher einzeln, falls gewünscht.",
+      "deleteAccountConfirmButton": "Konto löschen"
+    },
+    "deliveryPreferenceSectionLabel": "Bevorzugte Versandart",
+    "deliveryPreferenceHint": "Gilt für neue Gewinne und wird für noch nicht bearbeitete Gewinne direkt übernommen. Für Gewinne in Bearbeitung stellst du unter „Meine Preise“ eine Änderungsanfrage.",
+    "deliveryPreferenceNone": "Keine Auswahl",
+    "deliveryPreferenceSaveButton": "Versandart speichern",
+    "deliveryPreferenceSaved": "Deine bevorzugte Versandart wurde gespeichert.",
+    "deliveryPreferenceSavedApplied_one": "Gespeichert – 1 offener Gewinn wurde auf die neue Versandart umgestellt.",
+    "deliveryPreferenceSavedApplied_other": "Gespeichert – {{count}} offene Gewinne wurden auf die neue Versandart umgestellt.",
+    "deliveryPreferenceUnavailable": "Der Veranstalter hat noch keine Versandarten festgelegt."
+  },
+  "modal": {
+    "close": "Schließen"
+  },
+  "calendar": {
+    "title": "Adventskalender",
+    "doorTitle": "Türchen {{day}}",
+    "loading": "Kalender wird geladen …",
+    "sponsorLabel": "Gesponsert von",
+    "winningNumberLabel": "Gewinnnummer",
+    "noPrizeYet": "Noch nichts ausgelost",
+    "todayLabel": "Heute",
+    "todayPrizeCount_one": "{{count}} Preis · ausgelost",
+    "todayPrizeCount_other": "{{count}} Preise · ausgelost",
+    "notStartedYet": "Der Kalender startet bald.",
+    "archiveLabel": "Bisherige Türchen",
+    "watchedHit": "Nummer {{number}} ist dabei"
+  },
+  "watchlist": {
+    "inputLabel": "Gewinnnummer beobachten",
+    "inputPlaceholder": "Deine Gewinnnummer",
+    "addButton": "Hinzufügen",
+    "invalidNumber": "Bitte gib eine gültige Gewinnnummer ein.",
+    "wonMarker": "Dein beobachteter Gewinn",
+    "watchedListLabel": "Beobachtete Gewinnnummern",
+    "removeButton": "Gewinnnummer {{number}} nicht mehr beobachten",
+    "sectionLabel": "Gewinnnummer beobachten",
+    "ticketCaption": "Deine Nummer"
+  },
+  "account": {
+    "registerTitle": "Konto erstellen",
+    "loginTitle": "Anmelden",
+    "emailLabel": "E-Mail-Adresse",
+    "passwordLabel": "Passwort",
+    "registerButton": "Konto erstellen",
+    "loginButton": "Anmelden",
+    "registerLink": "Noch kein Konto? Jetzt erstellen",
+    "loginLink": "Bereits ein Konto? Anmelden",
+    "registerSuccess": "Konto erfolgreich erstellt.",
+    "loginSuccess": "Erfolgreich angemeldet."
+  },
+  "claim": {
+    "title": "Gewinnnummer registrieren",
+    "codeLabel": "Dein Code",
+    "codePlaceholder": "Code eingeben oder scannen",
+    "claimButton": "Registrieren",
+    "numberLabel": "Deine Gewinnnummer",
+    "numberPlaceholder": "Gewinnnummer eingeben",
+    "invalidNumber": "Bitte gib eine gültige Gewinnnummer ein.",
+    "loginRequired": "Bitte melde dich an oder erstelle ein Konto, um deine Gewinnnummer zu registrieren.",
+    "success": "Gewinnnummer {{number}} erfolgreich registriert!",
+    "deliveryPreferenceLabel": "Bevorzugte Versandart (optional)",
+    "deliveryPreferenceNone": "Später festlegen",
+    "scan": {
+      "title": "Los scannen",
+      "intro": "Scanne den QR-Code auf deinem Adventskalender oder gib den Code darunter von Hand ein.",
+      "startButton": "QR-Code scannen",
+      "cancelButton": "Scannen abbrechen",
+      "hint": "Halte den QR-Code in den Rahmen.",
+      "starting": "Kamera wird gestartet …",
+      "permissionDenied": "Kein Kamerazugriff. Erlaube den Zugriff in den Browser-Einstellungen oder gib den Code von Hand ein.",
+      "unsupported": "Die Kamera ist hier nicht verfügbar (sie braucht eine sichere HTTPS-Verbindung). Gib den Code bitte von Hand ein.",
+      "cameraError": "Die Kamera konnte nicht gestartet werden. Gib den Code bitte von Hand ein.",
+      "invalidCode": "Das ist kein gültiger Code von einem Adventskalender-Los.",
+      "manualSectionLabel": "Code von Hand eingeben",
+      "continueButton": "Weiter",
+      "entryLink": "Los registrieren"
+    }
+  },
+  "header": {
+    "appName": "Adventskalender"
+  },
+  "orgSwitcher": {
+    "label": "Meine Orgs",
+    "claimCount_one": "{{count}} Los eingelöst",
+    "claimCount_other": "{{count}} Lose eingelöst",
+    "hint": "Weitere Orgs erscheinen hier automatisch, sobald du dort einen QR-Code einlöst."
+  },
+  "landing": {
+    "loading": "Wird geprüft …",
+    "notFoundLoggedOut": "Diesen Link kennen wir nicht. Hast du den QR-Code richtig gescannt?",
+    "loginLink": "Anmelden",
+    "emptyLoggedIn": "Du hast noch nichts eingelöst. Scanne einen QR-Code, um loszulegen.",
+    "pickerLabel": "Wähle deine Org",
+    "orgLookupLabel": "Kennst du den Namen deiner Org?",
+    "orgLookupPlaceholder": "z. B. falken04",
+    "orgLookupButton": "Los geht's"
+  }
+}

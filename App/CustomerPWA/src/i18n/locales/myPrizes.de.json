@@ -1,0 +1,33 @@
+{
+  "myPrizes": {
+    "title": "Meine Preise",
+    "loading": "Preise werden geladen …",
+    "yearLabel": "Jahr",
+    "emptyForYear": "Keine registrierten Gewinnnummern für {{year}}.",
+    "loginRequired": "Bitte melde dich an, um deine Preise zu sehen.",
+    "empty": "Du hast noch keine registrierten Gewinnnummern.",
+    "unnamedPrize": "Preis",
+    "deliveryMethodLabel": "Versandart",
+    "donorLabel": "Spender",
+    "organizationLabel": "Veranstaltung",
+    "pendingReview": "Änderungsanfrage offen – wartet auf Prüfung durch den Veranstalter.",
+    "status": {
+      "offen": "In Bearbeitung",
+      "problem": "Klärung erforderlich",
+      "verteilt": "Zugestellt"
+    },
+    "pendingDeliveryMethod": "Versandart: {{from}} → {{to}}",
+    "pendingAddress": "Neue Adresse: {{address}}",
+    "pendingRequestedAt": "Gestellt am {{date}}",
+    "withdrawRequest": "Anfrage zurückziehen",
+    "saveDeliveryMethod": "Versandart speichern",
+    "requestChange": "Änderung beantragen",
+    "requestChangeConfirmTitle": "Änderung beantragen?",
+    "requestChangeConfirmBody": "Dein Gewinn wird bereits bearbeitet. Die Änderung von „{{from}}“ zu „{{to}}“ muss erst vom Veranstalter bestätigt werden.",
+    "distributedLocked": "Dieser Gewinn wurde bereits zugestellt – die Versandart kann nicht mehr geändert werden."
+  },
+  "push": {
+    "prompt": "Verpasse keine Türöffnung mehr — Benachrichtigungen aktivieren?",
+    "enableButton": "Benachrichtigungen aktivieren"
+  }
+}

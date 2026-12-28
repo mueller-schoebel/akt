@@ -1,0 +1,101 @@
+"""Tests for the customer-account/org-data deletion (HAP-50) routes."""
+
+from app import db
+from app.core.shared.db.org_engine import get_org_session
+from app.features.membership.customer.domain.models import Customer
+from app.features.membership.customer_account.domain.models import (
+    CustomerAccount,
+    CustomerAccountOrgLink,
+)
+from app.features.membership.organization.domain.organization_model import Organization
+
+
+def _register_and_get_headers(client, email="buyer@example.com"):
+    response = client.post(
+        "/api/public/customer-portal/account/register",
+        json={"email": email, "password": "SecurePass123!"},
+    )
+    data = response.get_json()
+    token = data["access_token"]
+    return {"Authorization": f"Bearer {token}"}, data["account"]["id"]
+
+
+class TestDeleteAccount:
+    """Test cases for DELETE .../account."""
+
+    def test_deletes_the_calling_account(self, client, app):
+        """A 204 response, and the account is actually gone."""
+        headers, account_id = _register_and_get_headers(client)
+
+        response = client.delete(
+            "/api/public/customer-portal/account/account", headers=headers
+        )
+
+        assert response.status_code == 204
+        with app.app_context():
+            assert db.session.get(CustomerAccount, account_id) is None
+
+    def test_unauthenticated_gets_401(self, client):
+        """No Authorization header at all gets 401."""
+        response = client.delete("/api/public/customer-portal/account/account")
+
+        assert response.status_code == 401
+
+
+class TestDeleteOrgData:
+    """Test cases for DELETE .../account/org-data/<org_slug>."""
+
+    def test_hard_deletes_customer_with_no_history(self, client, app, test_organization):
+        """A linked Customer with no draw history is hard-deleted."""
+        headers, account_id = _register_and_get_headers(client, email="orgdata@example.com")
+        with app.app_context():
+            session = get_org_session(test_organization["id"])
+            customer = Customer(
+                first_name="Erika", last_name="Muster", portal_account_id=account_id
+            )
+            session.add(customer)
+            session.commit()
+            customer_id = customer.id
+            session.close()
+
+            organization = Organization.query.filter_by(
+                slug=test_organization["slug"]
+            ).first()
+            db.session.add(
+                CustomerAccountOrgLink(
+                    customer_account_id=account_id, organization_id=organization.id
+                )
+            )
+            db.session.commit()
+
+        response = client.delete(
+            f"/api/public/customer-portal/account/account/org-data/{test_organization['slug']}",
+            headers=headers,
+        )
+
+        assert response.status_code == 200
+        assert response.get_json() == {"deleted": True, "anonymized": False}
+        with app.app_context():
+            session = get_org_session(test_organization["id"])
+            assert session.get(Customer, customer_id) is None
+            session.close()
+
+    def test_unknown_org_slug_returns_404(self, client):
+        """An unknown org slug returns 404 organization.not_found."""
+        headers, _ = _register_and_get_headers(client, email="orgdatanf@example.com")
+
+        response = client.delete(
+            "/api/public/customer-portal/account/account/org-data/does-not-exist",
+            headers=headers,
+        )
+
+        assert response.status_code == 404
+        assert response.get_json()["error_code"] == "organization.not_found"
+
+    def test_unauthenticated_gets_401(self, client, test_organization):
+        """No Authorization header at all gets 401."""
+        response = client.delete(
+            f"/api/public/customer-portal/account/account/org-data/{test_organization['slug']}"
+        )
+
+        assert response.status_code == 401

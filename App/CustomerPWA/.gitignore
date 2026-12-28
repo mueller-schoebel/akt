@@ -1,0 +1,11 @@
+dist/
+dist-ssr/
+# vite-plugin-pwa's dev-mode service worker output (devOptions.enabled
+# in vite.config.ts) — regenerated on every `npm run dev`.
+dev-dist/
+node_modules/
+*.local
+
+# Playwright E2E artifacts (see playwright.config.ts)
+/test-results/
+/playwright-report/

@@ -1,0 +1,70 @@
+name: Dependabot Auto-Merge
+
+# #946: Dependabot only targets dev (.github/dependabot.yml), so other PRs
+# never start a run here.
+on:
+  pull_request:
+    branches: [dev]
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  auto-merge:
+    name: Auto-Merge Dependabot PRs
+    runs-on: ubuntu-latest
+    # AT-247: write access only for this job (merge / approve / comment).
+    permissions:
+      contents: write
+      pull-requests: write
+    # Stellt sicher, dass der Workflow nur für Dependabot PRs ausgeführt wird
+    if: github.actor == 'dependabot[bot]'
+
+    steps:
+      - name: Fetch Dependabot metadata
+        id: metadata
+        uses: dependabot/fetch-metadata@21025c705c08248db411dc16f3619e6b5f9ea21a # v2.5.0
+        with:
+          github-token: '${{ secrets.GITHUB_TOKEN }}'
+
+      - name: Auto-merge patch updates (Low Risk)
+        # Auto-Merge nur für patch updates, sobald alle Checks (CI) grün sind.
+        if: |
+          steps.metadata.outputs.update-type == 'version-update:semver-patch' &&
+          github.event.pull_request.draft == false
+        run: |
+          echo "✅ Auto-merging patch update: $PR_TITLE"
+          # --auto wartet, bis alle erforderlichen Status-Checks bestanden sind.
+          # --merge, nicht --squash: dieses Repo hat Squash-Merges deaktiviert
+          # (allow_squash_merge=false, allow_merge_commit=true) — --squash hier
+          # failt hart mit "Squash merges are not allowed on this repository."
+          gh pr merge --auto --merge "$PR_URL"
+        env:
+          PR_TITLE: ${{ github.event.pull_request.title }}
+          PR_URL: ${{github.event.pull_request.html_url}}
+          GITHUB_TOKEN: ${{secrets.GITHUB_TOKEN}}
+
+      - name: Auto-approve minor updates (Medium Risk)
+        # Minor updates auto-approven, erfordern aber weiterhin einen manuellen Merge.
+        if: |
+          steps.metadata.outputs.update-type == 'version-update:semver-minor' &&
+          github.event.pull_request.draft == false
+        run: |
+          echo "👍 Auto-approving minor update (manual merge required)"
+          gh pr review --approve "$PR_URL"
+        env:
+          PR_URL: ${{github.event.pull_request.html_url}}
+          GITHUB_TOKEN: ${{secrets.GITHUB_TOKEN}}
+
+      - name: Comment on major updates (High Risk)
+        # Major updates werden nur kommentiert, um eine manuelle Überprüfung zu erzwingen.
+        if: steps.metadata.outputs.update-type == 'version-update:semver-major'
+        run: |
+          gh pr comment "$PR_URL" --body "⚠️ **Major version update detected!** Bitte sorgfältig prüfen, da Breaking Changes enthalten sein können."
+        env:
+          PR_URL: ${{github.event.pull_request.html_url}}
+          GITHUB_TOKEN: ${{secrets.GITHUB_TOKEN}}

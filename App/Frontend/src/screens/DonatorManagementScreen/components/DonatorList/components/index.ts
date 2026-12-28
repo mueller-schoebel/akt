@@ -1,0 +1,1 @@
+export { renderDonatorMobileCard } from './DonatorMobileCard'

@@ -1,0 +1,13 @@
+// Export all services organized by domain
+export { apiService, default as ApiService } from './api/apiService'
+export * from './block/blockService'
+export * from './customer/customerService'
+export * from './donator/donatorService'
+export * from './draw/drawService'
+export * from './export/exportService'
+export * from './item/itemService'
+export * from './yearMetadata/yearMetadataService'
+export * from './deliveryMethod/deliveryMethodService'
+export * from './auth/authService'
+export * from './user/userService'
+export * from './systemHealth/systemHealthService'

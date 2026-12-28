@@ -1,0 +1,10 @@
+# hadolint configuration (AT-245). Used by .github/workflows/docker-checks.yml.
+# Rules fail the build at severity "warning" and above.
+failure-threshold: warning
+ignored:
+  # DL3008 (pin apt package versions): the backend installs build deps from the
+  # rolling python:3.13-slim (Debian) repos. Exact apt pins break on every
+  # Debian point release and block security updates; reproducibility is
+  # handled by the base-image tag + Trivy scan instead. Re-evaluate when the
+  # base image is pinned by digest (AT-247).
+  - DL3008

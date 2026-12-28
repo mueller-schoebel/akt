@@ -1,0 +1,62 @@
+{
+  "metrics": {
+    "backend_coverage": {
+      "value": 97.62,
+      "direction": "higher",
+      "tolerance": 0.2,
+      "source": {
+        "kind": "coverage-xml"
+      }
+    },
+    "frontend_eslint_warnings": {
+      "value": 1,
+      "direction": "lower",
+      "source": {
+        "kind": "eslint-json"
+      }
+    },
+    "migration_known_drift": {
+      "value": 2,
+      "direction": "lower",
+      "source": {
+        "kind": "ast-len",
+        "file": "App/Backend/scripts/check_migration_db.py",
+        "name": "KNOWN_DRIFT"
+      }
+    },
+    "make_direct_allowlist": {
+      "value": 3,
+      "direction": "lower",
+      "source": {
+        "kind": "ast-len",
+        "file": "scripts/ci/check_make_target_drift.py",
+        "name": "DIRECT_ALLOWLIST"
+      }
+    },
+    "trivy_ignored_vulnerabilities": {
+      "value": 1,
+      "direction": "lower",
+      "source": {
+        "kind": "regex-count",
+        "file": ".trivyignore.yaml",
+        "pattern": "^\\s*- id:"
+      }
+    },
+    "a11y_violations": {
+      "value": 0,
+      "direction": "lower",
+      "source": {
+        "kind": "a11y-report",
+        "reports": 14
+      }
+    },
+    "semgrep_tenant_findings": {
+      "value": 0,
+      "direction": "lower",
+      "source": {
+        "kind": "semgrep-json",
+        "rule_prefix": "tenant-"
+      }
+    }
+  }
+}

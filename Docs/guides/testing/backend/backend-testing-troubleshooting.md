@@ -1,0 +1,54 @@
+# Backend Testing Troubleshooting
+
+This document provides common issue patterns and fixes.
+
+## Common issues
+
+### `ModuleNotFoundError: No module named 'app'`
+
+- Ensure `PYTHONPATH` includes project root:
+
+```bash
+export PYTHONPATH="${PYTHONPATH}:$(pwd)"
+```
+
+- Use helper scripts (`run_tests.sh`) that set path.
+
+### `SECRET_KEY not set`
+
+- Set test secrets in env:
+
+```bash
+export SECRET_KEY=test-secret-key
+export JWT_SECRET_KEY=test-jwt-secret-key
+```
+
+### Database table missing
+
+- Ensure migrations and db setup ran:
+
+```bash
+flask db upgrade
+```
+
+- For tests ensure in-memory DB creation in `conftest.py`.
+
+## Performance
+
+- Use quick mode:
+
+```bash
+./run_tests.sh --quick
+```
+
+- Use parallel pytest:
+
+```bash
+pytest tests/ -n auto
+```
+
+## CI-only failures
+
+- Validate Python versions match local and CI
+- Clear caches and `.pyc`
+- Ensure no hardcoded absolute paths

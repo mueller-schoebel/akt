@@ -1,0 +1,40 @@
+{
+  "default": {
+    "draw_assignments": [
+      "fk(block_id)"
+    ],
+    "item_block_assignments": [
+      "fk(block_id)",
+      "fk(item_id)"
+    ],
+    "items": [
+      "fk(donator_id)",
+      "year"
+    ],
+    "token_blacklist": [
+      "fk(user_id)"
+    ],
+    "usage_events": [
+      "year"
+    ],
+    "winning_number": [
+      "year"
+    ]
+  },
+  "org": {
+    "draw_assignments": [
+      "fk(block_id)"
+    ],
+    "item_block_assignments": [
+      "fk(block_id)",
+      "fk(item_id)"
+    ],
+    "items": [
+      "fk(donator_id)",
+      "year"
+    ],
+    "winning_number": [
+      "year"
+    ]
+  }
+}

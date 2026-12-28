@@ -1,0 +1,41 @@
+# AT-351: org-schema models (__bind_key__ = "org") must be read and written
+# through the per-org session (get_current_org_session(), get_public_org_session(),
+# get_org_session(org_id); app/core/shared/db/org_context.py + org_engine.py).
+# Flask-SQLAlchemy's db.session / Model.query go to the default bind, whose
+# connection has no org search_path/schema_translate_map: the query either
+# fails or reads/writes the wrong schema. Keep the model list in sync with
+# `grep -rl '__bind_key__ = "org"' App/Backend/app`.
+rules:
+  - id: tenant-org-model-default-session
+    languages: [python]
+    severity: ERROR
+    message: >-
+      Org-schema model '$M' used through db.session / $M.query (default bind,
+      no org schema). Use the org session (get_current_org_session() or
+      get_public_org_session(slug)) instead.
+    metadata:
+      category: security
+      ticket: AT-351
+    patterns:
+      - pattern-either:
+          - pattern: $M.query
+          - pattern: db.session.query(..., $M, ...)
+          - pattern: db.session.query(..., $M.$ATTR, ...)
+          - pattern: db.session.get($M, ...)
+          - pattern: db.session.execute(<... $M ...>, ...)
+          - pattern: db.session.scalars(<... $M ...>, ...)
+          - pattern: db.session.scalar(<... $M ...>, ...)
+          - pattern: db.session.add($M(...))
+          - pattern: db.session.add_all([..., $M(...), ...])
+          - pattern: db.session.merge($M(...))
+          - patterns:
+              - pattern-inside: |
+                  $V = $M(...)
+                  ...
+              - pattern-either:
+                  - pattern: db.session.add($V)
+                  - pattern: db.session.merge($V)
+                  - pattern: db.session.delete($V)
+      - metavariable-regex:
+          metavariable: $M
+          regex: ^(Block|Customer|DeliveryMethod|DemoCalendarOverride|Donator|DrawAssignment|DrawResult|Item|ItemBlockAssignment|NotificationLog|WinningNumber|YearMetadata)$

@@ -1,0 +1,69 @@
+{
+  "errors": {
+    "auth": {
+      "token_expired": "Your session has expired. Please log in again.",
+      "token_invalid": "Your session is invalid. Please log in again.",
+      "token_missing": "You're not logged in. Please log in.",
+      "token_revoked": "Your session was ended. Please log in again.",
+      "csrf_invalid": "The session check failed. Please reload the page and log in again.",
+      "session_expired": "Your session has reached its maximum duration. Please log in again.",
+      "customer_account_required": "This action requires a customer account.",
+      "user_not_found_or_inactive": "Your account could not be found. Please log in again."
+    },
+    "draw": { "in_progress": "A draw is currently running. Please try again in a few minutes." },
+    "organization": {
+      "not_found": "This event could not be found.",
+      "pwa_disabled": "The online customer portal is currently unavailable for this event."
+    },
+    "calendar": {
+      "year_not_found": "No calendar data is available for this year yet."
+    },
+    "customer_account": {
+      "email_exists": "This email address is already registered.",
+      "invalid_credentials": "Email address or password is incorrect.",
+      "password_too_weak": "Password must be at least 8 characters and include an uppercase letter, a lowercase letter, a digit, and a special character.",
+      "password_too_long": "The password is too long: at most 72 characters, and characters such as ä or € count two or three times.",
+      "not_found": "Your account could not be found."
+    },
+    "notification_preferences": {
+      "empty_update": "Please choose at least one notification setting."
+    },
+    "winning_number": {
+      "already_claimed": "This winning number has already been registered.",
+      "claim_secret_not_found": "This code could not be found.",
+      "invalid_claim_secret": "This code is invalid.",
+      "number_required": "Please enter your winning number.",
+      "claim_number_mismatch": "This winning number does not match this code."
+    },
+    "draw_assignment": {
+      "not_found": "This prize could not be found.",
+      "no_changes": "Please enter a delivery method or address before saving.",
+      "value_too_long": "One of the entered values is too long.",
+      "delivery_method_invalid": "Please choose one of the available delivery methods.",
+      "already_distributed": "This prize has already been delivered and can no longer be changed.",
+      "no_pending_change": "There is no open change request for this prize."
+    },
+    "push": {
+      "not_configured": "Notifications are not available right now. Please try again later.",
+      "endpoint_not_allowed": "This browser uses a notification service that is not supported. Please try a different browser."
+    },
+    "push_subscription": {
+      "not_found": "This device is no longer subscribed to notifications.",
+      "invalid": "Could not enable notifications on this device.",
+      "owned_by_other_account": "Notifications on this device are already enabled for another account. Reset this site's notification setting in your browser and try again."
+    },
+    "contact_change": {
+      "first_name_required": "Please enter your first name.",
+      "last_name_required": "Please enter your last name.",
+      "street_required": "Please enter your street.",
+      "city_required": "Please enter your city.",
+      "postal_code_required": "Please enter your postal code.",
+      "value_too_long": "One of the entered values is too long."
+    },
+    "generic": "Something went wrong. Please try again later.",
+    "customer": {
+      "not_linked": "Please register a winning number with this organizer first."
+    },
+    "user": { "email_invalid": "Please enter a valid email address." }
+  }
+}

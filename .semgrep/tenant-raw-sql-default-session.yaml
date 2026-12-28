@@ -1,0 +1,38 @@
+# AT-351: raw SQL that names an org-schema table without a schema qualifier is
+# resolved through the connection's search_path. Only connections from the
+# per-org engine (app/core/shared/db/org_engine.py: connect_args sets
+# search_path=org_<uuid>) resolve it to the right tenant; db.session /
+# db.engine connections resolve it to the public schema. Keep the table list
+# in sync with the __tablename__ of every `__bind_key__ = "org"` model.
+rules:
+  - id: tenant-raw-sql-default-session
+    languages: [python]
+    severity: ERROR
+    message: >-
+      Raw SQL on an org-schema table runs on db.session/db.engine (default
+      bind, no org search_path). Run it on the org session/engine
+      (get_current_org_session(), get_org_engine(org_id)) or schema-qualify it.
+    metadata:
+      category: security
+      ticket: AT-351
+    patterns:
+      - pattern-either:
+          - pattern: db.session.execute(text($SQL), ...)
+          - pattern: db.session.connection().execute(text($SQL), ...)
+          - patterns:
+              - pattern-inside: |
+                  $Q = text($SQL)
+                  ...
+              - pattern: db.session.execute($Q, ...)
+          - patterns:
+              - pattern-either:
+                  - pattern-inside: |
+                      with db.engine.$CONNECT() as $C:
+                        ...
+                  - pattern-inside: |
+                      $C = db.engine.$CONNECT()
+                      ...
+              - pattern: $C.execute(text($SQL), ...)
+      - metavariable-regex:
+          metavariable: $SQL
+          regex: (?is).*\b(from|join|into|update|table|truncate)\s+"?(blocks|customer|delivery_methods|demo_calendar_override|donators|draw_assignments|draw_result|item_block_assignments|items|notification_log|winning_number|year_metadata)\b
