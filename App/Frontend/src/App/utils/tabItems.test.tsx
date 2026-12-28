@@ -58,6 +58,21 @@ describe('getTabItems', () => {
 
     expect(items.some((item) => item.key === 'demo-calendar-clock')).toBe(false)
   })
+
+  it('includes the demo-calendar-clock tab for a demo visitor in the shared demo org', () => {
+    const keys = getTabItems(t, 'demo', true).map((item) => item.key)
+
+    expect(keys).toContain('demo-calendar-clock')
+    expect(keys).not.toContain('dashboard')
+    expect(keys).not.toContain('users')
+    expect(keys).not.toContain('settings')
+  })
+
+  it('excludes the demo-calendar-clock tab for a demo role outside the demo org', () => {
+    const items = getTabItems(t, 'demo', false)
+
+    expect(items.some((item) => item.key === 'demo-calendar-clock')).toBe(false)
+  })
 })
 
 describe('getTabItems - feature permission filtering (AT-166)', () => {
