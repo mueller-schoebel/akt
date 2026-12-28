@@ -1,5 +1,7 @@
 # GitHub Runner Troubleshooting
 
+> **Hinweis (Repo `mueller-schoebel/akt`):** In diesem öffentlichen Repo gibt es keinen Self-hosted-Runner; die CI läuft auf GitHub-gehosteten Runnern. Dieses Dokument beschreibt den Runner-Betrieb des früheren privaten Repos und gilt hier nur als Referenz.
+
 Quick reference guide for common GitHub Actions runner issues.
 
 ## Common Issues Index
@@ -18,7 +20,7 @@ Quick reference guide for common GitHub Actions runner issues.
 
 ```bash
 # 1. Is runner service running?
-sudo systemctl status actions.runner.MaxNize-AdventskalenderTombola.*
+sudo systemctl status actions.runner.<owner>-<repo>.*
 
 # 2. Is runner online in GitHub?
 # Settings → Actions → Runners → Look for "online" status

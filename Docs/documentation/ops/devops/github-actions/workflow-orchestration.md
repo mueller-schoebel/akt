@@ -1,5 +1,7 @@
 # Workflow Orchestration & Gates
 
+> **Hinweis (Repo `mueller-schoebel/akt`):** Das Deploy wird im privaten Betriebsrepo ausgeführt (Übergangslösung `deploy-from-public`); dieses Repo enthält keinen Deploy-Workflow (nur `.github/deploy.yml.template`) und keinen Self-hosted-Runner. Beschriebene Deploy-Schritte laufen dort.
+
 <!-- MAX_LINES_IGNORE: detailed CI/Release/Deploy troubleshooting reference -->
 
 How CI, Release, and Deploy workflows coordinate with dependency gates.

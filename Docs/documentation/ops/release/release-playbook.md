@@ -7,10 +7,10 @@ klicken den Merge des Release-PRs. Der Rest läuft über Skripte, Gates und Agen
 Zeitbedarf: Wartezeiten stammen aus Release 3.9. Dauern mit `[Dauer messen]` sind noch nicht
 gemessen und werden beim nächsten Release eingetragen.
 
-Nach dem Umzug in das öffentliche Repo gilt bis #1174 eine andere Reihenfolge: Test-Deploy und Prüfung (Schritte 3 und 4)
-folgen erst nach Merge und Tag, danach startet ein Mensch den Prod-Deploy desselben Tags. Beides läuft aus dem privaten
-Repo (dort beschrieben in `deploy-from-public.md` im Ordner `ops`). Das Dev Deploy Gate ist im öffentlichen Repo so
-lange kein Pflicht-Check.
+Im öffentlichen Repo `mueller-schoebel/akt` gilt eine Übergangslösung: Releases sind manuell (Tag und `gh release`).
+Test-Deploy und Prüfung (Schritte 3 und 4) folgen erst nach Merge und Tag, danach startet ein Mensch den Prod-Deploy
+desselben Tags. Das Deploy wird im privaten Betriebsrepo ausgeführt (`deploy-from-public`); in diesem Repo gibt es
+weder einen Deploy-Workflow noch einen Self-hosted-Runner. Das Dev Deploy Gate ist hier vorerst kein Pflicht-Check.
 
 Verwandt: Stolpersteine und Rollback ·
 [Browser-Proben](release-browser-probes.md) ·
@@ -112,7 +112,7 @@ Commits prüft nur der eigene Voll-Lauf des Release-PRs, und den bekommen PRs na
 erfragt man so:
 
 ```bash
-gh run list -R MaxNize/AdventskalenderTombola --workflow tests.yml --branch dev \
+gh run list -R mueller-schoebel/akt --workflow tests.yml --branch dev \
   --event workflow_dispatch --status success --limit 5 --json headSha,url,createdAt
 ```
 

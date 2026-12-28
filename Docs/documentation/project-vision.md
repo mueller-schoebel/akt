@@ -75,6 +75,6 @@ For comprehensive information about the project:
 
 ## 📞 Contact & Support
 
-- **Repository**: MaxNize/AdventskalenderTombola
+- **Repository**: mueller-schoebel/akt
 - **Documentation**: `/Docs` directory
 - **Issues**: GitHub Issues for bugs and features

@@ -1,5 +1,7 @@
 # Docker Network Configuration
 
+> **Hinweis (Repo `mueller-schoebel/akt`):** In diesem öffentlichen Repo gibt es keinen Self-hosted-Runner; die CI läuft auf GitHub-gehosteten Runnern. Dieses Dokument beschreibt den Runner-Betrieb des früheren privaten Repos und gilt hier nur als Referenz.
+
 Docker network setup for GitHub Actions runners and workflows.
 
 ## Docker Network for Runners

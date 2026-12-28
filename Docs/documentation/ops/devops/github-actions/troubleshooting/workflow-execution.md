@@ -1,5 +1,7 @@
 # Workflow Execution Issues
 
+> **Hinweis (Repo `mueller-schoebel/akt`):** In diesem öffentlichen Repo gibt es keinen Self-hosted-Runner; die CI läuft auf GitHub-gehosteten Runnern. Dieses Dokument beschreibt den Runner-Betrieb des früheren privaten Repos und gilt hier nur als Referenz.
+
 Troubleshooting for workflows that fail to run or complete.
 
 ## Workflow Fails to Run
@@ -22,7 +24,7 @@ sudo journalctl -u actions.runner.* -f
 
 ```bash
 # Is runner available when workflow runs?
-sudo systemctl status actions.runner.MaxNize-AdventskalenderTombola.*
+sudo systemctl status actions.runner.<owner>-<repo>.*
 
 # List active workflows
 docker ps

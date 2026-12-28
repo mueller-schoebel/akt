@@ -1,5 +1,7 @@
 # Runner Issues & Service Status
 
+> **Hinweis (Repo `mueller-schoebel/akt`):** In diesem öffentlichen Repo gibt es keinen Self-hosted-Runner; die CI läuft auf GitHub-gehosteten Runnern. Dieses Dokument beschreibt den Runner-Betrieb des früheren privaten Repos und gilt hier nur als Referenz.
+
 Troubleshooting for runner offline status and service problems.
 
 ## Runner Shows "Offline"
@@ -8,7 +10,7 @@ Troubleshooting for runner offline status and service problems.
 
 ```bash
 # Check if service is running
-sudo systemctl status actions.runner.MaxNize-AdventskalenderTombola.*
+sudo systemctl status actions.runner.<owner>-<repo>.*
 
 # Output should show "active (running)"
 ```
@@ -21,14 +23,14 @@ sudo ./svc.sh stop
 sudo ./svc.sh start
 
 # Verify restart
-sudo systemctl status actions.runner.MaxNize-AdventskalenderTombola.*
+sudo systemctl status actions.runner.<owner>-<repo>.*
 ```
 
 ### Step 2: View Service Logs
 
 ```bash
 # Real-time logs (last 50 lines)
-sudo journalctl -u actions.runner.MaxNize-AdventskalenderTombola.* -n 50 -f
+sudo journalctl -u actions.runner.<owner>-<repo>.* -n 50 -f
 
 # Look for:
 # - Connection errors

@@ -71,7 +71,8 @@ The full, machine-checked structure convention (frontend FE-1..7 and backend BE-
 
 ## 8. Work Tracking
 
-- Work items are GitHub Issues in the project's repository and on the user board `MaxNize/projects/7` (<https://github.com/users/MaxNize/projects/7>). Jira is not used for new work.
+- Work items are GitHub Issues in this repository (`mueller-schoebel/akt`) and on the org board `mueller-schoebel/projects/1` (<https://github.com/orgs/mueller-schoebel/projects/1>). Jira is not used for new work.
+- Security and audit tickets are not public: they live in the private repository `mueller-schoebel/akt-audits`. In public issues, PRs and commits write only `Refs mueller-schoebel/akt-audits#<n>`, without details.
 - Conventions: `Docs/documentation/strategy/process/workflows/issue-tracking.md`.
 - `human-only` issues are never picked up by agents. Do not add a `[Mensch]` prefix to titles.
 - Reference the issue in PR and commit bodies with `Refs #<n>`.

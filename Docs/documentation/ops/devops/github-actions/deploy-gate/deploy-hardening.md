@@ -1,5 +1,7 @@
 # Deploy hardening (AT-244)
 
+> **Hinweis (Repo `mueller-schoebel/akt`):** Das Deploy wird im privaten Betriebsrepo ausgeführt (Übergangslösung `deploy-from-public`); dieses Repo enthält keinen Deploy-Workflow (nur `.github/deploy.yml.template`) und keinen Self-hosted-Runner. Beschriebene Deploy-Schritte laufen dort.
+
 `deploy.yml` delegates the risky part to `App/scripts/deploy/deploy.sh` (tested by
 `deploy_test.sh`). Test and production run the identical sequence; only the compose files and the
 runner differ.

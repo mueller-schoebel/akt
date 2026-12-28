@@ -34,7 +34,7 @@ from collections.abc import Callable
 from datetime import date, datetime, timedelta
 from typing import Any
 
-DEFAULT_REPO = "MaxNize/AdventskalenderTombola"
+DEFAULT_REPO = "mueller-schoebel/akt"
 FREE_QUOTA = 2000
 GH_TIMEOUT_SECONDS = 60
 PER_PAGE = 100

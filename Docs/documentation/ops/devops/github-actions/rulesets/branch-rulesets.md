@@ -40,15 +40,15 @@ require PR + checks on `main` as well.
 Create a ruleset:
 
 ```bash
-gh api -X POST repos/MaxNize/AdventskalenderTombola/rulesets --input .github/rulesets/dev.json
-gh api -X POST repos/MaxNize/AdventskalenderTombola/rulesets --input .github/rulesets/main.json
+gh api -X POST repos/mueller-schoebel/akt/rulesets --input .github/rulesets/dev.json
+gh api -X POST repos/mueller-schoebel/akt/rulesets --input .github/rulesets/main.json
 ```
 
-Update an existing ruleset (id from `gh api repos/MaxNize/AdventskalenderTombola/rulesets`):
+Update an existing ruleset (id from `gh api repos/mueller-schoebel/akt/rulesets`):
 
 ```bash
-gh api -X PUT repos/MaxNize/AdventskalenderTombola/rulesets/25665828 --input .github/rulesets/dev.json
-gh api -X PUT repos/MaxNize/AdventskalenderTombola/rulesets/25665861 --input .github/rulesets/main.json
+gh api -X PUT repos/mueller-schoebel/akt/rulesets/<dev-ruleset-id> --input .github/rulesets/dev.json
+gh api -X PUT repos/mueller-schoebel/akt/rulesets/<main-ruleset-id> --input .github/rulesets/main.json
 ```
 
 ## Check drift
