@@ -2,11 +2,12 @@
 
 The branch protection of `dev` and `main` is versioned in the repo as GitHub rulesets:
 
-- [`.github/rulesets/dev.json`](../../../../../../.github/rulesets/dev.json) (`protect-dev`, live id `25665828`)
-- [`.github/rulesets/main.json`](../../../../../../.github/rulesets/main.json) (`protect-main`, live id `25665861`)
+- [`.github/rulesets/dev.json`](../../../../../../.github/rulesets/dev.json) (`protect-dev`, live id `30709837`)
+- [`.github/rulesets/main.json`](../../../../../../.github/rulesets/main.json) (`protect-main`, live id `30709835`)
 
 These files are the source of truth. The files also contain the defaults GitHub adds on create (e.g. `allowed_merge_methods`,
-`do_not_enforce_on_create`), so file == live. GitHub does **not** apply them automatically; a maintainer
+`do_not_enforce_on_create`), so file and live should be equal; `main.json` currently is not (see
+[Releases and `main`](#releases-and-main)). GitHub does **not** apply them automatically; a maintainer
 applies them by hand (see below), and `check_rulesets.py diff` reports drift.
 
 ## Rules
@@ -23,17 +24,18 @@ The required checks are job `name:` values in `.github/workflows/*.yml`. `check_
 (runs in [PR dev checks](../pr-checks/pr-dev-checks.md)) fails when a context no longer exists, so
 renaming a job cannot silently break the ruleset.
 
-## Why `main` is weaker
+## Releases and `main`
 
-semantic-release pushes the release commit to `main` with `GITHUB_TOKEN`. A PR or status-check rule
-would block that push, and in a personal repository the GitHub Actions integration cannot be added as
-a bypass actor (AT-329). Until then `main` is protected by:
+A release does not write to `main`: semantic-release only creates the `vX.Y.Z` tag and the GitHub release
+(#102, [Workflow orchestration](../workflow-orchestration.md)). The branch rulesets do not cover tags, so
+`main` needs no bypass actor and can require a PR and status checks like `dev`.
 
-- the `verify-tested` release gate (AT-242) and
-- the [`Dev Deploy Gate`](../deploy-gate/dev-deploy-gate.md) check.
+The live `protect-main` ruleset already requires both (`CI Status Check`, `Secret Scan (gitleaks)`), but
+`main.json` and the table above do not contain these rules yet. Do not apply `main.json` before it is
+updated: that would remove them from the live ruleset. `check_rulesets.py diff` shows the difference.
 
-Plan: after the move to an organization (AT-272 ff.) add the Actions integration as bypass actor and
-require PR + checks on `main` as well.
+In addition, the `verify-tested` release gate (AT-242) and the
+[`Dev Deploy Gate`](../deploy-gate/dev-deploy-gate.md) check apply.
 
 ## Apply (maintainer only)
 

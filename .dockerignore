@@ -12,7 +12,6 @@ App/Backend/node_modules
 
 # Python / Backend
 App/Backend/
-pyproject.toml
 
 # CI/CD and tooling
 .github/

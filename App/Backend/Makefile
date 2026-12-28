@@ -130,7 +130,6 @@ LOCK_FLAGS = --universal --python-version 3.13 --generate-hashes --no-header --q
 lock:
 	uv pip compile requirements.in $(LOCK_FLAGS) -o requirements.txt
 	uv pip compile requirements-dev.in -c requirements.txt $(LOCK_FLAGS) -o requirements-dev.txt
-	uv pip compile requirements-release.in $(LOCK_FLAGS) -o requirements-release.txt
 	uv pip compile requirements-semgrep.in $(LOCK_FLAGS) -o requirements-semgrep.txt
 
 # Cleanup

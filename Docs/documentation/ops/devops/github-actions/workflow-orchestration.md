@@ -114,7 +114,7 @@ on:
 
 - Triggers **after** `tests.yml` finishes (pass OR fail)
 - Access workflow result via `github.event.workflow_run.conclusion`
-- Release's jobs are **serialized** (see below); Release and Deploy are separate workflows
+- Release runs are **serialized** (see below); Release and Deploy are separate workflows
 
 ## Checking out the tested commit
 
@@ -128,21 +128,22 @@ on:
 
 `deploy.yml` uses `${{ github.event.workflow_run.head_sha || inputs.ref || github.sha }}`: for a manual `workflow_dispatch` the optional `ref` input (SHA, branch or tag, format-validated before checkout) selects the commit, and a `push` to `dev` deploys the pushed commit. The deploy log prints the deployed version and commit SHA. Keep the `actions/checkout` major version aligned with `tests.yml`.
 
-## Release job order and pinned tooling (AT-248)
+## Release: tag and GitHub release only (AT-248, #102)
 
-`release.yml` writes to `main` (release commit and tag), so its jobs must not run concurrently:
+`main` is protected without a bypass actor, so nothing pushes commits to it. `release.yml` therefore creates only the `vX.Y.Z` tag and the GitHub release, both with the normal `GITHUB_TOKEN`:
 
-`verify-tested` → `frontend-release` → `backend-release` (`needs` chain), and the workflow has `concurrency: group: release-main` (`cancel-in-progress: false`) so two release runs queue instead of racing.
+`verify-tested` → `release` (`needs`), and the workflow has `concurrency: group: release-main` (`cancel-in-progress: false`) so two release runs queue instead of racing.
 
-- **Frontend first**: `semantic-release` (npm) owns the version bump, the `chore(release): X.Y.Z [skip ci]` commit and the `vX.Y.Z` tag. `python-semantic-release` (>= 8) `publish` only attaches assets to the GitHub release of the latest tag; it does not bump. Backend therefore must run after the tag exists.
-- **Checkout vs. moved `main`**: both jobs start at `workflow_run.head_sha` (the tested commit). `backend-release` then fast-forwards over the `chore(release): ...` commit(s) the frontend job pushed on top of it, and stops at the first other commit. It then checks out a local `main` at that commit (`git checkout -B main "$target"`): the SHA checkout leaves a detached HEAD, on which `python-semantic-release` finds no release group and aborts (#875); a guard step fails early with a clear message if no `main` branch is checked out. A newer merge on `main` is never pulled in; it gets its own release run. The only untested content released is the bot's own release commit (version/changelog files).
-- **Pinned tool**: `python-semantic-release` is pinned in `App/Backend/requirements-release.in` / `.txt` (hash-locked, `make lock`, installed with `pip install --require-hashes`). Bumping its major version can change the CLI: verify `semantic-release --help`, `publish --help` and `--noop publish` in a temp clone first.
-- `PYPI_TOKEN` was removed (nothing uploads to PyPI). Jobs have `timeout-minutes`.
+- **One tool**: `semantic-release` (npm, config `.releaserc.json`) derives the version from the Conventional Commits since the last tag, creates the tag on the tested commit (`workflow_run.head_sha`) and publishes the release with the notes. There is no `chore(release)` commit, no changelog file update and no version bump in a `package.json`.
+- **Version source**: the tag. The deploy derives the display version from it, so the tag must exist before the production deploy.
+- **No release**: without a `feat`, `fix`, `perf`, `revert` or breaking commit since the last tag, the run is green and creates no tag. If `main` has moved past the tested commit, semantic-release also skips; the run for the newer commit releases both.
+- **Release notes** are in the GitHub releases, starting with the first automatic release after 3.11.2. `App/Frontend/CHANGELOG.md` ends at 3.10.0 and is no longer updated; 3.11.0 to 3.11.2 have no notes in this repository. The dashboard's "What's new" list is separate and curated by hand (`changelogEntries.ts`).
+- **Follow-up workflows**: tags and releases created with `GITHUB_TOKEN` do not trigger `push` or `release` workflows. Anything that follows a release must use `workflow_run` on `Release (semantic)`, as `project-status.yml` does.
 
 ## Hardening: SHA pins and least privilege (AT-247)
 
 - **Pinned actions**: every `uses:` of a third-party/GitHub action is pinned to a full 40-character commit SHA with the tag as a trailing comment (`uses: actions/checkout@<sha> # v7.0.1`). Local `./` workflows and `docker://...@sha256:` digests are exempt. One version per action across all workflows. For annotated tags, resolve the commit, not the tag object: `gh api repos/<owner>/<repo>/git/ref/tags/<tag>` (if `object.type` is `tag`, follow `git/tags/<sha>` to `.object.sha`). Dependabot's `github-actions` ecosystem (`.github/dependabot.yml`, monthly since #946) keeps SHA + comment up to date.
-- **Least privilege**: every workflow starts with a top-level `permissions: contents: read`; jobs that need more declare it themselves (`codeql`: `security-events: write`; `release`: `contents: write` on the release jobs, `issues`/`pull-requests: write` only on the frontend release job; `dependabot-auto-merge`: `contents`/`pull-requests: write` on its single job).
+- **Least privilege**: every workflow starts with a top-level `permissions: contents: read`; jobs that need more declare it themselves (`codeql`: `security-events: write`; `release`: only `contents: write`, only on the release job; `dependabot-auto-merge`: `contents`/`pull-requests: write` on its single job).
 - **No context in `run:`**: `github.event.*`, `inputs.*`, `matrix.*` and `github.base_ref` reach shell scripts only through `env:`, never as inline `${{ }}` (script injection).
 - **Guard**: `scripts/ci/check_workflow_hardening.py` (unit tests next to it) fails when a `uses:` is not SHA-pinned or a workflow lacks a top-level `permissions:`. It runs in the `PR Checks (dev)` backend job.
 - A permission regression only shows at runtime (a `403 Resource not accessible by integration`): after changing `permissions:`, watch the first real run of the affected workflow.
@@ -181,7 +182,7 @@ This prevents accidental deployments if a CI job fails but workflow_run still tr
 On `push` to `main` the `gate` job skips the full suite (it already ran on the dev→main PR), so `CI Status Check` is green without having tested anything. A green `workflow_run` alone therefore proves nothing. Two guards:
 
 - **`CI Status Check`** delegates to `scripts/ci/release_gate.py ci-status`: `failure`, `cancelled` and any skipped job are errors, except when `gate` explicitly output `run-full-suite=false` (deliberate skip; only `require-changelog-entry` may skip in a full run). A missing gate decision fails.
-- **`release.yml` → `verify-tested`** (both release jobs `needs` it) runs `release_gate.py verify-release`: `github.event.workflow_run.head_sha` must be the merge commit of a merged PR into `main` (`GET /commits/<sha>/pulls`), and that PR's head commit needs a successful `Full Suite Verified` check-run (a job in `tests.yml` that only runs and succeeds when the full suite ran and `CI Status Check` passed) plus a successful `CI Status Check`. The latest run per check name wins, so a later failed re-run denies. A direct push (no PR) is denied.
+- **`release.yml` → `verify-tested`** (the release job `needs` it) runs `release_gate.py verify-release`: `github.event.workflow_run.head_sha` must be the merge commit of a merged PR into `main` (`GET /commits/<sha>/pulls`), and that PR's head commit needs a successful `Full Suite Verified` check-run (a job in `tests.yml` that only runs and succeeds when the full suite ran and `CI Status Check` passed) plus a successful `CI Status Check`. The latest run per check name wins, so a later failed re-run denies. A direct push (no PR) is denied.
 
 Tests: `python -m pytest scripts/ci/release_gate_test.py` (merge with green checks → allow; direct push, skipped-only, cancelled, missing checks → deny).
 

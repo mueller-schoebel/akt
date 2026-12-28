@@ -2,6 +2,7 @@ import contextlib
 import io
 import json
 import os
+import re
 import subprocess
 import sys
 import tempfile
@@ -436,6 +437,39 @@ class CiStatusTest(unittest.TestCase):
         self.assertTrue(rg.evaluate_ci_status(n))
         n["gate"]["result"] = "failure"
         self.assertTrue(rg.evaluate_ci_status(n))
+
+
+class ReleaseWithoutCommitTest(unittest.TestCase):
+    """#102: main takes no direct push, so a release is only a tag plus a GitHub release."""
+
+    def setUp(self):
+        workflow = (REPO_ROOT / ".github" / "workflows" / "release.yml").read_text(encoding="utf-8")
+        blocks = re.split(r"^  ([a-z][a-z-]*):\n", workflow.split("\njobs:\n", 1)[1], flags=re.MULTILINE)
+        self.jobs = dict(zip(blocks[1::2], blocks[2::2]))
+
+    def test_plugins_neither_commit_nor_publish_a_package(self):
+        config = json.loads((REPO_ROOT / ".releaserc.json").read_text(encoding="utf-8"))
+        plugins = [p if isinstance(p, str) else p[0] for p in config["plugins"]]
+        self.assertEqual(plugins, [
+            "@semantic-release/commit-analyzer",
+            "@semantic-release/release-notes-generator",
+            "@semantic-release/github",
+        ])
+
+    def test_github_plugin_needs_no_issue_or_pull_request_access(self):
+        config = json.loads((REPO_ROOT / ".releaserc.json").read_text(encoding="utf-8"))
+        options = next(p[1] for p in config["plugins"] if p[0] == "@semantic-release/github")
+        self.assertEqual(options, {"successComment": False, "failComment": False, "releasedLabels": False})
+
+    def test_only_the_gate_and_one_release_job(self):
+        self.assertEqual(list(self.jobs), ["verify-tested", "release"])
+
+    def test_release_job_waits_for_the_gate_and_only_writes_contents(self):
+        job = self.jobs["release"]
+        self.assertRegex(job, r"(?m)^    needs: verify-tested$")
+        permissions = re.search(r"(?m)^    permissions:\n((?:      .*\n)+)", job)
+        self.assertIsNotNone(permissions)
+        self.assertEqual(re.findall(r"(?m)^      ([a-z-]+: [a-z]+)", permissions[1]), ["contents: write"])
 
 
 if __name__ == "__main__":
