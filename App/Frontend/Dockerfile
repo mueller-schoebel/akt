@@ -1,6 +1,6 @@
 # Frontend Dockerfile for AdventskalenderTombola (production static build)
 # Build context: repo root (to access the workspace root package-lock.json)
-FROM node:22-alpine AS build
+FROM node:26-alpine AS build
 
 WORKDIR /app
 
