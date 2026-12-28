@@ -169,6 +169,10 @@ jobs:
       - name: Test project-status rules
         run: python3 -m unittest scripts/ci/project_status_test.py
 
+      # Issue #69: the backend hash locks keep the shape Dependabot's uv updater can regenerate.
+      - name: Test backend dependency locks
+        run: python3 -m unittest scripts/ci/dependency_lock_test.py
+
       # merge-dev gate (scripts/merge_dev_pr.sh, `make merge-dev`): fake-gh tests
       # only, no GitHub calls.
       - name: Test merge-dev gate

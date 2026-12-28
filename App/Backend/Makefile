@@ -125,11 +125,12 @@ install-dev:
 
 # Re-compile the hash-locked requirements from the *.in source files (needs uv).
 # Add/bump a dependency in requirements.in / requirements-dev.in, then run `make lock`.
+# Keep the uv header in the .txt files: Dependabot reads its compile options from it (issue #69).
 # Use `make lock UPGRADE=1` to also refresh all transitive pins to the latest allowed versions.
-LOCK_FLAGS = --universal --python-version 3.13 --generate-hashes --no-header --quiet $(if $(UPGRADE),--upgrade)
+LOCK_FLAGS = --universal --python-version 3.13 --generate-hashes --quiet $(if $(UPGRADE),--upgrade)
 lock:
 	uv pip compile requirements.in $(LOCK_FLAGS) -o requirements.txt
-	uv pip compile requirements-dev.in -c requirements.txt $(LOCK_FLAGS) -o requirements-dev.txt
+	uv pip compile requirements-dev.in $(LOCK_FLAGS) -o requirements-dev.txt
 	uv pip compile requirements-semgrep.in $(LOCK_FLAGS) -o requirements-semgrep.txt
 
 # Cleanup
