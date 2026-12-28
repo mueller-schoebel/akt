@@ -39,6 +39,16 @@ def check_run(name, conclusion, status="COMPLETED"):
     return {"__typename": "CheckRun", "name": name, "status": status, "conclusion": conclusion}
 
 
+def workflow_run(name, conclusion, run_id, started, status="COMPLETED", workflow="PR Checks (dev)"):
+    """A check run as GitHub Actions reports it: workflow, run ID (in the URL) and start time."""
+    return {
+        **check_run(name, conclusion, status),
+        "workflowName": workflow,
+        "startedAt": started,
+        "detailsUrl": f"https://github.com/o/r/actions/runs/{run_id}/job/{run_id}1",
+    }
+
+
 def status_context(context, state):
     return {"__typename": "StatusContext", "context": context, "state": state}
 
@@ -210,6 +220,118 @@ class MergeDevPrTest(FakeGhTestCase):
         rollup = [check_run("CI Status Check", "FAILURE")]
         result = self.run_script("42", view=green_pr(statusCheckRollup=rollup))
         self.assertRefused(result, "required check CI Status Check is FAILURE, expected SUCCESS")
+
+    # Several runs of one check on the same head commit (#128): only a newer SUCCESS replaces a result.
+    EARLY, LATE = "2026-12-28T10:00:00Z", "2026-12-28T10:05:00Z"
+
+    def run_with_checks(self, *checks):
+        rollup = [*checks, check_run("CI Status Check", "SUCCESS")]
+        return self.run_script("42", view=green_pr(statusCheckRollup=rollup))
+
+    def test_failed_draft_run_is_replaced_by_newer_success(self):
+        runs = [
+            workflow_run("PR Fast Check", "FAILURE", 100, self.EARLY),
+            workflow_run("PR Fast Check", "SUCCESS", 200, self.LATE),
+        ]
+        for order in (runs, runs[::-1]):
+            with self.subTest(first=order[0]["conclusion"]):
+                self.log.unlink(missing_ok=True)
+                result = self.run_with_checks(*order)
+                self.assertEqual(result.returncode, 0, result.stderr)
+                self.assertEqual(self.merge_calls(), [f"pr merge 42 --merge --match-head-commit {HEAD}"])
+
+    def test_latest_run_not_passing_is_refused_despite_older_success(self):
+        old = workflow_run("PR Fast Check", "SUCCESS", 100, self.EARLY)
+        latest = [
+            ("FAILURE", "COMPLETED", self.LATE),
+            ("CANCELLED", "COMPLETED", self.LATE),
+            ("TIMED_OUT", "COMPLETED", self.LATE),
+            ("", "IN_PROGRESS", self.LATE),
+            ("", "QUEUED", None),
+            ("", "QUEUED", "0001-01-01T00:00:00Z"),
+        ]
+        for conclusion, status, started in latest:
+            new = workflow_run("PR Fast Check", conclusion, 200, started, status)
+            for order in ([old, new], [new, old]):
+                with self.subTest(status=status, conclusion=conclusion, started=started, first=order[0]["conclusion"]):
+                    self.assertRefused(self.run_with_checks(*order), f"check PR Fast Check is {conclusion or status}")
+
+    def test_success_between_two_failures_does_not_hide_the_latest(self):
+        result = self.run_with_checks(
+            workflow_run("PR Fast Check", "FAILURE", 100, self.EARLY),
+            workflow_run("PR Fast Check", "SUCCESS", 200, self.LATE),
+            workflow_run("PR Fast Check", "FAILURE", 300, "2026-12-28T10:10:00Z"),
+        )
+        self.assertRefused(result, "check PR Fast Check is FAILURE")
+
+    def test_older_unfinished_run_is_not_replaced(self):
+        result = self.run_with_checks(
+            workflow_run("PR Fast Check", "", 100, self.EARLY, "IN_PROGRESS"),
+            workflow_run("PR Fast Check", "SUCCESS", 200, self.LATE),
+        )
+        self.assertRefused(result, "check PR Fast Check is IN_PROGRESS")
+
+    def test_newer_skipped_run_does_not_replace_a_failure(self):
+        result = self.run_with_checks(
+            workflow_run("Backend Tests", "FAILURE", 100, self.EARLY),
+            workflow_run("Backend Tests", "SKIPPED", 200, self.LATE),
+        )
+        self.assertRefused(result, "check Backend Tests is FAILURE")
+
+    def test_success_of_another_workflow_does_not_replace_a_failure(self):
+        result = self.run_with_checks(
+            workflow_run("Lint", "FAILURE", 100, self.EARLY),
+            workflow_run("Lint", "SUCCESS", 200, self.LATE, workflow="CI Pipeline"),
+        )
+        self.assertRefused(result, "check Lint is FAILURE")
+
+    def test_conflicting_order_is_refused(self):
+        # Each case: (run ID, start) of the failure, then of the success. None proves the success is newer.
+        cases = {
+            "two jobs of one run share the name": ((200, self.EARLY), (200, self.LATE)),
+            "success comes from a re-run of an older run": ((300, self.EARLY), (200, self.LATE)),
+            "failure comes from a re-run of an older run": ((100, self.LATE), (200, self.EARLY)),
+            "same start time": ((100, self.LATE), (200, self.LATE)),
+        }
+        for reason, (failure, success) in cases.items():
+            with self.subTest(reason):
+                result = self.run_with_checks(
+                    workflow_run("PR Fast Check", "FAILURE", *failure),
+                    workflow_run("PR Fast Check", "SUCCESS", *success),
+                )
+                self.assertRefused(result, "check PR Fast Check is FAILURE")
+
+    def test_incomplete_run_data_never_replaces_a_failure(self):
+        bad_values = {
+            "workflowName": ["", None],
+            "detailsUrl": ["", None, "https://example.org/x"],
+            "startedAt": ["", None, "0001-01-01T00:00:00Z", "yesterday"],
+        }
+        for field, values in bad_values.items():
+            for value in values:
+                for broken in ("old", "new", "both"):
+                    with self.subTest(field=field, value=value, broken=broken):
+                        old = workflow_run("PR Fast Check", "FAILURE", 100, self.EARLY)
+                        new = workflow_run("PR Fast Check", "SUCCESS", 200, self.LATE)
+                        if broken != "new":
+                            old[field] = value
+                        if broken != "old":
+                            new[field] = value
+                        self.assertRefused(self.run_with_checks(old, new), "check PR Fast Check is FAILURE")
+
+    def test_required_check_follows_the_same_rule(self):
+        def ci(conclusion, run_id, started):
+            return workflow_run("CI Status Check", conclusion, run_id, started, workflow="CI Pipeline")
+
+        replaced = [ci("FAILURE", 100, self.EARLY), ci("SUCCESS", 200, self.LATE)]
+        result = self.run_script("42", view=green_pr(statusCheckRollup=replaced))
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.log.unlink()
+        for latest in ("FAILURE", "CANCELLED", "SKIPPED"):
+            with self.subTest(latest=latest):
+                rollup = [ci("SUCCESS", 100, self.EARLY), ci(latest, 200, self.LATE)]
+                result = self.run_script("42", view=green_pr(statusCheckRollup=rollup))
+                self.assertRefused(result, "required check CI Status Check is")
 
     def test_green_pr_is_merged_pinned_to_the_checked_head(self):
         result = self.run_script("42", view=green_pr())

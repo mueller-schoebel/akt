@@ -5,7 +5,9 @@
 #
 # Merges only if the PR is OPEN, not a draft, MERGEABLE, based on `dev`, and
 # every status check is SUCCESS, SKIPPED or NEUTRAL with "CI Status Check"
-# SUCCESS. The merge is pinned to the head commit that was checked
+# SUCCESS. If a check ran several times on the head commit, a completed older run
+# is ignored only when a newer run of the same workflow and check succeeded (a PR
+# opened as draft keeps its failed draft run, #128). The merge is pinned to the head commit that was checked
 # (--match-head-commit), so a push after the checks cannot merge unverified.
 # `main` is never a target: promoting dev to main is a human release step.
 #
@@ -75,8 +77,43 @@ head = data.get("headRefOid") or ""
 if not re.fullmatch(r"[0-9a-f]{40}", head):
     problems.append("headRefOid is missing or malformed")
 
+checks = data.get("statusCheckRollup") or []
+
+
+def position(check):
+    """Return (run ID, start time) of a workflow run, or None when either is not certain."""
+    run = re.search(r"/actions/runs/([0-9]+)/", check.get("detailsUrl") or "")
+    started = check.get("startedAt") or ""
+    # The year check rejects the zero time 0001-01-01 that a queued run can report.
+    if not run or not re.fullmatch(r"20[0-9]{2}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z", started):
+        return None
+    return int(run.group(1)), started
+
+
+def replaced(old):
+    """True only if a newer run of the same check provably succeeded; in doubt the old result counts."""
+    old_position = position(old)
+    if old.get("status") != "COMPLETED" or not old.get("workflowName") or not old.get("name") or not old_position:
+        return False
+    for new in checks:
+        new_position = position(new)
+        if (
+            new.get("workflowName") == old["workflowName"]
+            and new.get("name") == old["name"]
+            and new.get("status") == "COMPLETED"
+            and new.get("conclusion") == "SUCCESS"
+            and new_position
+            and new_position[0] > old_position[0]
+            and new_position[1] > old_position[1]
+        ):
+            return True
+    return False
+
+
 required = []
-for check in data.get("statusCheckRollup") or []:
+for check in checks:
+    if replaced(check):
+        continue
     name = check.get("name") or check.get("context") or "(unnamed)"
     # A CheckRun reports conclusion; a commit status (StatusContext) reports state.
     outcome = check.get("conclusion") or check.get("state") or ""

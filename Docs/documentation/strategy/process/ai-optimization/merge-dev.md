@@ -27,6 +27,13 @@ steht auf stderr.
 | `CI Status Check` | fehlt oder ist nicht `SUCCESS` (`SKIPPED` reicht nicht)                                                                   |
 | Head-Commit       | keine gültige 40-stellige Commit-ID                                                                                       |
 
+Lief ein Check auf dem Head-Commit mehrfach, ersetzt nur ein **neuerer erfolgreicher** Lauf
+(`SUCCESS`) desselben Workflows und Checks ein älteres, abgeschlossenes Ergebnis. Beispiel: Eine
+als Draft geöffnete PR behält den absichtlich roten Lauf von `PR Fast Check`; nach „Ready for
+review“ zählt der neue Lauf. „Neuer“ heißt: höhere Run-ID **und** spätere Startzeit. Fehlt eine
+Angabe oder widersprechen sich beide, zählt jedes Ergebnis. Ein neuerer Lauf, der fehlschlägt,
+abgebrochen wurde, noch aussteht oder übersprungen wurde, ersetzt nichts.
+
 `CI Status Check` (`tests.yml`) läuft auch bei PRs nach `dev`. Dort überspringt
 das Gate nur die Full Suite; der Check ist grün, wenn alles Erwartete gelaufen ist.
 
@@ -58,6 +65,10 @@ Die Regel gilt nur für dieses Target. Push nach `dev` oder `main` bleibt durch
 
 ## Bekannte Grenzen
 
+- Nach dem erneuten Start eines **älteren** Laufs ist die Reihenfolge nicht eindeutig; ein rotes
+  Ergebnis desselben Checks blockiert dann weiter. Abhilfe: neuer Commit.
+- `gh pr view` nennt den Auslöser eines Laufs nicht. Ein neuerer, manuell gestarteter Lauf
+  (`workflow_dispatch`) desselben Workflows zählt daher wie ein PR-Lauf.
 - `make -C <verzeichnis>` wird nicht abgefangen; dann läuft das Makefile des
   anderen Verzeichnisses.
 - Umgebungs-Präfixe wie `GH=/pfad make merge-dev PR=5` sind nicht gesperrt. Ob die
