@@ -68,7 +68,7 @@ When using VS Code with the copied `settings.json`, files will be automatically 
 To prevent IDE extensions from failing in a monorepo setup:
 
 - **ESLint Fallback**: A root-level [eslint.config.js](../../../../eslint.config.js) is provided. It ignores all root-level files (`**/*`) because ESLint is configured to run specifically in the frontend workspace. This prevents the VS Code ESLint extension from crashing when you open files in the root folder.
-- **Changelog Ignored**: `App/Frontend/CHANGELOG.md` was generated up to 3.10.0 and is no longer updated (newer notes: GitHub releases). It is ignored by:
+- **Changelog Ignored**: `App/Frontend/CHANGELOG.md` was generated up to 3.10.0 and is no longer updated (releases after 3.11.2: see the GitHub releases). It is ignored by:
   - Prettier via [.prettierignore](../../../../.prettierignore)
   - Markdownlint via [.markdownlintignore](../../../../.markdownlintignore)
 

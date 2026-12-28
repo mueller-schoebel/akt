@@ -77,7 +77,7 @@ Breaking changes:
 
 ## 5. Changelog & releases
 
-`semantic-release` creates tags and GitHub releases from Conventional Commits. The release notes are in the GitHub releases. Nothing is committed to `main`, no `CHANGELOG.md` is updated (`App/Frontend/CHANGELOG.md` ends at 3.10.0) and no package is published (npm/PyPI).
+`semantic-release` creates tags and GitHub releases from Conventional Commits. The release notes are in the GitHub releases, starting with the first automatic release after 3.11.2. Nothing is committed to `main`, no `CHANGELOG.md` is updated (`App/Frontend/CHANGELOG.md` ends at 3.10.0) and no package is published (npm/PyPI).
 
 - Commits and PR titles use Conventional Commit format (`feat`, `fix`, `chore`, ...).
 - Prefer `Squash and merge`: PR title becomes squash commit message and forms the release note entry.

@@ -137,7 +137,7 @@ on:
 - **One tool**: `semantic-release` (npm, config `.releaserc.json`) derives the version from the Conventional Commits since the last tag, creates the tag on the tested commit (`workflow_run.head_sha`) and publishes the release with the notes. There is no `chore(release)` commit, no changelog file update and no version bump in a `package.json`.
 - **Version source**: the tag. The deploy derives the display version from it, so the tag must exist before the production deploy.
 - **No release**: without a `feat`, `fix`, `perf`, `revert` or breaking commit since the last tag, the run is green and creates no tag. If `main` has moved past the tested commit, semantic-release also skips; the run for the newer commit releases both.
-- **Release notes** are in the GitHub releases. `App/Frontend/CHANGELOG.md` ends at 3.10.0 and is no longer updated. The dashboard's "What's new" list is separate and curated by hand (`changelogEntries.ts`).
+- **Release notes** are in the GitHub releases, starting with the first automatic release after 3.11.2. `App/Frontend/CHANGELOG.md` ends at 3.10.0 and is no longer updated; 3.11.0 to 3.11.2 have no notes in this repository. The dashboard's "What's new" list is separate and curated by hand (`changelogEntries.ts`).
 - **Follow-up workflows**: tags and releases created with `GITHUB_TOKEN` do not trigger `push` or `release` workflows. Anything that follows a release must use `workflow_run` on `Release (semantic)`, as `project-status.yml` does.
 
 ## Hardening: SHA pins and least privilege (AT-247)

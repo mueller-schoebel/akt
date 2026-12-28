@@ -2,11 +2,12 @@
 
 The branch protection of `dev` and `main` is versioned in the repo as GitHub rulesets:
 
-- [`.github/rulesets/dev.json`](../../../../../../.github/rulesets/dev.json) (`protect-dev`, live id `25665828`)
-- [`.github/rulesets/main.json`](../../../../../../.github/rulesets/main.json) (`protect-main`, live id `25665861`)
+- [`.github/rulesets/dev.json`](../../../../../../.github/rulesets/dev.json) (`protect-dev`, live id `30709837`)
+- [`.github/rulesets/main.json`](../../../../../../.github/rulesets/main.json) (`protect-main`, live id `30709835`)
 
 These files are the source of truth. The files also contain the defaults GitHub adds on create (e.g. `allowed_merge_methods`,
-`do_not_enforce_on_create`), so file == live. GitHub does **not** apply them automatically; a maintainer
+`do_not_enforce_on_create`), so file and live should be equal; `main.json` currently is not (see
+[Releases and `main`](#releases-and-main)). GitHub does **not** apply them automatically; a maintainer
 applies them by hand (see below), and `check_rulesets.py diff` reports drift.
 
 ## Rules
