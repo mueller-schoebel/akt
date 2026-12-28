@@ -62,6 +62,18 @@ backend-tests:
 
 ## Frontend Tests (TypeScript)
 
+In `tests.yml` the tests run in three parallel `frontend-shards` jobs (`vitest --shard`). Each
+uploads a blob report. `frontend-tests` merges the reports, checks the coverage thresholds on the
+merged result, and runs lint and type check. To change the number of shards, edit the `shard` list
+of the matrix. The same steps locally, in `App/Frontend`:
+
+```bash
+npm run test:coverage:shard -- --shard=1/3   # also 2/3 and 3/3
+npm run test:coverage:merge
+```
+
+The example below shows the basic steps without shards.
+
 ```yaml
 frontend-tests:
   runs-on: ubuntu-latest

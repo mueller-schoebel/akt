@@ -25,6 +25,8 @@
     "test:ui": "vitest --ui",
     "test:run": "node scripts/with-test-lock.cjs vitest run",
     "test:coverage": "node scripts/with-test-lock.cjs vitest run --coverage",
+    "test:coverage:shard": "npm run test:coverage -- --reporter=default --reporter=blob --coverage.thresholds.statements=0 --coverage.thresholds.branches=0 --coverage.thresholds.functions=0 --coverage.thresholds.lines=0",
+    "test:coverage:merge": "vitest --merge-reports --coverage",
     "test:e2e": "playwright test",
     "test:e2e:ui": "playwright test --ui",
     "integration-test:ci": "node -e \"const { spawnSync } = require('child_process'); process.exit(spawnSync('python3', ['scripts/run_tests.py', '--quick'], { stdio: 'inherit', cwd: '../Backend', shell: true }).status || 0)\"",
