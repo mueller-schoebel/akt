@@ -206,5 +206,6 @@ class TestingConfig(LocalSecretDefaults, Config):
     }
     JWT_ACCESS_TOKEN_EXPIRES = timedelta(minutes=5)
     JWT_COOKIE_SECURE = False
+    JWT_DECODE_LEEWAY = 5  # tests only (#96): the host clock may step backwards; production has none
     AUDIT_BROKER_ENABLED = True  # routes still answer 404 without the DB marker
     SWAGGER_ENABLED = False
