@@ -22,10 +22,16 @@ SCRIPT = REPO_ROOT / "scripts" / "merge_dev_pr.sh"
 HEAD = "0123456789abcdef0123456789abcdef01234567"
 PR_VIEW_ARGS = "pr view 42 --json baseRefName,state,isDraft,mergeable,headRefOid,statusCheckRollup"
 
-# Logs every call, serves `pr view` from $FAKE_GH_VIEW_JSON and answers
+# Logs every call (a GraphQL query as `api graphql`), serves `pr view` from
+# $FAKE_GH_VIEW_JSON and the workflow runs from $FAKE_GH_RUNS_JSON, and answers
 # `pr merge` with $FAKE_GH_MERGE_EXIT (default 0).
 FAKE_GH = """#!/usr/bin/env bash
 set -euo pipefail
+if [[ "$1 $2" == "api graphql" ]]; then
+  echo "api graphql" >> "$FAKE_GH_LOG"
+  cat "$FAKE_GH_RUNS_JSON"
+  exit
+fi
 printf '%s\\n' "$*" >> "$FAKE_GH_LOG"
 case "$1 $2" in
   "pr view") cat "$FAKE_GH_VIEW_JSON" ;;
@@ -39,14 +45,43 @@ def check_run(name, conclusion, status="COMPLETED"):
     return {"__typename": "CheckRun", "name": name, "status": status, "conclusion": conclusion}
 
 
-def workflow_run(name, conclusion, run_id, started, status="COMPLETED", workflow="PR Checks (dev)"):
-    """A check run as GitHub Actions reports it: workflow, run ID (in the URL) and start time."""
+DEV_CHECKS = "pr-dev-checks.yml"
+
+
+def workflow_run(name, conclusion, run_id, started, status="COMPLETED", *, file=DEV_CHECKS, event="pull_request"):
+    """A check run of a workflow. `_run` is what only the GraphQL answer tells (see runs_answer)."""
     return {
         **check_run(name, conclusion, status),
-        "workflowName": workflow,
+        "workflowName": "PR Checks (dev)",
         "startedAt": started,
         "detailsUrl": f"https://github.com/o/r/actions/runs/{run_id}/job/{run_id}1",
+        "_run": {
+            "databaseId": run_id,
+            "event": event,
+            "workflow": {"databaseId": sum(file.encode()), "resourcePath": f"/o/r/actions/workflows/{file}"},
+        },
     }
+
+
+def runs_answer(rollup):
+    """The GraphQL answer about the workflow runs behind a status check rollup."""
+    nodes = [
+        {
+            **{field: check.get(field) for field in ("name", "status", "conclusion", "startedAt", "detailsUrl")},
+            "checkSuite": {"branch": {"name": "feat/x"}, "workflowRun": check.get("_run")},
+        }
+        if check["__typename"] == "CheckRun"
+        else {}
+        for check in rollup
+    ]
+    contexts = {"pageInfo": {"hasNextPage": False}, "nodes": nodes}
+    pull_request = {
+        "headRefName": "feat/x",
+        "headRef": {"associatedPullRequests": {"totalCount": 1, "nodes": [{"number": 42}]}},
+        "timelineItems": {"filteredCount": 0},
+        "commits": {"nodes": [{"commit": {"oid": HEAD, "statusCheckRollup": {"contexts": contexts}}}]},
+    }
+    return {"data": {"repository": {"pullRequest": pull_request}}}
 
 
 def status_context(context, state):
@@ -80,6 +115,7 @@ class FakeGhTestCase(unittest.TestCase):
         self.gh.write_text(FAKE_GH, encoding="utf-8")
         self.gh.chmod(0o755)
         self.view_json = self.dir / "view.json"
+        self.runs_json = self.dir / "runs.json"
         self.log = self.dir / "gh.log"
 
     def tearDown(self):
@@ -92,6 +128,7 @@ class FakeGhTestCase(unittest.TestCase):
             "MERGE_DEV_PYTHON": sys.executable,
             "FAKE_GH_LOG": str(self.log),
             "FAKE_GH_VIEW_JSON": str(view_file or self.view_json),
+            "FAKE_GH_RUNS_JSON": str(self.runs_json),
             "FAKE_GH_MERGE_EXIT": str(merge_exit),
         }
 
@@ -106,8 +143,15 @@ class FakeGhTestCase(unittest.TestCase):
 
 @unittest.skipUnless(shutil.which("bash"), "needs bash")
 class MergeDevPrTest(FakeGhTestCase):
-    def run_script(self, *args, view=None, view_file=None, merge_exit=0):
+    def run_script(self, *args, view=None, view_file=None, merge_exit=0, runs=None):
+        """Run the script; `runs` is the raw GraphQL answer (default: matches the view, "" = failed query)."""
         if view is not None:
+            rollup = view["statusCheckRollup"]
+            self.runs_json.unlink(missing_ok=True)
+            if runs != "":
+                self.runs_json.write_text(runs or json.dumps(runs_answer(rollup)), encoding="utf-8")
+            visible = [{field: value for field, value in check.items() if field != "_run"} for check in rollup]
+            view = {**view, "statusCheckRollup": visible}
             self.view_json.write_text(json.dumps(view), encoding="utf-8")
         return subprocess.run(
             ["bash", str(SCRIPT), *args],
@@ -224,15 +268,18 @@ class MergeDevPrTest(FakeGhTestCase):
     # Several runs of one check on the same head commit (#128): only a newer SUCCESS replaces a result.
     EARLY, LATE = "2026-12-28T10:00:00Z", "2026-12-28T10:05:00Z"
 
-    def run_with_checks(self, *checks):
+    def run_with_checks(self, *checks, runs=None):
         rollup = [*checks, check_run("CI Status Check", "SUCCESS")]
-        return self.run_script("42", view=green_pr(statusCheckRollup=rollup))
+        return self.run_script("42", view=green_pr(statusCheckRollup=rollup), runs=runs)
 
-    def test_failed_draft_run_is_replaced_by_newer_success(self):
-        runs = [
+    def draft_then_ready(self):
+        return [
             workflow_run("PR Fast Check", "FAILURE", 100, self.EARLY),
             workflow_run("PR Fast Check", "SUCCESS", 200, self.LATE),
         ]
+
+    def test_failed_draft_run_is_replaced_by_newer_success(self):
+        runs = self.draft_then_ready()
         for order in (runs, runs[::-1]):
             with self.subTest(first=order[0]["conclusion"]):
                 self.log.unlink(missing_ok=True)
@@ -278,12 +325,67 @@ class MergeDevPrTest(FakeGhTestCase):
         )
         self.assertRefused(result, "check Backend Tests is FAILURE")
 
-    def test_success_of_another_workflow_does_not_replace_a_failure(self):
+    def test_same_names_in_a_different_workflow_file_replace_nothing(self):
+        # A PR can add a workflow that copies the `name:` and the job name of a red check.
         result = self.run_with_checks(
-            workflow_run("Lint", "FAILURE", 100, self.EARLY),
-            workflow_run("Lint", "SUCCESS", 200, self.LATE, workflow="CI Pipeline"),
+            workflow_run("PR Fast Check", "FAILURE", 100, self.EARLY),
+            workflow_run("PR Fast Check", "SUCCESS", 200, self.LATE, file="copy.yml"),
         )
-        self.assertRefused(result, "check Lint is FAILURE")
+        self.assertRefused(result, "check PR Fast Check is FAILURE")
+
+    def test_only_pull_request_runs_are_compared(self):
+        for old, new in [("pull_request", "push"), ("push", "pull_request"), ("pull_request_target",) * 2]:
+            with self.subTest(old=old, new=new):
+                result = self.run_with_checks(
+                    workflow_run("PR Fast Check", "FAILURE", 100, self.EARLY, event=old),
+                    workflow_run("PR Fast Check", "SUCCESS", 200, self.LATE, event=new),
+                )
+                self.assertRefused(result, "check PR Fast Check is FAILURE")
+
+    def test_every_result_counts_when_the_runs_are_uncertain(self):
+        def pull(answer):
+            return answer["data"]["repository"]["pullRequest"]
+
+        def commit(answer):
+            return pull(answer)["commits"]["nodes"][0]["commit"]
+
+        def suites(answer):
+            return [node["checkSuite"] for node in commit(answer)["statusCheckRollup"]["contexts"]["nodes"]]
+
+        def second_pr(answer):  # e.g. a PR to main from the same branch: its runs share the head commit
+            pull(answer)["headRef"]["associatedPullRequests"] = {
+                "totalCount": 2,
+                "nodes": [{"number": 42}, {"number": 43}],
+            }
+
+        changes = {
+            "another PR uses the branch": second_pr,
+            "head branch is gone": lambda a: pull(a).update(headRef=None),
+            "base of the PR was changed": lambda a: pull(a).update(timelineItems={"filteredCount": 1}),
+            "other head commit": lambda a: commit(a).update(oid="f" * 40),
+            "more checks than one page": lambda a: commit(a)["statusCheckRollup"]["contexts"].update(
+                pageInfo={"hasNextPage": True}
+            ),
+            "run of another branch": lambda a: suites(a)[1].update(branch={"name": "other"}),
+            "run without a branch": lambda a: suites(a)[1].update(branch=None),
+            "check without a workflow run": lambda a: suites(a)[1].update(workflowRun=None),
+            "GraphQL error": lambda a: a.update(data=None, errors=[{"message": "boom"}]),
+        }
+        checks = self.draft_then_ready()
+        for reason, change in changes.items():
+            with self.subTest(reason):
+                answer = runs_answer(checks)
+                change(answer)
+                result = self.run_with_checks(*checks, runs=json.dumps(answer))
+                self.assertRefused(result, "check PR Fast Check is FAILURE")
+        for reason, raw in {"failed query": "", "no JSON": "oops", "empty object": "{}"}.items():
+            with self.subTest(reason):
+                self.assertRefused(self.run_with_checks(*checks, runs=raw), "check PR Fast Check is FAILURE")
+
+    def test_failed_runs_query_does_not_block_a_green_pr(self):
+        result = self.run_script("42", view=green_pr(), runs="")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn("every check result counts", result.stderr)
 
     def test_conflicting_order_is_refused(self):
         # Each case: (run ID, start) of the failure, then of the success. None proves the success is newer.
@@ -303,8 +405,7 @@ class MergeDevPrTest(FakeGhTestCase):
 
     def test_incomplete_run_data_never_replaces_a_failure(self):
         bad_values = {
-            "workflowName": ["", None],
-            "detailsUrl": ["", None, "https://example.org/x"],
+            "_run": [None, {}, {"databaseId": 200, "event": "pull_request", "workflow": None}],
             "startedAt": ["", None, "0001-01-01T00:00:00Z", "yesterday"],
         }
         for field, values in bad_values.items():
@@ -321,7 +422,7 @@ class MergeDevPrTest(FakeGhTestCase):
 
     def test_required_check_follows_the_same_rule(self):
         def ci(conclusion, run_id, started):
-            return workflow_run("CI Status Check", conclusion, run_id, started, workflow="CI Pipeline")
+            return workflow_run("CI Status Check", conclusion, run_id, started, file="tests.yml")
 
         replaced = [ci("FAILURE", 100, self.EARLY), ci("SUCCESS", 200, self.LATE)]
         result = self.run_script("42", view=green_pr(statusCheckRollup=replaced))
@@ -354,6 +455,10 @@ class MergeDevPrTest(FakeGhTestCase):
 
 @unittest.skipUnless(shutil.which("make"), "needs make")
 class MakeMergeDevTest(FakeGhTestCase):
+    def setUp(self):
+        super().setUp()
+        self.runs_json.write_text(json.dumps(runs_answer(green_pr()["statusCheckRollup"])), encoding="utf-8")
+
     def make(self, *args):
         return subprocess.run(
             ["make", "-C", str(REPO_ROOT), "merge-dev", *args],
