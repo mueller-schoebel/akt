@@ -346,7 +346,7 @@ jobs:
           # Hardened sequence (AT-244, scripts/deploy/deploy.sh, docs: deploy-gate/deploy-hardening.md):
           # snapshot the running images -> build -> pg_dump backup -> migrate in a one-off container
           # (old backend keeps serving) -> start new services + health check -> roll back the
-          # images if the health check fails. The migration is never rolled back (forward-only).
+          # images and the Caddyfile if the health check fails. The migration is never rolled back (forward-only).
           DEPLOY=./scripts/deploy/deploy.sh
           export COMPOSE DEPLOY_ENV
 
@@ -357,7 +357,7 @@ jobs:
           "$DEPLOY" backup
           "$DEPLOY" migrate
           if ! "$DEPLOY" release; then
-            echo "❌ Deploy failed the health check - rolling back to the previous images."
+            echo "❌ Deploy failed the health check - rolling back to the previous images and Caddyfile."
             "$DEPLOY" rollback || echo "Rollback not possible (see above)."
             exit 1
           fi

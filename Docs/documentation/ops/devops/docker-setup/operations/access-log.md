@@ -162,6 +162,8 @@ docker logs --since 1h advent-caddy 2>&1 | jq -c 'select(.level == "error" and (
   inode, so `caddy reload` would read the old content. `deploy.sh release` therefore compares the
   file's SHA-256 inside the container with the checkout and recreates Caddy if they differ (a few
   seconds without the edge).
-- **Rollback:** the automatic rollback covers neither the Caddyfile nor a Caddy health probe through
-  TLS (#1120). By hand: check out the previous files, then
+- **Rollback:** `deploy.sh release` probes the site through Caddy and TLS, and the rollback restores
+  the previous Caddyfile (#91, see
+  [deploy hardening](../../github-actions/deploy-gate/deploy-hardening.md#rollback)). Compose files
+  are not rolled back; by hand: check out the previous files, then
   `docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d --force-recreate caddy`.

@@ -223,11 +223,12 @@ jobs:
         run: python3 scripts/check_translation_catalog.py
 
   # Backup encryption scripts (#913): stubbed docker, real age; no Postgres, no systemd.
+  # Also the deploy.sh tests (#91): stubbed, plus a throwaway compose project with a real Caddy.
   backup-scripts:
     name: Backup Encryption Script Tests
     runs-on: ubuntu-latest
     if: github.event.pull_request.user.login != 'dependabot[bot]' && !github.event.pull_request.draft
-    timeout-minutes: 5
+    timeout-minutes: 10
 
     steps:
       - name: Checkout code
@@ -240,6 +241,13 @@ jobs:
         env:
           REQUIRE_AGE: '1'
         run: bash App/scripts/backup_encryption_test.sh
+
+      - name: Run deploy.sh tests
+        env:
+          REQUIRE_DOCKER: '1'
+        run: |
+          python3 -m unittest App/scripts/deploy/deploy_snapshot_test.py
+          bash App/scripts/deploy/deploy_test.sh
 
   # #1070: a broken Caddyfile takes production down, and docker-checks.yml only runs for PRs into
   # main. Same check as its compose-config job (check_prod_compose.sh, incl. `caddy validate` with

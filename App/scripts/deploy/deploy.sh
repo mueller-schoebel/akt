@@ -2,10 +2,12 @@
 # Deploy helpers for .github/deploy.yml.template (AT-244). Run from the App/ directory.
 #
 #   deploy.sh snapshot   tag the running images as rollback targets (tombola-rollback/<project>-<service>:previous)
+#                        and save the running Caddyfile (.deploy-rollback/Caddyfile, #91)
 #   deploy.sh backup     pg_dump (+globals, uploads) via ../backup_db.sh before any migration
 #   deploy.sh migrate    run the DB migrations in a one-off container; the old backend keeps serving
 #   deploy.sh release    start the new backend/frontend/customer-pwa(/caddy) and health-check them
-#   deploy.sh rollback   recreate the services from the snapshot images (code only, NOT the database)
+#   deploy.sh rollback   recreate the services from the snapshot images and restore the saved
+#                        Caddyfile (NOT the database, NOT the compose files)
 #
 # Environment: COMPOSE (compose command incl. -f files, default "docker compose"), DEPLOY_ENV
 # (production|test), DEPLOY_BACKUP_DIR, DEPLOY_BACKUP_RETENTION_DAYS (default 7), HEALTH_TIMEOUT
@@ -25,6 +27,8 @@ SERVICES=(backend frontend customer-pwa)
 HEALTH_TIMEOUT="${HEALTH_TIMEOUT:-120}"
 HEALTH_INTERVAL="${HEALTH_INTERVAL:-5}"
 BACKUP_SCRIPT="${BACKUP_SCRIPT:-$APP_DIR/scripts/backup_db.sh}"
+# Inside the checkout (gitignored), so a manual rollback by another user finds it too.
+CADDYFILE_SNAPSHOT="$APP_DIR/.deploy-rollback/Caddyfile"
 
 compose() { "${COMPOSE_CMD[@]}" "$@"; }
 log() { echo "[deploy] $*"; }
@@ -34,9 +38,36 @@ cid() { compose ps -a -q "$1" 2>/dev/null | head -n1 || true; }
 running() { [ "$(docker inspect -f '{{.State.Running}}' "$1" 2>/dev/null || echo false)" = true ]; }
 label() { docker inspect -f "{{ index .Config.Labels \"$2\" }}" "$1"; }
 rollback_tag() { echo "tombola-rollback/$1-$2:previous"; }
+file_sha() { sha256sum "$1" 2>/dev/null | cut -d' ' -f1; }
+# Hash of the Caddyfile the container sees, empty if it cannot be read.
+caddy_sha() { docker exec "$1" sha256sum /etc/caddy/Caddyfile 2>/dev/null | cut -d' ' -f1 || true; }
+
+# Save the Caddyfile of the RUNNING container (the checkout already holds the new one, #91).
+snapshot_caddyfile() {
+  local id
+  id="$(cid caddy)"
+  mkdir -p "$(dirname "$CADDYFILE_SNAPSHOT")"
+  # Never keep a copy from an earlier deploy: rollback must not restore an outdated edge config.
+  rm -f "$CADDYFILE_SNAPSHOT"
+  [ -n "$id" ] || return 0
+  if docker exec "$id" cat /etc/caddy/Caddyfile >"$CADDYFILE_SNAPSHOT.tmp" 2>/dev/null \
+    && [ -s "$CADDYFILE_SNAPSHOT.tmp" ]; then
+    mv -f "$CADDYFILE_SNAPSHOT.tmp" "$CADDYFILE_SNAPSHOT"
+    log "snapshot: saved the running Caddyfile as rollback target."
+  else
+    rm -f "$CADDYFILE_SNAPSHOT.tmp"
+    log "snapshot: WARNING cannot read the Caddyfile of the caddy container, no rollback target for it" >&2
+  fi
+}
 
 cmd_snapshot() {
   local svc id project image n=0
+  # The production health check needs curl on the host; fail before anything changes.
+  if [ "$DEPLOY_ENV" = production ] && ! command -v curl >/dev/null 2>&1; then
+    log "snapshot: ERROR curl is not installed on this host (needed for the Caddy health check)."
+    return 1
+  fi
+  snapshot_caddyfile
   for svc in "${SERVICES[@]}"; do
     id="$(cid "$svc")"
     [ -n "$id" ] || continue
@@ -140,6 +171,46 @@ cmd_migrate() {
   '
 }
 
+# Request the site through Caddy and TLS (#91). The host name comes from the running container, so
+# a manual healthcheck needs no SITE_ADDRESS. A running Caddy that routes wrongly must fail: the
+# nginx SPA fallbacks answer 200 for any path, so the bodies are checked, not only the status.
+# Certificates are verified (CURL_CA_BUNDLE for a private CA). Called from a condition, so
+# `set -e` is off: every failure returns explicitly.
+probe_caddy() {
+  local id site scheme=https port host body want pair path svc get
+  id="$(cid caddy)"
+  { [ -n "$id" ] && running "$id"; } || { echo "caddy: not running"; return 1; }
+  site="$(docker exec "$id" printenv SITE_ADDRESS 2>/dev/null)" || site=""
+  site="${site%%[, ]*}" # first address if there are several
+  case "$site" in
+    http://*) scheme=http ;;
+  esac
+  site="${site#*://}"
+  site="${site%%/*}"
+  [ -n "$site" ] || { echo "caddy: SITE_ADDRESS of the container is unknown"; return 1; }
+  host="${site%:*}"
+  if [ "$host" != "$site" ]; then
+    port="${site##*:}"
+  elif [ "$scheme" = http ]; then
+    port=80
+  else
+    port=443
+  fi
+  get=(curl -fsS --noproxy '*' --max-time 10 --resolve "$host:$port:127.0.0.1")
+  body="$("${get[@]}" "$scheme://$host:$port/api/health" 2>/dev/null)" \
+    || { echo "caddy: /api/health not reachable through $scheme://$host:$port"; return 1; }
+  grep -Eq '"status"[[:space:]]*:[[:space:]]*"healthy"' <<<"$body" \
+    || { echo "caddy: /api/health is not answered by the backend"; return 1; }
+  for pair in /:frontend /kunde/:customer-pwa; do
+    path="${pair%:*}" svc="${pair#*:}"
+    want="$(compose exec -T "$svc" wget -q -O - -T 5 http://127.0.0.1/ 2>/dev/null)" \
+      || { echo "$svc: not reachable"; return 1; }
+    body="$("${get[@]}" "$scheme://$host:$port$path" 2>/dev/null)" \
+      || { echo "caddy: $path not reachable"; return 1; }
+    [ "$body" = "$want" ] || { echo "caddy: $path is not served by $svc"; return 1; }
+  done
+}
+
 # One probe per service; returns non-zero on the first failing one.
 probe_once() {
   local svc
@@ -151,9 +222,7 @@ probe_once() {
       || { echo "$svc: not reachable"; return 1; }
   done
   if [ "$DEPLOY_ENV" = production ]; then
-    local id
-    id="$(cid caddy)"
-    { [ -n "$id" ] && running "$id"; } || { echo "caddy: not running"; return 1; }
+    probe_caddy || return 1
   fi
 }
 
@@ -181,7 +250,7 @@ sync_caddyfile() {
   id="$(cid caddy)"
   [ -n "$id" ] || return 0
   want="$(sha256sum Caddyfile | cut -d' ' -f1)"
-  have="$(docker exec "$id" sha256sum /etc/caddy/Caddyfile 2>/dev/null | cut -d' ' -f1 || true)"
+  have="$(caddy_sha "$id")"
   if [ "$want" != "$have" ]; then
     log "release: Caddyfile changed, recreating caddy."
     compose up -d --no-deps --force-recreate caddy
@@ -200,8 +269,28 @@ cmd_release() {
   cmd_healthcheck
 }
 
+# Put the Caddyfile saved by snapshot back into the checkout and recreate Caddy if it serves
+# something else. Returns 0 if something was restored, 1 if there was nothing to do, 2 on failure.
+restore_caddyfile() {
+  local id want have=""
+  [ -s "$CADDYFILE_SNAPSHOT" ] || return 1
+  want="$(file_sha "$CADDYFILE_SNAPSHOT")"
+  id="$(cid caddy)"
+  # Read before writing: the container may mount the very file that is replaced below.
+  [ -n "$id" ] && have="$(caddy_sha "$id")"
+  if [ "$want" = "$have" ] && [ "$want" = "$(file_sha Caddyfile)" ]; then
+    return 1
+  fi
+  log "rollback: restoring the previous Caddyfile (App/Caddyfile now differs from the checkout)."
+  # A new file (not an in-place write), readable although the deploy runs with umask 077.
+  cp "$CADDYFILE_SNAPSHOT" "$CADDYFILE_SNAPSHOT.tmp" && chmod 644 "$CADDYFILE_SNAPSHOT.tmp" \
+    && mv -f "$CADDYFILE_SNAPSHOT.tmp" Caddyfile || return 2
+  [ "$want" != "$have" ] || return 0
+  compose up -d --no-deps --force-recreate caddy || return 2
+}
+
 cmd_rollback() {
-  local svc id project tag tmp args=() have=()
+  local svc id project tag tmp args=() have=() rc=0 edge=0
   tmp="$(mktemp)"
   trap 'rm -f "$tmp"' RETURN
   echo "services:" > "$tmp"
@@ -218,13 +307,22 @@ cmd_rollback() {
       log "rollback: no rollback image for $svc, left as is"
     fi
   done
-  if [ "${#have[@]}" -eq 0 ]; then
+  if [ "${#have[@]}" -gt 0 ]; then
+    log "rollback: recreating ${have[*]} from the previous images."
+    args=("${COMPOSE_CMD[@]}" -f "$tmp")
+    "${args[@]}" up -d --no-build --no-deps "${have[@]}" || rc=1
+  fi
+  # Independent of the images: a failure of one must not skip the other.
+  restore_caddyfile || edge=$?
+  if [ "$edge" -eq 2 ]; then
+    log "rollback: ERROR the previous Caddyfile could not be restored."
+    rc=1
+  fi
+  if [ "${#have[@]}" -eq 0 ] && [ "$edge" -eq 1 ]; then
     log "rollback: no previous images (first deploy?) - nothing to restore."
     return 1
   fi
-  log "rollback: recreating ${have[*]} from the previous images."
-  args=("${COMPOSE_CMD[@]}" -f "$tmp")
-  "${args[@]}" up -d --no-build --no-deps "${have[@]}"
+  [ "$rc" -eq 0 ] || return "$rc"
   log "rollback: code restored. The DATABASE was NOT rolled back - migrations are forward-only."
   log "rollback: if the schema is incompatible, restore the pre-deploy backup (restore_db.sh, see deploy-gate/deploy-hardening.md)."
 }
