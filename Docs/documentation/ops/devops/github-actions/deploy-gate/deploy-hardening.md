@@ -61,11 +61,16 @@ installed nightly backup unit is not the fail-closed repo version.
 
 ## Rollback
 
-Automatic (code only) on a failed health check. Manual, from `App/` on the host:
+Automatic (code only) on a failed health check. Manual, from `App/` on the production host:
 
 ```bash
-COMPOSE="docker compose -f docker-compose.yml -f docker-compose.prod.yml" ./scripts/deploy/deploy.sh rollback
+# compose also needs this build variable, which compose_prod.sh does not load
+export VITE_API_BASE_URL="$(sed -n 's/^VITE_API_BASE_URL=//p' Frontend/.env)"
+COMPOSE=./scripts/ops/compose_prod.sh ./scripts/deploy/deploy.sh rollback
 ```
+
+A bare `docker compose` does not work here: the variables it interpolates are not in the shell.
+The other commands on this page assume the same `export`.
 
 The images of the **last successful deploy** are the rollback target; a second consecutive failed
 deploy re-tags the (already rolled-back) running images, which is still the good version.
@@ -85,8 +90,63 @@ third-party services stay on the new state.
 (expand/contract): add columns/tables nullable or with defaults first, drop or rename them only in a
 later release after no running code reads them. A migration that breaks the previous release must say
 so in its PR. If the schema really has to go back, stop the backend and restore the pre-deploy backup
-with `App/scripts/restore_db.sh` (see backup); this loses data written after
-the backup.
+with `App/scripts/restore_db.sh` ([below](#restore-the-pre-deploy-backup)); this loses data written
+after the backup.
+
+### Permission migration `b5d2f8a1c364` (read/write grants)
+
+Ships in 3.9.0. It rewrites every grant `<area>` to `<area>:read` and `<area>:write`, so it is **not**
+expand/contract: code and database must be on the same side of it. This matters only when upgrading
+from 3.8.0 or older, or when rolling back to such a state.
+
+**Upgrade order and outage window.** `migrate` runs before `release`, while the old backend still
+serves. From the migration until the new backend is up, the old code finds no grant and rejects
+every non-admin request to a permission-protected area with 403 (fail closed; admins are not
+affected). Deploy at a quiet time and tell users. If `release` fails, the automatic rollback brings
+back the old code on the migrated database, so this state **stays** until you deploy a fix or
+downgrade as below.
+
+**Rollback order: database first, then the old image.** `deploy.sh rollback` never touches the
+database. The downgrade needs the migration files, so run it with the **new** image, before any
+rebuild from an older checkout:
+
+```bash
+./scripts/ops/compose_prod.sh stop backend
+./scripts/ops/compose_prod.sh run --rm -T --no-deps backend flask db downgrade a3c7e9f1b248
+COMPOSE=./scripts/ops/compose_prod.sh ./scripts/deploy/deploy.sh rollback
+```
+
+- This works only while `:previous` is still the image from before the migration. After any later
+  successful deploy, the only way back to 3.8.0 or older is to
+  [restore](#restore-the-pre-deploy-backup) the dump from before the migration and then deploy that
+  ref. That dump may already be pruned.
+- The downgrade **discards read-only grants**, and deleted `users` rows do not come back. Migrations
+  on top of `b5d2f8a1c364` are downgraded too; `c8e2a4f6d913` (demo admin demotion) has an empty
+  downgrade, so those users stay demoted.
+- The other schema changes of 3.9.0 only add columns (nullable or with a server default), so the
+  3.8.0 images run on the downgraded database. Deploying a 3.8.0 ref against it fails, though:
+  its `flask db upgrade` does not know revision `a3c7e9f1b248`.
+
+### Restore the pre-deploy backup
+
+The alternative to a downgrade: it keeps the read-only grants, but loses **all data** written since
+the dump. Use the dump taken by the deploy that ran the migration (later dumps are already
+migrated), from the backup directory [below](#backup-retention-and-configuration); deploy dumps are
+pruned after 7 days by default.
+
+```bash
+./scripts/ops/compose_prod.sh stop backend
+AGE_IDENTITY=/path/to/age.key ./scripts/restore_db.sh /path/to/tombola_<timestamp>.sql.gz.age
+COMPOSE=./scripts/ops/compose_prod.sh ./scripts/deploy/deploy.sh rollback
+```
+
+- The private age key is not stored on the production host. Copy it there only for the restore and
+  delete it afterwards, or decrypt elsewhere and pass the `.sql.gz` (delete that plaintext dump
+  afterwards).
+- The script asks for the database name before it drops the database. It restores the database only,
+  not the uploads.
+- Do not run the downgrade as well: the dump already holds the old schema revision.
+- After a later successful deploy, deploy the older ref instead of running `rollback`.
 
 ## Tests
 
