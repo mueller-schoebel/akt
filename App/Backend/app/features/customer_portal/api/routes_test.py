@@ -1,16 +1,23 @@
 """Tests for the public customer-portal smoke-test route."""
 
-from datetime import UTC, date, datetime
+from datetime import UTC, date, datetime, timedelta
 from unittest.mock import patch
 
+import pytest
+
+from app.core.config.constants import DEMO_ROLE
 from app.core.shared.db.org_engine import get_org_session
 from app.features.customer_portal.domain.demo_calendar_clock_service import (
     DemoCalendarClockService,
 )
+from app.features.membership.auth.domain.auth_service import AuthService
+from app.features.membership.auth.domain.demo_token import mint_demo_access_token
+from app.features.membership.auth.domain.user_model import User
 from app.features.membership.donator.domain.models import Donator
 from app.features.membership.organization.domain.organization_model import (
     Organization,
 )
+from app.features.membership.super_admin.domain.super_admin_model import SuperAdmin
 from app.features.tombola.draw.domain.draw_assignment_model import DrawAssignment
 from app.features.tombola.draw.domain.draw_model import DrawResult
 from app.features.tombola.item.domain.item_model import Item
@@ -228,10 +235,29 @@ class TestAdminCalendarClockRoute:
 
         assert response.status_code == 401
 
-    def test_put_requires_admin_role(self, client, test_user, auth_headers):
-        """A non-admin user's JWT is rejected."""
-        response = client.put(
+    def _demo_visitor_headers(self, app, organization_id) -> dict[str, str]:
+        """Create a demo-role user in the organization and return its auth header."""
+        from app import db as shared_db
+
+        with app.app_context():
+            user = User(
+                username="clock-visitor",
+                email="clock-visitor@example.com",
+                role=DEMO_ROLE,
+                organization_id=organization_id,
+            )
+            user.set_password("DemoPass123!")
+            shared_db.session.add(user)
+            shared_db.session.commit()
+            token = mint_demo_access_token(user, timedelta(minutes=5))
+        return {"Authorization": f"Bearer {token}"}
+
+    @pytest.mark.parametrize("method", ["GET", "PUT"])
+    def test_rejects_normal_user(self, client, test_user, auth_headers, method):
+        """A user who is neither admin nor demo visitor can neither read nor set the clock."""
+        response = client.open(
             "/api/admin/customer-portal/calendar-clock",
+            method=method,
             json={"simulated_date": "2026-12-10"},
             headers=auth_headers,
         )
@@ -239,10 +265,12 @@ class TestAdminCalendarClockRoute:
         assert response.status_code == 403
         assert response.get_json()["error_code"] == "auth.admin_required"
 
-    def test_put_rejects_non_demo_org(self, client, admin_user, admin_auth_headers):
-        """A regular (non-demo) org's admin cannot set the override."""
-        response = client.put(
+    @pytest.mark.parametrize("method", ["GET", "PUT"])
+    def test_rejects_admin_of_non_demo_org(self, client, admin_user, admin_auth_headers, method):
+        """A regular (non-demo) org's admin can neither read nor set the override."""
+        response = client.open(
             "/api/admin/customer-portal/calendar-clock",
+            method=method,
             json={"simulated_date": "2026-12-10"},
             headers=admin_auth_headers,
         )
@@ -250,13 +278,83 @@ class TestAdminCalendarClockRoute:
         assert response.status_code == 403
         assert response.get_json()["error_code"] == "calendar.demo_only"
 
+    @pytest.mark.parametrize("method", ["GET", "PUT"])
+    def test_rejects_demo_role_outside_a_demo_org(self, app, client, test_organization, method):
+        """The demo role alone is not enough: its org must be the demo org, and nothing is stored."""
+        headers = self._demo_visitor_headers(app, test_organization["id"])
+
+        response = client.open(
+            "/api/admin/customer-portal/calendar-clock",
+            method=method,
+            json={"simulated_date": "2026-12-10"},
+            headers=headers,
+        )
+
+        assert response.status_code == 403
+        assert response.get_json()["error_code"] == "calendar.demo_only"
+        public = client.get(f"/api/public/customer-portal/calendar-clock/{test_organization['slug']}")
+        assert public.get_json() == {"simulated_date": None}
+
+    @pytest.mark.parametrize("method", ["GET", "PUT"])
+    def test_rejects_super_admin(self, app, client, method):
+        """A token without an organization gets 403, not a server error."""
+        from app import db as shared_db
+
+        with app.app_context():
+            admin = SuperAdmin(username="clock-superadmin", email="clock-superadmin@example.com")
+            admin.set_password("SuperSecure123!")
+            shared_db.session.add(admin)
+            shared_db.session.commit()
+            token = AuthService.generate_tokens(admin)["access_token"]
+
+        response = client.open(
+            "/api/admin/customer-portal/calendar-clock",
+            method=method,
+            json={"simulated_date": "2026-12-10"},
+            headers={"Authorization": f"Bearer {token}"},
+        )
+
+        assert response.status_code == 403
+        assert response.get_json()["error_code"] == "auth.admin_required"
+
+    def test_demo_visitor_sets_reads_and_resets_the_clock(self, app, client, test_organization):
+        """In the demo org the visitor sets the date, reads it back, sees it publicly and clears it."""
+        self._mark_as_demo_org(test_organization["id"])
+        headers = self._demo_visitor_headers(app, test_organization["id"])
+        url = "/api/admin/customer-portal/calendar-clock"
+        public_url = f"/api/public/customer-portal/calendar-clock/{test_organization['slug']}"
+
+        assert client.get(url, headers=headers).get_json() == {"simulated_date": None}
+
+        response = client.put(url, json={"simulated_date": "2026-12-10"}, headers=headers)
+        assert response.status_code == 200, response.get_json()
+        assert response.get_json() == {"simulated_date": "2026-12-10"}
+        assert client.get(url, headers=headers).get_json() == {"simulated_date": "2026-12-10"}
+        assert client.get(public_url).get_json() == {"simulated_date": "2026-12-10"}
+
+        response = client.put(url, json={"simulated_date": None}, headers=headers)
+        assert response.status_code == 200
+        assert client.get(url, headers=headers).get_json() == {"simulated_date": None}
+
+    def test_put_rejects_invalid_date_from_demo_visitor(self, app, client, test_organization):
+        """An unparsable date is a validation error, not stored."""
+        self._mark_as_demo_org(test_organization["id"])
+        headers = self._demo_visitor_headers(app, test_organization["id"])
+
+        response = client.put(
+            "/api/admin/customer-portal/calendar-clock",
+            json={"simulated_date": "not-a-date"},
+            headers=headers,
+        )
+
+        assert response.status_code == 400
+        assert response.get_json()["error_code"] == "calendar.invalid_simulated_date"
+
     def test_demo_org_admin_token_is_rejected(self, client, admin_user, admin_auth_headers):
         """An org-admin row inside the demo org is refused by the principal lookup (AT-152).
 
-        Since the demo visitor has role ``demo`` (not admin) and any other user
-        of a demo org is rejected, nobody can set the override over HTTP at the
-        moment; see the PR notes. The override wiring is covered below through
-        ``DemoCalendarClockService``.
+        Only the visitor principal (role ``demo``) may authenticate in a demo
+        org, so it is the one that sets the override there.
         """
         self._mark_as_demo_org(admin_user["organization_id"])
 

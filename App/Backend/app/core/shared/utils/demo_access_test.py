@@ -32,6 +32,9 @@ _NON_DEMO_PREFIXES = (
     "/api/donators/import",
     "/api/donators/<int:donator_id>/logo",
 )
+# The only admin-prefixed actions open to the demo role; the route itself checks for the demo org.
+_CALENDAR_CLOCK_RULE = "/api/admin/customer-portal/calendar-clock"
+_ALLOWED_ADMIN_ACTIONS = {("GET", _CALENDAR_CLOCK_RULE), ("PUT", _CALENDAR_CLOCK_RULE)}
 
 
 def _concrete(rule: str) -> str:
@@ -79,9 +82,9 @@ class TestDemoAllowlistDefinition:
         assert missing == []
 
     def test_allowlist_contains_no_admin_export_or_account_routes(self):
-        """Explicit exclusions from the demo-org hardening spec."""
-        offending = sorted(rule for _method, rule in DEMO_ALLOWED_ACTIONS if rule.startswith(_NON_DEMO_PREFIXES))
-        assert offending == []
+        """Explicit exclusions from the demo-org hardening spec; the calendar clock is the one exception."""
+        offending = {action for action in DEMO_ALLOWED_ACTIONS if action[1].startswith(_NON_DEMO_PREFIXES)}
+        assert offending == _ALLOWED_ADMIN_ACTIONS
 
     def test_ticket_list_and_qr_downloads_are_not_allowed(self):
         """Winning-number ticket list and QR use send_file (printable files), so they stay out."""
@@ -111,7 +114,7 @@ class TestDemoPrincipalIsDenied:
             ("PUT", "/api/auth/users/1/permissions"),
             ("PUT", "/api/organizations/me/currency"),
             ("GET", "/api/organizations/me/retention"),
-            ("GET", "/api/admin/customer-portal/calendar-clock"),
+            ("DELETE", "/api/admin/customer-portal/calendar-clock"),
             # Super-admin and platform routes
             ("GET", "/api/admin/organizations"),
             ("POST", "/api/admin/organizations"),
@@ -175,6 +178,16 @@ class TestDemoPrincipalIsAllowed:
 
         assert response.status_code == 400
         assert response.get_json().get("error_code") != "demo.action_not_allowed"
+
+    @pytest.mark.parametrize("method", ["GET", "PUT"])
+    def test_calendar_clock_passes_the_guard_but_needs_the_demo_org(self, client, demo_headers, method):
+        """The allowlist lets the call through; a demo role outside a demo org is refused by the route."""
+        response = client.open(
+            _CALENDAR_CLOCK_RULE, method=method, headers=demo_headers, json={"simulated_date": None}
+        )
+
+        assert response.status_code == 403
+        assert response.get_json()["error_code"] == "calendar.demo_only"
 
     def test_admin_token_is_not_affected(self, client, admin_auth_headers):
         """Regression: a real org admin still reaches admin routes."""

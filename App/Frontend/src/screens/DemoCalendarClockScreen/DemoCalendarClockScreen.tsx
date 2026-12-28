@@ -1,6 +1,6 @@
 /**
  * DemoCalendarClockScreen Component
- * Lets a demo-org admin move the simulated Advent date live during a presentation (HAP-26).
+ * Lets a demo visitor move the simulated Advent date live during a presentation (HAP-26).
  */
 
 import { useCallback, useEffect, useState } from 'react'
