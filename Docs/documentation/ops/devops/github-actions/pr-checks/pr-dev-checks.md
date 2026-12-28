@@ -8,8 +8,9 @@ Workflow: `.github/workflows/pr-dev-checks.yml` (name `PR Checks (dev)`), introd
 - **AT-219** re-enabled the full suite only for Dependabot PRs into `dev` (the `gate` job in `tests.yml`). Since #946 they get a scoped suite chosen from the changed manifests instead (see [ci-minutes-budget.md](ci-minutes-budget.md)).
 - That left feature to `dev` PRs protected only by the husky pre-push hook, which can be bypassed (`--no-verify`, other clients).
 - **AT-246** adds a separate, cheap workflow with the same static checks as the pre-push hook plus the structure and translation gates. It does not bring back the AT-203 costs: no unit tests, no Postgres, no build, no E2E, no Lighthouse.
+- **#73** adds the unit tests of the changed modules, in `tests.yml` (see [Unit tests of the changed modules](#unit-tests-of-the-changed-modules)).
 
-`tests.yml` and its `gate` job are unchanged in behavior. Dependabot PRs are skipped here because they get their (scoped) suite from `tests.yml`. Draft PRs skip the check jobs and get a failing `PR Fast Check` ("draft, not checked", #946); `ready_for_review` re-runs them.
+Dependabot PRs are skipped here because they get their (scoped) suite from `tests.yml`. Draft PRs skip the check jobs and get a failing `PR Fast Check` ("draft, not checked", #946); `ready_for_review` re-runs them.
 
 ## What runs
 
@@ -23,7 +24,23 @@ Four jobs run in parallel, then an aggregator.
 | Edge Config (Caddyfile, prod compose)       | Only if `App/Caddyfile`, `App/docker-compose*.yml` or `App/scripts/check_prod_compose.sh` changed: `App/scripts/check_prod_compose.sh` (ports, edge network, log redaction, `caddy validate` with the pinned prod image; #1070) |
 | `PR Fast Check` (aggregator)                | Fails if any job failed or was cancelled; `skipped` counts as passed.                                                                                                                           |
 
-Not included on purpose: unit tests (even "affected only" via `vitest related` was measured at about 80 s locally for a widely imported file and is unbounded for shared code), docs link checks, secret scan, security audits, integration and E2E. These stay in the `dev` to `main` run.
+Not included on purpose: docs link checks, secret scan, security audits, integration and E2E. These stay in the `dev` to `main` run.
+
+## Unit tests of the changed modules
+
+They run in `tests.yml` and count for `CI Status Check`. `scripts/ci/pr_tests.py` selects them from the diff:
+
+| Changed files | Tests |
+|---|---|
+| `app/features/<module>/` in the backend | that module and every module that imports it directly |
+| anything else in `App/Backend` (core, migrations, requirements) | whole backend suite |
+| `src/screens/` in the frontend | `vitest --changed`: every test that imports a changed file |
+| anything else in `App/Frontend` (shared code, components, locales, config) | whole frontend suite, in shards |
+| `App/CustomerPWA/src/` | customer PWA suite |
+| `Docs/`, `.agents/`, `.claude/`, Markdown in the root, `App/scripts/`, `scripts/` without `scripts/ci/` | none; for the PII inventory `app/core/anonymize` |
+| everything else (workflows, lockfile, new folders), or an unreadable diff | all three suites |
+
+The selection has no coverage gate and can miss an indirect effect between modules. The weekly full run on `dev` and the release PR run everything. To run everything on a branch: `gh workflow run tests.yml --ref <branch>`.
 
 ## Runtime budget
 

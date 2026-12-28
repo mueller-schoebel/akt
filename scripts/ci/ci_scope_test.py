@@ -24,8 +24,13 @@ class EventTest(unittest.TestCase):
     def test_push_skips(self):
         self.assertEqual(cs.decide("push", "", "", None), cs.SKIP)
 
-    def test_feature_pr_into_dev_skips(self):
-        self.assertEqual(cs.decide("pull_request", "dev", "MaxNize", ["package.json"]), cs.SKIP)
+    def test_feature_pr_into_dev_is_never_full(self):
+        for files, scope in ((None, "pr-backend-frontend-all-pwa"), (["package.json"], "pr-backend-frontend-all-pwa"),
+                             (["App/Frontend/src/screens/DrawScreen/DrawScreen.tsx"], "pr-frontend-changed"),
+                             (["Docs/index.md"], cs.SKIP), ([], cs.SKIP)):
+            with self.subTest(files=files):
+                self.assertEqual(cs.decide("pull_request", "dev", "MaxNize", files), scope)
+                self.assertEqual(cs.outputs(scope)["run"], "false")
 
     def test_release_pr_and_dispatch_are_full(self):
         self.assertEqual(cs.decide("pull_request", "main", "MaxNize", None), cs.FULL)
@@ -79,8 +84,8 @@ class OutputTest(unittest.TestCase):
         return dict(line.split("=", 1) for line in out.getvalue().splitlines()), err.getvalue()
 
     def test_outputs_per_scope(self):
-        self.assertEqual(cs.outputs(cs.FULL), {"run": "true", "scope": "full", "scoped": "[]"})
-        self.assertEqual(cs.outputs(cs.SKIP), {"run": "false", "scope": "skip", "scoped": "[]"})
+        self.assertEqual(cs.outputs(cs.FULL), {"run": "true", "scope": "full", "scoped": "[]", "backend-paths": ""})
+        self.assertEqual(cs.outputs(cs.SKIP), {"run": "false", "scope": "skip", "scoped": "[]", "backend-paths": ""})
         npm = cs.outputs("npm")
         self.assertEqual(npm["run"], "false")
         self.assertEqual(json.loads(npm["scoped"]), list(cs.SCOPED_JOBS["npm"]))
@@ -96,11 +101,24 @@ class OutputTest(unittest.TestCase):
                                   "--files-from-stdin"], evil.encode() + b"\0")
         self.assertEqual(out["scope"], cs.FULL)
         self.assertFalse(any(line.startswith("::") for line in err.splitlines()))
-        self.assertEqual(len(out), 3)
+        self.assertEqual(len(out), 4)
+
+    def test_feature_pr_passes_the_selected_paths(self):
+        argv = ["--event", "pull_request", "--base-ref", "dev", "--author", "MaxNize", "--files-from-stdin"]
+        out, _ = self.run_main(argv, b"App/Backend/app/features/tombola/donator_import/api/routes.py\0")
+        self.assertEqual(out["scope"], "pr-backend")
+        self.assertEqual(json.loads(out["scoped"]), ["pr-backend-tests"])
+        self.assertEqual(out["backend-paths"], "app/features/tombola/donator_import")
+
+    def test_release_and_dispatch_runs_never_get_a_selection(self):
+        for argv in (["--event", "pull_request", "--base-ref", "main"], ["--event", "workflow_dispatch"]):
+            with self.subTest(argv=argv):
+                out, _ = self.run_main(argv)
+                self.assertEqual(out, {"run": "true", "scope": "full", "scoped": "[]", "backend-paths": ""})
 
     def test_without_diff(self):
         out, _ = self.run_main(["--event", "push"])
-        self.assertEqual(out, {"run": "false", "scope": "skip", "scoped": "[]"})
+        self.assertEqual(out, {"run": "false", "scope": "skip", "scoped": "[]", "backend-paths": ""})
 
 
 class WorkflowSyncTest(unittest.TestCase):

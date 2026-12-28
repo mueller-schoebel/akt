@@ -19,8 +19,8 @@ on:
   # directly to a dependabot branch to fix a conflict) is dependabot[bot]
   # through, and since #946 only with a scoped suite chosen from the diff
   # (see `gate`; AT-219 had given them the full suite). Regular feature->dev
-  # PRs don't run tests here (excessive for day-to-day work, per AT-203) —
-  # they get the lightweight static checks from pr-dev-checks.yml (AT-246).
+  # PRs run the unit tests of the changed modules here (#73, jobs pr-*-tests)
+  # and get the static checks from pr-dev-checks.yml (AT-246).
   pull_request:
     branches: [main, dev]
   workflow_dispatch: # Ermöglicht manuelles Triggern
@@ -41,9 +41,10 @@ env:
 jobs:
   # AT-219: single source of truth for "should the full suite run" so each
   # job below doesn't have to re-derive the push/dependabot/dev-PR logic.
-  # Push-to-main and regular (non-dependabot) feature->dev PRs skip (same
-  # as before AT-219); PRs into main (release PR) and manual
-  # workflow_dispatch runs (incl. nightly-full.yml) get the full suite.
+  # Push-to-main skips. Feature->dev PRs get the unit tests of the changed
+  # modules, never the full suite (#73, scripts/ci/pr_tests.py). PRs into main
+  # (release PR) and manual workflow_dispatch runs (incl. nightly-full.yml)
+  # get the full suite.
   #
   # #946 (CI minutes budget): Dependabot PRs into dev no longer get the full
   # ~48 min suite. They get a scoped suite chosen from the files the PR
@@ -72,6 +73,7 @@ jobs:
       run-full-suite: ${{ steps.decide.outputs.run }}
       scoped-jobs: ${{ steps.decide.outputs.scoped }}
       scope: ${{ steps.decide.outputs.scope }}
+      backend-paths: ${{ steps.decide.outputs.backend-paths }}
     steps:
       # The decision lives in scripts/ci/ci_scope.py (tested). Depth 2 = the PR
       # merge commit plus its parents (base and PR head) for the diff.
@@ -90,17 +92,17 @@ jobs:
         run: |
           set -euo pipefail
           args=(--event "$EVENT_NAME" --base-ref "$BASE_REF" --author "$PR_AUTHOR")
-          if [[ "$EVENT_NAME" == "pull_request" && "$BASE_REF" == "dev" && "$PR_AUTHOR" == "dependabot[bot]" ]]; then
-            # NUL-separated, renames as delete + add. An unreadable diff leaves
-            # the file empty, which ci_scope.py turns into the full suite.
-            diff_file="$RUNNER_TEMP/pr-diff"
-            git diff --name-only --no-renames -z HEAD^1 HEAD > "$diff_file" || : > "$diff_file"
+          diff_file="$RUNNER_TEMP/pr-diff"
+          # NUL-separated, renames as delete + add. Without a readable diff,
+          # ci_scope.py picks every suite the event allows.
+          if [[ "$EVENT_NAME" == "pull_request" && "$BASE_REF" == "dev" ]] \
+              && git diff --name-only --no-renames -z HEAD^1 HEAD > "$diff_file"; then
             python3 scripts/ci/ci_scope.py "${args[@]}" --files-from-stdin < "$diff_file" > "$RUNNER_TEMP/scope.out"
           else
             python3 scripts/ci/ci_scope.py "${args[@]}" > "$RUNNER_TEMP/scope.out"
           fi
           cat "$RUNNER_TEMP/scope.out" >> "$GITHUB_OUTPUT"
-          grep -E '^(run|scope)=' "$RUNNER_TEMP/scope.out" | sed 's/^/gate output /' >> "$GITHUB_STEP_SUMMARY"
+          grep -E '^(run|scope|backend-paths)=' "$RUNNER_TEMP/scope.out" | sed 's/^/gate output /' >> "$GITHUB_STEP_SUMMARY"
 
   # #946: cheap stdlib checks of the workflow files themselves (SHA pins,
   # permissions, rulesets, make-target drift). Part of the full suite and the
@@ -700,6 +702,115 @@ jobs:
           retention-days: 30
           if-no-files-found: warn
 
+  # Feature PRs into dev (#73): the tests that scripts/ci/pr_tests.py selects for the
+  # changed modules, without coverage. Release PRs run backend-tests and frontend-tests.
+  pr-backend-tests:
+    name: Backend Tests (changed modules)
+    runs-on: ubuntu-latest
+    needs: [gate]
+    if: contains(fromJSON(needs.gate.outputs.scoped-jobs), 'pr-backend-tests')
+    timeout-minutes: 15
+
+    env:
+      # Throwaway per run: the role script creates super_admin_app with it and the
+      # isolation tests log in with it. No default in the code (#1141).
+      SUPER_ADMIN_DB_ROLE_PASSWORD: ci-super-admin-${{ github.run_id }}
+
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: tombola
+          POSTGRES_PASSWORD: ci-db-${{ github.run_id }}
+          POSTGRES_DB: tombola_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U tombola"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Setup Python
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+          cache: 'pip'
+          cache-dependency-path: App/Backend/requirements.txt
+
+      - name: Install dependencies
+        working-directory: App/Backend
+        run: |
+          pip install --upgrade pip
+          pip install -r requirements.txt
+          pip install -r requirements-dev.txt
+
+      - name: Provision super_admin_app Postgres role
+        working-directory: App/Backend
+        run: |
+          export PYTHONPATH="${PYTHONPATH}:$(pwd)"
+          python3 scripts/create_super_admin_db_role.py
+        env:
+          MAINTENANCE_DATABASE_URL: postgresql://tombola:ci-db-${{ github.run_id }}@localhost:5432/tombola_test
+          SUPER_ADMIN_ROLE_DATABASES: tombola_test
+
+      - name: Run selected tests
+        working-directory: App/Backend
+        run: |
+          export PYTHONPATH="${PYTHONPATH}:$(pwd)"
+          read -ra paths <<< "$BACKEND_PATHS"
+          pytest "${paths[@]:?no paths selected}" -n auto
+        env:
+          BACKEND_PATHS: ${{ needs.gate.outputs.backend-paths }}
+          FLASK_ENV: testing
+          SECRET_KEY: test-secret-key-${{ github.run_id }}
+          JWT_SECRET_KEY: test-jwt-secret-${{ github.run_id }}
+          TEST_DATABASE_URL: postgresql://tombola:ci-db-${{ github.run_id }}@localhost:5432/tombola_test
+          MAINTENANCE_DATABASE_URL: postgresql://tombola:ci-db-${{ github.run_id }}@localhost:5432/tombola_test
+          CORS_ORIGINS: http://localhost:5173,http://127.0.0.1:5173
+
+  pr-frontend-tests:
+    name: Frontend Tests (changed screens)
+    runs-on: ubuntu-latest
+    needs: [gate]
+    if: contains(fromJSON(needs.gate.outputs.scoped-jobs), 'pr-frontend-tests')
+    timeout-minutes: 15
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 2 # the PR merge commit and its base, for --changed
+          persist-credentials: false
+
+      - name: Setup Node.js
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: 'npm'
+          cache-dependency-path: package-lock.json
+
+      - name: Install dependencies
+        working-directory: App/Frontend
+        run: |
+          npm ci --prefer-offline --no-optional
+          # Explicitly install Rollup native bindings
+          npm install --no-save @rollup/rollup-linux-x64-gnu || true
+          # Explicitly install Rolldown's native binding (Vite 8 uses rolldown,
+          # not classic Rollup, for its dependency scan/build — also skipped by
+          # --no-optional)
+          npm install --no-save @rolldown/binding-linux-x64-gnu || true
+
+      - name: Run tests that import a changed file
+        working-directory: App/Frontend
+        env:
+          VITEST_MAX_FORKS: 2
+        run: npm run test:run -- --changed HEAD^1
+
   # Security-Checks früh ausführen für schnelle Rejection (bevor Unit-Tests)
   security-checks:
     name: Security Audit
@@ -1084,6 +1195,8 @@ jobs:
         frontend-tests,
         customer-pwa-tests,
         backend-tests,
+        pr-backend-tests,
+        pr-frontend-tests,
         security-checks,
         integration-tests,
         e2e-tests,
@@ -1116,6 +1229,8 @@ jobs:
           echo "| Frontend Tests | ${{ needs.frontend-tests.result }} |" >> $GITHUB_STEP_SUMMARY
           echo "| Customer PWA Tests | ${{ needs.customer-pwa-tests.result }} |" >> $GITHUB_STEP_SUMMARY
           echo "| Backend Tests | ${{ needs.backend-tests.result }} |" >> $GITHUB_STEP_SUMMARY
+          echo "| Backend Tests (changed modules) | ${{ needs.pr-backend-tests.result }} |" >> $GITHUB_STEP_SUMMARY
+          echo "| Frontend Tests (changed screens) | ${{ needs.pr-frontend-tests.result }} |" >> $GITHUB_STEP_SUMMARY
           echo "| Security Checks | ${{ needs.security-checks.result }} |" >> $GITHUB_STEP_SUMMARY
           echo "| Integration Tests | ${{ needs.integration-tests.result }} |" >> $GITHUB_STEP_SUMMARY
           echo "| Playwright E2E Tests | ${{ needs.e2e-tests.result }} |" >> $GITHUB_STEP_SUMMARY

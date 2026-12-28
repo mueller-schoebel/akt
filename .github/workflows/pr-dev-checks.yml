@@ -2,12 +2,13 @@ name: PR Checks (dev)
 
 # AT-246: lightweight CI for feature -> dev pull requests.
 #
-# tests.yml deliberately runs nothing for these PRs (AT-203: the full suite
+# tests.yml used to run nothing for these PRs (AT-203: the full suite
 # was too expensive per PR; AT-219 only re-enabled it for Dependabot). That
 # left the husky pre-push hook as the only guard, and hooks can be skipped.
 # This workflow re-runs the same static checks the pre-push hook runs, plus
 # the cheap structure/translation gates from tests.yml — no unit tests, no
-# Postgres, no build, no E2E.
+# Postgres, no build, no E2E. The unit tests of the changed modules run in
+# tests.yml (#73).
 #
 # Runtime budget: < 5 minutes wall-clock (jobs run in parallel; each has a
 # hard timeout below). If a step pushes the workflow over budget, move it to
@@ -169,7 +170,7 @@ jobs:
 
       # #946: CI minutes report (fake gh, no GitHub calls) and the tests.yml scope decision.
       - name: Test CI minutes report and CI scope
-        run: python3 -m unittest scripts/ci/ci_minutes_report_test.py scripts/ci/ci_scope_test.py
+        run: python3 -m unittest scripts/ci/ci_minutes_report_test.py scripts/ci/ci_scope_test.py scripts/ci/pr_tests_test.py
 
       # AT-276: project status rules (pull request and release events).
       - name: Test project-status rules
