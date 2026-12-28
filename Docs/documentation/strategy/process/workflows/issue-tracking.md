@@ -132,7 +132,7 @@ Code and tests: `scripts/workflow/`.
 | `make claim ISSUE=<n>` | Claim before working: branch `<type>/issue-<n>-<slug>` with one empty commit on `dev`, assignee, Status In Progress, Worked by, draft PR into `dev` with `Refs #<n>` | yes |
 | `make board` | Open items of this repository per status, with priority, assignee, Worked by and PR; flags `STALE` (PR without update for `CLAIM_STALE_HOURS`, default 48), `DOUBLE`, `NO-PR` | no |
 | `make status-check` | Compares the board with issues and PRs; fails on drift | no |
-| `make pr [PR=<n>]` | Pushes the current branch and marks its draft PR into `dev` ready | yes |
+| `make pr [PR=<n>]` | Marks the draft PR of the current branch into `dev` ready, then pushes | yes |
 
 **Claim.** It refuses, and writes nothing, when the issue is closed or `human-only`, assigned to
 somebody else, named by an open PR into `dev`, already has an `issue-<n>` branch, is On dev or Done
@@ -149,7 +149,9 @@ Done (closed as not planned or duplicate is fine). Missing priority and In Progr
 
 **Ready for review.** `make pr` refuses on `main`, `dev`, uncommitted changes, a branch without file
 changes, a PR that is not into `dev` or names no issue, a Handoff section still holding the claim
-text, and a title that fails commitlint.
+text, and a title that fails commitlint. It marks the PR ready before the push, so that no run for a
+draft can block it, and turns it back into a draft if the push fails (for example in the pre-push hook).
+Until the push is through, the PR is ready with its old commits: do not merge it in that time.
 
 ## Labels
 

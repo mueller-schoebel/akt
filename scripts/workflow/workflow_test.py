@@ -127,8 +127,6 @@ class FakeRun:
             state = argv[argv.index("--state") + 1]
             return json.dumps(self.open_prs if state == "open" else self.merged_prs)
         if head == ["gh", "pr", "view"]:
-            if argv[-1] == "headRefOid":
-                return json.dumps({"headRefOid": "h" * 40})
             return json.dumps(self.open_prs[0])
         if head == ["gh", "pr", "create"]:
             return "https://example.invalid/pull/9\n"
@@ -320,15 +318,47 @@ class BoardTest(unittest.TestCase):
 
 class ReadyTest(unittest.TestCase):
     def ready(self, fake, number=None):
-        return wf.ready(make_board(fake), fake, number, log=lambda _: None, sleep=lambda _: None)
+        return wf.ready(make_board(fake), fake, number, log=lambda _: None)
 
-    def test_pushes_the_own_branch_and_marks_ready(self):
+    PUSH = ["git", "push", "origin", "HEAD:refs/heads/feat/x"]
+    READY = ["gh", "pr", "ready", "3", "--repo", REPO]
+
+    def test_marks_ready_before_it_pushes_the_own_branch(self):
+        # Pushing a draft first starts a second run that can cancel the ready one (#131).
         fake = FakeRun(open_prs=[pull(3, head="feat/x")])
         self.assertEqual(self.ready(fake), 0)
-        self.assertEqual(
-            fake.writes,
-            [["git", "push", "origin", "HEAD:refs/heads/feat/x"], ["gh", "pr", "ready", "3", "--repo", REPO]],
-        )
+        self.assertEqual(fake.writes, [self.READY, self.PUSH])
+
+    def test_ready_pr_is_only_pushed(self):
+        fake = FakeRun(open_prs=[pull(3, head="feat/x", isDraft=False)])
+        self.assertEqual(self.ready(fake), 0)
+        self.assertEqual(fake.writes, [self.PUSH])
+
+    def test_failed_push_turns_the_pr_back_into_a_draft(self):
+        fake = FakeRun(open_prs=[pull(3, head="feat/x")], fail=lambda a: a[:2] == ["git", "push"])
+        with self.assertRaises(subprocess.CalledProcessError):
+            self.ready(fake)
+        self.assertEqual(fake.writes, [self.READY, [*self.READY, "--undo"]])
+
+    def test_failed_push_leaves_a_ready_pr_ready(self):
+        fake = FakeRun(open_prs=[pull(3, head="feat/x", isDraft=False)], fail=lambda a: a[:2] == ["git", "push"])
+        with self.assertRaises(subprocess.CalledProcessError):
+            self.ready(fake)
+        self.assertEqual(fake.writes, [])
+
+    def test_failed_undo_is_reported_and_the_push_error_stays(self):
+        fake = FakeRun(open_prs=[pull(3, head="feat/x")], fail=lambda a: a[:2] == ["git", "push"] or "--undo" in a)
+        lines = []
+        with self.assertRaises(subprocess.CalledProcessError) as raised:
+            wf.ready(make_board(fake), fake, None, log=lines.append)
+        self.assertEqual(raised.exception.cmd[:2], ["git", "push"])
+        self.assertIn("gh pr ready 3 --undo", "\n".join(lines))
+
+    def test_nothing_is_pushed_when_marking_ready_fails(self):
+        fake = FakeRun(open_prs=[pull(3, head="feat/x")], fail=lambda a: a[:3] == ["gh", "pr", "ready"])
+        with self.assertRaises(subprocess.CalledProcessError):
+            self.ready(fake)
+        self.assertNotIn(self.PUSH, fake.calls)
 
     def test_refusals_write_nothing(self):
         def with_branch(name, **kwargs):
