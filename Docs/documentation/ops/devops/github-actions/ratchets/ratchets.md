@@ -42,6 +42,16 @@ Where it runs: `migration-checks` in `tests.yml` runs for PRs into `main` (the d
 - **New gap**: add an index in a migration. A baseline entry is not an option.
 - Baseline 2026-12-08: 14 entries (default 8, org 6), e.g. `token_blacklist: fk(user_id)`, `items: year` (no index besides the primary key), `winning_number: year` (only the unique `(number, year)` exists).
 
+## Lint and type suppressions (#26)
+
+`scripts/ci/check_suppressions.py` (tests in `check_suppressions_test.py`) runs in `PR Checks (dev)` (backend job, so it is part of the required `PR Fast Check`) and in `pre-push`. `.ratchets/suppressions-baseline.json` lists, per file, how often each `<directive>:<rule>` occurs. It covers all Python, TypeScript and JavaScript files of the repository, including the PP team's paths: `noqa` (also file-wide `ruff:`/`flake8:`), `type: ignore`, `pyright:`, `mypy:`, `pylint: disable`, `nosec`, `nosemgrep`, `eslint-disable*`, inline `/* eslint rule: off */`, `@ts-ignore` / `@ts-expect-error` / `@ts-nocheck` and `fallow-ignore-*`. A directive without a rule has the key `*`. It is not a `ratchet.py` total, because a total would let a new suppression hide behind a removed one.
+
+- **New suppression** (higher count): fix the finding. If it is really needed, raise the count in the baseline by hand, say why next to the directive and in the PR; the reviewer approves that diff.
+- **Removed suppression** (lower count): `python3 scripts/ci/check_suppressions.py --update`. It only lowers counts.
+- **Moved or renamed file**: move its entry in the baseline.
+
+Limits: the gate makes every new suppression visible in the baseline diff, it does not enforce a human approval. The script and baseline come from the PR's own checkout, and branch protection requires no approving review. Rule exclusions in tool configs (`per-file-ignores`, ESLint config) are not scanned. A swap of one suppression for another with the same file, directive and rule is not detected.
+
 ## Update procedure
 
 - **Better** (coverage up, list shrunk): run `python3 scripts/ci/ratchet.py check --update [--coverage-xml ...] [--eslint-json ...]`. It writes only improvements and never a worsening, then commit the baseline file.
