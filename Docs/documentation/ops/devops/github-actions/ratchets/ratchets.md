@@ -17,6 +17,7 @@ A measured value that gets **worse** than its baseline fails the check. A value 
 | `trivy_ignored_vulnerabilities` | lower     | `- id:` entries in `.trivyignore.yaml`           | same                                         |
 | `a11y_violations`               | lower     | serious/critical axe rule violations per screen/theme in `App/Frontend/a11y-report/` | `tests.yml` E2E job (AT-304) |
 | `semgrep_tenant_findings`       | lower     | results of the `tenant-*` rules in `semgrep --json` (`make lint-semgrep`) | `PR Checks (dev)` backend job (AT-351) |
+| `skill_findings`                | lower     | entries of `BASELINE` (`check_skills.py`)        | `PR Checks (dev)` backend job, `pre-push` (#43) |
 
 Current values live only in the baseline file. Coverage has a `tolerance` of 0.2 percentage points so xdist or timing noise does not fail a PR; `--cov-fail-under` in `tests.yml` stays as the hard floor. Metrics whose input is external (coverage, eslint, a11y, semgrep) are skipped when the matching `--coverage-xml` / `--eslint-json` / `--a11y-report` / `--semgrep-json` flag is absent, so `python3 scripts/ci/ratchet.py check` (pre-push, under 1 s) only checks the self-measuring ones.
 
@@ -29,6 +30,12 @@ Baseline 2026-10-23 (12): `label` (critical) on every org screen for one header 
 ## Semgrep tenant findings (AT-351)
 
 `semgrep-json` counts results whose rule id starts with `rule_prefix` (`tenant-`). Semgrep scan errors or a scan of zero files are an error (exit 2), not an improvement. Baseline 2026-10-28: 0 (all four rules, `App/Backend/app` without tests). Rules and allowlist: [security scanning](../../../security/security-practices/security-scanning.md#semgrep-tenant-isolation-rules-at-351).
+
+## Skill findings (#43)
+
+`scripts/ci/check_skills.py` checks every agent skill: `SKILL.md` with frontmatter, `name` equal to the folder, `description` starting with `Use when`, no reference to a missing file, and a `## Check` section that runs an existing make target (a skill without one counts as unfinished). Path references are Markdown links and code spans starting with a repo-root folder such as `App/` or `Docs/`; `app/...` or `src/...` shorthand is not checked. Scope: `.agents/skills`, `SKILL.md` files below `.github/agents/skills` (none yet) and the Claude-only skills in `.claude/skills`.
+
+Open findings are named entries in `BASELINE` in the script, so a new finding cannot hide behind a fixed one. A new finding and a stale entry both fail. After fixing a skill, remove its entries and run `python3 scripts/ci/ratchet.py check --update`.
 
 ## DB index gaps (AT-318)
 

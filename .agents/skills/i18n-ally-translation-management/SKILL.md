@@ -19,8 +19,8 @@ Manage translations for the AdventskalenderTombola frontend using **i18n-ally** 
 - VS Code installed with i18n-ally extension (auto-recommended)
 - Project has `.i18nrc.json` configuration (✅ already set up)
 - Frontend translation files exist:
-  - `App/Frontend/src/shared/i18n/locales/de.json`
-  - `App/Frontend/src/shared/i18n/locales/en.json`
+  - `App/Frontend/src/shared/i18n/locales/shared.de.json`
+  - `App/Frontend/src/shared/i18n/locales/shared.en.json`
 
 ## Quick Start
 
@@ -295,11 +295,11 @@ See [i18n Testing](../Testing/i18n-testing.md) for validation scripts.
 ## Resources
 
 - [i18n-ally GitHub](https://github.com/lokalise/i18n-ally)
-- [Project i18n Architecture](../../Architecture/i18n-architecture.md)
-- [i18n-ally Setup Guide](../i18n-ally-setup.md)
-- [i18n-ally Quick Reference](../i18n-ally-quick-reference.md)
-- [Frontend i18n Setup](../frontend/i18n-setup.md)
-- [Contributing Guide](../contributing-guide.md)
+- [Project i18n Architecture](../../../Docs/documentation/architecture/backend/localization/i18n-architecture.md)
+- [i18n-ally Setup Guide](../../../Docs/guides/localization/i18n-ally-setup.md)
+- [i18n-ally Quick Reference](../../../Docs/guides/localization/i18n-ally-quick-reference.md)
+- [Frontend i18n Setup](../../../Docs/guides/localization/frontend/i18n-setup.md)
+- [Contributing Guide](../../../Docs/guides/contributing-guide.md)
 
 ## Related Skills
 
