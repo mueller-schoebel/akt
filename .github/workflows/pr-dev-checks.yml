@@ -117,6 +117,12 @@ jobs:
       - name: Check review principles register
         run: python3 scripts/check_principles.py
 
+      # #58: .claude/skills are real copies of .agents/skills (symlinks break on Windows).
+      - name: Check skill copies (.claude/skills)
+        run: |
+          python3 scripts/sync_skills.py --check
+          python3 -m unittest scripts/sync_skills_test.py
+
       # AT-247: every action pinned to a commit SHA, every workflow with a
       # top-level `permissions:` block.
       - name: Check workflow hardening (SHA pins, permissions)
