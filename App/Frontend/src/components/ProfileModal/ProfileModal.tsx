@@ -57,9 +57,9 @@ export function ProfileModal({ open, onClose }: ProfileModalProps) {
    */
   const handleSaveError = (error: unknown) => {
     const code = isApiError(error) ? error.errorCode : undefined
-    if (code === 'auth.invalid_credentials') {
-      const wrongPassword = t('profile.errors.current_password_wrong')
-      form.setFields([{ name: 'current_password', value: undefined, errors: [wrongPassword] }])
+    if (code === 'auth.reauth_invalid' || code === 'auth.reauth_required') {
+      const refused = translateApiError(error, t('profile.errors.save_failed'))
+      form.setFields([{ name: 'current_password', value: undefined, errors: [refused] }])
     } else if (code === 'user.password_too_weak') {
       form.setFields([{ name: 'password', errors: [translateApiError(error, t('profile.validation.password_too_weak'))] }])
     } else if (code === 'user.password_too_long') {

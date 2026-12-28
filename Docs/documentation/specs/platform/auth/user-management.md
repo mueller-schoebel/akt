@@ -97,17 +97,19 @@ _Admin permanently deletes a user account._
 
 ### 5. `POST /users/<int:user_id>/reset-password`
 
-_Admin resets a user's password._
+_Admin resets a user's password. Every reset needs the admin's own current password._
 
 - **Payload**:
 
   ```json
   {
-    "password": "NewSecurePassword123!"
+    "password": "NewSecurePassword123!",
+    "current_password": "AdminPass123!"
   }
   ```
 
 - **Response (200)**: Success message.
+- **Errors**: 400 `auth.reauth_required` (current password missing), 403 `auth.reauth_invalid` (wrong).
 
 ## UI Components
 
@@ -119,5 +121,5 @@ _Admin resets a user's password._
 3. **Modals**:
    - **Create User Modal**: Username, email, password, and role selector.
    - **Edit User Modal**: Email, role selector, and active/inactive status toggle.
-   - **Reset Password Modal**: New password input with validation rules.
+   - **Reset Password Modal**: New password input with validation rules and the admin's own current password.
    - **Delete Confirm**: Ant Design `Popconfirm` for delete operations.

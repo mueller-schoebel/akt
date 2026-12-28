@@ -22,6 +22,9 @@ from app.features.membership.auth.api.user_routes import (
     _current_organization_id,
     _target_user,
 )
+from app.features.membership.auth.domain.admin_lockout_guard import (
+    lock_actor_and_target,
+)
 from app.features.membership.auth.domain.admin_reauth import (
     ACTION_GRANT_PERMISSIONS,
     log_admin_privileged_action,
@@ -52,7 +55,8 @@ class UserPermissions(Resource):
         organization_id = _current_organization_id()
         caller = get_current_user()
 
-        _target_user(user_id, organization_id)  # 404 for other orgs before any password check
+        target = _target_user(user_id, organization_id)  # 404 for other orgs before any password check
+        lock_actor_and_target(target, caller.id)
         actions = [ACTION_GRANT_PERMISSIONS] if UserPermissionService.adds_grants(user_id, features) else []
         require_admin_reauth(caller, actions=actions, target_id=user_id)
         permissions = UserPermissionService.set_user_permissions(

@@ -57,26 +57,19 @@ function endSession(getOnUnauthorized: () => (() => void) | null): void {
 }
 
 /**
- * A 401 with this error code means a submitted password was wrong (e.g. the
- * `current_password` of `PUT /api/auth/profile`), not that the session is dead:
- * refreshing and replaying would only spend a second attempt of the re-auth rate limit.
- */
-const WRONG_PASSWORD_ERROR_CODE = 'auth.invalid_credentials'
-
-/**
- * Whether a failed response should trigger a token refresh + retry.
+ * Whether a failed response should trigger a token refresh + retry. A 401 outside the auth
+ * endpoints always concerns the token: a refused `current_password` is a 400 or 403
+ * (`auth.reauth_required` / `auth.reauth_invalid`).
  * @param {AxiosError} error - The failed response's error.
- * @returns {boolean} True for a first-time 401 on a non-auth endpoint that is not a wrong-password answer.
+ * @returns {boolean} True for a first-time 401 on a non-auth endpoint.
  */
 function shouldRefresh(error: AxiosError): boolean {
   const originalRequest = error.config as RetriableConfig | undefined
-  const errorCode = (error.response?.data as { error_code?: string } | undefined)?.error_code
   return (
     error.response?.status === 401 &&
     !!originalRequest &&
     !originalRequest._retry &&
-    !isNoRefreshPath(originalRequest.url) &&
-    errorCode !== WRONG_PASSWORD_ERROR_CODE
+    !isNoRefreshPath(originalRequest.url)
   )
 }
 

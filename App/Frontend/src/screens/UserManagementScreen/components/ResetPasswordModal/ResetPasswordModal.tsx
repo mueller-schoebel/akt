@@ -20,7 +20,7 @@ export interface ResetPasswordModalProps {
 export function ResetPasswordModal({ open, user, currentUser, onCancel, onReset, t }: ResetPasswordModalProps) {
   const [form] = Form.useForm()
   const [passwordValue, setPasswordValue] = useState('')
-  const { forced, handleReauthError } = useReauthField(form, open)
+  const { handleReauthError } = useReauthField(form, open)
   const isSelf = !!user && !!currentUser && currentUser.id === user.id
 
   useEffect(() => {
@@ -83,8 +83,8 @@ export function ResetPasswordModal({ open, user, currentUser, onCancel, onReset,
           <Input.Password onChange={(e) => setPasswordValue(e.target.value)} />
         </Form.Item>
         <PasswordRequirements value={passwordValue} t={t} />
-        {/* Resetting another admin's password needs the caller's current password (#868). */}
-        {(user?.role === 'admin' || forced) && <CurrentPasswordField t={t} />}
+        {/* Every reset needs the signed-in admin's own current password. */}
+        <CurrentPasswordField t={t} hint={t('users.reauth.reset_password_hint')} />
       </Form>
     </Modal>
   )

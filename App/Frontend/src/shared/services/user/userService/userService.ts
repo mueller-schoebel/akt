@@ -112,8 +112,8 @@ export const userService = {
    * Reset user password (admin only).
    * @param {number} id - User ID.
    * @param {string} password - New password.
-   * @param {string} [currentPassword] - The signed-in admin's own password; required
-   *   when the target is an admin (#868), omitted from the body otherwise.
+   * @param {string} [currentPassword] - The signed-in admin's own password; the backend
+   *   requires it for every reset.
    * @returns {Promise<{ message: string }>} Success message.
    */
   resetPassword: async (

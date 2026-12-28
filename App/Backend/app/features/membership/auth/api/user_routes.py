@@ -168,6 +168,7 @@ class UserDetail(Resource):
     @auth_ns.response(400, "Validation error or current password missing", error_model)
     @auth_ns.response(403, "Admin access required or current password wrong", error_model)
     @auth_ns.response(404, "User not found", error_model)
+    @auth_ns.response(409, "Email address already exists", error_model)
     @auth_ns.response(429, "Rate limit exceeded", error_model)
     @admin_required
     @reauth_limit()
@@ -188,8 +189,7 @@ class UserDetail(Resource):
             updated_fields["is_active"] = validate_is_active(data["is_active"])
 
         target = _target_user(user_id, organization_id)  # #991: guards; re-auth decided on the locked row
-        email, is_active = updated_fields.get("email"), updated_fields.get("is_active")
-        actions = lock_for_admin_update(caller, target, new_role=role, new_email=email, new_is_active=is_active)
+        actions = lock_for_admin_update(caller, target, new_role=role, new_email=updated_fields.get("email"), new_is_active=updated_fields.get("is_active"))
         require_admin_reauth(caller, actions=actions, target_id=user_id)
         user = UserService.update_user(user_id, organization_id=organization_id, actor_id=caller.id, **updated_fields)
         log_admin_privileged_action(caller, user_id, actions)

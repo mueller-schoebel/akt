@@ -34,8 +34,8 @@ def update_own_credentials(user_id: int, email: str | None = None, password: str
     Raises:
         NotFoundError: ``user.not_found`` if the user does not exist.
         AlreadyExistsError: ``user.email_exists`` if another user of the
-            organization took the email between the pre-check and the commit
-            (unique constraint ``uq_user_org_email``).
+            organization has the email, found by the pre-check or by the unique
+            constraint ``uq_user_org_email`` at commit.
         DatabaseError: ``user.update_failed`` if the commit violates any
             other constraint; any other error propagates after the rollback.
     """

@@ -332,6 +332,7 @@ describe('UserManagementScreen', () => {
 
     // Fill new password
     await user.type(screen.getByLabelText('Neues Passwort'), 'NewPassword123!')
+    await user.type(screen.getByLabelText('Ihr aktuelles Passwort'), 'AdminPass123!')
 
     // Submit
     const submitBtn = screen.getByRole('button', { name: /OK/i })
@@ -340,6 +341,7 @@ describe('UserManagementScreen', () => {
     await waitFor(() => {
       expect(capturedBody).toEqual({
         password: 'NewPassword123!',
+        current_password: 'AdminPass123!',
       })
     })
 
@@ -683,7 +685,7 @@ describe('UserManagementScreen', () => {
     it('reveals the password field when the backend answers auth.reauth_required', async () => {
       setupDefaultHandlers()
       server.use(
-        http.post('*/api/auth/users/2/reset-password', () =>
+        http.put('*/api/auth/users/2', () =>
           HttpResponse.json(
             { error: 'This action requires your current password', error_code: 'auth.reauth_required' },
             { status: 400 }
@@ -694,12 +696,12 @@ describe('UserManagementScreen', () => {
       render(<UserManagementScreen />, { wrapper: TestWrapper })
       const user = userEvent.setup()
       await waitForTableLoad()
-      fireEvent.click(screen.getAllByRole('button', { name: /Passwort zurücksetzen/ })[1])
+      fireEvent.click(screen.getAllByRole('button', { name: /Benutzer bearbeiten/ })[1])
       const dialog = within(await screen.findByRole('dialog'))
 
       expect(dialog.queryByLabelText('Ihr aktuelles Passwort')).toBeNull()
-      fireEvent.change(dialog.getByLabelText('Neues Passwort'), {
-        target: { value: 'NewPassword123!' },
+      fireEvent.change(dialog.getByLabelText('E-Mail-Adresse'), {
+        target: { value: 'renamed@example.com' },
       })
       await user.click(dialog.getByRole('button', { name: /OK/i }))
 

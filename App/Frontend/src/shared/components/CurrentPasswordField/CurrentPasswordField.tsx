@@ -17,7 +17,7 @@ export interface CurrentPasswordFieldProps {
  * Required password field asking the signed-in admin for their own current password.
  *
  * Rendered only when the backend requires re-authentication (creating an admin,
- * promoting a user to admin, resetting the password or changing the email of
+ * promoting a user to admin, resetting any user's password, changing the email of
  * another admin; demoting, deactivating or deleting an admin, or granting a new
  * permission, #991); an unmounted field is left out of the submitted form values.
  * @param props - Component props

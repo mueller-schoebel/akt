@@ -279,10 +279,10 @@ describe('apiService token refresh', () => {
         profileCalls += 1
         return HttpResponse.json(
           {
-            error: 'Current password is missing or incorrect',
-            error_code: 'auth.invalid_credentials',
+            error: 'Current password is incorrect',
+            error_code: 'auth.reauth_invalid',
           },
-          { status: 401 }
+          { status: 403 }
         )
       })
     )
@@ -293,7 +293,7 @@ describe('apiService token refresh', () => {
     expect(profileCalls).toBe(1)
     expect(onUnauthorized).not.toHaveBeenCalled()
     expect(getAccessToken()).toBe('valid')
-    expect((error as ApiError).errorCode).toBe('auth.invalid_credentials')
+    expect((error as ApiError).errorCode).toBe('auth.reauth_invalid')
   })
 
   it('still refreshes and replays a profile update whose access token expired', async () => {

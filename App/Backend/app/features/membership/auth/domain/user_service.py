@@ -14,7 +14,6 @@ from app.core.shared.exceptions import (
     AlreadyExistsError,
     DatabaseError,
     NotFoundError,
-    ValidationError,
 )
 from app.core.shared.utils.user_validation import validate_username
 from app.features.membership.auth.domain.admin_lockout_guard import (
@@ -110,7 +109,7 @@ class UserService:
                         User.organization_id == user.organization_id,
                     ).first()
                     if existing:
-                        raise ValidationError(
+                        raise AlreadyExistsError(
                             "Failed to update user: Email address already exists",
                             error_code="user.email_exists",
                         )

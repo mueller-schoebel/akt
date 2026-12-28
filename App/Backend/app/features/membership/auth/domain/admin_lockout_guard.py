@@ -19,11 +19,18 @@ active admin, so a parallel demotion of the actor cannot slip through.
 
 The routes lock before they decide which changes need re-auth
 (``lock_for_admin_update`` / ``lock_for_admin_delete``), so that decision is
-made on the locked row, not on an older snapshot.
+made on the locked row, not on an older snapshot. Password resets and permission
+changes lock with ``lock_actor_and_target``, in the same order.
 """
 
+from sqlalchemy.exc import InvalidRequestError
+
 from app import db
-from app.core.shared.exceptions import PermissionError, ValidationError
+from app.core.shared.exceptions import (
+    NotFoundError,
+    PermissionError,
+    ValidationError,
+)
 from app.features.membership.auth.domain.admin_reauth import (
     ACTION_DELETE_ADMIN,
     ADMIN_ROLE,
@@ -149,8 +156,23 @@ def lock_target_for_change(
         _lock_admins_and_check(target, actor_id)
 
 
-def _lock_admins_and_check(target: User, actor_id: int | None) -> None:
-    """Lock the org's active admins (``SELECT ... FOR UPDATE``) and refuse removing the last one."""
+def lock_actor_and_target(target: User, actor_id: int | None) -> set[int]:
+    """Lock the org's active admins and ``target``, and re-check the actor's admin role.
+
+    Same lock order as ``lock_target_for_change``: admin set first, then the single row.
+    Afterwards the actor and ``target`` reflect the locked rows.
+
+    Args:
+        target: The user the request changes.
+        actor_id: The acting admin, or ``None`` for trusted tooling without one.
+
+    Returns:
+        The ids of the organization's active admins.
+
+    Raises:
+        PermissionError: ``auth.admin_required`` if the actor is not an active admin.
+        NotFoundError: ``user.not_found`` if ``target`` no longer exists.
+    """
     admins = (
         User.query.filter(
             User.organization_id == target.organization_id,
@@ -167,9 +189,16 @@ def _lock_admins_and_check(target: User, actor_id: int | None) -> None:
         raise PermissionError("Admin access required", error_code="auth.admin_required")
     if target.id not in admin_ids:
         # Not (or no longer) an active admin: re-read it under a lock, nothing to protect.
-        db.session.refresh(target, with_for_update=True)
-        return
-    if len(admin_ids) == 1:
+        try:
+            db.session.refresh(target, with_for_update=True)
+        except InvalidRequestError as exc:  # the row is gone
+            raise NotFoundError("User not found", error_code="user.not_found") from exc
+    return admin_ids
+
+
+def _lock_admins_and_check(target: User, actor_id: int | None) -> None:
+    """Lock the org's active admins (``SELECT ... FOR UPDATE``) and refuse removing the last one."""
+    if lock_actor_and_target(target, actor_id) == {target.id}:
         raise ValidationError(
             "The last active admin of an organization cannot be demoted, deactivated or deleted",
             error_code="user.last_admin",

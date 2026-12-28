@@ -1,7 +1,6 @@
 """Admin password reset of another user in the caller's own organization.
 
-Resetting another admin's password needs the caller's ``current_password``
-(#868); an admin's own password changes only through ``PUT /api/auth/profile``.
+Every reset needs the caller's ``current_password``; an admin's own password changes only through ``PUT /api/auth/profile``.
 """
 
 from flask_jwt_extended import get_current_user
@@ -20,8 +19,12 @@ from app.features.membership.auth.api.user_routes import (
     _current_organization_id,
     _target_user,
 )
+from app.features.membership.auth.domain.admin_lockout_guard import (
+    lock_actor_and_target,
+)
 from app.features.membership.auth.domain.admin_reauth import (
     ACTION_RESET_ADMIN_PASSWORD,
+    ACTION_RESET_USER_PASSWORD,
     ADMIN_ROLE,
     log_admin_privileged_action,
 )
@@ -39,7 +42,7 @@ class UserResetPassword(Resource):
     @auth_ns.doc("reset_user_password", security="jwt")
     @auth_ns.expect(user_reset_password_model, validate=True)
     @auth_ns.response(200, "Password reset successfully")
-    @auth_ns.response(400, "Validation error or current password missing (admin target)", error_model)
+    @auth_ns.response(400, "Validation error or current password missing", error_model)
     @auth_ns.response(403, "Admin access required or current password wrong", error_model)
     @auth_ns.response(404, "User not found", error_model)
     @auth_ns.response(429, "Rate limit exceeded", error_model)
@@ -48,8 +51,7 @@ class UserResetPassword(Resource):
     def post(self, user_id):
         """Reset a user's password (admin only, scoped to the caller's own organization).
 
-        Resetting another admin's password requires the caller's
-        ``current_password`` (#868).
+        Every reset requires the caller's ``current_password``.
         """
         organization_id = _current_organization_id()
         UserService.reject_if_demo_org(organization_id)
@@ -58,7 +60,8 @@ class UserResetPassword(Resource):
 
         data = auth_ns.payload or {}
         target = _target_user(user_id, organization_id)
-        actions = [ACTION_RESET_ADMIN_PASSWORD] if target.role == ADMIN_ROLE else []
+        lock_actor_and_target(target, caller.id)
+        actions = [ACTION_RESET_ADMIN_PASSWORD if target.role == ADMIN_ROLE else ACTION_RESET_USER_PASSWORD]
         require_admin_reauth(caller, actions=actions, target_id=user_id)
 
         password = data.get("password", "")
