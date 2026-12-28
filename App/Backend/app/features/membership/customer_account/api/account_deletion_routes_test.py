@@ -3,6 +3,10 @@
 from app import db
 from app.core.shared.db.org_engine import get_org_session
 from app.features.membership.customer.domain.models import Customer
+from app.features.membership.customer_account.api.customer_auth_cookies import (
+    CUSTOMER_CSRF_COOKIE,
+    CUSTOMER_REFRESH_COOKIE,
+)
 from app.features.membership.customer_account.domain.models import (
     CustomerAccount,
     CustomerAccountOrgLink,
@@ -18,6 +22,18 @@ def _register_and_get_headers(client, email="buyer@example.com"):
     data = response.get_json()
     token = data["access_token"]
     return {"Authorization": f"Bearer {token}"}, data["account"]["id"]
+
+
+SESSION_COOKIES = {CUSTOMER_REFRESH_COOKIE, CUSTOMER_CSRF_COOKIE}
+
+
+def _cleared_cookies(response) -> set[str]:
+    """Names of the cookies the response deletes."""
+    return {
+        header.split("=", 1)[0]
+        for header in response.headers.getlist("Set-Cookie")
+        if "Max-Age=0" in header
+    }
 
 
 class TestDeleteAccount:
@@ -74,11 +90,37 @@ class TestDeleteOrgData:
         )
 
         assert response.status_code == 200
-        assert response.get_json() == {"deleted": True, "anonymized": False}
+        assert response.get_json() == {
+            "deleted": True,
+            "anonymized": False,
+            "account_deleted": True,
+        }
+        # The login is gone with its last organization (#84): so is its session.
+        assert _cleared_cookies(response) == SESSION_COOKIES
         with app.app_context():
             session = get_org_session(test_organization["id"])
             assert session.get(Customer, customer_id) is None
             session.close()
+            assert db.session.get(CustomerAccount, account_id) is None
+
+    def test_kept_login_keeps_its_session(self, client, app, test_organization):
+        """Nothing erased, login kept: the session cookies are not deleted."""
+        headers, account_id = _register_and_get_headers(client, email="kept84@example.com")
+
+        response = client.delete(
+            f"/api/public/customer-portal/account/account/org-data/{test_organization['slug']}",
+            headers=headers,
+        )
+
+        assert response.status_code == 200
+        assert response.get_json() == {
+            "deleted": False,
+            "anonymized": False,
+            "account_deleted": False,
+        }
+        assert _cleared_cookies(response) == set()
+        with app.app_context():
+            assert db.session.get(CustomerAccount, account_id) is not None
 
     def test_unknown_org_slug_returns_404(self, client):
         """An unknown org slug returns 404 organization.not_found."""

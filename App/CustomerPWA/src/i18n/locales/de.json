@@ -35,7 +35,7 @@
       "sectionLabel": "Konto & Daten löschen",
       "deleteOrgDataButton": "Meine Daten in dieser Veranstaltung löschen",
       "deleteOrgDataConfirmTitle": "Daten in dieser Veranstaltung löschen?",
-      "deleteOrgDataConfirmBody": "Deine Kontaktdaten und Nummern in dieser Veranstaltung werden gelöscht. Falls für eine deiner Nummern bereits eine Auslosung stattgefunden hat, werden deine persönlichen Daten stattdessen anonymisiert, damit der Veranstalter seinen gesetzlichen Aufbewahrungspflichten nachkommen kann. Nummern aus bereits ausgelosten Jahren bleiben dann erhalten, sind aber nicht mehr dir zugeordnet.",
+      "deleteOrgDataConfirmBody": "Deine Kontaktdaten und Nummern in dieser Veranstaltung werden gelöscht. Falls für eine deiner Nummern bereits eine Auslosung stattgefunden hat, werden deine persönlichen Daten stattdessen anonymisiert, damit der Veranstalter seinen gesetzlichen Aufbewahrungspflichten nachkommen kann. Nummern aus bereits ausgelosten Jahren bleiben dann erhalten, sind aber nicht mehr dir zugeordnet. Wird dein Konto danach bei keiner anderen Veranstaltung mehr verwendet, wird es ebenfalls gelöscht und du wirst abgemeldet.",
       "deleteOrgDataConfirmButton": "Endgültig löschen",
       "deleteOrgDataDeletedMessage": "Deine Daten in dieser Veranstaltung wurden gelöscht.",
       "deleteOrgDataAnonymizedMessage": "Deine persönlichen Daten wurden anonymisiert, da für eine deiner Nummern bereits eine Auslosung stattgefunden hat.",

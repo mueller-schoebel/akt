@@ -17,6 +17,9 @@ from app.features.membership.customer_account.domain.models import (
     CustomerAccount,
     CustomerAccountOrgLink,
 )
+from app.features.membership.customer_account.domain.portal_account_release import (
+    release_after_self_deletion,
+)
 from app.features.membership.organization.domain.organization_model import (
     Organization,
 )
@@ -100,20 +103,23 @@ class CustomerAccountDeletionService:
         numbers of years without a draw are deleted. A `Customer` without
         drawn-year numbers is deleted outright, cascading to its numbers.
 
-        Unlike the admin delete, only this org's `CustomerAccountOrgLink`
-        is removed; the account itself stays (deleting it is
-        ``delete_account``). The link is removed even if no `Customer` is
-        left, so a retry cleans up after a call that failed between the
-        org-schema commit and the link delete.
+        Then this org's `CustomerAccountOrgLink` is removed and, if no other
+        organization uses the account, the account itself with its push
+        subscriptions (#84), by the same rule as the admin anonymization and
+        the retention run (``release_portal_accounts``). This also runs if no
+        `Customer` but a link is left, so a retry cleans up after a call that
+        failed between the org-schema commit and the portal step. An account
+        with neither `Customer` nor link here is never touched.
 
         Args:
             customer_account_id: The calling account's id.
             org_slug: The organization's public slug.
 
         Returns:
-            `{"deleted": bool, "anonymized": bool}` — exactly one is `True`
-            if the account had a `Customer` row in this org, both `False`
-            if it didn't (nothing to do).
+            `{"deleted": bool, "anonymized": bool, "account_deleted": bool}` —
+            exactly one of the first two is `True` if the account had a
+            `Customer` row in this org, both `False` if it didn't.
+            `account_deleted` tells whether the login is gone as well.
 
         Raises:
             NotFoundError: If `org_slug` doesn't resolve to an active
@@ -133,10 +139,22 @@ class CustomerAccountDeletionService:
             if customer is None:
                 # Nothing left in this org, but a link may be left over from
                 # an earlier call that failed after its org-schema commit.
-                CustomerAccountDeletionService._remove_org_link(
+                # Without a link nothing was erased here: keep the account.
+                has_link = (
+                    CustomerAccountOrgLink.query.filter_by(
+                        customer_account_id=customer_account_id,
+                        organization_id=organization.id,
+                    ).first()
+                    is not None
+                )
+                account_deleted = has_link and release_after_self_deletion(
                     customer_account_id, organization.id
                 )
-                return {"deleted": False, "anonymized": False}
+                return {
+                    "deleted": False,
+                    "anonymized": False,
+                    "account_deleted": account_deleted,
+                }
             customer_id = customer.id
             # Locks the customer's years against a concurrent draw until
             # the commit below, so the decision cannot go stale (#1043).
@@ -162,7 +180,6 @@ class CustomerAccountDeletionService:
                         "drawn_years": sorted(drawn),
                     },
                 )
-                anonymized_or_deleted = {"deleted": False, "anonymized": True}
             else:
                 # No drawn year, hence no DrawAssignment to scrub: every
                 # assignment belongs to a DrawResult (draw_result_id is NOT
@@ -170,22 +187,14 @@ class CustomerAccountDeletionService:
                 # make that number's year a drawn year.
                 session.delete(customer)
                 session.commit()
-                anonymized_or_deleted = {"deleted": True, "anonymized": False}
 
-            CustomerAccountDeletionService._remove_org_link(
-                customer_account_id, organization.id
+            account_deleted = release_after_self_deletion(
+                customer_account_id, organization.id, customer_id
             )
-            return anonymized_or_deleted
+            return {
+                "deleted": not drawn,
+                "anonymized": bool(drawn),
+                "account_deleted": account_deleted,
+            }
         finally:
             session.close()
-
-    @staticmethod
-    def _remove_org_link(customer_account_id: uuid.UUID, organization_id: uuid.UUID) -> None:
-        """Delete the account's link to one org, if there is one (idempotent)."""
-        link = CustomerAccountOrgLink.query.filter_by(
-            customer_account_id=customer_account_id,
-            organization_id=organization_id,
-        ).first()
-        if link is not None:
-            db.session.delete(link)
-            db.session.commit()

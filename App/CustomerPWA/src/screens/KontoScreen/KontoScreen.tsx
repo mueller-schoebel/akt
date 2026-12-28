@@ -74,8 +74,8 @@ export function KontoScreen() {
 
   /**
    * Clears the in-memory session and returns to the org's calendar after the
-   * account itself was just deleted. No logout call: the deletion's 204
-   * response already deleted the session cookies, and the CustomerAccount
+   * account itself was just deleted, directly or with its last org's data.
+   * No logout call: the deletion's response already deleted the session cookies, and the CustomerAccount
    * this token belongs to no longer exists.
    */
   const handleAccountDeleted = () => {

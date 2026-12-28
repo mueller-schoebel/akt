@@ -24,11 +24,11 @@ describe('DangerZone', () => {
     server.use(
       http.delete(
         '*/api/public/customer-portal/account/account/org-data/mein-verein',
-        () => HttpResponse.json({ deleted: true, anonymized: false })
+        () => HttpResponse.json({ deleted: true, anonymized: false, account_deleted: false })
       )
     )
 
-    renderWithI18n()
+    const { onAccountDeleted } = renderWithI18n()
     fireEvent.click(screen.getByRole('button', { name: 'Meine Daten in dieser Veranstaltung löschen' }))
     await waitFor(() => {
       expect(screen.getByRole('dialog')).toBeInTheDocument()
@@ -42,13 +42,33 @@ describe('DangerZone', () => {
       ).toBeInTheDocument()
     })
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    expect(onAccountDeleted).not.toHaveBeenCalled()
+  })
+
+  it('calls onAccountDeleted when the login went with its last organization', async () => {
+    server.use(
+      http.delete('*/api/public/customer-portal/account/account/org-data/mein-verein', () =>
+        HttpResponse.json({ deleted: true, anonymized: false, account_deleted: true })
+      )
+    )
+
+    const { onAccountDeleted } = renderWithI18n()
+    fireEvent.click(screen.getByRole('button', { name: 'Meine Daten in dieser Veranstaltung löschen' }))
+    await waitFor(() => screen.getByRole('dialog'))
+    expect(screen.getByText(/bei keiner anderen Veranstaltung/)).toBeInTheDocument()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Endgültig löschen' }))
+
+    await waitFor(() => {
+      expect(onAccountDeleted).toHaveBeenCalledTimes(1)
+    })
   })
 
   it('shows the anonymized message when a draw has taken place for one of the numbers', async () => {
     server.use(
       http.delete(
         '*/api/public/customer-portal/account/account/org-data/mein-verein',
-        () => HttpResponse.json({ deleted: false, anonymized: true })
+        () => HttpResponse.json({ deleted: false, anonymized: true, account_deleted: false })
       )
     )
 
@@ -93,7 +113,7 @@ describe('DangerZone', () => {
     server.use(
       http.delete('*/api/public/customer-portal/account/account/org-data/mein-verein', () => {
         called = true
-        return HttpResponse.json({ deleted: true, anonymized: false })
+        return HttpResponse.json({ deleted: true, anonymized: false, account_deleted: false })
       })
     )
 

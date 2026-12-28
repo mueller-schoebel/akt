@@ -17,8 +17,8 @@ Customers without any drawn-year number are deleted as before.
 The customer's own erasure request in the portal
 (``CustomerAccountDeletionService.delete_org_data``) uses
 ``lock_drawn_years`` and ``anonymize_keeping_drawn_years`` too (#987), so
-both paths keep the same numbers and leave the same marker; only the portal
-step differs. ``lock_drawn_years`` serializes the decision with a
+both paths keep the same numbers and leave the same marker. Both also delete
+a login no other organization uses (#84). ``lock_drawn_years`` serializes the decision with a
 concurrent draw (#1043).
 """
 

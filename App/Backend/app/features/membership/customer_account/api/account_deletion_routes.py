@@ -8,7 +8,7 @@ the bottom of routes.py, mirroring contact_routes.py.
 import uuid
 
 from flask import make_response
-from flask_restx import Resource
+from flask_restx import Resource, marshal
 
 from app.core.shared.common_models import error_model
 from app.core.shared.utils.auth import (
@@ -21,6 +21,7 @@ from app.features.membership.customer_account.api.api_models import (
 )
 from app.features.membership.customer_account.api.customer_auth_cookies import (
     clear_customer_session_cookies,
+    json_clearing_customer_session,
 )
 from app.features.membership.customer_account.domain.customer_account_deletion_service import (
     CustomerAccountDeletionService,
@@ -55,7 +56,7 @@ class CustomerAccountOrgDataDeletion(Resource):
     """Erase the calling account's data in one org (Konto screen, per-org)."""
 
     @customer_account_ns.doc("delete_customer_account_org_data", security="jwt")
-    @customer_account_ns.marshal_with(org_data_deletion_response)
+    @customer_account_ns.response(200, "Success", org_data_deletion_response)
     @customer_account_ns.response(404, "Organization not found", error_model)
     @customer_account_ns.response(403, "PWA disabled for this organization", error_model)
     @customer_account_required
@@ -63,9 +64,13 @@ class CustomerAccountOrgDataDeletion(Resource):
         """Delete (or anonymize) this org's Customer/WinningNumber data for the calling account.
 
         See `CustomerAccountDeletionService.delete_org_data`'s docstring for
-        the anonymize-instead-of-delete rule.
+        the anonymize-instead-of-delete rule. If no other org uses the
+        account, it is deleted too and the response deletes the session
+        cookies, as `DELETE /account` does (#84).
         """
         customer_account_id = uuid.UUID(get_current_customer_account_id())
-        return CustomerAccountDeletionService.delete_org_data(
+        result = CustomerAccountDeletionService.delete_org_data(
             customer_account_id=customer_account_id, org_slug=org_slug
         )
+        body = marshal(result, org_data_deletion_response)
+        return json_clearing_customer_session(body) if result["account_deleted"] else body

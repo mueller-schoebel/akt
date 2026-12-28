@@ -35,7 +35,7 @@
       "sectionLabel": "Delete account & data",
       "deleteOrgDataButton": "Delete my data in this event",
       "deleteOrgDataConfirmTitle": "Delete your data in this event?",
-      "deleteOrgDataConfirmBody": "Your contact details and numbers in this event will be deleted. If a draw has already taken place for one of your numbers, your personal data will be anonymized instead, so the organizer can meet their legal retention obligations. In that case, numbers from years that have already been drawn are kept, but are no longer linked to you.",
+      "deleteOrgDataConfirmBody": "Your contact details and numbers in this event will be deleted. If a draw has already taken place for one of your numbers, your personal data will be anonymized instead, so the organizer can meet their legal retention obligations. In that case, numbers from years that have already been drawn are kept, but are no longer linked to you. If your account is then no longer used for any other event, it will be deleted too and you will be logged out.",
       "deleteOrgDataConfirmButton": "Delete permanently",
       "deleteOrgDataDeletedMessage": "Your data in this event has been deleted.",
       "deleteOrgDataAnonymizedMessage": "Your personal data has been anonymized, since a draw has already taken place for one of your numbers.",
