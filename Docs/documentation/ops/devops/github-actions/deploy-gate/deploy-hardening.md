@@ -64,13 +64,10 @@ installed nightly backup unit is not the fail-closed repo version.
 Automatic (code only) on a failed health check. Manual, from `App/` on the production host:
 
 ```bash
-# compose also needs this build variable, which compose_prod.sh does not load
-export VITE_API_BASE_URL="$(sed -n 's/^VITE_API_BASE_URL=//p' Frontend/.env)"
 COMPOSE=./scripts/ops/compose_prod.sh ./scripts/deploy/deploy.sh rollback
 ```
 
 A bare `docker compose` does not work here: the variables it interpolates are not in the shell.
-The other commands on this page assume the same `export`.
 
 The images of the **last successful deploy** are the rollback target; a second consecutive failed
 deploy re-tags the (already rolled-back) running images, which is still the good version.
