@@ -12,6 +12,8 @@ runner differ.
    `tombola-rollback/<project>-<service>:previous` (a new tag keeps the old image from being pruned).
    If a running container's image is missing from the image store, that service is skipped with a
    `WARNING` on stderr and its old `:previous` tag is removed; the deploy continues.
+   It also saves the Caddyfile of the running `caddy` container to
+   `App/.deploy-rollback/Caddyfile` (if it cannot be read: `WARNING`, no saved copy).
 2. `docker compose build`.
 3. `backup`: `App/scripts/backup_db.sh` (pg_dump, roles, uploads; age-encrypted, see
    backup-encryption). Skipped on a first deploy (no db yet);
@@ -20,14 +22,21 @@ runner differ.
    image while the old backend keeps serving. A failed migration therefore never leaves a new backend
    running on a half-migrated schema; the job just fails with the old stack untouched.
 5. `release`: starts the new services, then the health check (below).
-6. On a failed health check: `rollback` recreates the services from the `:previous` images and the job
-   fails.
+6. On a failed health check: `rollback` recreates the services from the `:previous` images, restores
+   the saved Caddyfile and the job fails.
 
 ## Health check
 
 Retries for `HEALTH_TIMEOUT` (120 s) and fails the job otherwise: backend `GET /api/health` (checks the
 DB connection) inside the backend container, frontend and customer-pwa answering HTTP on port 80
-inside their containers, and in production the `caddy` container running.
+inside their containers.
+
+In production the site is also requested **through Caddy and TLS** (host `curl`,
+`--resolve <SITE_ADDRESS>:443:127.0.0.1`, certificate verified): `/api/health` must return the
+backend's `"status": "healthy"`, `/` and `/kunde/` must return the same page as the `frontend` and
+`customer-pwa` containers themselves. So the deploy host needs `curl` (checked by `snapshot`) and a
+published port 443 reachable on 127.0.0.1. An expired or missing certificate also fails the check;
+a rollback does not repair that.
 
 ## Guards
 
@@ -65,6 +74,13 @@ The rollback is per service: a service without a `:previous` image (its snapshot
 had no container) is logged as `rollback: no rollback image for <svc>, left as is`, and the other
 services are still restored.
 
+**Caddyfile:** if the saved copy differs from `App/Caddyfile` or from what the container serves,
+`rollback` writes it back to `App/Caddyfile` (the checkout is then modified until the next checkout)
+and recreates `caddy`. Without a readable saved copy it logs a `WARNING` and leaves the file as is.
+
+**Not rolled back:** the compose files and the image digests of `caddy`, `db` and the other
+third-party services stay on the new state.
+
 **Database:** migrations are forward-only. The old code must therefore run on the new schema
 (expand/contract): add columns/tables nullable or with defaults first, drop or rename them only in a
 later release after no running code reads them. A migration that breaks the previous release must say
@@ -81,3 +97,5 @@ real images, those are proven by the test deploy.
 
 `python3 -m unittest App/scripts/deploy/deploy_snapshot_test.py` covers the snapshot skip and the
 per-service rollback against a stubbed `docker` and `compose` (no daemon needed).
+`deploy_test.sh` additionally runs a real Caddy with a wrongly routing Caddyfile (release fails,
+rollback restores). Both run in the PR checks (`Backup Encryption Script Tests` job).
