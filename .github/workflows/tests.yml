@@ -391,7 +391,7 @@ jobs:
 
       # #946: a scoped npm Dependabot run skips integration-tests, which is
       # where the full suite builds the frontend. Build it here so a bundler or
-      # plugin bump that breaks `vite build` fails before auto-merge into dev.
+      # plugin bump that breaks `vite build` fails before the PR is merged into dev.
       - name: Production build (scoped npm Dependabot suite)
         if: needs.gate.outputs.scope == 'npm'
         working-directory: App/Frontend
@@ -545,7 +545,7 @@ jobs:
       # #946: a scoped pip Dependabot run skips integration-tests, which is
       # where the full suite boots `flask run` and probes /health. Do the same
       # boot check here (seconds) so a framework bump that breaks app start-up
-      # fails before auto-merge into dev.
+      # fails before the PR is merged into dev.
       - name: Boot smoke test (scoped pip Dependabot suite)
         if: needs.gate.outputs.scope == 'pip'
         working-directory: App/Backend
