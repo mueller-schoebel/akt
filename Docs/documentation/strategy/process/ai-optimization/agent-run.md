@@ -51,7 +51,10 @@ gates need both. Two small helpers remove the need for ad-hoc commands (which tr
 allow rules do not match commands that start with `PATH=...` or redirect into a file):
 
 - `make agent-setup` links `node_modules`, `App/Frontend/node_modules` and `App/Backend/venv` of the **main checkout**
-  into the worktree (existing paths are skipped). Run `make agent-setup ARGS=--remove` before finishing. Do not use
+  into the worktree (existing paths are skipped) and installs the git hooks (`.husky/_`; without it git skips
+  every hook silently). It exits 4 if the hooks or a usable backend venv are missing afterwards; if the main
+  checkout has no venv, create one in the worktree:
+  `python3 -m venv App/Backend/venv && make -C App/Backend install-dev`. Run `make agent-setup ARGS=--remove` before finishing. Do not use
   it for tasks that change dependencies: there, install for real with
   `make agent-run TARGET=custom ARGS="-- npm ci"` (remove the links first).
   It first compares the main checkout's installed packages (`node_modules/.package-lock.json`) with the worktree's

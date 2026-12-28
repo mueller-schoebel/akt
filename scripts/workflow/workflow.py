@@ -6,7 +6,7 @@
   and open a draft pull request into dev with ``Refs #n``. A failed step undoes the earlier ones.
 * ``board``: who works on which item of this repository; flags STALE, DOUBLE and NO-PR.
 * ``status-check``: compare the board with issues and pull requests; exit 1 on drift.
-* ``pr [<number>]``: push the current branch and mark its draft pull request ready.
+* ``pr [<number>]``: mark the draft pull request of the current branch ready, then push.
 
 Priority findings are hints: they never block and never change the exit code.
 Only items of this repository are read into the output; the board also holds other repositories.
@@ -24,7 +24,6 @@ import re
 import subprocess
 import sys
 import tempfile
-import time
 import uuid
 from collections.abc import Callable, Mapping
 from datetime import datetime, timezone
@@ -42,8 +41,6 @@ WORKED_BY = ("agent", "human")
 STALE_HOURS = 48  # starting value, not measured
 MERGED_PR_LIMIT = 500
 TITLE_LIMIT = 100  # commitlint header-max-length
-HEAD_WAIT_TRIES = 20
-HEAD_WAIT_SECONDS = 3
 UMLAUTS = str.maketrans({"ä": "ae", "ö": "oe", "ü": "ue", "ß": "ss"})
 # The old Jira key in front of a migrated title, e.g. "[AT-278] ".
 KEY_PREFIX_RE = re.compile(r"^\s*(\[[A-Za-z]+-\d+\]\s*)+")
@@ -500,9 +497,8 @@ def ready(
     number: int | None,
     *,
     log: Callable[[str], None] = print,
-    sleep: Callable[[float], None] = time.sleep,
 ) -> int:
-    """Push the current branch and mark its pull request into dev ready."""
+    """Mark the pull request of the current branch into dev ready, then push the branch."""
     try:
         branch = run(["git", "symbolic-ref", "--short", "-q", "HEAD"]).strip()
     except subprocess.CalledProcessError:
@@ -539,21 +535,24 @@ def ready(
         except subprocess.CalledProcessError as error:
             raise Refused(f"the PR title fails commitlint: {pr['title']}\n{error.stdout or ''}") from error
 
-    head = run(["git", "rev-parse", "HEAD"]).strip()
-    # Explicit refspec: a worktree branch may track origin/dev, a bare `git push` must not decide the target.
-    run(["git", "push", "origin", f"HEAD:refs/heads/{branch}"])
-    if not pr["isDraft"]:
-        log(f"pushed; PR #{pr['number']} is already ready.")
-        return 0
-    for _ in range(HEAD_WAIT_TRIES):
-        shown = board._json(["pr", "view", str(pr["number"]), "--repo", board.repo, "--json", "headRefOid"], {})
-        if shown["headRefOid"] == head:
-            break
-        sleep(HEAD_WAIT_SECONDS)
-    else:
-        raise SystemExit(f"pushed, but GitHub does not show {head[:8]} on PR #{pr['number']} yet: run make pr again")
-    run(["gh", "pr", "ready", str(pr["number"]), "--repo", board.repo])
-    log(f"PR #{pr['number']} is ready for review.")
+    # Ready first: a push to a draft starts a run that fails on purpose ("draft, not checked"), and
+    # it can end up newer than the ready run and keep the pull request blocked (#131).
+    was_draft = pr["isDraft"]
+    ready_command = ["gh", "pr", "ready", str(pr["number"]), "--repo", board.repo]
+    if was_draft:
+        run(ready_command)
+    try:
+        # Explicit refspec: a worktree branch may track origin/dev, a bare `git push` must not decide the target.
+        run(["git", "push", "origin", f"HEAD:refs/heads/{branch}"])
+    except BaseException:  # the pre-push hook may fail: do not leave unpushed work marked ready
+        if was_draft:
+            try:
+                run([*ready_command, "--undo"])
+                log(f"undone: PR #{pr['number']} is a draft again")
+            except Exception as error:  # report it, the push error is the one to raise
+                log(f"could not turn PR #{pr['number']} back into a draft: {error}. Run: gh pr ready {pr['number']} --undo")
+        raise
+    log(f"PR #{pr['number']} is ready for review." if was_draft else f"pushed; PR #{pr['number']} is already ready.")
     return 0
 
 

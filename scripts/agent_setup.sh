@@ -1,8 +1,10 @@
 #!/usr/bin/env bash
-# Prepare a git worktree for agent work (hooks, lint, type-check) without installing anything:
-# link node_modules and the backend venv of the MAIN checkout into this worktree.
-#   make agent-setup                 create the links (skips existing paths)
-#   make agent-setup ARGS=--remove   remove the links again (run this before finishing)
+# Prepare a git worktree for agent work (hooks, lint, type-check) without downloading anything:
+# link node_modules and the backend venv of the MAIN checkout into this worktree and install
+# the git hooks (.husky/_, which a fresh worktree lacks: git then skips every hook silently).
+#   make agent-setup                 links (skips existing paths) and hooks
+#   make agent-setup ARGS=--remove   remove the links again (run this before finishing); hooks stay
+# Exit 3: the main checkout's node_modules is stale. Exit 4: hooks or backend venv are missing.
 # Not for tasks that change dependencies (package.json / lockfiles): there, remove the
 # node_modules links and install for real: make agent-run TARGET=custom ARGS="-- npm ci".
 # The links are read-only conveniences; never run `npm install` through a linked node_modules.
@@ -54,6 +56,35 @@ for rel in "${paths[@]}"; do
   ln -s "$src" "$dst" && echo "linked $rel"
 done
 
+[ "${1:-}" != "--remove" ] || exit 0
+
+status=0
+
+# Git runs the hooks through .husky/_ of the current worktree. husky is already installed, never
+# fetch it. Check the files afterwards: husky exits 0 even when it did nothing (HUSKY=0).
+husky="$here/node_modules/.bin/husky"
+[ -x "$husky" ] || husky="$main/node_modules/.bin/husky"
+if [ -x "$husky" ] && (cd "$here" && "$husky") && [ -x "$here/.husky/_/pre-push" ] && [ -f "$here/.husky/_/h" ]; then
+  echo "installed git hooks (.husky/_)"
+else
+  status=4
+  cat >&2 <<'EOF'
+ERROR: git hooks are not installed in this worktree, git would skip them silently.
+Install the dependencies (make agent-run TARGET=custom ARGS="-- npm ci"), then rerun make agent-setup.
+EOF
+fi
+
+# The pre-push hook runs the backend lint with this venv (the worktree's own or the linked one).
+if [ -d "$here/App/Backend" ] && [ ! -x "$here/App/Backend/venv/bin/ruff" ] && [ ! -x "$here/App/Backend/venv/Scripts/ruff.exe" ]; then
+  status=4
+  cat >&2 <<'EOF'
+ERROR: no usable backend venv (App/Backend/venv), the pre-push hook would fail on ruff.
+Create one here with Python 3.13, as in CI (remove a broken App/Backend/venv first):
+  python3 -m venv App/Backend/venv && make -C App/Backend install-dev
+Or a human creates it once in the main checkout; then rerun make agent-setup in each worktree.
+EOF
+fi
+
 if [ "$drift" = 1 ]; then
   cat >&2 <<'EOF'
 ERROR: node_modules of the main checkout does not match this worktree's package-lock.json,
@@ -64,3 +95,4 @@ Fix either way:
 EOF
   exit 3
 fi
+exit "$status"
