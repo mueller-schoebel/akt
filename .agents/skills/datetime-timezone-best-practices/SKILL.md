@@ -160,6 +160,6 @@ def test_item_updated_at():
 
 ## Related Documentation
 
-- [Backend Quality Checks](../documentation/ops/security/security-practices/code-quality/backend-quality.md)
+- [Backend Quality Checks](../../../Docs/documentation/ops/security/security-practices/code-quality/backend-quality.md)
 - [Python datetime docs](https://docs.python.org/3/library/datetime.html)
 - [PEP 495 – Local Time Disambiguation](https://www.python.org/dev/peps/pep-0495/)

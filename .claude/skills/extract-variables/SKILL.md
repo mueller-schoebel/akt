@@ -334,10 +334,10 @@ DEFAULT_PAGE_SIZE = 50
 
 ## Related Documentation
 
-- [Variable Organization Philosophy](../../documentation/architecture/cross-cutting/variable-organization.md)
-- [Adding New Definitions Guide](../../guides/reference/adding-new-definitions.md)
-- [Constants Reference](../../documentation/ops/configuration/constants-reference.md)
-- [Endpoints Reference](../../documentation/ops/configuration/endpoints-reference.md)
+- [Variable Organization Philosophy](../../../Docs/documentation/architecture/cross-cutting/variable-organization.md)
+- [Adding New Definitions Guide](../../../Docs/guides/reference/adding-new-definitions.md)
+- [Constants Reference](../../../Docs/documentation/ops/configuration/constants-reference.md)
+- [Endpoints Reference](../../../Docs/documentation/ops/configuration/endpoints-reference.md)
 
 ---
 

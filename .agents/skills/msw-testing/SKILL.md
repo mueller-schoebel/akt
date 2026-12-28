@@ -23,7 +23,7 @@ Intercept API calls on the network level using **Mock Service Worker (MSW)**. Th
 
 ### 1. Global Setup (already configured)
 
-The MSW lifecycle is managed globally in [setup.ts](../../../../App/Frontend/src/tests/setup.ts):
+The MSW lifecycle is managed globally in [setup.ts](../../../App/Frontend/src/tests/setup.ts):
 
 - `server.listen()` boots MSW before tests.
 - `server.resetHandlers()` clears runtime overrides after each test.
@@ -95,9 +95,9 @@ _Why:_ If the service API changes, this mock does not update, hiding type errors
 _Why:_ `server.use(http.all(...))` can cause unintended intercepts. Always specify the exact verb (`http.get`, `http.post`, etc.) and a specific path pattern like `*/api/your-endpoint`.
 
 ❌ **Manually calling server.listen/close** inside individual test files.
-_Why:_ This is globally handled in [setup.ts](../../../../App/Frontend/src/tests/setup.ts). Doing it locally causes server port collisions or warnings.
+_Why:_ This is globally handled in [setup.ts](../../../App/Frontend/src/tests/setup.ts). Doing it locally causes server port collisions or warnings.
 
 ## Related Documentation
 
-- [Testing Philosophy](../../../../Docs/documentation/strategy/testing/testing-philosophy.md)
-- [Testing Best Practices](../../../../Docs/guides/testing/fundamentals/testing-best-practices.md)
+- [Testing Philosophy](../../../Docs/documentation/strategy/testing/testing-philosophy.md)
+- [Testing Best Practices](../../../Docs/guides/testing/fundamentals/testing-best-practices.md)
