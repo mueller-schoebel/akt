@@ -49,11 +49,11 @@ updates:
     rebase-strategy: 'disabled'
     # Ignores für problematische Dependencies
     ignore:
-      # vitest 5.1.x hoists to the repo root when App/Frontend and App/CustomerPWA
-      # both use it. The root then resolves the vite 7 copy that
-      # @vitejs/plugin-react 5.x (peer vite <= 7) needs, and App/Frontend's
-      # vite.config.ts no longer type checks (TS2769 in `tsc -p tsconfig.node.json`).
-      # Ignored until plugin-react moves to a vite-8-compatible major.
+      # When App/Frontend and App/CustomerPWA use the same vitest version, npm hoists it
+      # to the repo root. The root vite is 7 there, because the PWA still uses
+      # @vitejs/plugin-react 5.x (peer vite <= 7), and App/Frontend's vite.config.ts no
+      # longer type checks (TS2769 in `tsc -p tsconfig.node.json`). App/Frontend is on
+      # plugin-react 6.x; ignored until App/CustomerPWA is too (#76).
       - dependency-name: 'vitest'
         update-types: ['version-update:semver-minor', 'version-update:semver-patch']
       - dependency-name: '@vitest/coverage-v8'
