@@ -1,7 +1,0 @@
-[tool.semantic_release]
-# Configure python-semantic-release to tag, create GitHub release and update CHANGELOG.md
-# We do NOT upload to PyPI here (no auto-publish).
-upload_to_pypi = false
-version_variable = "App/Backend/app/__init__.py:__version__"
-changelog_file = "CHANGELOG.md"
-update_changelog_on_release = true

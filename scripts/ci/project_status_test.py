@@ -115,7 +115,7 @@ def merge_feature(root, branch, number, *commits):
     git(root, "merge", "-q", "--no-ff", branch, "-m", f"Merge pull request #{number} from MaxNize/{branch}")
 
 
-def make_release_repo(root, first_release=False):
+def make_release_repo(root, first_release=False, release_commit=False):
     """A repository shaped like the real flow: PRs merged into dev, dev merged into main, tagged v1.1.0, then one unreleased dev PR.
 
     Feature branch ``feat-a`` carries spoofed subjects (a squash-style ``(#97)`` and a
@@ -137,7 +137,8 @@ def make_release_repo(root, first_release=False):
     git(root, "checkout", "-q", "main")
     git(root, "merge", "-q", "--no-ff", "dev", "-m", "Merge pull request #13 from MaxNize/dev")
     release_merge = git(root, "rev-parse", "HEAD").strip()
-    git(root, "commit", "-q", "--allow-empty", "-m", "chore(release): 1.1.0 [skip ci]")
+    if release_commit:
+        git(root, "commit", "-q", "--allow-empty", "-m", "chore(release): 1.1.0 [skip ci]")
     git(root, "tag", "v1.1.0")
     git(root, "checkout", "-q", "dev")
     merge_feature(root, "feat-c", 14, "feat: c")
@@ -353,18 +354,20 @@ class DryRunAndIdempotencyTest(unittest.TestCase):
 
 class GitRangeTest(unittest.TestCase):
     def test_release_tag_and_previous_range_come_from_real_git(self):
-        with tempfile.TemporaryDirectory() as tmp:
-            release_merge = make_release_repo(tmp)
-            run = combined(tmp, FakeGh([]))
-            self.assertEqual(ps.release_tag(run, release_merge, None), "v1.1.0")
-            unreleased = git(tmp, "rev-parse", "dev").strip()
-            self.assertIsNone(ps.release_tag(run, unreleased, None))
-            self.assertEqual(ps.release_tag(run, None, "v1.0.0"), "v1.0.0")
-            tag_sha = run(["git", "rev-list", "-n1", "v1.1.0"], {}).strip()
-            self.assertEqual(ps.previous_tag_sha(run, tag_sha), git(tmp, "rev-list", "-n1", "v1.0.0").strip())
-            prev_sha = ps.previous_tag_sha(run, tag_sha)
-            # Spoofed subjects inside feat-a (#97 squash style, #98 nested merge) do not count.
-            self.assertEqual(ps.release_pr_numbers(run, prev_sha, tag_sha), ([13], [11, 12]))
+        # #102: the tag sits on the merge commit; older releases tagged a chore(release) commit on top.
+        for release_commit in (False, True):
+            with self.subTest(release_commit=release_commit), tempfile.TemporaryDirectory() as tmp:
+                release_merge = make_release_repo(tmp, release_commit=release_commit)
+                run = combined(tmp, FakeGh([]))
+                self.assertEqual(ps.release_tag(run, release_merge, None), "v1.1.0")
+                unreleased = git(tmp, "rev-parse", "dev").strip()
+                self.assertIsNone(ps.release_tag(run, unreleased, None))
+                self.assertEqual(ps.release_tag(run, None, "v1.0.0"), "v1.0.0")
+                tag_sha = run(["git", "rev-list", "-n1", "v1.1.0"], {}).strip()
+                self.assertEqual(ps.previous_tag_sha(run, tag_sha), git(tmp, "rev-list", "-n1", "v1.0.0").strip())
+                prev_sha = ps.previous_tag_sha(run, tag_sha)
+                # Spoofed subjects inside feat-a (#97 squash style, #98 nested merge) do not count.
+                self.assertEqual(ps.release_pr_numbers(run, prev_sha, tag_sha), ([13], [11, 12]))
 
     def test_first_release_without_previous_tag_uses_the_full_history(self):
         with tempfile.TemporaryDirectory() as tmp:

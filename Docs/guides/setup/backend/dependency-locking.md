@@ -9,7 +9,6 @@ package versions and file hashes.
 | `App/Backend/requirements-dev.in`  | Direct dev/test/lint tools, includes `requirements.in`      |
 | `App/Backend/requirements.txt`     | Compiled lock with hashes (generated, never edit by hand)   |
 | `App/Backend/requirements-dev.txt` | Compiled dev lock, constrained by `requirements.txt`        |
-| `App/Backend/requirements-release.in` / `.txt` | Release tooling only (`python-semantic-release`), used by `release.yml` |
 | `App/Backend/requirements-semgrep.in` / `.txt` | Semgrep only (AT-351), installed into its own venv by `pr-dev-checks.yml` |
 
 ## Installing

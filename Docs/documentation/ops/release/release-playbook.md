@@ -7,9 +7,13 @@ klicken den Merge des Release-PRs. Der Rest läuft über Skripte, Gates und Agen
 Zeitbedarf: Wartezeiten stammen aus Release 3.9. Dauern mit `[Dauer messen]` sind noch nicht
 gemessen und werden beim nächsten Release eingetragen.
 
-Im öffentlichen Repo `mueller-schoebel/akt` gilt eine Übergangslösung: Releases sind manuell (Tag und `gh release`).
-Test-Deploy und Prüfung (Schritte 3 und 4) folgen erst nach Merge und Tag, danach startet ein Mensch den Prod-Deploy
-desselben Tags. Das Deploy wird im privaten Betriebsrepo ausgeführt (`deploy-from-public`); in diesem Repo gibt es
+Im öffentlichen Repo `mueller-schoebel/akt` erstellt `release.yml` nach dem Merge automatisch den Tag `vX.Y.Z` und das
+GitHub-Release mit den Release Notes. Ein Commit auf `main` entsteht dabei nicht (#102). Tag und Release nicht von Hand
+anlegen. Ohne `feat`-, `fix`-, `perf`-, `revert`- oder Breaking-Commit seit dem letzten Tag gibt es kein neues Release.
+
+Übergangslösung beim Deploy: Test-Deploy und Prüfung (Schritte 3 und 4) folgen erst nach Merge und Tag, danach startet
+ein Mensch den Prod-Deploy desselben Tags. Der Tag muss vor dem Deploy existieren, weil die Versionsanzeige aus ihm
+abgeleitet wird. Das Deploy wird im privaten Betriebsrepo ausgeführt (`deploy-from-public`); in diesem Repo gibt es
 weder einen Deploy-Workflow noch einen Self-hosted-Runner. Das Dev Deploy Gate ist hier vorerst kein Pflicht-Check.
 
 Verwandt: Stolpersteine und Rollback ·
@@ -28,7 +32,7 @@ Verwandt: Stolpersteine und Rollback ·
 | 5 | **Release-PR öffnen:** `dev` nach `main`, Body nach der Vorlage unten | ca. 5 min | Agent |
 | 6 | **Gates abwarten:** Dev Deploy Gate, CI Status Check, Full Suite Verified | Full Suite ca. 30 min | Agent beobachtet |
 | 7 | **Merge** des Release-PRs als Merge-Commit | Sekunden | Mensch |
-| 8 | **Release-Kette und Prod-Deploy beobachten:** Workflow „Release (semantic)“, danach `deploy.yml` (Umgebung production) | `[Dauer messen]` | Agent |
+| 8 | **Release-Kette und Prod-Deploy beobachten:** Workflow „Release (semantic)“ (Tag und GitHub-Release), danach `deploy.yml` (Umgebung production) | `[Dauer messen]` | Agent |
 | 9 | **Prod prüfen:** `python3 scripts/release/smoke_check.py --base-url <prod-url> --expect-hsts --expect-hardening --expect-no-audit-broker --expect-version <X.Y.Z>` (`--expect-hardening` erst ab dem Release mit #1013: Permissions-Policy, `Server` ohne Version; `--expect-hsts` verlangt ab demselben Release `includeSubDomains`) | Sekunden | Agent |
 | 10 | **Issues prüfen:** `Closes`-Issues schließen mit dem Merge nach `main`; `Refs`-Issues schließen nicht automatisch und werden per Hand auf Done gesetzt | ca. 5 min | Agent, Mensch bestätigt |
 

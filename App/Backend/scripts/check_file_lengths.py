@@ -13,7 +13,7 @@ from pathlib import Path
 
 MAX_LINES = 200
 EXCLUDE_DIRS = {'.git', 'node_modules', '__pycache__', 'htmlcov', 'dist', '.husky', '.vscode', 'migrations', 'instance', 'venv', 'Frontend', 'tests', '.ruff_cache', '.pytest_cache', 'build', '.egg-info', 'scripts'}
-EXCLUDE_FILES = {'package-lock.json', 'yarn.lock', 'requirements.txt', 'requirements-dev.txt', 'requirements-release.txt', 'requirements-semgrep.txt', 'pyrightconfig.json', 'test_results.txt', 'coverage.xml', 'pytest.ini', 'conftest.py'}
+EXCLUDE_FILES = {'package-lock.json', 'yarn.lock', 'requirements.txt', 'requirements-dev.txt', 'requirements-semgrep.txt', 'pyrightconfig.json', 'test_results.txt', 'coverage.xml', 'pytest.ini', 'conftest.py'}
 
 def count_lines(file_path):
     """Count lines in a file, excluding import statements."""

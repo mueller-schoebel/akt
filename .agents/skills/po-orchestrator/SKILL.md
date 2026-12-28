@@ -56,7 +56,7 @@ New findings become their own issues, not attachments to the running ticket:
 
 ## Release (dev → main)
 
-- Precondition is a green CI on `dev`. The deploy runs in the private operations repo (interim, `deploy-from-public`); the merge into `main` is done by the human. Releases are manual for now: tag plus `gh release`.
+- Precondition is a green CI on `dev`. The deploy runs in the private operations repo (interim, `deploy-from-public`); the merge into `main` is done by the human. The tag and the GitHub release are created automatically by `release.yml` after the merge; never create them by hand.
 - Afterwards close issues with status On dev and set them to Done, with a preview and approval from the human. Excluded issues stay On dev. The `release-status` job of `project-status` does this automatically, but only from the first release that has `project-status.yml` on `main`. Until that first run, close by hand, always with a preview:
 
 ```bash
