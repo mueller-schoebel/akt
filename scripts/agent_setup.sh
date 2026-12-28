@@ -80,7 +80,7 @@ if [ -d "$here/App/Backend" ] && [ ! -x "$here/App/Backend/venv/bin/ruff" ] && [
   cat >&2 <<'EOF'
 ERROR: no usable backend venv (App/Backend/venv), the pre-push hook would fail on ruff.
 Create one here with Python 3.13, as in CI (remove a broken App/Backend/venv first):
-  python3 -m venv App/Backend/venv && make -C App/Backend install-dev
+  uv venv --seed --python 3.13 App/Backend/venv && make -C App/Backend install-dev
 Or a human creates it once in the main checkout; then rerun make agent-setup in each worktree.
 EOF
 fi

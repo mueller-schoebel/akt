@@ -66,6 +66,7 @@ class AgentSetupTest(unittest.TestCase):
         result = self.setup_tree()
         self.assertEqual(result.returncode, 4, result.stderr)
         self.assertIn("make -C App/Backend install-dev", result.stderr)
+        self.assertIn("--python 3.13", result.stderr)
         self.assertTrue((self.tree / "node_modules").is_symlink())
         self.assertTrue(self.hooks_installed())
 

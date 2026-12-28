@@ -177,13 +177,13 @@ agent-run:
 	@if [ "$(TARGET)" = "list" ]; then $(PYTHON3) scripts/agent_run.py --list; \
 	else $(PYTHON3) scripts/agent_run.py $(TARGET) $(ARGS); fi
 
-# Link node_modules + backend venv of the main checkout into a worktree (scripts/agent_setup.sh).
 # CI minutes budget (issue #946): read-only report, see Docs/documentation/ops/devops/github-actions/pr-checks/ci-minutes-budget.md.
 ci-minutes:
 	@test -n "$(MONTH)" || { echo "Usage: make ci-minutes MONTH=YYYY-MM [ARGS=--json]"; exit 2; }
 	$(PYTHON3) scripts/ci/ci_minutes_report.py --month "$(MONTH)" $(ARGS)
 
-# Remove them again with: make agent-setup ARGS=--remove
+# Link node_modules + backend venv of the main checkout into a worktree and install the git hooks
+# (scripts/agent_setup.sh). Remove the links again with: make agent-setup ARGS=--remove
 agent-setup:
 	@bash scripts/agent_setup.sh $(ARGS)
 
