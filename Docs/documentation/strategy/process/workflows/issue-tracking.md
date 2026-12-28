@@ -27,8 +27,9 @@ details.
 
 The `project-status` workflow (AT-276) and `make claim` set the Status field; nobody sets it by
 hand, except to correct drift. A pull request names its issues in the body with `Refs #n` (or `Closes`, `Fixes`,
-`Resolves`; lists like `Refs #1, #2` work). References inside fenced code blocks, `>` quotes or
-inline code do not count.
+`Resolves`; lists like `Refs #1, #2` work). References inside fenced code blocks, `>` quotes,
+inline code or HTML comments do not count, nor does a keyword directly after a negation
+("does not fix", "won't close").
 
 | Event | Status | Set by |
 |---|---|---|
@@ -47,15 +48,22 @@ PR body do not. A PR whose body was edited after its merge supplies nothing and 
 warning in the job summary; so is a PR number that GitHub does not know. The first release
 without a previous `v*` tag uses the full history.
 
+The summary also warns about an issue that a merged PR of the release names but that is still
+Todo or In Progress, and about a range without release PR merge commits (squash or rebase
+merge). Neither changes a status: check those issues by hand. Each release has its own run
+queue, so a waiting run is not replaced by the run of another release.
+
 The author of the release PR (base `main`, head `dev`) may add a line `Keep-open: #n, #m` to its
-body; those issues stay as they are. `Keep-open` lines in any other PR are ignored. Write
+body; those issues stay as they are. They remain On dev, also after later releases, until
+someone sets them by hand or a later release has a new PR into `dev` that names them.
+`Keep-open` lines in any other PR are ignored. Write
 `Refs #n` in the release body, not `Closes #n`: GitHub closes issues named by closing keywords
 when a PR merges into `main`, which skips the `Keep-open` line.
 
 `workflow_dispatch` on `project-status` runs the release step by hand, only from `main` or `dev`.
 With `dry_run` (default `true`) it prints the planned changes to the job summary and writes
 nothing. The optional `tag` input picks the release (default: newest `v*` tag) and must look like
-`vX.Y.Z`.
+`vX.Y.Z`. The tagged commit must be on `main`.
 
 **Security.** `PROJECT_TOKEN` is a classic PAT (see below). It acts with the full rights of its
 account: every repository and every project the token owner can reach. That is broad, so the environment restriction

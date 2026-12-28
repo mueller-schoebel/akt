@@ -99,9 +99,11 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     environment: project-status
-    # Two releases never write to the board at the same time; a queued run waits.
+    # One queue per release. A single group would keep only one waiting run: a third release
+    # replaces it, and the issues of the replaced release are never closed. Different releases
+    # have separate queues and may run side by side.
     concurrency:
-      group: project-status-release
+      group: project-status-release-${{ github.event.workflow_run.head_sha || inputs.tag || github.run_id }}
       cancel-in-progress: false
     permissions:
       contents: read
