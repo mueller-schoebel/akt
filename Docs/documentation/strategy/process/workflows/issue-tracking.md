@@ -25,14 +25,15 @@ details.
 
 ## Status flow
 
-The `project-status` workflow (AT-276) sets the Status field; nobody sets it by hand, except to
-correct drift. A pull request names its issues in the body with `Refs #n` (or `Closes`, `Fixes`,
+The `project-status` workflow (AT-276) and `make claim` set the Status field; nobody sets it by
+hand, except to correct drift. A pull request names its issues in the body with `Refs #n` (or `Closes`, `Fixes`,
 `Resolves`; lists like `Refs #1, #2` work). References inside fenced code blocks, `>` quotes or
 inline code do not count.
 
 | Event | Status | Set by |
 |---|---|---|
 | Issue created from a template | Todo | template |
+| Issue claimed (also sets Worked by) | In Progress | `make claim` ([tooling](#tooling)) |
 | PR into `dev` opened, reopened, or switched between draft and ready (from Todo only) | In Progress | `pr-status` job |
 | PR into `dev` merged (never moves Done back; a body edit after the merge moves nothing) | On dev | `pr-status` job |
 | PR into `dev` closed without merge (from In Progress only, unless another open PR still names the issue) | Todo | `pr-status` job |
@@ -120,6 +121,35 @@ open PRs into `dev`) abort the run with an error instead of being cut off.
 Board items whose content the project token cannot read (no repository access to the issue) are
 skipped and counted in the job summary; the workflow changes nothing for them. A classic PAT with
 the `repo` scope reads this repository's issues, so a non-zero count points to a token problem.
+
+## Tooling
+
+Run these in a checkout of this repository with your own `gh` login (scopes `repo` and `project`).
+Code and tests: `scripts/workflow/`.
+
+| Command | What it does | Writes |
+|---|---|---|
+| `make claim ISSUE=<n>` | Claim before working: branch `<type>/issue-<n>-<slug>` with one empty commit on `dev`, assignee, Status In Progress, Worked by, draft PR into `dev` with `Refs #<n>` | yes |
+| `make board` | Open items of this repository per status, with priority, assignee, Worked by and PR; flags `STALE` (PR without update for `CLAIM_STALE_HOURS`, default 48), `DOUBLE`, `NO-PR` | no |
+| `make status-check` | Compares the board with issues and PRs; fails on drift | no |
+| `make pr [PR=<n>]` | Pushes the current branch and marks its draft PR into `dev` ready | yes |
+
+**Claim.** It refuses, and writes nothing, when the issue is closed or `human-only`, assigned to
+somebody else, named by an open PR into `dev`, already has an `issue-<n>` branch, is On dev or Done
+on the board, or is In Progress without your assignment. The open PR and branch checks also apply to
+your own login, because parallel agents share it. Options: `DRY_RUN=1` (check and print the plan),
+`WORKED_BY=human` (default `agent`), `FOLLOW_UP=1` (further work on an On dev or Done issue). If a
+step fails, the earlier steps are undone; what cannot be undone is printed. The push runs the
+pre-push hook, so it takes a while and needs a set-up checkout. Priority messages are hints and
+never block.
+
+**Status check.** Drift: an open issue that is not on the board or has no status; Todo with an open
+PR; Todo or In Progress with a merged PR into `dev` and no open one; open but Done; closed but not
+Done (closed as not planned or duplicate is fine). Missing priority and In Progress without a PR are hints only.
+
+**Ready for review.** `make pr` refuses on `main`, `dev`, uncommitted changes, a branch without file
+changes, a PR that is not into `dev` or names no issue, a Handoff section still holding the claim
+text, and a title that fails commitlint.
 
 ## Labels
 
