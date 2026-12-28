@@ -107,7 +107,7 @@ Not touched: any *existing* production data with `role = "organizer"` already st
 
 ## Frontend guards (AT-166)
 
-The frontend has no router (`App/Frontend/src/App/tabItems.tsx` builds a plain `TabsProps['items']` array from local `useState`) and no existing guard infrastructure, so this is greenfield UI work on top of the AT-165 backend, not a restructuring of it. Scope is strictly "hide UI the user can't use" — the backend decorator (`feature_permission_required`) is the actual enforcement; a guard that fails open would only ever produce a confusing 403 toast, never a security gap.
+The frontend has no router (`App/Frontend/src/App/utils/tabItems.tsx` builds a plain `TabsProps['items']` array from local `useState`) and no existing guard infrastructure, so this is greenfield UI work on top of the AT-165 backend, not a restructuring of it. Scope is strictly "hide UI the user can't use" — the backend decorator (`feature_permission_required`) is the actual enforcement; a guard that fails open would only ever produce a confusing 403 toast, never a security gap.
 
 ### Data source
 

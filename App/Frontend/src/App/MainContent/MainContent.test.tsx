@@ -82,7 +82,7 @@ describe('MainContent', () => {
     // timed out in `waitFor` (default 1000ms) with the Suspense spinner still
     // mounted. Warming the module graph here takes that one-off cost out of
     // every test's assertion window instead of stretching timeouts.
-    await Promise.all([import('./AuthenticatedShell'), import('@screens/SuperAdminScreen')])
+    await Promise.all([import('../AuthenticatedShell'), import('@screens/SuperAdminScreen')])
   })
 
   beforeEach(() => {

@@ -61,9 +61,9 @@ same two group types as the top level.
 - FE-7 covers every component folder in `src/` since #780. Until then it covered only folders under `components/`
   (gated since AT-352), which let helpers in `screens/<Screen>/` and in `App/` through.
 - FE-7 honors neither the `STRUCTURE_IGNORE` comment nor the `.structure-ignore` marker. Known violations are listed,
-  not fixed, in `App/Frontend/scripts/component-structure-exceptions.json`. Each entry has a reason and a ticket: #1086
-  (App/ files), #1089 (withActionTooltips). The list may only shrink: a new
-  violation fails the gate, and so does an entry whose violation is gone.
+  not fixed, in `App/Frontend/scripts/component-structure-exceptions.json`. Each entry has a reason and a ticket. The
+  list is empty at present. It may only shrink: a new violation fails the gate, and so does an entry whose violation
+  is gone.
 - The rule rests on audit finding F-4 of trial 2 (`audit-reports/archive/2026-10-22-tech-debt-trial-2.md`, the same
   finding as F-3 of trial 1). The flat files named there were moved in AT-352; open cases are in the exception list.
 

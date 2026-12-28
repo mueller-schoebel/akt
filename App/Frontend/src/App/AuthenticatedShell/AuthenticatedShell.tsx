@@ -17,8 +17,8 @@ import { DemoBanner } from '../DemoBanner'
 import { HeaderMenu } from '../HeaderMenu'
 import { DrawerPreferences } from '../DrawerPreferences'
 import { AppHeader } from '../AppHeader'
-import { getTabItems } from '../tabItems'
-import { SuperAdminScreen } from '../lazyScreens'
+import { getTabItems } from '../utils/tabItems'
+import { SuperAdminScreen } from '../utils/lazyScreens'
 import * as styles from '../App.styles'
 
 const { Content } = Layout

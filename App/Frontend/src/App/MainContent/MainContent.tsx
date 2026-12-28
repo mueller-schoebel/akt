@@ -5,17 +5,17 @@ import { useAuth } from '@shared/hooks'
 // Imported from its own module rather than the `@screens` barrel: importing
 // through the barrel (src/screens/index.ts) statically re-exports every
 // screen, which pulls all of them back into this chunk and defeats the
-// code-split screens in ./lazyScreens (Rollup's INEFFECTIVE_DYNAMIC_IMPORT
+// code-split screens in ../utils/lazyScreens (Rollup's INEFFECTIVE_DYNAMIC_IMPORT
 // warning).
 import { AuthScreen } from '@screens/AuthScreen'
-import * as styles from './App.styles'
+import * as styles from '../App.styles'
 
 const { Text } = Typography
 
 // Everything only an authenticated principal sees (header, tabs, drawer, footer, ...)
 // is loaded on demand, so the login page's initial bundle stays small (AT-229).
 const AuthenticatedShell = lazy(() =>
-  import('./AuthenticatedShell').then((m) => ({ default: m.AuthenticatedShell }))
+  import('../AuthenticatedShell').then((m) => ({ default: m.AuthenticatedShell }))
 )
 
 /**
@@ -61,4 +61,3 @@ export function MainContent() {
     </Suspense>
   )
 }
-export default MainContent
