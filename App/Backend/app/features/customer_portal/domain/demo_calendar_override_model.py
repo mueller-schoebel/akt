@@ -11,7 +11,7 @@ class DemoCalendarOverride(Base):
     """Single-row-per-org override of "today" for the public Advent calendar.
 
     ``simulated_date IS NULL`` means "no override, use the real date" — the
-    normal state for every non-demo org, and the reset state a demo admin
+    normal state for every non-demo org, and the reset state a demo visitor
     returns to after a presentation.
 
     Attributes:

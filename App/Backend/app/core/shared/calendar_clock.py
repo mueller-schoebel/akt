@@ -19,7 +19,7 @@ class CalendarClock:
         Args:
             year: The Advent-calendar year (the December being checked).
             simulated_date: If given, used instead of the real current date
-                (e.g. a demo org's admin-set override). `None` (the default)
+                (e.g. a demo org's override set by a visitor). `None` (the default)
                 uses the real date.
 
         Returns:

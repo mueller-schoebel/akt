@@ -84,7 +84,7 @@ delivery_method_response = customer_portal_ns.model(
 
 customer_portal_admin_ns = Namespace(
     "customer-portal-admin",
-    description="Org-admin (JWT) endpoints for the customer-facing PWA",
+    description="JWT endpoints for the customer-facing PWA (demo calendar clock)",
 )
 
 calendar_clock_admin_response = customer_portal_admin_ns.model(

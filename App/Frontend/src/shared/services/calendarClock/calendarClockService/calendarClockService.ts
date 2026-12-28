@@ -16,7 +16,7 @@ interface CalendarClockResponse {
 
 const calendarClockService = {
   /**
-   * Get the calling admin's org's current simulated date.
+   * Get the demo org's current simulated date.
    * @returns {Promise<string | null>} The ISO date override, or `null` if using the real date.
    */
   getSimulatedDate: async (): Promise<string | null> => {
@@ -25,8 +25,8 @@ const calendarClockService = {
   },
 
   /**
-   * Set (or clear) the calling admin's org's simulated date.
-   * @param {string | null} simulatedDate - An ISO date (`YYYY-MM-DD`), or `null` to reset to the real date.
+   * Set (or clear) the demo org's simulated date.
+   * @param {string | null} simulatedDate - An ISO date (`YYYY-MM-DD`) in December of the current year, or `null` to reset to the real date.
    * @returns {Promise<string | null>} The override now in effect, as confirmed by the backend.
    */
   setSimulatedDate: async (simulatedDate: string | null): Promise<string | null> => {

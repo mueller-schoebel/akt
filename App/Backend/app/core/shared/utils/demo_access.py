@@ -11,7 +11,7 @@ Rules are not granted through ``UserPermission`` rows. ``feature_permission_requ
 lets the demo role through once this hook has allowed the request (see
 ``feature_permission.py``). Admin and super-admin routes are not reachable
 because they check the role or the token claims directly. The one exception is
-the demo calendar clock, whose route accepts the demo role in a demo org only.
+the demo calendar clock, whose route lets the demo role through in a demo org only.
 
 Explicitly excluded (see ``Docs/documentation/specs/platform/demo-org.md``
 hardening notes): exports and file downloads (``/api/exports/*``, ticket list,

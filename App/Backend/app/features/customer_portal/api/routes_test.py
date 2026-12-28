@@ -1,5 +1,6 @@
 """Tests for the public customer-portal smoke-test route."""
 
+import json
 from datetime import UTC, date, datetime, timedelta
 from unittest.mock import patch
 
@@ -218,6 +219,11 @@ class TestPublicCalendarClockRoute:
         assert response.get_json()["error_code"] == "organization.not_found"
 
 
+def _december(day: int, year_offset: int = 0) -> str:
+    """ISO date of a December day in the server's current year (plus an offset)."""
+    return date(datetime.now(UTC).year + year_offset, 12, day).isoformat()
+
+
 class TestAdminCalendarClockRoute:
     """Test cases for GET/PUT /api/admin/customer-portal/calendar-clock."""
 
@@ -258,7 +264,7 @@ class TestAdminCalendarClockRoute:
         response = client.open(
             "/api/admin/customer-portal/calendar-clock",
             method=method,
-            json={"simulated_date": "2026-12-10"},
+            json={"simulated_date": _december(10)},
             headers=auth_headers,
         )
 
@@ -271,7 +277,7 @@ class TestAdminCalendarClockRoute:
         response = client.open(
             "/api/admin/customer-portal/calendar-clock",
             method=method,
-            json={"simulated_date": "2026-12-10"},
+            json={"simulated_date": _december(10)},
             headers=admin_auth_headers,
         )
 
@@ -286,7 +292,7 @@ class TestAdminCalendarClockRoute:
         response = client.open(
             "/api/admin/customer-portal/calendar-clock",
             method=method,
-            json={"simulated_date": "2026-12-10"},
+            json={"simulated_date": _december(10)},
             headers=headers,
         )
 
@@ -310,7 +316,7 @@ class TestAdminCalendarClockRoute:
         response = client.open(
             "/api/admin/customer-portal/calendar-clock",
             method=method,
-            json={"simulated_date": "2026-12-10"},
+            json={"simulated_date": _december(10)},
             headers={"Authorization": f"Bearer {token}"},
         )
 
@@ -326,25 +332,74 @@ class TestAdminCalendarClockRoute:
 
         assert client.get(url, headers=headers).get_json() == {"simulated_date": None}
 
-        response = client.put(url, json={"simulated_date": "2026-12-10"}, headers=headers)
+        response = client.put(url, json={"simulated_date": _december(10)}, headers=headers)
         assert response.status_code == 200, response.get_json()
-        assert response.get_json() == {"simulated_date": "2026-12-10"}
-        assert client.get(url, headers=headers).get_json() == {"simulated_date": "2026-12-10"}
-        assert client.get(public_url).get_json() == {"simulated_date": "2026-12-10"}
+        assert response.get_json() == {"simulated_date": _december(10)}
+        assert client.get(url, headers=headers).get_json() == {"simulated_date": _december(10)}
+        assert client.get(public_url).get_json() == {"simulated_date": _december(10)}
 
         response = client.put(url, json={"simulated_date": None}, headers=headers)
         assert response.status_code == 200
         assert client.get(url, headers=headers).get_json() == {"simulated_date": None}
 
-    def test_put_rejects_invalid_date_from_demo_visitor(self, app, client, test_organization):
-        """An unparsable date is a validation error, not stored."""
+    @pytest.mark.parametrize("day", [1, 24, 31])
+    def test_put_accepts_december_of_the_current_year(self, app, client, test_organization, day):
+        """Every December day of the server's current year is valid."""
         self._mark_as_demo_org(test_organization["id"])
         headers = self._demo_visitor_headers(app, test_organization["id"])
 
         response = client.put(
-            "/api/admin/customer-portal/calendar-clock",
-            json={"simulated_date": "not-a-date"},
-            headers=headers,
+            "/api/admin/customer-portal/calendar-clock", json={"simulated_date": _december(day)}, headers=headers
+        )
+
+        assert response.status_code == 200, response.get_json()
+        assert response.get_json() == {"simulated_date": _december(day)}
+
+    @pytest.mark.parametrize(
+        "body",
+        [
+            pytest.param({"simulated_date": _december(10, year_offset=-1)}, id="previous-year"),
+            pytest.param({"simulated_date": _december(10, year_offset=1)}, id="next-year"),
+            pytest.param({"simulated_date": _december(1).replace("-12-", "-11-")}, id="november"),
+            pytest.param({"simulated_date": _december(1).replace("-12-", "-01-")}, id="january"),
+            pytest.param({"simulated_date": "not-a-date"}, id="unparsable"),
+            pytest.param({"simulated_date": ""}, id="empty-string"),
+            pytest.param({"simulated_date": 5}, id="number"),
+            pytest.param({"simulated_date": False}, id="boolean"),
+            pytest.param({"simulated_date": [_december(10)]}, id="list-value"),
+            pytest.param({"simulated_date": {}}, id="object-value"),
+            pytest.param({}, id="missing-key"),
+            pytest.param([], id="empty-list-body"),
+            pytest.param([_december(10)], id="list-body"),
+            pytest.param("text", id="string-body"),
+            pytest.param(7, id="number-body"),
+            pytest.param(None, id="null-body"),
+        ],
+    )
+    def test_put_rejects_invalid_body_and_keeps_the_stored_date(self, app, client, test_organization, body):
+        """Anything but a December date of this year or an explicit null is a 400 and changes nothing."""
+        self._mark_as_demo_org(test_organization["id"])
+        headers = self._demo_visitor_headers(app, test_organization["id"])
+        url = "/api/admin/customer-portal/calendar-clock"
+        assert client.put(url, json={"simulated_date": _december(3)}, headers=headers).status_code == 200
+
+        response = client.put(url, data=json.dumps(body), content_type="application/json", headers=headers)
+
+        assert response.status_code == 400, response.get_json()
+        assert response.get_json()["error_code"] == "calendar.invalid_simulated_date"
+        assert client.get(url, headers=headers).get_json() == {"simulated_date": _december(3)}
+
+    @pytest.mark.parametrize(
+        ("data", "content_type"),
+        [("{broken", "application/json"), ("", "application/json"), ("simulated_date=x", "text/plain")],
+    )
+    def test_put_rejects_a_body_that_is_not_json(self, app, client, test_organization, data, content_type):
+        """Malformed, empty or non-JSON bodies get the same coded 400."""
+        self._mark_as_demo_org(test_organization["id"])
+        headers = self._demo_visitor_headers(app, test_organization["id"])
+
+        response = client.put(
+            "/api/admin/customer-portal/calendar-clock", data=data, content_type=content_type, headers=headers
         )
 
         assert response.status_code == 400
@@ -360,7 +415,7 @@ class TestAdminCalendarClockRoute:
 
         response = client.put(
             "/api/admin/customer-portal/calendar-clock",
-            json={"simulated_date": "2026-12-10"},
+            json={"simulated_date": _december(10)},
             headers=admin_auth_headers,
         )
 

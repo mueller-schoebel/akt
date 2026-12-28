@@ -1,7 +1,8 @@
 """JWT routes for the customer-facing portal's demo calendar clock."""
 
-from datetime import date
+from datetime import UTC, date, datetime
 
+from flask import request
 from flask_jwt_extended import get_current_user
 from flask_restx import Resource
 
@@ -23,7 +24,12 @@ from app.features.membership.organization.domain.organization_model import (
 
 
 def _require_calendar_clock_access() -> None:
-    """Reject the request unless an admin or demo visitor of the demo org is calling.
+    """Reject the request unless the caller belongs to the demo org.
+
+    In practice only the demo visitor gets through: the principal lookup
+    refuses every other user of a demo org before this check runs. The admin
+    role is accepted here only so that an admin of a regular org gets the
+    specific `calendar.demo_only` error.
 
     This feature (AC #1: "a date slider in demo orgs") is only meant for
     presenting demos on the shared, singleton demo org — allowing it on a
@@ -51,9 +57,46 @@ def _require_calendar_clock_access() -> None:
         )
 
 
+def _parse_simulated_date(body: object) -> date | None:
+    """Read `simulated_date` from the request body.
+
+    Only an explicit null resets the clock. A missing key or an unusable body
+    is an error, so a broken request never clears the stored date.
+
+    Args:
+        body: The decoded JSON body, or None if there was none.
+
+    Returns:
+        A December date of the server's current year (UTC, like
+        `CalendarClock`), or None to reset to the real date.
+
+    Raises:
+        ValidationError: For any other body or value
+            (`error_code="calendar.invalid_simulated_date"`).
+    """
+    invalid = ValidationError(
+        "simulated_date must be null or an ISO date in December of the current year",
+        error_code="calendar.invalid_simulated_date",
+    )
+    if not isinstance(body, dict) or "simulated_date" not in body:
+        raise invalid
+    raw_value = body["simulated_date"]
+    if raw_value is None:
+        return None
+    if not isinstance(raw_value, str):
+        raise invalid
+    try:
+        parsed = date.fromisoformat(raw_value)
+    except ValueError as exc:
+        raise invalid from exc
+    if (parsed.year, parsed.month) != (datetime.now(UTC).year, 12):
+        raise invalid
+    return parsed
+
+
 @customer_portal_admin_ns.route("/calendar-clock")
 class AdminCalendarClock(Resource):
-    """Demo-org control of the calendar-clock override (demo visitor or org admin)."""
+    """Demo-org control of the calendar-clock override, used by the demo visitor."""
 
     @customer_portal_admin_ns.doc("admin_get_calendar_clock", security="jwt")
     @customer_portal_admin_ns.marshal_with(calendar_clock_admin_response)
@@ -82,28 +125,18 @@ class AdminCalendarClock(Resource):
         """Set (or clear) the demo org's simulated date.
 
         Body: `{"simulated_date": "2026-12-15"}` or `{"simulated_date": null}`
-        to reset to the real date.
+        to reset to the real date. The date must be in December of the
+        server's current year.
 
         Raises:
             PermissionError: If the caller may not use the clock, see
                 `_require_calendar_clock_access`.
+            ValidationError: If the body is unusable, see
+                `_parse_simulated_date`.
         """
         _require_calendar_clock_access()
 
-        payload = customer_portal_admin_ns.payload or {}
-        raw_value = payload.get("simulated_date")
-
-        parsed_date: date | None
-        if raw_value is None:
-            parsed_date = None
-        else:
-            try:
-                parsed_date = date.fromisoformat(raw_value)
-            except (TypeError, ValueError) as exc:
-                raise ValidationError(
-                    f"'{raw_value}' is not a valid ISO date",
-                    error_code="calendar.invalid_simulated_date",
-                ) from exc
+        parsed_date = _parse_simulated_date(request.get_json(silent=True))
 
         session = get_current_org_session()
         result = DemoCalendarClockService.set_simulated_date(session, parsed_date)

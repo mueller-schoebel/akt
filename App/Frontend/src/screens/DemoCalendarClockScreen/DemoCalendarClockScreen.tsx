@@ -7,7 +7,6 @@ import { useCallback, useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Alert, Card, Col, Row, Spin, Typography } from 'antd'
 import { CalendarOutlined } from '@ant-design/icons'
-import { useYear } from '@shared/context'
 import { calendarClockService } from '@shared/services/calendarClock'
 import { translateApiError } from '@shared/utils'
 import { DayGrid, StatusPanel } from './components'
@@ -19,14 +18,25 @@ const LAST_GRID_DAY = 24
 const DECEMBER = 11
 
 /**
- * Extracts the day-of-month from an ISO `YYYY-MM-DD` string.
+ * Parses an ISO `YYYY-MM-DD` string as a local date.
  * @param isoDate - The stored simulated_date, or null.
- * @returns The day-of-month, or null if there is no override.
+ * @returns The date, or null if there is no override.
  */
-function dayFromIsoDate(isoDate: string | null): number | null {
+function parseIsoDate(isoDate: string | null): Date | null {
   if (!isoDate) return null
-  const day = Number(isoDate.slice(-2))
-  return Number.isNaN(day) ? null : day
+  const [year, month, day] = isoDate.split('-').map(Number)
+  return new Date(year, month - 1, day)
+}
+
+/**
+ * Returns the grid day of a date.
+ * @param date - The date to locate, or null.
+ * @param year - The year whose December the grid shows.
+ * @returns The day (1-24), or null if the date is not a grid day.
+ */
+function gridDay(date: Date | null, year: number): number | null {
+  if (!date || date.getFullYear() !== year || date.getMonth() !== DECEMBER) return null
+  return date.getDate() <= LAST_GRID_DAY ? date.getDate() : null
 }
 
 /**
@@ -35,10 +45,9 @@ function dayFromIsoDate(isoDate: string | null): number | null {
  */
 export function DemoCalendarClockScreen() {
   const { t } = useTranslation('shared')
-  const { currentYear } = useYear()
 
   const [realDate] = useState(() => new Date())
-  const [day, setDay] = useState<number | null>(null)
+  const [simulatedDate, setSimulatedDate] = useState<Date | null>(null)
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
@@ -46,8 +55,8 @@ export function DemoCalendarClockScreen() {
     setLoading(true)
     setError(null)
     try {
-      const simulatedDate = await calendarClockService.getSimulatedDate()
-      setDay(dayFromIsoDate(simulatedDate))
+      const stored = await calendarClockService.getSimulatedDate()
+      setSimulatedDate(parseIsoDate(stored))
     } catch (err: unknown) {
       setError(translateApiError(err, t('demoCalendarClock.loadError')))
     } finally {
@@ -64,15 +73,15 @@ export function DemoCalendarClockScreen() {
   )
 
   /**
-   * Persists a new simulated day, formatted as `YYYY-12-DD` for the current year.
+   * Persists a new simulated day, formatted as `YYYY-12-DD` for the real current year (UTC, like the backend).
    * @param newDay - The day-of-month to set (1-24).
    */
   const saveDay = async (newDay: number) => {
     setError(null)
     try {
-      const isoDate = `${currentYear}-12-${String(newDay).padStart(2, '0')}`
+      const isoDate = `${new Date().getUTCFullYear()}-12-${String(newDay).padStart(2, '0')}`
       const saved = await calendarClockService.setSimulatedDate(isoDate)
-      setDay(dayFromIsoDate(saved))
+      setSimulatedDate(parseIsoDate(saved))
     } catch (err: unknown) {
       setError(translateApiError(err, t('demoCalendarClock.saveError')))
     }
@@ -85,18 +94,14 @@ export function DemoCalendarClockScreen() {
     setError(null)
     try {
       const saved = await calendarClockService.setSimulatedDate(null)
-      setDay(dayFromIsoDate(saved))
+      setSimulatedDate(parseIsoDate(saved))
     } catch (err: unknown) {
       setError(translateApiError(err, t('demoCalendarClock.saveError')))
     }
   }
 
-  const isRealDayInGrid =
-    realDate.getFullYear() === currentYear &&
-    realDate.getMonth() === DECEMBER &&
-    realDate.getDate() <= LAST_GRID_DAY
-  const realDay = isRealDayInGrid ? realDate.getDate() : null
-  const simulatedDate = day === null ? null : new Date(currentYear, DECEMBER, day)
+  const year = realDate.getFullYear()
+  const realDay = gridDay(realDate, year)
 
   return (
     <Card
@@ -126,7 +131,12 @@ export function DemoCalendarClockScreen() {
             <Text strong style={styles.gridLabel}>
               {t('demoCalendarClock.grid.label')}
             </Text>
-            <DayGrid selectedDay={day} realDay={realDay} disabled={loading} onSelect={saveDay} />
+            <DayGrid
+              selectedDay={gridDay(simulatedDate, year)}
+              realDay={realDay}
+              disabled={loading}
+              onSelect={saveDay}
+            />
             {realDay !== null && (
               <Text type="secondary" style={styles.legend}>
                 {t('demoCalendarClock.grid.legend')}
