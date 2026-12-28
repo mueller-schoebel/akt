@@ -147,5 +147,5 @@ import random  # Ruff complains about unsorted imports
 ## Related Documentation
 
 - [Backend Quality Checks](../../../Docs/documentation/ops/security/security-practices/code-quality/backend-quality.md)
-- [Security Practices](../documentation/ops/security/security-practices.md)
+- [Security Practices](../../../Docs/documentation/ops/security/security-practices/)
 - Python docs: [secrets module](https://docs.python.org/3/library/secrets.html)

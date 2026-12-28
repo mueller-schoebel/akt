@@ -187,4 +187,4 @@ vi.mocked(apiService.get)
 - [Testing Best Practices](../../../Docs/guides/testing/fundamentals/testing-best-practices.md)
 - [TypeScript Type Safety in Tests (Common Pitfalls)](../../../Docs/documentation/common-pitfalls/testing/typescript-type-safety-tests.md)
 - Test Files: `src/tests/*.test.ts`, `src/**/*.test.ts`
-- Type Definitions: `src/types/index.ts` (includes `ApiResponse<T>`)
+- Type Definitions: `App/Frontend/src/shared/types/index.ts` (includes `ApiResponse<T>`)
