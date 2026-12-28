@@ -43,9 +43,9 @@ Check after the release: `gh run list --workflow security-scans.yml --branch mai
 
 These need a repo admin; the commands use the GitHub REST API via `gh`:
 
-1. **Dependabot alerts:** Settings > Code security > Dependabot alerts > Enable, or `gh api -X PUT repos/MaxNize/AdventskalenderTombola/vulnerability-alerts`. Verify: `gh api repos/MaxNize/AdventskalenderTombola/dependabot/alerts --jq length` (no 403). Optional security updates: `gh api -X PUT repos/MaxNize/AdventskalenderTombola/automated-security-fixes`.
-2. **Code scanning:** private repo needs GitHub Advanced Security / Code Security (AT-325). Once available, either enable default setup (`gh api -X PATCH repos/MaxNize/AdventskalenderTombola/code-scanning/default-setup -f state=configured`) **or** use `codeql.yml` (advanced setup) by setting `gh variable set CODEQL_ENABLED --body true` - not both. Verify: `gh api repos/MaxNize/AdventskalenderTombola/code-scanning/alerts --jq length` (no 403).
-3. **Secret scanning + push protection:** Settings > Code security > Secret scanning (and Push protection) > Enable; via API `gh api -X PATCH repos/MaxNize/AdventskalenderTombola -F 'security_and_analysis[secret_scanning][status]=enabled' -F 'security_and_analysis[secret_scanning_push_protection][status]=enabled'` (plan-dependent for private repos).
+1. **Dependabot alerts:** Settings > Code security > Dependabot alerts > Enable, or `gh api -X PUT repos/mueller-schoebel/akt/vulnerability-alerts`. Verify: `gh api repos/mueller-schoebel/akt/dependabot/alerts --jq length` (no 403). Optional security updates: `gh api -X PUT repos/mueller-schoebel/akt/automated-security-fixes`.
+2. **Code scanning:** private repo needs GitHub Advanced Security / Code Security (AT-325). Once available, either enable default setup (`gh api -X PATCH repos/mueller-schoebel/akt/code-scanning/default-setup -f state=configured`) **or** use `codeql.yml` (advanced setup) by setting `gh variable set CODEQL_ENABLED --body true` - not both. Verify: `gh api repos/mueller-schoebel/akt/code-scanning/alerts --jq length` (no 403).
+3. **Secret scanning + push protection:** Settings > Code security > Secret scanning (and Push protection) > Enable; via API `gh api -X PATCH repos/mueller-schoebel/akt -F 'security_and_analysis[secret_scanning][status]=enabled' -F 'security_and_analysis[secret_scanning_push_protection][status]=enabled'` (plan-dependent for private repos).
 4. **Required check:** add `Secret Scan (gitleaks)` as a required status check in the branch protection of `dev` and `main`.
 
 ## Measured baseline (2026-10-15)
@@ -61,7 +61,7 @@ No silent suppression. Every exception carries a reason, a ticket and a review d
 
 - **Bandit:** inline `# nosec Bxxx` plus a comment with reason and `review YYYY-MM-DD (AT-250)`. Current entries (review 2027-04-15): B106 in `core/shared/utils/cleanup.py` (token kind, not a credential), B311 in `tombola/draw/domain/draw_algorithm.py` (seeded `Random` is test-only, production uses `SystemRandom`), B405 in `membership/donator/domain/logo_validation.py` (exception type only; parsing uses `defusedxml`).
 - **gitleaks:** `[[allowlists]]` entries in `.gitleaks.toml` with `description` and review date. Prefer narrow `paths` + `targetRules`. A real leaked secret must be rotated first; only then add a fingerprint ignore.
-- **pip-audit / npm audit:** `--ignore-vuln` only with an inline `expires YYYY-MM-DD, Ticket #<n>` comment. Current entry (expires 2027-01-31, [#1162](https://github.com/MaxNize/AdventskalenderTombola/issues/1162)): `CVE-2026-137940` (Pillow 13.0.0, no fixed version yet), set in `tests.yml` and `security-scans.yml`. The crash needs an `ImageMath` divide or modulo; the backend never uses `ImageMath`, and Pillow's own GIF writer uses it without either operation.
+- **pip-audit / npm audit:** `--ignore-vuln` only with an inline `expires YYYY-MM-DD, Ticket #<n>` comment. Current entry (expires 2027-01-31, #1162 im alten Repo): `CVE-2026-137940` (Pillow 13.0.0, no fixed version yet), set in `tests.yml` and `security-scans.yml`. The crash needs an `ImageMath` divide or modulo; the backend never uses `ImageMath`, and Pillow's own GIF writer uses it without either operation.
 
 ## Decisions (Vorschlag - von Max zu bestaetigen)
 

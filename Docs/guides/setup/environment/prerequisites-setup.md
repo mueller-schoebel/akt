@@ -30,8 +30,8 @@ All should match the version requirements above.
 ## Clone Repository
 
 ```bash
-git clone https://github.com/MaxNize/AdventskalenderTombola.git
-cd AdventskalenderTombola
+git clone https://github.com/mueller-schoebel/akt.git
+cd akt
 ```
 
 ## Environment Configuration Files

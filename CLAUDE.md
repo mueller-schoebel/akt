@@ -19,10 +19,12 @@ See `README.md` for setup and `Docs/` for architecture, guides, and Definition-o
 
 ## Ticket state (GitHub Projects)
 
-Tickets must always reflect the real state of their work, not just sit at "In Progress" indefinitely. The status is the Status field on the board (`MaxNize`, project 7). The rules are in `Docs/documentation/strategy/process/workflows/issue-tracking.md`:
+Tickets must always reflect the real state of their work, not just sit at "In Progress" indefinitely. The status is the Status field on the org board [`mueller-schoebel`, project 1](https://github.com/orgs/mueller-schoebel/projects/1). The rules are in `Docs/documentation/strategy/process/workflows/issue-tracking.md`:
 
 - A ticket moves to **On dev** once its PR merges into `dev` — the fix exists and is ready for verification, but hasn't shipped to production yet.
 - A ticket only moves to **Done** once its change reaches `main` — merging `dev` into `main` is a deliberate release step a human takes, never something to do or assume as part of closing out a PR review or ticket transition.
+- Issues live in `mueller-schoebel/akt`. Security and audit tickets live in the private repository `mueller-schoebel/akt-audits`; refer to them in public places only as `Refs mueller-schoebel/akt-audits#<n>`, without details. `human-only` issues are never picked up by agents.
+- Development goes only through pull requests into `dev`; never commit to `dev` or `main`.
 - When reviewing or merging a PR, check whether its linked issue's status matches reality and set it if not — don't leave merged work sitting at "In Progress".
 
 ## Task-specific playbooks

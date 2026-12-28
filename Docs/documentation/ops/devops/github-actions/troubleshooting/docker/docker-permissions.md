@@ -1,5 +1,7 @@
 # Docker Permissions & Configuration
 
+> **Hinweis (Repo `mueller-schoebel/akt`):** In diesem öffentlichen Repo gibt es keinen Self-hosted-Runner; die CI läuft auf GitHub-gehosteten Runnern. Dieses Dokument beschreibt den Runner-Betrieb des früheren privaten Repos und gilt hier nur als Referenz.
+
 Troubleshooting Docker access and configuration token issues.
 
 ## Docker Permission Denied Error
@@ -33,7 +35,7 @@ groups runner
 
 ```bash
 # Refresh group membership
-sudo systemctl restart actions.runner.MaxNize-AdventskalenderTombola.*
+sudo systemctl restart actions.runner.<owner>-<repo>.*
 
 # Or logout/login for current user
 newgrp docker
@@ -72,7 +74,7 @@ Token is valid for **1 hour only**.
 cd ~/github-runner
 
 # Reconfigure with new token
-./config.sh --url https://github.com/MaxNize/AdventskalenderTombola --token NEW_TOKEN_HERE
+./config.sh --url https://github.com/mueller-schoebel/akt --token NEW_TOKEN_HERE
 ```
 
 When prompted:
@@ -90,7 +92,7 @@ sudo ./svc.sh stop
 sudo ./svc.sh start
 
 # Verify it's online
-sudo systemctl status actions.runner.MaxNize-AdventskalenderTombola.*
+sudo systemctl status actions.runner.<owner>-<repo>.*
 ```
 
 ## Docker Socket Permissions

@@ -1,5 +1,7 @@
 # Manual Test Deploy and Main Deploy Gate
 
+> **Hinweis (Repo `mueller-schoebel/akt`):** Das Deploy wird im privaten Betriebsrepo ausgeführt (Übergangslösung `deploy-from-public`); dieses Repo enthält keinen Deploy-Workflow (nur `.github/deploy.yml.template`) und keinen Self-hosted-Runner. Beschriebene Deploy-Schritte laufen dort.
+
 The `test` environment is deployed **manually**. A pull request into `main` only passes the
 `Dev Deploy Gate` check if its head commit was deployed successfully to `test` before.
 

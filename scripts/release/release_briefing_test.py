@@ -12,7 +12,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import release_briefing as rb
 
-REPO = "MaxNize/AdventskalenderTombola"
+REPO = "mueller-schoebel/akt"
 
 
 def pr(
@@ -238,7 +238,7 @@ class RenderTest(unittest.TestCase):
     def test_rows_have_checkbox_link_escaped_title_and_references(self):
         text = rb.render_briefing(self.head, self.prs, REPO)
         self.assertIn(
-            "| [ ] | [#801](https://github.com/MaxNize/AdventskalenderTombola/pull/801) | "
+            "| [ ] | [#801](https://github.com/mueller-schoebel/akt/pull/801) | "
             "feat(db): add permission split \\| read/write | +120 / -30 (1 Dateien) | Closes #770, Refs #771 |",
             text,
         )

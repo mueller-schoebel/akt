@@ -21,7 +21,7 @@ Test protocols (Markdown + screenshots) are **local-only artifacts**, not projec
 
 ## Process
 
-1. **Find the tickets.** List the items with status `On dev` on the board: `gh project item-list 7 --owner MaxNize --limit 500 --format json`, filtered by the field `Projekt`. Note ticket key, summary, and — if this is a re-test — which prior findings/bugs are expected to be fixed (check recent git log/commit messages for fix commits referencing the ticket key).
+1. **Find the tickets.** List the items with status `On dev` on the board: `gh project item-list 1 --owner mueller-schoebel --limit 500 --format json`, filtered by the field `Projekt`. Note ticket key, summary, and — if this is a re-test — which prior findings/bugs are expected to be fixed (check recent git log/commit messages for fix commits referencing the ticket key).
 2. **Start the app locally** (backend + frontend dev servers) unless already running — check with `curl`/`lsof` first, don't blindly relaunch.
 3. **Drive the browser** with the Playwright MCP tools (`browser_navigate`, `browser_snapshot`, `browser_click`, `browser_type`, `browser_take_screenshot`, `browser_resize`). If the Playwright browser instance is unavailable (e.g. in use by another parallel session), fall back to the Chrome DevTools MCP tools — functionally equivalent (real Chrome, a11y snapshots, screenshots) — and note the substitution in the protocol's header table.
 4. **Cover both viewports** relevant to the tickets: Desktop (1440×900) and, for anything responsive/mobile-card related, Mobile (390×844) via `browser_resize`.

@@ -135,7 +135,7 @@ For future migrations, avoid raw SQL table creation and use Alembic's `op.create
 
 1. **Read the error carefully** — Error messages often describe the exact problem
 2. **Search online** — Search on GitHub issues or Stack Overflow
-3. **Create an issue:** [https://github.com/MaxNize/AdventskalenderTombola/issues](https://github.com/MaxNize/AdventskalenderTombola/issues)
+3. **Create an issue:** [https://github.com/mueller-schoebel/akt/issues](https://github.com/mueller-schoebel/akt/issues)
 
 Include in issue:
 

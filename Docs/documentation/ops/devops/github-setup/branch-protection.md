@@ -58,7 +58,7 @@ Allow deletions: ❌
 
 ```bash
 # Main branch protection
-gh api repos/MaxNize/AdventskalenderTombola/branches/main/protection \
+gh api repos/mueller-schoebel/akt/branches/main/protection \
   --method PUT \
   --field required_status_checks='{"strict":true,"contexts":["Quick Checks","Frontend Tests & Lint","Backend Tests & Lint","Security Audit"]}' \
   --field enforce_admins=true \
@@ -68,7 +68,7 @@ gh api repos/MaxNize/AdventskalenderTombola/branches/main/protection \
   --field allow_deletions=false
 
 # Dev branch (looser)
-gh api repos/MaxNize/AdventskalenderTombola/branches/dev/protection \
+gh api repos/mueller-schoebel/akt/branches/dev/protection \
   --method PUT \
   --field required_status_checks='{"strict":false,"contexts":["CI Status Check"]}' \
   --field enforce_admins=false \

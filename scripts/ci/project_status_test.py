@@ -18,7 +18,7 @@ from unittest import mock
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import project_status as ps
 
-REPO = "MaxNize/AdventskalenderTombola"
+REPO = "mueller-schoebel/akt"
 OPTION_NAMES = {"o-todo": "Todo", "o-ip": "In Progress", "o-dev": "On dev", "o-done": "Done"}
 OPTION_IDS = {name: oid for oid, name in OPTION_NAMES.items()}
 GIT_ENV = {"GIT_AUTHOR_NAME": "t", "GIT_AUTHOR_EMAIL": "t@example.com", "GIT_COMMITTER_NAME": "t", "GIT_COMMITTER_EMAIL": "t@example.com"}

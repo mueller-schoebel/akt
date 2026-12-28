@@ -1,10 +1,15 @@
 # Issue Tracking with GitHub Projects
 
 Work items live as GitHub Issues in the repository of their project, and on the board of their
-area: AT on the user board [AdventskalenderTombola Roadmap](https://github.com/users/MaxNize/projects/7)
-(epic AT-272; moved from the org `mueller-schoebel` to the account `MaxNize` in #886), GbR on the
-user board [GbR](https://github.com/users/MaxNize/projects/5).
-Jira project AT is archived (read-only). GbR still lives in Jira until it is migrated.
+area. Product work for this repository (`mueller-schoebel/akt`) lives on the org board
+[AdventskalenderTombola Roadmap](https://github.com/orgs/mueller-schoebel/projects/1)
+(`mueller-schoebel`, project 1).
+Jira project AT is archived (read-only); old keys stay as a reference in the field Jira-Key.
+
+**Security and audit tickets** (findings, audit reports, anything that must not be public before a
+fix exists) live in the private repository `mueller-schoebel/akt-audits`. In public places (PRs,
+commits, issues here) refer to them only as `Refs mueller-schoebel/akt-audits#<n>`, without
+details.
 
 ## Project fields
 
@@ -52,8 +57,7 @@ nothing. The optional `tag` input picks the release (default: newest `v*` tag) a
 `vX.Y.Z`.
 
 **Security.** `PROJECT_TOKEN` is a classic PAT (see below). It acts with the full rights of its
-account: every repository and every project `MaxNize` can reach, organisation repositories
-included. That is broader than the former fine-grained org token, so the environment restriction
+account: every repository and every project the token owner can reach. That is broad, so the environment restriction
 below is the main containment. Since
 2025-12-08 GitHub takes the workflow file and `GITHUB_REF` of `pull_request_target` and
 `workflow_run` runs from the default branch (`main`)
@@ -89,18 +93,22 @@ Variables):
 
 | Variable | Value | Unset |
 |---|---|---|
-| `BOARD_OWNER` | `MaxNize` | `mueller-schoebel` (old org board) |
-| `BOARD_NUMBER` | `7` | `1` |
+| `BOARD_OWNER` | `mueller-schoebel` | `mueller-schoebel` |
+| `BOARD_NUMBER` | `1` | `1`; the workflow jobs are skipped while the variable is unset |
+
+**Switch.** `project-status.yml` runs only while the repository variable `BOARD_NUMBER` is set.
+Without it, and without the secret `PROJECT_TOKEN`, the jobs are skipped (a `secrets` check is not
+possible in a job `if`, so the variable is the switch). To enable the board automation, create the
+secret `PROJECT_TOKEN` (environment `project-status`) and set `BOARD_NUMBER=1`.
 
 `scripts/ci/project_status.py` and `scripts/audit/publish_tickets.py` (via `AUDIT_OWNER`/
 `AUDIT_PROJECT` in `audit-tickets.yml`) read them. The owner must match `[A-Za-z0-9-]+`, the
 number must be digits only; otherwise `project_status.py` stops before any GitHub call.
 
-**Token for a user-account board.** Per GitHub docs, fine-grained personal access tokens cannot
-access projects owned by a user account (listed under "Fine-grained personal access tokens
-limitations"). `PROJECT_TOKEN` is therefore a classic PAT with the scope `project` (board fields)
-and `repo` (issue content of this private repository on the board, issue writes in
-`audit-tickets`). Note its expiry date: `token-expiry` reads the register `.github/token-register.yml` and opens a
+**Token.** `PROJECT_TOKEN` needs write access to the org board (field `project`) and issue access
+in this repository (and, for `audit-tickets`, issue writes). A classic PAT with the scopes `project`
+and `repo` is the simple choice; a fine-grained token owned by the organisation works for an org
+board as well. Note its expiry date: `token-expiry` reads the register `.github/token-register.yml` and opens a
 reminder issue 14 days ahead. Renewal steps: [token renewal](../../../ops/release/token-renewal/README.md).
 
 **Known gaps.** A PR body can still be edited after the merge; the release side detects this only
@@ -136,12 +144,12 @@ Blank issues are disabled. Both templates add the issue to the project, where it
 
 ## Projekt-Strategie
 
-- **Software projects** (with a repository, e.g. AdventskalenderTombola): issues live in the
+- **Software projects** (with a repository, e.g. `mueller-schoebel/akt`): issues live in the
   project's repository. The board shows them via the `Projekt` field.
 - **Non-software projects and GbR-internal work** (e.g. Rödelheim, GbR admin): issues live in
-  the private repository `MaxNize/Muesch`, tagged with `Projekt`.
+  a private repository of the organisation, tagged with `Projekt`.
 - **One board per area, never mixed.** AT issues go on the AT board, GbR issues on the GbR board.
   Views filter by `Projekt` within a board. Draft items without a repository are not used: they
   have no history and no link to commits or PRs.
-- Repositories stay where they are. New repositories are created on the personal account of the
-  partner who maintains them, not in the organisation.
+- Product issues are created in `mueller-schoebel/akt`; security and audit tickets in the private
+  `mueller-schoebel/akt-audits`.

@@ -12,7 +12,7 @@ Upload best-effort, siehe [Workflow-Orchestrierung](../../devops/github-actions/
 | Ort | Repo-Secret `CODECOV_TOKEN` |
 | Register | `expiry: unset`, bis die Laufzeit geklärt ist. Siehe unten. |
 
-Die Einrichtung ist offen in [Issue #765](https://github.com/MaxNize/AdventskalenderTombola/issues/765)
+Die Einrichtung ist offen in Issue #765 im alten Repo
 (AT-324). Bis dahin ist der Token womöglich nicht gesetzt. Dann bleibt der Upload stumm best-effort.
 
 ## Erzeugen

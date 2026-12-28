@@ -9,7 +9,10 @@
 # workflow_run of "Release (semantic)".
 #
 # Board: owner and number come from the repository variables BOARD_OWNER and
-# BOARD_NUMBER; while they are unset the jobs use the old org board (mueller-schoebel, 1).
+# BOARD_NUMBER; BOARD_OWNER defaults to the org board owner (mueller-schoebel, board 1).
+# Both jobs run only while the repository variable BOARD_NUMBER is set (the switch): without
+# PROJECT_TOKEN the script would fail, so the workflow stays skipped until a maintainer has
+# created the secret and the variable (issue-tracking.md). `secrets` is not available in `if`.
 #
 # Security: PROJECT_TOKEN is a classic PAT (repo, project) with all rights of its account;
 # the environment below is the main containment. Since 2025-12-08
@@ -53,6 +56,7 @@ jobs:
     # pull_request_target hands secrets to fork PRs too, so fork PRs are skipped here
     # (a fork body must not move board items); Dependabot PRs get no PROJECT_TOKEN.
     if: >-
+      vars.BOARD_NUMBER != '' &&
       github.event_name == 'pull_request_target' &&
       github.event.pull_request.head.repo.full_name == github.repository &&
       github.actor != 'dependabot[bot]'
@@ -84,13 +88,14 @@ jobs:
 
   release-status:
     if: >-
-      (github.event_name == 'workflow_run' &&
+      vars.BOARD_NUMBER != '' &&
+      ((github.event_name == 'workflow_run' &&
        github.event.workflow_run.conclusion == 'success' &&
        github.event.workflow_run.event == 'workflow_run' &&
        github.event.workflow_run.head_repository.full_name == github.repository &&
        github.event.workflow_run.head_branch == 'main') ||
       (github.event_name == 'workflow_dispatch' &&
-       (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/dev'))
+       (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/dev')))
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     environment: project-status

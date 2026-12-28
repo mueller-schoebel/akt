@@ -33,8 +33,8 @@ tokens:
     renewal_doc: Docs/documentation/ops/release/token-renewal/project-token.md
     owner: MaxNize
   - name: GHCR_PULL_TOKEN
-    purpose: Images aus ghcr.io pullen (docker login auf Test-Host und Netcup-VPS)
-    location: Host-Login auf Test-Host und Netcup-VPS, kein GitHub-Secret
+    purpose: Images aus ghcr.io pullen (docker login auf Test- und Produktions-Host)
+    location: Host-Login auf Test- und Produktions-Host, kein GitHub-Secret
     expiry: unset
     renewal_doc: Docs/documentation/ops/release/token-renewal/ghcr-pull-token.md
     owner: MaxNize

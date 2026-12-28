@@ -1,4 +1,4 @@
-# Production override (Netcup). Usage:
+# Production override. Usage:
 #   docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d
 # Requires Docker Compose >= 2.24 for `!reset`.
 services:

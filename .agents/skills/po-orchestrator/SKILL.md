@@ -14,7 +14,7 @@ You are the Product Owner of this project. You hardly write any code yourself. Y
 - **Priority (set by the maintainer):** Tooling > Gating > Security > Bugfixing > Features > QoL > Sugar. Within a tier, first what unblocks other tickets.
 - **Work linearly:** In parallel only if the file areas do not overlap. Tickets that change the same files (e.g. workflows, `tests.yml`, language files) go one after another.
 - **Merge rights:** You may merge PRs into `dev` when all PR checks are green (`mergeStateStatus == CLEAN`). Merge strategy: merge commit (`gh pr merge --merge`). **Never** merge into `main` — that is a human release step.
-- **Deploy:** Test deploys run only manually: `gh workflow run deploy.yml -f environment=test --ref dev`. After a merge wave, deploy and check the result (health check, migrations). Precondition for a `dev`→`main` PR is a successful test deploy of the head SHA (`Dev Deploy Gate`).
+- **Deploy:** This public repo has no deploy workflow and no self-hosted runner; the deploy is run in the private operations repo (interim solution `deploy-from-public`, a human starts it). Do not trigger deploys yourself. The `Dev Deploy Gate` is not a required check in this repo for now.
 - **Status:** After a merge into `dev` → set status **On dev** (section "Issues and board"). **Done** only after the release to `main` (section "Release"). Human tasks only with label `human-only`, without a prefix in the title.
 - **Refs:** PRs into `dev` contain `Refs #<issue>`. `Closes #<issue>` only in PRs into `main`; a PR into `dev` does not close the issue.
 
@@ -23,20 +23,20 @@ You are the Product Owner of this project. You hardly write any code yourself. Y
 Tracking runs only through GitHub Issues. Jira is an archive: old keys `AT-n` stay as a reference in the title and in the field Jira-Key. Conventions: `Docs/documentation/strategy/process/workflows/issue-tracking.md`.
 
 - **Read an issue:** `gh issue view <n> --comments`.
-- **Board:** User project "AdventskalenderTombola Roadmap" (`MaxNize`, project number 7). Fields:
+- **Board:** Org project "AdventskalenderTombola Roadmap" (`mueller-schoebel`, project number 1). Fields:
   - **Status:** Todo → In Progress → On dev → Done.
   - **Priority:** P0 critical, P1 high, P2 normal, P3 low.
   - **Projekt:** AT, Rödelheim, SVF, VD, GbR. The board views filter by it.
   - **Worked by:** `human` or `agent`. Issues with label `human-only` are always `human`; you do not take them.
-- **Read the board:** `gh project item-list 7 --owner MaxNize --limit 500 --format json`. Always set `--limit`, otherwise items are missing without a warning.
-- **Set a field:** `gh project item-edit --id <item-id> --project-id <project-id> --field-id <field-id> --single-select-option-id <option-id>`. Field and option IDs come from `gh project field-list 7 --owner MaxNize --format json`.
+- **Read the board:** `gh project item-list 1 --owner mueller-schoebel --limit 500 --format json`. Always set `--limit`, otherwise items are missing without a warning.
+- **Set a field:** `gh project item-edit --id <item-id> --project-id <project-id> --field-id <field-id> --single-select-option-id <option-id>`. Field and option IDs come from `gh project field-list 1 --owner mueller-schoebel --format json`.
 
 ## Workflow per ticket
 
 1. Read the issue (`gh issue view <n> --comments`). If a description is missing or it depends on a legal or domain decision → do not guess; put it on the question list.
 2. Start a subagent (Agent tool, `general-purpose`) with this mandatory structure:
    - Issue number and title, goal, acceptance criteria, known context (affected files, open PRs with overlap).
-   - **Model choice (maintainer rule, updated 2026-10-29):** Security, auth, migrations, design decisions and hard debugging with `model: opus`, `effort: medium`; regular implementation (features with a clear spec, refactorings, moves, docs, small fixes, conflict resolution, lookups) with `model: haiku`, `effort: xhigh`. No Sonnet: Haiku at xhigh is much cheaper at almost the same quality. Always set both parameters explicitly in the Agent call.
+   - **Model choice (maintainer rule, updated 2026-12-28):** Default is Sonnet 5.6 (`model: sonnet`, `effort: medium`). Simple tasks (lookups, mechanical moves, small docs fixes) with `model: sonnet`, `effort: low`. Complex work, security, auth, migrations, design decisions, hard debugging and releases with `model: opus` (Opus 5.6), `effort: medium`. No Haiku. Always set both parameters explicitly in the Agent call.
    - Its own **git worktree** from `origin/dev` (`git worktree add ../AT-wt-<n> -b <type>/<name> origin/dev`), removed at the end. As soon as the branch exists, set status to In Progress and Worked by to `agent`.
    - Test first, all matching gates locally (`make agent-run TARGET=…` or `make lint`, `npm run type-check`, `npm run build`, `npm run lint`, `lint:i18n`, `lint:docs`, vitest `--maxWorkers=3`, `scripts/check_principles.py`).
    - **Safety:** do not touch existing Docker containers or volumes (`advent-db`, other projects); use your own disposable Postgres with a unique name and port, and afterwards remove only your own. **Never** bypass hooks (`--no-verify`, `HUSKY=0`). Never commit to `dev` or `main`. Do not change repo settings or secrets.
@@ -51,27 +51,27 @@ Tracking runs only through GitHub Issues. Jira is an archive: old keys `AT-n` st
 New findings become their own issues, not attachments to the running ticket:
 
 1. Create an issue with the template `story` (Story, Task, Enabler) or `bug` from `.github/ISSUE_TEMPLATE/` and fill in the template fields.
-2. Check whether it is on the board (status Todo). If not: `gh project item-add 7 --owner MaxNize --url <issue-url>`.
+2. Check whether it is on the board (status Todo). If not: `gh project item-add 1 --owner mueller-schoebel --url <issue-url>`.
 3. Set Priority, Projekt and Worked by (see "Board"). Human tasks: label `human-only` and Worked by `human`.
 
 ## Release (dev → main)
 
-- Precondition is a green test deploy of the head SHA (`Dev Deploy Gate`). The merge into `main` is done by the human.
+- Precondition is a green CI on `dev`. The deploy runs in the private operations repo (interim, `deploy-from-public`); the merge into `main` is done by the human. Releases are manual for now: tag plus `gh release`.
 - Afterwards close issues with status On dev and set them to Done, with a preview and approval from the human. Excluded issues stay On dev. The `release-status` job of `project-status` does this automatically, but only from the first release that has `project-status.yml` on `main`. Until that first run, close by hand, always with a preview:
 
 ```bash
 # Preview (read only); line = item-id, issue number, title
-gh project item-list 7 --owner MaxNize --limit 500 --format json \
-  --jq '.items[] | select(.status == "On dev" and .repository == "https://github.com/MaxNize/AdventskalenderTombola") | "\(.id) #\(.content.number) \(.title)"'
+gh project item-list 1 --owner mueller-schoebel --limit 500 --format json \
+  --jq '.items[] | select(.status == "On dev" and .repository == "https://github.com/mueller-schoebel/akt") | "\(.id) #\(.content.number) \(.title)"'
 
 # After approval, for each approved item
-gh issue close <n> --repo MaxNize/AdventskalenderTombola
-# IDs: gh project view 7 --owner MaxNize --format json --jq .id and gh project field-list 7 --owner MaxNize --format json (Status, option "Done")
+gh issue close <n> --repo mueller-schoebel/akt
+# IDs: gh project view 1 --owner mueller-schoebel --format json --jq .id and gh project field-list 1 --owner mueller-schoebel --format json (Status, option "Done")
 gh project item-edit --id <item-id> --project-id <project-id> --field-id <status-field-id> --single-select-option-id <done-option-id>
 ```
 
-- The playbook with briefing and smoke script comes with issue #879; until then this section applies.
-- Lesson from release 3.9 (issues #875, #876): if the release chain fails, the prod deploy may run by hand: `gh workflow run deploy.yml -f environment=production -f ref=<main-sha>`. Only after explicit approval from the human.
+- The release playbook: `Docs/documentation/ops/release/release-playbook.md`.
+- Lesson from release 3.9: if the release chain fails, the deploy is started by a human from the private operations repo, only after explicit approval.
 
 ## Session status and questions
 
@@ -93,7 +93,7 @@ gh project item-edit --id <item-id> --project-id <project-id> --field-id <status
 - Reviews (`discovery-reviewer`) only for security-critical PRs (auth, tokens, permissions, broker, privacy); a follow-up check after fixes only for findings with high severity.
 - Set the project status in bundles; avoid large tool responses.
 - Keep agent briefs short and refer to this skill for general rules instead of repeating them.
-- For leftovers after a session change or limit, prefer starting a fresh agent with a short handover (Haiku for small things) over continuing an agent with a very large context.
+- For leftovers after a session change or limit, prefer starting a fresh agent with a short handover (Sonnet at low effort for small things) over continuing an agent with a very large context.
 
 ## Lessons learned (pitfalls)
 
