@@ -171,11 +171,11 @@ describe('userService', () => {
         })
       )
 
-      const result = await userService.resetPassword(10, 'NewPassw0rd!')
+      const result = await userService.resetPassword(10, 'NewPassw0rd!', 'AdminPass123!')
 
       expect(result).toEqual(successMsg)
       expect(capturedUrl).toContain('/api/auth/users/10/reset-password')
-      expect(capturedBody).toEqual({ password: 'NewPassw0rd!' })
+      expect(capturedBody).toEqual({ password: 'NewPassw0rd!', current_password: 'AdminPass123!' })
     })
   })
 

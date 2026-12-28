@@ -12,6 +12,7 @@ from app.core.shared.utils.auth import admin_required
 from app.features.membership.auth.api.reauth_rate_limit import (
     reauth_limit,
     require_admin_reauth,
+    require_submitted_password,
 )
 from app.features.membership.auth.api.routes import auth_ns
 from app.features.membership.auth.api.user_api_models import (
@@ -22,6 +23,9 @@ from app.features.membership.auth.api.user_routes import (
     _current_organization_id,
     _target_user,
 )
+from app.features.membership.auth.domain.admin_lockout_guard import (
+    lock_actor_and_target,
+)
 from app.features.membership.auth.domain.admin_reauth import (
     ACTION_GRANT_PERMISSIONS,
     log_admin_privileged_action,
@@ -29,6 +33,11 @@ from app.features.membership.auth.domain.admin_reauth import (
 from app.features.membership.auth.domain.user_permission_service import (
     UserPermissionService,
 )
+
+
+def _grant_actions(user_id: int, features: list[str]) -> list[str]:
+    """Return the re-auth-protected action if ``features`` grants anything new."""
+    return [ACTION_GRANT_PERMISSIONS] if UserPermissionService.adds_grants(user_id, features) else []
 
 
 @auth_ns.route("/users/<int:user_id>/permissions")
@@ -42,6 +51,7 @@ class UserPermissions(Resource):
     @auth_ns.response(400, "Validation error or current password missing (new grant)", error_model)
     @auth_ns.response(403, "Admin access required or current password wrong", error_model)
     @auth_ns.response(404, "User not found", error_model)
+    @auth_ns.response(409, "User busy", error_model)
     @auth_ns.response(429, "Rate limit exceeded", error_model)
     @admin_required
     @reauth_limit()
@@ -52,8 +62,10 @@ class UserPermissions(Resource):
         organization_id = _current_organization_id()
         caller = get_current_user()
 
-        _target_user(user_id, organization_id)  # 404 for other orgs before any password check
-        actions = [ACTION_GRANT_PERMISSIONS] if UserPermissionService.adds_grants(user_id, features) else []
+        target = _target_user(user_id, organization_id)  # 404 for other orgs before any password check
+        require_submitted_password(caller, actions=_grant_actions(user_id, features), target_id=user_id)
+        lock_actor_and_target(target, caller.id)
+        actions = _grant_actions(user_id, features)
         require_admin_reauth(caller, actions=actions, target_id=user_id)
         permissions = UserPermissionService.set_user_permissions(
             user_id,

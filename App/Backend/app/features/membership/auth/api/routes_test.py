@@ -636,9 +636,8 @@ class TestProfileRoutes:
             "/api/auth/profile", json=update_data, headers=auth_headers
         )
 
-        assert response.status_code == 400
-        data = response.get_json()
-        assert "error" in data
+        assert response.status_code == 409
+        assert response.get_json()["error_code"] == "user.email_exists"
 
     def test_update_profile_invalid_email(self, client, test_user, auth_headers):
         """Test updating profile with invalid email."""
@@ -667,8 +666,8 @@ class TestProfileRoutes:
 
         response = client.put("/api/auth/profile", json=update_data, headers=auth_headers)
 
-        assert response.status_code == 401, response.get_data(as_text=True)
-        assert response.get_json()["error_code"] == "auth.invalid_credentials"
+        expected = (403, "auth.reauth_invalid") if update_data.get("current_password") else (400, "auth.reauth_required")
+        assert (response.status_code, response.get_json()["error_code"]) == expected
         assert "refresh_token_cookie=" not in "".join(response.headers.getlist("Set-Cookie"))
         unchanged = db.session.get(User, test_user["id"])
         assert unchanged.check_password("TestPass123!")
@@ -1065,6 +1064,7 @@ class TestUserAdminOperations:
             f"/api/auth/users/{test_user['id']}/reset-password",
             json={
                 "password": "NewSecurePass123!",
+                "current_password": "AdminPass123!",
             },
             headers=admin_auth_headers,
         )
@@ -1090,11 +1090,13 @@ class TestUserAdminOperations:
             f"/api/auth/users/{test_user['id']}/reset-password",
             json={
                 "password": "weak",
+                "current_password": "AdminPass123!",
             },
             headers=admin_auth_headers,
         )
 
         assert response.status_code == 400
+        assert response.get_json()["error_code"] == "user.password_too_weak"
 
     def test_delete_user_success(
         self, client, admin_auth_headers, test_user, db_session

@@ -202,6 +202,7 @@
       "credentials_required": "Benutzername und Passwort sind erforderlich.",
       "csrf_invalid": "Die Sitzungsprüfung ist fehlgeschlagen. Bitte laden Sie die Seite neu und melden Sie sich erneut an.",
       "customer_account_required": "Diese Aktion erfordert ein Kundenkonto.",
+      "customer_profile_unsupported": "Das Profil eines Kundenkontos kann über diesen Weg nicht bearbeitet werden.",
       "feature_permission_required": "Sie haben keine Berechtigung für diese Funktion.",
       "invalid_credentials": "Ungültiger Benutzername oder Passwort.",
       "organization_deleted": "Ihre Organisation wurde gelöscht. Bitte wenden Sie sich an den Betreiber.",
@@ -363,6 +364,7 @@
       "owned_by_other_account": "Auf diesem Gerät sind Benachrichtigungen bereits für ein anderes Konto aktiviert. Setze die Benachrichtigungs-Einstellung dieser Seite im Browser zurück und versuche es erneut."
     },
     "user": {
+      "busy": "Dieser Benutzer wird gerade geändert. Bitte versuchen Sie es in Kürze erneut.",
       "create_failed": "Der Benutzer konnte nicht erstellt werden.",
       "delete_failed": "Der Benutzer konnte nicht gelöscht werden.",
       "delete_self_forbidden": "Administratoren können ihr eigenes Konto nicht löschen.",
@@ -1039,7 +1041,8 @@
       "delete_admin_confirm": "Der Administrator „{{username}}“ wird endgültig gelöscht. Bestätigen Sie dies mit Ihrem eigenen Passwort.",
       "delete_admin_title": "Administrator löschen",
       "hint": "Diese Änderung vergibt oder betrifft Administratorrechte. Bestätigen Sie sie mit Ihrem eigenen Passwort.",
-      "permissions_hint": "Sie vergeben neue Berechtigungen. Bestätigen Sie dies mit Ihrem eigenen Passwort."
+      "permissions_hint": "Sie vergeben neue Berechtigungen. Bestätigen Sie dies mit Ihrem eigenen Passwort.",
+      "reset_password_hint": "Bestätigen Sie das Zurücksetzen mit Ihrem eigenen Passwort."
     },
     "self_credentials_hint": "Ihr eigenes Passwort und Ihre eigene E-Mail-Adresse ändern Sie über „Mein Profil“ im Benutzermenü."
   },
@@ -1378,7 +1381,6 @@
       "no_changes": "Sie haben weder die E-Mail-Adresse noch das Passwort geändert."
     },
     "errors": {
-      "current_password_wrong": "Das aktuelle Passwort ist falsch.",
       "save_failed": "Das Profil konnte nicht gespeichert werden."
     }
   }

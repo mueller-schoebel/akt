@@ -116,8 +116,10 @@ This document describes the authentication and authorization design for Adventsk
      differs from the cookie's, only the access token is revoked. If the logout request fails (network/5xx), the
      SPA signs out locally and warns that the session may be restored on reload.
    - `PUT /api/auth/profile` (email and/or password change) requires `current_password` in the body
-     (re-authentication). Missing or wrong: 401 `auth.invalid_credentials`, nothing changes. A leaked access
-     token alone must not be able to change the credentials, because a password change re-issues a refresh cookie.
+     (re-authentication). Missing: 400 `auth.reauth_required`; wrong or not a string: 403 `auth.reauth_invalid`;
+     nothing changes. Org users only: other tokens get 400 `auth.customer_profile_unsupported` (customer account)
+     or `auth.super_admin_profile_unsupported`. A leaked access token alone must not be able to change the
+     credentials, because a password change re-issues a refresh cookie.
      Rate-limited like login (5 per 15 minutes), keyed per principal (principal type, organization and id)
      rather than per IP; 429 when exceeded. Every request counts on entry, successful or not, so parallel
      guesses cannot all pass the check while bcrypt runs. Trade-off: a stolen access token can spend the
@@ -125,17 +127,17 @@ This document describes the authentication and authorization design for Adventsk
      per Gunicorn worker and resets on restart (shared storage: follow-up, #863).
      Email and password change in one transaction (`own_credentials_service.update_own_credentials`): if any
      step fails, validation or database, nothing is applied (no new email next to the old password, no
-     `token_version` bump). An email taken concurrently (unique constraint `uq_user_org_email` at commit)
-     is reported as `user.email_exists` (409; the pre-check answers 400 with the same code).
+     `token_version` bump). A taken email is 409 `user.email_exists` (pre-check and unique constraint
+     `uq_user_org_email` at commit), a malformed one 400 `user.email_invalid`.
      An admin cannot change their own password or email through the user-management endpoints
      (`POST /users/<own id>/reset-password`, `PUT /users/<own id>` with a changed email): 400
-     `user.self_credentials_via_profile`. Both sides of that email comparison are normalized, so an
-     unnormalized stored email (legacy or seed data) does not block an admin's own role or status edit.
+     `user.self_credentials_via_profile`; a malformed new email is refused first. Both sides of that email
+     comparison are normalized, so an unnormalized stored email does not block an admin's own role or status edit.
    - Admin-privilege actions on other accounts (#868) also need the calling admin's `current_password`:
      `POST /users` with role `admin`, `PUT /users/<id>` that changes a non-admin's role to `admin` or an
-     admin's (normalized) email, and `POST /users/<id>/reset-password` on an admin. Unchanged values never ask
-     for it. Missing: 400 `auth.reauth_required`; wrong: 403 `auth.reauth_invalid` (not 401, which the SPA would
-     answer with a token refresh and a replay). These routes share the profile's rate-limit bucket (scope
+     admin's (normalized) email, and every `POST /users/<id>/reset-password` (audit actions
+     `reset_admin_password`, `reset_user_password`). Unchanged values never ask for it. Missing: 400
+     `auth.reauth_required`; wrong: 403 `auth.reauth_invalid` (never 401, the SPA's refresh signal). These routes share the profile's rate-limit bucket (scope
      `reauth`, same key); only requests that carry `current_password` count, so ordinary user management is not
      throttled. Limiter and verifier read `current_password` through one helper
      (`reauth_rate_limit.submitted_current_password`): a non-JSON body counts as "no password", and a non-string
@@ -148,21 +150,22 @@ This document describes the authentication and authorization design for Adventsk
      Since #991 the same re-auth also covers `PUT /users/<id>` that demotes an admin, deactivates an active
      admin or reactivates a deactivated one, `DELETE /users/<id>` of an admin (password in the JSON body), and
      `PUT /users/<id>/permissions` when the list grants anything the user does not hold yet (audit actions
-     `demote_admin`, `deactivate_admin`, `reactivate_admin`, `delete_admin`, `grant_permissions`). The routes
-     lock the target row (and, for a removal, the admin rows) before deciding which actions need re-auth, so
-     the decision never rests on an older snapshot. On the user-management routes only a wrong or malformed
+     `demote_admin`, `deactivate_admin`, `reactivate_admin`, `delete_admin`, `grant_permissions`). A missing
+     password and a weak new password are refused first. Then the routes lock the org's active admin rows (if the
+     change needs re-auth) and the target row, decide on them which actions need re-auth, and compare the password. On the user-management routes only a wrong or malformed
      password (403 `auth.reauth_invalid`) counts toward the shared 15-minute budget; a second limit
      (`10 per minute`, scope `reauth-burst`) counts every password-carrying request on entry, which keeps
      parallel guesses bounded (#867). `PUT /profile` still counts every request on entry. `is_active` must be
-     a JSON boolean (`user.invalid_is_active`). Scope / non-goals: revoking permissions, deactivating or
-     deleting a non-admin and password resets of non-admins need no re-authentication. The rate limiter is
-     in-memory per Gunicorn worker and resets on restart (#863).
+     a JSON boolean (`user.invalid_is_active`). Scope / non-goals: revoking permissions and deactivating or
+     deleting a non-admin need no re-authentication.
    - Admin lockout guard (#991): an admin cannot demote or deactivate their own account (400
      `user.self_lockout`, checked before re-auth; resending unchanged values passes), and the last active admin
      of an organization can never be demoted, deactivated or deleted (400 `user.last_admin`, also for the CLI
      delete). The check runs in the writing transaction: `admin_lockout_guard.lock_target_for_change` locks the
-     org's active admin rows (`SELECT ... FOR UPDATE`) and re-checks that the acting admin is still one
+     org's active admin rows, always before a single user row, and re-checks that the acting admin is still one
      (otherwise 403 `auth.admin_required`), so two admins removing each other at once leave one admin.
+     Password resets, permission changes and creating an admin lock the same way until the commit; `PUT /profile`
+     locks only the own row. Locks (`user_row_locks`) wait at most `DB_LOCK_TIMEOUT_MS`, then 409 `user.busy`.
    - CSRF (double submit): login/refresh also set a JS-readable `csrf_refresh_token` cookie (`Path=/`);
      the client echoes it in `X-CSRF-TOKEN`. The header must equal the `csrf` claim inside the signed
      refresh token (`JWT_COOKIE_CSRF_PROTECT`). Access-token requests use a header, so they are not CSRF-able.

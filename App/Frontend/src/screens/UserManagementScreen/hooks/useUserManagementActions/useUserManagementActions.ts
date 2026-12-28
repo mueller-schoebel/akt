@@ -88,8 +88,8 @@ export function useUserManagementActions() {
     }
   }
 
-  const handleResetPassword = async (values: { password?: string; current_password?: string }) => {
-    if (!selectedUser || !values.password) return
+  const handleResetPassword = async (values: { password: string; current_password: string }) => {
+    if (!selectedUser) return
     try {
       await userService.resetPassword(selectedUser.id, values.password, values.current_password)
       message.success(

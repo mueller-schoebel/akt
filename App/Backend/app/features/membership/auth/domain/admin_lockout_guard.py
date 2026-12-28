@@ -11,25 +11,27 @@ Two rules for the admin user-management paths:
 
 The last-admin check and the write it allows run in one transaction (principle
 ``pruefung-und-schreiben-atomar``): ``lock_target_for_change`` locks the
-organization's active admin rows with ``SELECT ... FOR UPDATE`` and decides on
-the freshly read rows. Two admins demoting each other at the same time are thus
-serialised: the second request waits for the first commit, re-reads the admin
-set and is refused. The same lock re-checks that the acting admin is still an
-active admin, so a parallel demotion of the actor cannot slip through.
+organization's active admin rows and the target, re-reads them and decides on
+the locked rows until the commit. The same lock re-checks that the acting admin
+is still an active admin, for every change that needs re-authentication.
 
-The routes lock before they decide which changes need re-auth
-(``lock_for_admin_update`` / ``lock_for_admin_delete``), so that decision is
-made on the locked row, not on an older snapshot.
+Lock order is always the admin set (ordered by id) before a single row. The
+locks themselves live in ``user_row_locks``. Password resets and permission
+changes use ``lock_actor_and_target`` directly.
 """
 
 from app import db
-from app.core.shared.exceptions import PermissionError, ValidationError
+from app.core.shared.exceptions import ValidationError
 from app.features.membership.auth.domain.admin_reauth import (
-    ACTION_DELETE_ADMIN,
     ADMIN_ROLE,
     update_reauth_actions,
 )
 from app.features.membership.auth.domain.user_model import User
+from app.features.membership.auth.domain.user_role_guard import comparable_email
+from app.features.membership.auth.domain.user_row_locks import (
+    lock_active_admins,
+    lock_user_row,
+)
 
 
 def removes_active_admin(user: User, *, new_role: str | None = None, new_is_active: bool | None = None) -> bool:
@@ -70,107 +72,89 @@ def reject_self_lockout(caller: User, target: User, *, new_role: str | None, new
         )
 
 
-def lock_for_admin_update(
-    caller: User, target: User, *, new_role: str | None, new_email: str | None, new_is_active: bool | None
-) -> list[str]:
-    """Run the lockout guards for ``PUT /users/<id>`` and return the re-auth actions, decided after the lock.
-
-    Args:
-        caller: The admin making the request.
-        target: The user the request changes.
-        new_role: The validated requested role, or ``None`` when not sent.
-        new_email: The requested email, or ``None`` when not sent.
-        new_is_active: The requested active flag, or ``None`` when not sent.
-
-    Returns:
-        The re-auth-protected actions the change performs.
-    """
-    reject_self_lockout(caller, target, new_role=new_role, new_is_active=new_is_active)
-    lock_target_for_change(target, new_role=new_role, new_is_active=new_is_active, actor_id=caller.id)
-    return update_reauth_actions(target, new_role, new_email, new_is_active)
-
-
-def lock_for_admin_delete(caller: User, target: User) -> list[str]:
-    """Run the last-admin guard for ``DELETE /users/<id>`` and return the re-auth actions, decided after the lock.
-
-    Args:
-        caller: The admin making the request.
-        target: The user to delete.
-
-    Returns:
-        ``[ACTION_DELETE_ADMIN]`` for an admin target, otherwise empty.
-    """
-    lock_target_for_change(target, deleting=True, actor_id=caller.id)
-    return [ACTION_DELETE_ADMIN] if target.role == ADMIN_ROLE else []
-
-
 def lock_target_for_change(
     target: User,
     *,
     new_role: str | None = None,
+    new_email: str | None = None,
     new_is_active: bool | None = None,
     deleting: bool = False,
     actor_id: int | None = None,
 ) -> None:
-    """Lock ``target`` for a change, and the org's active admins if the change can remove one.
+    """Lock ``target`` for a change, and first the org's active admins if the change is protected.
 
     Call before any change to ``target`` is flushed, in the transaction that
     writes the change; the locks hold until that transaction ends. Afterwards
-    ``target`` reflects the locked row, so decisions made from it (such as the
-    re-auth actions) are not based on an older snapshot.
+    ``target`` reflects the locked row.
 
-    Lock order is always the admin set (ordered by id) before a single row:
-
-    - A target that the snapshot shows as an active admin, and a change that
-      can remove it, takes the admin lock straight away.
-    - Any other target takes only its own row lock (cheap path). If the locked
-      row turns out to be an active admin that the change would remove, the
-      admin lock is taken as well.
+    A protected change needs re-authentication (or, without an actor, removes an
+    active admin). Any other change locks only the target row. If the locked row
+    shows that the change is protected after all, that row lock is released
+    (savepoint) and both locks are taken in the regular order.
 
     Args:
         target: The user to change or delete.
         new_role: The requested role, or ``None`` when not sent.
+        new_email: The requested email, or ``None`` when not sent.
         new_is_active: The requested active flag, or ``None`` when not sent.
         deleting: ``True`` when ``target`` is deleted.
         actor_id: The acting admin, re-checked under the admin lock; ``None``
-            for trusted tooling (CLI) without an acting user.
+            for self-service and trusted tooling (CLI).
 
     Raises:
         PermissionError: ``auth.admin_required`` if the actor is no longer an
             active admin of the organization.
+        NotFoundError: ``user.not_found`` if ``target`` no longer exists.
+        LockTimeoutError: ``user.busy`` if a lock is not granted in time.
         ValidationError: ``user.last_admin`` if ``target`` is the last active admin.
     """
-    might_remove = deleting or new_is_active is False or (new_role is not None and new_role != ADMIN_ROLE)
-    if might_remove and target.role == ADMIN_ROLE and target.is_active:
-        _lock_admins_and_check(target, actor_id)
-        return
-    db.session.refresh(target, with_for_update=True)
-    if might_remove and target.role == ADMIN_ROLE and target.is_active:
-        _lock_admins_and_check(target, actor_id)
 
+    def _removes_admin() -> bool:
+        if deleting:
+            return bool(target.role == ADMIN_ROLE and target.is_active)
+        return removes_active_admin(target, new_role=new_role, new_is_active=new_is_active)
 
-def _lock_admins_and_check(target: User, actor_id: int | None) -> None:
-    """Lock the org's active admins (``SELECT ... FOR UPDATE``) and refuse removing the last one."""
-    admins = (
-        User.query.filter(
-            User.organization_id == target.organization_id,
-            User.role == ADMIN_ROLE,
-            User.is_active.is_(True),
-        )
-        .order_by(User.id)
-        .with_for_update()
-        .populate_existing()
-        .all()
-    )
-    admin_ids = {admin.id for admin in admins}
-    if actor_id is not None and actor_id not in admin_ids:
-        raise PermissionError("Admin access required", error_code="auth.admin_required")
-    if target.id not in admin_ids:
-        # Not (or no longer) an active admin: re-read it under a lock, nothing to protect.
-        db.session.refresh(target, with_for_update=True)
-        return
-    if len(admin_ids) == 1:
+    def _is_protected() -> bool:
+        if actor_id is None:
+            return _removes_admin()
+        if deleting:
+            return bool(target.role == ADMIN_ROLE)
+        return bool(update_reauth_actions(target, new_role, new_email, new_is_active))
+
+    for_key_change = deleting or (new_email is not None and comparable_email(new_email) != target.email)
+    if not _is_protected():
+        savepoint = db.session.begin_nested()
+        try:
+            lock_user_row(target, for_key_change=for_key_change)
+            protected = _is_protected()
+        except Exception:
+            savepoint.rollback()
+            raise
+        if not protected:
+            savepoint.commit()
+            return
+        savepoint.rollback()
+    admin_ids = lock_actor_and_target(target, actor_id, for_key_change=for_key_change)
+    if _removes_admin() and admin_ids == {target.id}:
         raise ValidationError(
             "The last active admin of an organization cannot be demoted, deactivated or deleted",
             error_code="user.last_admin",
         )
+
+
+def lock_actor_and_target(target: User, actor_id: int | None, *, for_key_change: bool = False) -> set[int]:
+    """Lock the org's active admins, then ``target``, and re-check the actor's admin role.
+
+    Afterwards the actor and ``target`` reflect the locked rows.
+
+    Args:
+        target: The user the request changes.
+        actor_id: The acting admin, or ``None`` for trusted tooling without one.
+        for_key_change: ``True`` if ``target`` is deleted or its email changes.
+
+    Returns:
+        The ids of the organization's active admins.
+    """
+    admin_ids = lock_active_admins(target.organization_id, actor_id)
+    lock_user_row(target, for_key_change=for_key_change)
+    return admin_ids

@@ -71,7 +71,7 @@ def test_admin_password_reset_revokes_target_tokens(app, client, admin_user, tes
     reset = client.post(
         f"/api/auth/users/{test_user['id']}/reset-password",
         headers=_bearer(_access(app, admin_user)),
-        json={"password": "ResetPass789!"},
+        json={"password": "ResetPass789!", "current_password": "AdminPass123!"},
     )
     assert reset.status_code == 200, reset.get_data(as_text=True)
     _assert_status(client.get("/api/auth/profile", headers=_bearer(target_token)), 401, "auth.token_revoked")

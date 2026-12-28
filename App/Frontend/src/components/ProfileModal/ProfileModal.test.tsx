@@ -119,7 +119,10 @@ describe('ProfileModal', () => {
     expect(screen.getByTestId('session')).toHaveTextContent('orgadmin|new@example.com')
   })
 
-  it('shows a field error and clears the field when the current password is wrong (401)', async () => {
+  it.each([
+    { code: 'auth.reauth_invalid', status: 403, text: 'Das aktuelle Passwort ist falsch.' },
+    { code: 'auth.reauth_required', status: 400, text: 'Bitte bestätigen Sie diese Aktion mit Ihrem aktuellen Passwort.' },
+  ])('shows a field error and clears the field when the current password is refused ($code)', async ({ code, status, text }) => {
     let refreshCalls = 0
     server.use(
       http.post('*/api/auth/refresh', () => {
@@ -127,10 +130,7 @@ describe('ProfileModal', () => {
         return HttpResponse.json({ access_token: 'old-token' })
       }),
       http.put('*/api/auth/profile', () =>
-        HttpResponse.json(
-          { error: 'Current password is missing or incorrect', error_code: 'auth.invalid_credentials' },
-          { status: 401 }
-        )
+        HttpResponse.json({ error: 'Current password refused', error_code: code }, { status })
       )
     )
     renderModal()
@@ -141,7 +141,8 @@ describe('ProfileModal', () => {
     fill('Ihr aktuelles Passwort', 'WrongPass1!')
     save()
 
-    expect(await screen.findByText('Das aktuelle Passwort ist falsch.')).toBeInTheDocument()
+    const fieldError = await screen.findByText(text)
+    expect(fieldError.closest('.ant-form-item')).not.toBeNull()
     expect(screen.getByLabelText('Ihr aktuelles Passwort')).toHaveValue('')
     // A wrong password is not a dead session: no refresh, no logout.
     expect(refreshCalls).toBe(refreshesBeforeSubmit)

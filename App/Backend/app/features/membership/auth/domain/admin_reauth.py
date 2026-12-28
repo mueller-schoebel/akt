@@ -6,23 +6,20 @@ admin's current password, like ``PUT /api/auth/profile`` for the own account:
 
 - creating a user with role ``admin``,
 - changing a user's role to ``admin``,
-- resetting the password of another admin,
+- resetting the password of any other user,
 - changing the email of another admin,
 - demoting, deactivating, reactivating or deleting an admin (#991),
 - granting a user a feature permission it does not hold yet (#991).
 
-Revoking permissions and deactivating or deleting a non-admin need no password:
-they cannot set up access.
+Revoking permissions and deactivating or deleting a non-admin need no password.
 
 Every such action is written to the audit log with ids only (actor, target,
 organization, action; never an email or a username): ``audit.admin_privileged_action``
 on success, ``audit.admin_reauth_missing`` / ``audit.admin_reauth_failed`` for a
 refusal; a breach of the shared rate limit logs ``audit.reauth_rate_limited``.
 
-Status codes deviate from the profile on purpose: a missing password is a 400
-and a wrong one a 403, never a 401. The frontend refreshes the access token
-and replays the request on any 401, which would count every wrong guess twice
-against the rate limit.
+A missing password is a 400 and a wrong one a 403, like in the profile, never a
+401: the frontend answers a 401 with a token refresh and a replay of the request.
 """
 
 import logging
@@ -38,12 +35,12 @@ from app.core.config.constants import (
 from app.core.shared.exceptions import PermissionError, ValidationError
 from app.features.membership.auth.domain.user_model import User
 from app.features.membership.auth.domain.user_role_guard import comparable_email
-
-ADMIN_ROLE = "admin"
+from app.features.membership.auth.domain.user_row_locks import ADMIN_ROLE
 
 ACTION_CREATE_ADMIN = "create_admin"
 ACTION_PROMOTE_TO_ADMIN = "promote_to_admin"
 ACTION_RESET_ADMIN_PASSWORD = "reset_admin_password"  # nosec B105 - audit action name, not a secret
+ACTION_RESET_USER_PASSWORD = "reset_user_password"  # nosec B105 - audit action name, not a secret
 ACTION_CHANGE_ADMIN_EMAIL = "change_admin_email"
 ACTION_DEMOTE_ADMIN = "demote_admin"
 ACTION_DEACTIVATE_ADMIN = "deactivate_admin"
@@ -104,13 +101,27 @@ def verify_admin_reauth(caller: User, current_password: str | None, *, actions: 
         PermissionError: ``auth.reauth_invalid`` if the password is wrong.
     """
     if current_password is None:
-        _audit_all(logging.WARNING, LOG_EVENT_AUDIT_ADMIN_REAUTH_MISSING, caller, target_id, actions)
-        raise ValidationError(
-            "This action requires your current password",
-            error_code="auth.reauth_required",
-        )
+        reject_missing_reauth(caller, actions=actions, target_id=target_id)
     if not caller.check_password(current_password):
         reject_invalid_reauth(caller, actions=actions, target_id=target_id)
+
+
+def reject_missing_reauth(caller: User, *, actions: list[str], target_id: int | None) -> NoReturn:
+    """Audit-log and refuse a protected action without a ``current_password``.
+
+    Args:
+        caller: The admin making the request.
+        actions: The protected actions the request would perform.
+        target_id: The affected user, or ``None`` for a user not yet created.
+
+    Raises:
+        ValidationError: Always, ``auth.reauth_required``.
+    """
+    _audit_all(logging.WARNING, LOG_EVENT_AUDIT_ADMIN_REAUTH_MISSING, caller, target_id, actions)
+    raise ValidationError(
+        "This action requires your current password",
+        error_code="auth.reauth_required",
+    )
 
 
 def reject_invalid_reauth(caller: User, *, actions: list[str], target_id: int | None) -> NoReturn:

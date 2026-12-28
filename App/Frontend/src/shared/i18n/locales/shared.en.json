@@ -202,6 +202,7 @@
       "credentials_required": "Username and password are required.",
       "csrf_invalid": "The session check failed. Please reload the page and sign in again.",
       "customer_account_required": "This action requires a customer account.",
+      "customer_profile_unsupported": "Customer account profiles cannot be updated here.",
       "feature_permission_required": "You don't have permission to access this feature.",
       "invalid_credentials": "Invalid username or password.",
       "organization_deleted": "Your organization has been deleted. Please contact the operator.",
@@ -363,6 +364,7 @@
       "owned_by_other_account": "Notifications on this device are already enabled for another account. Reset this site's notification setting in your browser and try again."
     },
     "user": {
+      "busy": "This user is currently being changed. Please try again shortly.",
       "create_failed": "Failed to create the user.",
       "delete_failed": "Failed to delete the user.",
       "delete_self_forbidden": "Administrators cannot delete their own account.",
@@ -1039,7 +1041,8 @@
       "delete_admin_confirm": "The administrator \"{{username}}\" will be deleted permanently. Confirm this with your own password.",
       "delete_admin_title": "Delete administrator",
       "hint": "This change grants or affects administrator rights. Confirm it with your own password.",
-      "permissions_hint": "You are granting new permissions. Confirm this with your own password."
+      "permissions_hint": "You are granting new permissions. Confirm this with your own password.",
+      "reset_password_hint": "Confirm the reset with your own password."
     },
     "self_credentials_hint": "Change your own password and email address via \"My profile\" in the user menu."
   },
@@ -1378,7 +1381,6 @@
       "no_changes": "You have changed neither the email address nor the password."
     },
     "errors": {
-      "current_password_wrong": "The current password is incorrect.",
       "save_failed": "The profile could not be saved."
     }
   }

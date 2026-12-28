@@ -82,12 +82,15 @@ def reject_own_credentials_change(caller: User, target_id: int, new_email: str |
             is not a credential change.
 
     Raises:
-        ValidationError: ``user.self_credentials_via_profile``.
+        ValidationError: ``user.email_invalid`` for a malformed new email (#68),
+            otherwise ``user.self_credentials_via_profile``.
     """
     if caller.id != target_id:
         return
     if new_email is not None and comparable_email(new_email) == comparable_email(caller.email):
         return
+    if new_email is not None:
+        User.validate_email_format(new_email)
     raise ValidationError(
         "Change your own password or email in your profile",
         error_code="user.self_credentials_via_profile",

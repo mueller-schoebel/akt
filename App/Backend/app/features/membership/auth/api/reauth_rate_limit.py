@@ -18,6 +18,7 @@ from app.core.config.constants import LOG_EVENT_AUDIT_REAUTH_RATE_LIMITED
 from app.core.shared.exceptions import InvalidTypeError
 from app.features.membership.auth.domain.admin_reauth import (
     reject_invalid_reauth,
+    reject_missing_reauth,
     verify_admin_reauth,
 )
 from app.features.membership.auth.domain.security_log_fields import principal_type_of
@@ -85,8 +86,10 @@ def carries_no_current_password() -> bool:
         return False
 
 
-def require_admin_reauth(caller: User, *, actions: list[str], target_id: int | None) -> None:
-    """Verify the caller's current password when ``actions`` is non-empty (#868).
+def require_submitted_password(caller: User, *, actions: list[str], target_id: int | None) -> str | None:
+    """Return the submitted ``current_password``, refusing a missing or malformed one if ``actions`` need it.
+
+    Does not compare the password, so routes call it before they lock any row.
 
     Args:
         caller: The admin making the request.
@@ -95,15 +98,28 @@ def require_admin_reauth(caller: User, *, actions: list[str], target_id: int | N
 
     Raises:
         ValidationError: ``auth.reauth_required`` if no password was sent.
-        PermissionError: ``auth.reauth_invalid`` if it is wrong or not a string.
+        PermissionError: ``auth.reauth_invalid`` if it is not a string.
     """
     if not actions:
-        return
+        return None
     try:
         current_password = submitted_current_password()
     except InvalidTypeError:
         reject_invalid_reauth(caller, actions=actions, target_id=target_id)
-    verify_admin_reauth(caller, current_password, actions=actions, target_id=target_id)
+    if current_password is None:
+        reject_missing_reauth(caller, actions=actions, target_id=target_id)
+    return current_password
+
+
+def require_admin_reauth(caller: User, *, actions: list[str], target_id: int | None) -> None:
+    """Verify the caller's current password when ``actions`` is non-empty (#868).
+
+    Takes the arguments of ``require_submitted_password`` and raises the same
+    errors, plus ``auth.reauth_invalid`` for a wrong password.
+    """
+    if actions:
+        current_password = require_submitted_password(caller, actions=actions, target_id=target_id)
+        verify_admin_reauth(caller, current_password, actions=actions, target_id=target_id)
 
 
 def log_reauth_rate_limited(_limit: RequestLimit) -> Response:
