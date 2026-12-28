@@ -1,7 +1,7 @@
 name: Story, task or enabler
 description: Planned work. Lands in the AdventskalenderTombola Roadmap project with status Todo.
 labels: [story]
-projects: ["MaxNize/7"]
+projects: ["mueller-schoebel/1"]
 body:
   - type: dropdown
     id: kind

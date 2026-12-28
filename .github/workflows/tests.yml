@@ -391,7 +391,7 @@ jobs:
 
       # #946: a scoped npm Dependabot run skips integration-tests, which is
       # where the full suite builds the frontend. Build it here so a bundler or
-      # plugin bump that breaks `vite build` fails before auto-merge into dev.
+      # plugin bump that breaks `vite build` fails before the PR is merged into dev.
       - name: Production build (scoped npm Dependabot suite)
         if: needs.gate.outputs.scope == 'npm'
         working-directory: App/Frontend
@@ -545,7 +545,7 @@ jobs:
       # #946: a scoped pip Dependabot run skips integration-tests, which is
       # where the full suite boots `flask run` and probes /health. Do the same
       # boot check here (seconds) so a framework bump that breaks app start-up
-      # fails before auto-merge into dev.
+      # fails before the PR is merged into dev.
       - name: Boot smoke test (scoped pip Dependabot suite)
         if: needs.gate.outputs.scope == 'pip'
         working-directory: App/Backend
@@ -867,12 +867,15 @@ jobs:
         # indexes) isn't compatible with. run_tests.py only *defaults* to
         # SQLite when these aren't already set, so this env block is what
         # makes the job's Postgres setup upstream actually apply here.
+        # The pytest fixtures connect to TEST_DATABASE_URL, not DATABASE_URL,
+        # and their local default carries no password, so it must be set too.
         run: npm run integration-test
         env:
           FLASK_ENV: integration
           SECRET_KEY: integration-test-secret-${{ github.run_id }}
           JWT_SECRET_KEY: integration-test-jwt-secret-${{ github.run_id }}
           DATABASE_URL: postgresql://tombola:ci-db-${{ github.run_id }}@localhost:5432/tombola_test
+          TEST_DATABASE_URL: postgresql://tombola:ci-db-${{ github.run_id }}@localhost:5432/tombola_test
           # Used by default_bind_migration_cli_test.py to bootstrap a
           # genuinely fresh scratch database (this job's Postgres service
           # has no `tombola` maintenance DB, only `tombola_test`) — same
@@ -886,6 +889,11 @@ jobs:
     needs: [gate, frontend-tests, backend-tests, security-checks]
     timeout-minutes: 15
     if: needs.gate.outputs.run-full-suite == 'true' && (github.event_name == 'pull_request' || github.event_name == 'workflow_dispatch')
+
+    env:
+      # Read by both Playwright webServers (app_e2e.py, app_e2e_pwa.py) through
+      # TestingConfig, whose local default carries no password.
+      DATABASE_URL: postgresql://tombola:ci-db-${{ github.run_id }}@localhost:5432/tombola_test
 
     services:
       postgres:

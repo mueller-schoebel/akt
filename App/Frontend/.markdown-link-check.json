@@ -6,15 +6,11 @@
     },
     {
       "pattern": "^https?://github\\.com/(?:MaxNize/AdventskalenderTombola|mueller-schoebel/akt)",
-      "comment": "Private repo — GitHub URLs 404 for the anonymous link checker"
+      "comment": "Old private repo and login-only pages (e.g. advisories/new) 404 for the anonymous link checker"
     },
     {
-      "pattern": "^https://github\\.com/users/MaxNize/projects/7$",
-      "comment": "Private GitHub Project (AT user board) — 404 without login; exact URL only"
-    },
-    {
-      "pattern": "^https://github\\.com/users/MaxNize/projects/5$",
-      "comment": "Private GitHub Project (GbR user board) — 404 without login; exact URL only"
+      "pattern": "^https://github\\.com/orgs/mueller-schoebel/projects/1$",
+      "comment": "GitHub org project (AT board) — 404 without login; exact URL only"
     },
     {
       "pattern": "^https://www\\.gnu\\.org/software/gettext/manual/?$",

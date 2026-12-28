@@ -24,7 +24,7 @@ from collections.abc import Callable, Iterable, Sequence
 from dataclasses import dataclass
 from pathlib import Path
 
-DEFAULT_REPO = "MaxNize/AdventskalenderTombola"
+DEFAULT_REPO = "mueller-schoebel/akt"
 DEFAULT_BASE = "origin/main"
 DEFAULT_HEAD = "origin/dev"
 REPO_ROOT = Path(__file__).resolve().parents[2]

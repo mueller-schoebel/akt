@@ -1,5 +1,7 @@
 # GitHub Runner Installation Guide
 
+> **Hinweis (Repo `mueller-schoebel/akt`):** In diesem öffentlichen Repo gibt es keinen Self-hosted-Runner; die CI läuft auf GitHub-gehosteten Runnern. Dieses Dokument beschreibt den Runner-Betrieb des früheren privaten Repos und gilt hier nur als Referenz.
+
 Step-by-step instructions for installing a GitHub Actions self-hosted runner.
 
 > This guide covers the deploy runners (labels `test`, `prod`). The audit runner (label
@@ -42,7 +44,7 @@ curl -o actions-runner-linux-x64-2.318.0.tar.gz -L \
 tar xzf ./actions-runner-linux-x64-2.318.0.tar.gz
 
 # Configure runner with your token
-./config.sh --url https://github.com/MaxNize/AdventskalenderTombola --token YOUR_TOKEN_HERE
+./config.sh --url https://github.com/mueller-schoebel/akt --token YOUR_TOKEN_HERE
 ```
 
 When prompted:
@@ -79,7 +81,7 @@ If your token expired, generate a new one and reconfigure:
 
 ```bash
 cd ~/github-runner
-./config.sh --url https://github.com/MaxNize/AdventskalenderTombola --token NEW_TOKEN_HERE
+./config.sh --url https://github.com/mueller-schoebel/akt --token NEW_TOKEN_HERE
 ```
 
 ### Configuration Failed

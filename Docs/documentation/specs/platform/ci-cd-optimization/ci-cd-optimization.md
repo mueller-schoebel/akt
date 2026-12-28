@@ -1,6 +1,6 @@
 # CI/CD Pipeline Optimization
 
-> **TL;DR:** Consolidate tests.yml + security.yml → single ci-pipeline.yml. Run jobs in parallel (5-7 min vs 8-12 min). Add fail-fast security, auto-cancel old runs, improve Dependabot grouping. Setup: enable Action permissions, branch protection, configure Dependabot auto-merge.
+> **TL;DR:** Consolidate tests.yml + security.yml → single ci-pipeline.yml. Run jobs in parallel (5-7 min vs 8-12 min). Add fail-fast security, auto-cancel old runs, improve Dependabot grouping. Setup: branch protection; Dependabot PRs are merged by hand after green CI.
 
 ## Goals
 
@@ -60,15 +60,11 @@ Total: ~5-7 minutes
 ### Dependabot Strategy
 
 ```text
-Patch-level updates  → Auto-merge (if CI green)
-Minor-level updates  → Auto-approve (manual merge)
-Major-level updates  → Comment with warning
+All updates          → Manual merge (after green CI)
 ```
 
 ## Setup Checklist
 
-- [ ] Enable workflow permissions: **Settings** → **Actions** → **Read and write**
-- [ ] Allow Actions to create PRs: ✅ **Allow GitHub Actions to create and approve pull requests**
 - [ ] Configure branch protection: see [Branch Protection Rules](../../../ops/devops/github-setup/branch-protection.md)
 - [ ] Add Codecov token (optional): **Settings** → **Secrets** → `CODECOV_TOKEN`
 - [ ] Verify Dependabot enabled: **Settings** → **Code security** → ✅ **Dependabot**

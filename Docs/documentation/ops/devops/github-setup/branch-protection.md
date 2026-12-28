@@ -1,6 +1,6 @@
 # Branch Protection Rules
 
-> **TL;DR:** Main branch requires 1 approval + all CI checks + linear history (production). Dev branch requires CI checks only (faster merges). Enable Dependabot auto-merge in Actions settings. Add CODEOWNERS for auto-reviewer assignment.
+> **TL;DR:** Main branch requires 1 approval + all CI checks + linear history (production). Dev branch requires CI checks only (faster merges). Dependabot PRs are merged by hand after green CI. Add CODEOWNERS for auto-reviewer assignment.
 
 Configure GitHub branch protections to enforce code quality and prevent accidental breaks to production.
 
@@ -58,7 +58,7 @@ Allow deletions: ❌
 
 ```bash
 # Main branch protection
-gh api repos/MaxNize/AdventskalenderTombola/branches/main/protection \
+gh api repos/mueller-schoebel/akt/branches/main/protection \
   --method PUT \
   --field required_status_checks='{"strict":true,"contexts":["Quick Checks","Frontend Tests & Lint","Backend Tests & Lint","Security Audit"]}' \
   --field enforce_admins=true \
@@ -68,7 +68,7 @@ gh api repos/MaxNize/AdventskalenderTombola/branches/main/protection \
   --field allow_deletions=false
 
 # Dev branch (looser)
-gh api repos/MaxNize/AdventskalenderTombola/branches/dev/protection \
+gh api repos/mueller-schoebel/akt/branches/dev/protection \
   --method PUT \
   --field required_status_checks='{"strict":false,"contexts":["CI Status Check"]}' \
   --field enforce_admins=false \
@@ -76,12 +76,9 @@ gh api repos/MaxNize/AdventskalenderTombola/branches/dev/protection \
   --field allow_deletions=false
 ```
 
-## Dependabot Auto-Merge
+## Dependabot PRs
 
-**Settings** → **Actions** → **General**:
-
-1. Workflow permissions: **Read and write**
-2. ✅ **Allow GitHub Actions to create and approve pull requests**
+Merged by hand after green CI. The repository allows neither approvals by GitHub Actions nor auto-merge.
 
 ## Code Owners (Optional)
 

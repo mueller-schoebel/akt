@@ -100,6 +100,11 @@ updates:
       interval: 'monthly'
       time: '06:00'
     open-pull-requests-limit: 1
+    # The codeql-action steps (init + analyze) must always be the same version: one PR bumps both.
+    groups:
+      codeql-action:
+        patterns:
+          - 'github/codeql-action*'
     assignees:
       - 'MaxNize'
     commit-message:

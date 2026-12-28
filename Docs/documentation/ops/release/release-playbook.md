@@ -7,10 +7,14 @@ klicken den Merge des Release-PRs. Der Rest läuft über Skripte, Gates und Agen
 Zeitbedarf: Wartezeiten stammen aus Release 3.9. Dauern mit `[Dauer messen]` sind noch nicht
 gemessen und werden beim nächsten Release eingetragen.
 
-Nach dem Umzug in das öffentliche Repo gilt bis #1174 eine andere Reihenfolge: Test-Deploy und Prüfung (Schritte 3 und 4)
-folgen erst nach Merge und Tag, danach startet ein Mensch den Prod-Deploy desselben Tags. Beides läuft aus dem privaten
-Repo (dort beschrieben in `deploy-from-public.md` im Ordner `ops`). Das Dev Deploy Gate ist im öffentlichen Repo so
-lange kein Pflicht-Check.
+Im öffentlichen Repo `mueller-schoebel/akt` erstellt `release.yml` nach dem Merge automatisch den Tag `vX.Y.Z` und das
+GitHub-Release mit den Release Notes. Ein Commit auf `main` entsteht dabei nicht (#102). Tag und Release nicht von Hand
+anlegen. Ohne `feat`-, `fix`-, `perf`-, `revert`- oder Breaking-Commit seit dem letzten Tag gibt es kein neues Release.
+
+Übergangslösung beim Deploy: Test-Deploy und Prüfung (Schritte 3 und 4) folgen erst nach Merge und Tag, danach startet
+ein Mensch den Prod-Deploy desselben Tags. Der Tag muss vor dem Deploy existieren, weil die Versionsanzeige aus ihm
+abgeleitet wird. Das Deploy wird im privaten Betriebsrepo ausgeführt (`deploy-from-public`); in diesem Repo gibt es
+weder einen Deploy-Workflow noch einen Self-hosted-Runner. Das Dev Deploy Gate ist hier vorerst kein Pflicht-Check.
 
 Verwandt: Stolpersteine und Rollback ·
 [Browser-Proben](release-browser-probes.md) ·
@@ -28,7 +32,7 @@ Verwandt: Stolpersteine und Rollback ·
 | 5 | **Release-PR öffnen:** `dev` nach `main`, Body nach der Vorlage unten | ca. 5 min | Agent |
 | 6 | **Gates abwarten:** Dev Deploy Gate, CI Status Check, Full Suite Verified | Full Suite ca. 30 min | Agent beobachtet |
 | 7 | **Merge** des Release-PRs als Merge-Commit | Sekunden | Mensch |
-| 8 | **Release-Kette und Prod-Deploy beobachten:** Workflow „Release (semantic)“, danach `deploy.yml` (Umgebung production) | `[Dauer messen]` | Agent |
+| 8 | **Release-Kette und Prod-Deploy beobachten:** Workflow „Release (semantic)“ (Tag und GitHub-Release), danach `deploy.yml` (Umgebung production) | `[Dauer messen]` | Agent |
 | 9 | **Prod prüfen:** `python3 scripts/release/smoke_check.py --base-url <prod-url> --expect-hsts --expect-hardening --expect-no-audit-broker --expect-version <X.Y.Z>` (`--expect-hardening` erst ab dem Release mit #1013: Permissions-Policy, `Server` ohne Version; `--expect-hsts` verlangt ab demselben Release `includeSubDomains`) | Sekunden | Agent |
 | 10 | **Issues prüfen:** `Closes`-Issues schließen mit dem Merge nach `main`; `Refs`-Issues schließen nicht automatisch und werden per Hand auf Done gesetzt | ca. 5 min | Agent, Mensch bestätigt |
 
@@ -80,7 +84,6 @@ Closes #<n> für jede Issue, die mit diesem Release fertig wird (Refs-Liste des 
 | Nächtlicher Voll-Lauf auf dev | `.github/workflows/nightly-full.yml` (vorübergehend wöchentlich, So 01:23 UTC, #946; plus manuell) | Startet `tests.yml` auf dev. Rot oder abgebrochen: Issue „Nightly full run failed“ (Label `bug`) anlegen oder kommentieren. Grün: Issue kommentieren und schließen. Details: Abschnitt d |
 | Audit-Wächter | `.github/workflows/audit-watchdog.yml` (täglich, plus manuell), Register `.github/audit-register.yml` | Prüft die Heartbeats der geplanten Audits. Überfällig, rot oder nie gestartet: Issue „Audit überfällig: <name>“ (Label `bug`). Details: Abschnitt e |
 | Audit-Gate (optional) | `release.yml`, `scripts/ci/release_gate.py audit-gate` | Nur Warnung, außer `AUDIT_GATE_ENFORCE` ist exakt `true`. Abschnitt e |
-| Audit-Dashboard (lokal) | `make audit-dashboard`, `scripts/audit/collect_audit_status.py`, `scripts/audit/render_audit_dashboard.py` | Nur lesend: Stand aller Audits, Issues, Befunde, Release-Gate, Runner und Testdauern als JSON für die Vault-Seiten (`VAULT_DIR=<vault>/05-Zentrale/Audit`, täglicher User-Timer) und als Notiz in `.local/`. Keine Schreibaktion im Repo oder GitHub. Details: audit-dashboard.md |
 | Token-Erinnerungen | `.github/workflows/token-expiry.yml` (montags, plus manuell) | Ein Issue je Token, wenn ein Ablauf in 14 Tagen oder früher ansteht, der Token abgelaufen ist oder kein Datum hat. Vor dem Release darf kein Erinnerungs-Issue offen sein, das den Release betrifft. Register und Anleitungen: [Token-Register](token-renewal/README.md) |
 | deploy.yml | nach „Release (semantic)“ auf main, Umgebung production | Ablauf: Snapshot, Backup, Migration, Release. Schlägt `release` fehl, ruft der Workflow `deploy.sh rollback` auf |
 
@@ -113,7 +116,7 @@ Commits prüft nur der eigene Voll-Lauf des Release-PRs, und den bekommen PRs na
 erfragt man so:
 
 ```bash
-gh run list -R MaxNize/AdventskalenderTombola --workflow tests.yml --branch dev \
+gh run list -R mueller-schoebel/akt --workflow tests.yml --branch dev \
   --event workflow_dispatch --status success --limit 5 --json headSha,url,createdAt
 ```
 
@@ -121,11 +124,12 @@ Ob ein `headSha` ein Vorfahr des Release-Heads ist, prüft man mit `git merge-ba
 
 **Automatischer Effekt.** Jeder `tests.yml`-Lauf legt die Check-Runs „Full Suite Verified“ und „CI Status
 Check“ auf seinem Commit an, also auch der Nightly-Lauf auf dem dev-Head. `release.yml` (verify-release) liest
-je Check-Name den neuesten Check-Run am PR-Head, sortiert nach `started_at`. Ein neuerer grüner Lauf auf
-demselben SHA überschreibt damit einen älteren roten Lauf des Release-PRs. Das gilt heute schon für manuelle
-Dispatches von `tests.yml` auf dev und passiert durch den Nightly regelmäßig. Der Gate-Check akzeptiert nur
-den gleichen SHA, Vorfahren zählen für ihn nicht. Ob dieser Effekt so gewollt ist, muss entschieden werden,
-bevor man sich darauf verlässt.
+je Check-Name den neuesten Check-Run am PR-Head, sortiert nach `started_at`. In Dispatch-Läufen (manuell oder
+Nightly) wird „Full Suite Verified“ derzeit immer übersprungen. Ein solcher Skip wird ignoriert, wenn „CI Status
+Check“ im selben Lauf grün ist (Issue #106): Er verdeckt den früheren Nachweis des Release-PRs nicht, ist aber
+auch selbst kein Nachweis und hebt einen roten Lauf nicht auf. Ein neuerer roter, abgebrochener oder noch
+laufender Lauf auf demselben SHA verweigert das Release weiterhin. Der Gate-Check akzeptiert nur den gleichen
+SHA, Vorfahren zählen für ihn nicht. Ob Dispatch-Läufe künftig als Nachweis zählen sollen, ist noch offen.
 
 ## e) Audit-Wächter und optionales Audit-Gate (Issue #932)
 

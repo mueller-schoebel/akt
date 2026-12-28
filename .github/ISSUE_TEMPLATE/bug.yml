@@ -1,7 +1,7 @@
 name: Bug
 description: Something behaves differently than expected. Lands in the AdventskalenderTombola Roadmap project with status Todo.
 labels: [bug]
-projects: ["MaxNize/7"]
+projects: ["mueller-schoebel/1"]
 body:
   - type: textarea
     id: steps

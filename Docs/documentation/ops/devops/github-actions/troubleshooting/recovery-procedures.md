@@ -1,5 +1,7 @@
 # Recovery Procedures
 
+> **Hinweis (Repo `mueller-schoebel/akt`):** In diesem öffentlichen Repo gibt es keinen Self-hosted-Runner; die CI läuft auf GitHub-gehosteten Runnern. Dieses Dokument beschreibt den Runner-Betrieb des früheren privaten Repos und gilt hier nur als Referenz.
+
 Cleanup, reset, and recovery procedures for corrupted or stuck runner configurations.
 
 ## Reset Runner Configuration
@@ -26,7 +28,7 @@ After backing up, reconfigure with new token:
 cd ~/github-runner
 
 ./config.sh \
-  --url https://github.com/MaxNize/AdventskalenderTombola \
+  --url https://github.com/mueller-schoebel/akt \
   --token <NEW_TOKEN> \
   --name <unique-name-here>
 
@@ -87,7 +89,7 @@ cp -r .runner.backup .runner
 cp -r .credentials.backup .credentials
 
 # Restart service
-sudo systemctl restart actions.runner.MaxNize-AdventskalenderTombola.*
+sudo systemctl restart actions.runner.<owner>-<repo>.*
 ```
 
 ## Related Documentation

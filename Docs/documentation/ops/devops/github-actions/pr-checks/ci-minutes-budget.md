@@ -82,7 +82,7 @@ for its own hosted job, which polls until the suite is done.
    PRs into `main`, manual dispatches and nightly-full.
 
    Residual risk of the scoped suites: they skip the integration tests and Playwright E2E. A
-   dependency bump that only breaks those can reach `dev` (patch updates auto-merge) and is caught
+   dependency bump that only breaks those can reach `dev` (Dependabot PRs are merged by hand after green CI) and is caught
    at the latest by the weekly nightly or the full suite of the release PR, never in a release.
 3. Security Scans: no change in behaviour. On pull requests it already ran only gitleaks, which is
    a required check on `dev`. pip-audit, Bandit, npm audit (dev) and Trivy run on schedule and
@@ -99,8 +99,7 @@ for its own hosted job, which polls until the suite is done.
    and the release audit gate accept a nightly that is a week old.
 5. Smaller items: draft PRs skip the three PR Checks (dev) jobs, and `PR Fast Check` fails with
    "draft, not checked" so a draft never shows green (`ready_for_review` re-runs everything).
-   Lighthouse cancels superseded runs. Dependabot Auto-Merge only triggers on PRs into `dev` and
-   cancels superseded runs.
+   Lighthouse cancels superseded runs.
 
 ## Expected effect (estimate, not yet measured)
 

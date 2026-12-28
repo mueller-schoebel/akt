@@ -2,6 +2,7 @@ import contextlib
 import io
 import json
 import os
+import re
 import subprocess
 import sys
 import tempfile
@@ -27,8 +28,17 @@ def pr(**kw):
     return base
 
 
-def run(name, conclusion, at="2026-10-19T09:00:00Z"):
-    return {"name": name, "conclusion": conclusion, "started_at": at}
+def run(name, conclusion, at="2026-10-19T09:00:00Z", suite=None):
+    result = {"name": name, "conclusion": conclusion, "started_at": at}
+    if suite is not None:
+        result["check_suite"] = {"id": suite}
+    return result
+
+
+def suite_run(suite, status, full):
+    """Both gate checks of one tests.yml run; a higher suite number started later."""
+    at = f"2026-10-19T{suite:02d}:00:00Z"
+    return [run(rg.CI_STATUS_CHECK, status, at, suite), run(rg.FULL_SUITE_CHECK, full, at, suite)]
 
 
 GREEN = [run(rg.FULL_SUITE_CHECK, "success"), run(rg.CI_STATUS_CHECK, "success")]
@@ -119,6 +129,56 @@ class DecideReleaseTest(unittest.TestCase):
             run(rg.FULL_SUITE_CHECK, "success", at="2026-10-19T11:00:00Z"),
             run(rg.CI_STATUS_CHECK, "success")]
         self.assertTrue(self.decide([pr()], runs)[0])
+
+
+class SkippedFullSuiteCheckTest(unittest.TestCase):
+    """Issue #106: a dispatch run on the same commit always leaves 'Full Suite Verified' skipped."""
+
+    PROOF = suite_run(1, "success", "success")
+
+    def decide(self, *runs):
+        # Newest first, like the API.
+        return rg.decide_release(SHA, [pr()], lambda head: list(reversed(runs)))
+
+    def test_later_green_run_with_skipped_check_keeps_the_proof(self):
+        self.assertTrue(self.decide(*self.PROOF, *suite_run(2, "success", "skipped"))[0])
+
+    def test_later_red_run_denies(self):
+        for full in ("skipped", "cancelled", "failure", None):
+            with self.subTest(full=full):
+                self.assertFalse(self.decide(*self.PROOF, *suite_run(2, "failure", full))[0])
+
+    def test_later_unsuccessful_full_suite_check_denies_even_with_green_status(self):
+        for full in ("cancelled", "failure", None):
+            with self.subTest(full=full):
+                self.assertFalse(self.decide(*self.PROOF, *suite_run(2, "success", full))[0])
+
+    def test_green_dispatch_does_not_clear_a_red_run_after_the_proof(self):
+        red, dispatch = suite_run(2, "failure", "skipped"), suite_run(3, "success", "skipped")
+        self.assertFalse(self.decide(*self.PROOF, *red, *dispatch)[0])
+
+    def test_green_dispatch_is_no_proof_after_a_red_run(self):
+        self.assertFalse(self.decide(*suite_run(1, "failure", "skipped"), *suite_run(2, "success", "skipped"))[0])
+
+    def test_only_harmless_skips_deny_as_skipped(self):
+        allowed, reason = self.decide(*suite_run(1, "success", "skipped"), *suite_run(2, "success", "skipped"))
+        self.assertFalse(allowed)
+        self.assertIn(f"'{rg.FULL_SUITE_CHECK}'=skipped", reason)
+
+    def test_skip_that_cannot_be_tied_to_a_green_status_denies(self):
+        no_suite = run(rg.FULL_SUITE_CHECK, "skipped", "2026-10-19T02:00:00Z")
+        no_status = run(rg.FULL_SUITE_CHECK, "skipped", "2026-10-19T02:00:00Z", suite=2)
+        for skipped in (no_suite, no_status):
+            with self.subTest(skipped=skipped):
+                self.assertFalse(self.decide(*self.PROOF, skipped)[0])
+
+    def test_skipped_ci_status_check_denies(self):
+        self.assertFalse(self.decide(*self.PROOF, *suite_run(2, "skipped", "skipped"))[0])
+
+    def test_queued_run_without_start_time_counts_as_newest(self):
+        for name in (rg.FULL_SUITE_CHECK, rg.CI_STATUS_CHECK):
+            with self.subTest(name=name):
+                self.assertFalse(self.decide(*self.PROOF, run(name, None, at=None, suite=2))[0])
 
 
 class VerifyReleaseGhPagesTest(unittest.TestCase):
@@ -436,6 +496,39 @@ class CiStatusTest(unittest.TestCase):
         self.assertTrue(rg.evaluate_ci_status(n))
         n["gate"]["result"] = "failure"
         self.assertTrue(rg.evaluate_ci_status(n))
+
+
+class ReleaseWithoutCommitTest(unittest.TestCase):
+    """#102: main takes no direct push, so a release is only a tag plus a GitHub release."""
+
+    def setUp(self):
+        workflow = (REPO_ROOT / ".github" / "workflows" / "release.yml").read_text(encoding="utf-8")
+        blocks = re.split(r"^  ([a-z][a-z-]*):\n", workflow.split("\njobs:\n", 1)[1], flags=re.MULTILINE)
+        self.jobs = dict(zip(blocks[1::2], blocks[2::2]))
+
+    def test_plugins_neither_commit_nor_publish_a_package(self):
+        config = json.loads((REPO_ROOT / ".releaserc.json").read_text(encoding="utf-8"))
+        plugins = [p if isinstance(p, str) else p[0] for p in config["plugins"]]
+        self.assertEqual(plugins, [
+            "@semantic-release/commit-analyzer",
+            "@semantic-release/release-notes-generator",
+            "@semantic-release/github",
+        ])
+
+    def test_github_plugin_needs_no_issue_or_pull_request_access(self):
+        config = json.loads((REPO_ROOT / ".releaserc.json").read_text(encoding="utf-8"))
+        options = next(p[1] for p in config["plugins"] if p[0] == "@semantic-release/github")
+        self.assertEqual(options, {"successComment": False, "failComment": False, "releasedLabels": False})
+
+    def test_only_the_gate_and_one_release_job(self):
+        self.assertEqual(list(self.jobs), ["verify-tested", "release"])
+
+    def test_release_job_waits_for_the_gate_and_only_writes_contents(self):
+        job = self.jobs["release"]
+        self.assertRegex(job, r"(?m)^    needs: verify-tested$")
+        permissions = re.search(r"(?m)^    permissions:\n((?:      .*\n)+)", job)
+        self.assertIsNotNone(permissions)
+        self.assertEqual(re.findall(r"(?m)^      ([a-z-]+: [a-z]+)", permissions[1]), ["contents: write"])
 
 
 if __name__ == "__main__":

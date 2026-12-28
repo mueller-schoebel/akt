@@ -7,6 +7,9 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import check_workflow_hardening as g
 
 SHA = "a" * 40
+# Built from two parts on purpose: the public export rewrites the literal ".github/workflows/deploy.yml" to the deploy
+# template path (scripts/public/rewrite_references.py), which would make these cases test a path the rule never matches.
+DEPLOY_WORKFLOW_PATH = "workflows/" "deploy.yml"
 OK = f"""name: x
 permissions:
   contents: read
@@ -167,10 +170,10 @@ class RunnerRulesTest(unittest.TestCase):
         self.assertTrue(workflow(self.PR, "[self-hosted, prod]", name="deploy.yml"))
 
     def test_deploy_workflow_is_called_only_by_the_manual_public_deploy(self):
-        def call(trigger, name, uses="uses: ./.github/deploy.yml.template"):
+        def call(trigger, name, uses=f"uses: ./.github/{DEPLOY_WORKFLOW_PATH}"):
             return g.check_runners(name, f"on:\n{trigger}\npermissions: {{}}\njobs:\n  d:\n    {uses}\n")
 
-        remote = f"uses: a/b/.github/deploy.yml.template@{SHA}"
+        remote = f"uses: a/b/.github/{DEPLOY_WORKFLOW_PATH}@{SHA}"
         self.assertEqual(call("  workflow_dispatch:", "deploy-from-public.yml"), [])
         self.assertEqual(len(call("  workflow_dispatch:", "other.yml")), 1)
         self.assertEqual(len(call("  pull_request:", "other.yml")), 1)

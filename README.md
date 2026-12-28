@@ -57,7 +57,7 @@ See [Deployment Guide](./Docs/guides/setup/environment/deployment.md) for produc
 
 ```bash
 git clone https://github.com/mueller-schoebel/akt.git
-cd AdventskalenderTombola
+cd akt
 
 # Backend (Python 3.13+, matching CI and the Docker image)
 cd App/Backend && python -m venv venv
@@ -124,27 +124,12 @@ npm test                  # Frontend tests (watch)
 
 See [Docs/guides/testing/](./Docs/guides/testing/) for details.
 
-## 🤝 Contributing
+## 🤝 Contributing, Issues & Security
 
-We're building this in public and welcome contributions!
-
-**Start here:**
-
-1. Read [Contributing Guide](./Docs/guides/contributing-guide.md)
-2. Check quality standards:
-   - [Frontend Quality & Linting](./Docs/documentation/ops/security/security-practices/code-quality/frontend-quality.md)
-   - [Backend Quality & Linting](./Docs/documentation/ops/security/security-practices/code-quality/backend-quality.md)
-   - [Definition of Done](./Docs/dods/) for feature checklist
-3. Pick an issue from the repository (create one if you have an idea)
-4. Submit a pull request
-
-**Ways to contribute:**
-
-- 🐛 Bug fixes — Report issues, submit fixes
-- 📖 Documentation — Improve guides, add examples
-- ✨ Features — Implement from roadmap or propose ideas
-- 🧪 Tests — Increase coverage, add edge cases
-- 🎨 UI/UX — Design improvements, accessibility
+- **Contributing:** see [CONTRIBUTING.md](./CONTRIBUTING.md). Code contributions are by invitation until a contributor license agreement (CLA) is in place. Bug reports and ideas are welcome at any time. Quality standards: [Frontend](./Docs/documentation/ops/security/security-practices/code-quality/frontend-quality.md), [Backend](./Docs/documentation/ops/security/security-practices/code-quality/backend-quality.md), [Definition of Done](./Docs/dods/).
+- **Issues:** open them in this repository with the [bug or story template](https://github.com/mueller-schoebel/akt/issues/new/choose). Conventions: [issue tracking](./Docs/documentation/strategy/process/workflows/issue-tracking.md).
+- **Security:** never report vulnerabilities in public issues. Follow [SECURITY.md](./SECURITY.md) (GitHub Private Vulnerability Reporting).
+- **Workflow:** all changes go through pull requests into `dev`; `main` receives releases only.
 
 **For AI-assisted development:**
 

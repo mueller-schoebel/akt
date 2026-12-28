@@ -7,12 +7,12 @@ on:
     branches:
       - main
 
-# AT-247: read-only default; the release jobs grant write access per job.
+# AT-247: read-only default; the release job grants write access itself.
 permissions:
   contents: read
 
-# AT-248: two release runs (e.g. two quick merges to main) must never write
-# tags/commits to main at the same time. Queue instead of cancelling a running
+# AT-248: two release runs (e.g. two quick merges to main) must never create
+# tags at the same time. Queue instead of cancelling a running
 # release; a queued run is superseded by a newer one, which releases a superset.
 concurrency:
   group: release-main
@@ -20,7 +20,6 @@ concurrency:
 
 env:
   NODE_VERSION: '22'
-  PYTHON_VERSION: '3.13'
 
 jobs:
   # AT-242: a green CI run on push:main is "empty green" (the gate skips the
@@ -29,7 +28,7 @@ jobs:
   verify-tested:
     name: Verify commit was fully tested
     # #1140: only a push run of this repository may start a release, never a (fork) pull
-    # request or a manual run. The release jobs need this job and are skipped with it.
+    # request or a manual run. The release job needs this job and is skipped with it.
     if: >-
       github.event.workflow_run.event == 'push' &&
       github.event.workflow_run.head_repository.full_name == github.repository
@@ -79,15 +78,17 @@ jobs:
           AUDIT_GATE_OVERRIDE_REASON: ${{ vars.AUDIT_GATE_OVERRIDE_REASON }}
         run: python3 scripts/ci/release_gate.py audit-gate --repo "$REPO"
 
-  frontend-release:
-    name: Frontend release (semantic-release)
+  # #102: main is protected without a bypass actor, so a release never pushes a commit.
+  # semantic-release only creates the vX.Y.Z tag on the tested commit and the GitHub
+  # release with the notes. Nothing in the repository carries the version; the deploy
+  # reads it from the tag.
+  release:
+    name: Tag and GitHub release (semantic-release)
     needs: verify-tested
     runs-on: ubuntu-latest
     timeout-minutes: 15
     permissions:
-      contents: write # tag, chore(release) commit and GitHub release on main
-      issues: write # @semantic-release/github (comments/labels are disabled, kept as before)
-      pull-requests: write
+      contents: write # vX.Y.Z tag and GitHub release (issue/PR comments and labels are disabled)
     steps:
       - name: Check CI pipeline status
         if: github.event.workflow_run.conclusion != 'success'
@@ -108,81 +109,13 @@ jobs:
       - name: Install dependencies
         working-directory: App/Frontend
         run: npm ci
-      - name: Run semantic-release (frontend)
+      - name: Run semantic-release
         working-directory: App/Frontend
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         # cosmiconfig v9 (used by semantic-release) defaults to searchStrategy
-        # "none" — it only checks cwd, it does not walk up to find the
+        # "none": it only checks cwd, it does not walk up to find the
         # repo-root .releaserc.json anymore. Without --extends, semantic-release
-        # silently falls back to its plugin defaults (npm + github only, no
-        # changelog/git, no successComment/releasedLabels suppression) instead
-        # of erroring, so this was never caught until GitHub comment/label
-        # spam showed up in a real release run.
+        # silently falls back to its plugin defaults (npm + github, issue
+        # comments and labels on) instead of erroring.
         run: npx semantic-release --no-ci --extends ../../.releaserc.json
-
-  # AT-248: runs AFTER frontend-release. semantic-release (frontend) owns the
-  # version bump, the `chore(release)` commit and the vX.Y.Z tag on main; the
-  # backend step only attaches release assets to that tag (python-semantic-release
-  # >= 8 `publish` no longer bumps anything). Running in parallel raced on main
-  # and picked the previous tag.
-  backend-release:
-    name: Backend release (python-semantic-release)
-    needs: [verify-tested, frontend-release]
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    permissions:
-      contents: write # attaches release assets to the tag
-    steps:
-      - name: Check CI pipeline status
-        if: github.event.workflow_run.conclusion != 'success'
-        run: |
-          echo "❌ CI pipeline failed. Aborting release."
-          exit 1
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          # Start from exactly the commit CI tested ...
-          ref: ${{ github.event.workflow_run.head_sha }}
-          fetch-depth: 0
-      # ... then take over ONLY the release commit(s) the frontend job pushed on
-      # top of it. Any other commit on main (a newer merge) is left alone: it was
-      # not verified by this run and gets its own release run.
-      - name: Fast-forward to the frontend release commit
-        env:
-          HEAD_SHA: ${{ github.event.workflow_run.head_sha }}
-        run: |
-          git fetch --tags origin main
-          target="$HEAD_SHA"
-          for c in $(git rev-list --reverse --first-parent "$HEAD_SHA..origin/main"); do
-            case "$(git log -1 --format=%s "$c")" in
-              "chore(release): "*) target="$c" ;;
-              *) break ;;
-            esac
-          done
-          echo "Tested commit: $HEAD_SHA, releasing from: $target"
-          git merge --ff-only "$target"
-          # The checkout by SHA leaves a detached HEAD; python-semantic-release
-          # resolves its release group (branch `main`) from the current branch and
-          # aborts on a detached HEAD (#875). Point a local `main` at exactly $target.
-          git checkout -B main "$target"
-      - name: Setup Python
-        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
-        with:
-          python-version: ${{ env.PYTHON_VERSION }}
-          cache: 'pip'
-          cache-dependency-path: App/Backend/requirements-release.txt
-      # Version and hashes are pinned in requirements-release.in/.txt (make lock).
-      - name: Install python-semantic-release (pinned)
-        run: pip install --require-hashes -r App/Backend/requirements-release.txt
-      - name: Assert a branch is checked out
-        run: |
-          branch="$(git branch --show-current)"
-          if [ "$branch" != "main" ]; then
-            echo "::error::Expected local branch 'main' before semantic-release publish, got '${branch:-detached HEAD}'. python-semantic-release cannot match a release group on a detached HEAD (#875)."
-            exit 1
-          fi
-          echo "Releasing from branch $branch at $(git rev-parse HEAD)"
-      - name: Run python-semantic-release (backend)
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: semantic-release publish

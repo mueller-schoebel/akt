@@ -48,7 +48,7 @@ Automated dependency update PRs with security audits.
 
 ### Frequency
 
-- **Security updates**: Daily scans, auto-merge if tests pass
+- **Security updates**: Daily scans, manual merge after green CI
 - **Minor/Patch updates**: Weekly scans, manual review needed
 - **Major updates**: Only on request
 
@@ -56,15 +56,9 @@ Automated dependency update PRs with security audits.
 
 Maximum 5 open PRs at a time to prevent overwhelm. Prioritizes security fixes.
 
-### Auto-Merge Policy
+### Merge Policy
 
-Only security patches auto-merge after passing CI:
-
-```yaml
-auto_merge:
-  security-updates: true
-  other-updates: false
-```
+Dependabot PRs, including security updates, are merged by hand after green CI.
 
 ## Current Security Status
 

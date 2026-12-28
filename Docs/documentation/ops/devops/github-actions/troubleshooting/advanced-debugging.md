@@ -1,5 +1,7 @@
 # Advanced Debugging
 
+> **Hinweis (Repo `mueller-schoebel/akt`):** In diesem öffentlichen Repo gibt es keinen Self-hosted-Runner; die CI läuft auf GitHub-gehosteten Runnern. Dieses Dokument beschreibt den Runner-Betrieb des früheren privaten Repos und gilt hier nur als Referenz.
+
 Troubleshooting for multiple runners, port conflicts, resource contention, and advanced debugging techniques.
 
 ## Multiple Runner Issues
@@ -11,8 +13,8 @@ Troubleshooting for multiple runners, port conflicts, resource contention, and a
 sudo systemctl list-units --type=service | grep actions.runner
 
 # Status of each runner
-sudo systemctl status actions.runner.MaxNize-AdventskalenderTombola.*
-sudo systemctl status actions.runner.MaxNize-OtherProject.*
+sudo systemctl status actions.runner.<owner>-<repo>.*
+sudo systemctl status actions.runner.<owner>-<other-repo>.*
 ```
 
 ### Runner Name Conflicts
@@ -25,7 +27,7 @@ If two runners have the same name:
 
 # Unconfigure and rename old runner
 cd ~/github-runner
-./config.sh --url https://github.com/MaxNize/AdventskalenderTombola \
+./config.sh --url https://github.com/mueller-schoebel/akt \
   --token TOKEN \
   --name unique-name-here
 ```
@@ -87,7 +89,7 @@ ps aux | sort -k3 -r | head -10
 export ACTIONS_STEP_DEBUG=true
 
 # Restart service to apply
-sudo systemctl restart actions.runner.MaxNize-AdventskalenderTombola.*
+sudo systemctl restart actions.runner.<owner>-<repo>.*
 
 # View logs with debug output
 sudo journalctl -u actions.runner.* -f
