@@ -45,7 +45,7 @@ ENV VITE_ANALYTICS_SCRIPT_URL=${VITE_ANALYTICS_SCRIPT_URL}
 
 RUN npm run build
 
-FROM nginx:1.27-alpine AS runtime
+FROM nginx:1.31-alpine AS runtime
 
 # The nginx:1.27 base tag is no longer rebuilt; pull in fixed Alpine package
 # versions so the CI Trivy scan (AT-245) stays green on HIGH/CRITICAL OS CVEs.
