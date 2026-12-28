@@ -35,8 +35,7 @@ from app.core.config.constants import (
 from app.core.shared.exceptions import PermissionError, ValidationError
 from app.features.membership.auth.domain.user_model import User
 from app.features.membership.auth.domain.user_role_guard import comparable_email
-
-ADMIN_ROLE = "admin"
+from app.features.membership.auth.domain.user_row_locks import ADMIN_ROLE
 
 ACTION_CREATE_ADMIN = "create_admin"
 ACTION_PROMOTE_TO_ADMIN = "promote_to_admin"
@@ -102,13 +101,27 @@ def verify_admin_reauth(caller: User, current_password: str | None, *, actions: 
         PermissionError: ``auth.reauth_invalid`` if the password is wrong.
     """
     if current_password is None:
-        _audit_all(logging.WARNING, LOG_EVENT_AUDIT_ADMIN_REAUTH_MISSING, caller, target_id, actions)
-        raise ValidationError(
-            "This action requires your current password",
-            error_code="auth.reauth_required",
-        )
+        reject_missing_reauth(caller, actions=actions, target_id=target_id)
     if not caller.check_password(current_password):
         reject_invalid_reauth(caller, actions=actions, target_id=target_id)
+
+
+def reject_missing_reauth(caller: User, *, actions: list[str], target_id: int | None) -> NoReturn:
+    """Audit-log and refuse a protected action without a ``current_password``.
+
+    Args:
+        caller: The admin making the request.
+        actions: The protected actions the request would perform.
+        target_id: The affected user, or ``None`` for a user not yet created.
+
+    Raises:
+        ValidationError: Always, ``auth.reauth_required``.
+    """
+    _audit_all(logging.WARNING, LOG_EVENT_AUDIT_ADMIN_REAUTH_MISSING, caller, target_id, actions)
+    raise ValidationError(
+        "This action requires your current password",
+        error_code="auth.reauth_required",
+    )
 
 
 def reject_invalid_reauth(caller: User, *, actions: list[str], target_id: int | None) -> NoReturn:

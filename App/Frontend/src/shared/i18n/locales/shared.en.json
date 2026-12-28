@@ -364,6 +364,7 @@
       "owned_by_other_account": "Notifications on this device are already enabled for another account. Reset this site's notification setting in your browser and try again."
     },
     "user": {
+      "busy": "This user is currently being changed. Please try again shortly.",
       "create_failed": "Failed to create the user.",
       "delete_failed": "Failed to delete the user.",
       "delete_self_forbidden": "Administrators cannot delete their own account.",

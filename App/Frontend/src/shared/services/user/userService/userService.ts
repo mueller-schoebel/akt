@@ -112,18 +112,18 @@ export const userService = {
    * Reset user password (admin only).
    * @param {number} id - User ID.
    * @param {string} password - New password.
-   * @param {string} [currentPassword] - The signed-in admin's own password; the backend
+   * @param {string} currentPassword - The signed-in admin's own password; the backend
    *   requires it for every reset.
    * @returns {Promise<{ message: string }>} Success message.
    */
   resetPassword: async (
     id: number,
     password: string,
-    currentPassword?: string
+    currentPassword: string
   ): Promise<{ message: string }> => {
     const response = await apiService.post<{ message: string }>(USERS_RESET_PASSWORD(id), {
       password,
-      ...(currentPassword ? { current_password: currentPassword } : {}),
+      current_password: currentPassword,
     })
     return unwrapApiResponse<{ message: string }>(response)
   },

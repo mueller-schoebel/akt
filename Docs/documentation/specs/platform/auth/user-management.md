@@ -109,7 +109,8 @@ _Admin resets a user's password. Every reset needs the admin's own current passw
   ```
 
 - **Response (200)**: Success message.
-- **Errors**: 400 `auth.reauth_required` (current password missing), 403 `auth.reauth_invalid` (wrong).
+- **Errors**: 400 `auth.reauth_required` (current password missing), 403 `auth.reauth_invalid` (wrong),
+  409 `user.busy` (the user is being changed by another request; retry).
 
 ## UI Components
 

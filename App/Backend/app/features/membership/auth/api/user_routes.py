@@ -20,25 +20,20 @@ from app.core.shared.common_models import error_model
 from app.core.shared.exceptions import NotFoundError, ValidationError
 from app.core.shared.utils.auth import admin_required
 from app.core.shared.utils.sorting import validate_sort_params
-from app.core.shared.utils.validation import validate_password_strength
-from app.features.membership.auth.api.api_models import users_list_response
-from app.features.membership.auth.api.reauth_rate_limit import (
-    reauth_limit,
-    require_admin_reauth,
+from app.features.membership.auth.api.admin_change_reauth import (
+    authorize_create,
+    authorize_delete,
+    authorize_update,
 )
+from app.features.membership.auth.api.api_models import users_list_response
+from app.features.membership.auth.api.reauth_rate_limit import reauth_limit
 from app.features.membership.auth.api.routes import auth_ns
 from app.features.membership.auth.api.user_api_models import (
     user_create_model,
     user_model,
     user_update_model,
 )
-from app.features.membership.auth.domain.admin_lockout_guard import (
-    lock_for_admin_delete,
-    lock_for_admin_update,
-)
 from app.features.membership.auth.domain.admin_reauth import (
-    ACTION_CREATE_ADMIN,
-    ADMIN_ROLE,
     log_admin_privileged_action,
 )
 from app.features.membership.auth.domain.user_queries import UserQueries
@@ -124,6 +119,7 @@ class UsersList(Resource):
     @auth_ns.response(201, "User created successfully", user_model)
     @auth_ns.response(400, "Validation error or current password missing (admin role)", error_model)
     @auth_ns.response(403, "Admin access required or current password wrong", error_model)
+    @auth_ns.response(409, "Username or email already exists, or user busy", error_model)
     @auth_ns.response(429, "Rate limit exceeded", error_model)
     @admin_required
     @reauth_limit()
@@ -132,10 +128,8 @@ class UsersList(Resource):
         data = auth_ns.payload or {}
         role = validate_role(data.get("role")) or "user"
         caller = get_current_user()
-        actions = [ACTION_CREATE_ADMIN] if role == ADMIN_ROLE else []
-        require_admin_reauth(caller, actions=actions, target_id=None)
         password = data.get("password", "")
-        validate_password_strength(password)
+        actions = authorize_create(caller, role=role, password=password)
 
         user = UserService.create_user(
             username=data.get("username", "").strip(),
@@ -168,7 +162,7 @@ class UserDetail(Resource):
     @auth_ns.response(400, "Validation error or current password missing", error_model)
     @auth_ns.response(403, "Admin access required or current password wrong", error_model)
     @auth_ns.response(404, "User not found", error_model)
-    @auth_ns.response(409, "Email address already exists", error_model)
+    @auth_ns.response(409, "Email address already exists or user busy", error_model)
     @auth_ns.response(429, "Rate limit exceeded", error_model)
     @admin_required
     @reauth_limit()
@@ -188,9 +182,10 @@ class UserDetail(Resource):
         if "is_active" in data:
             updated_fields["is_active"] = validate_is_active(data["is_active"])
 
-        target = _target_user(user_id, organization_id)  # #991: guards; re-auth decided on the locked row
-        actions = lock_for_admin_update(caller, target, new_role=role, new_email=updated_fields.get("email"), new_is_active=updated_fields.get("is_active"))
-        require_admin_reauth(caller, actions=actions, target_id=user_id)
+        target = _target_user(user_id, organization_id)
+        actions = authorize_update(
+            caller, target, new_role=role, new_email=updated_fields.get("email"), new_is_active=updated_fields.get("is_active")
+        )
         user = UserService.update_user(user_id, organization_id=organization_id, actor_id=caller.id, **updated_fields)
         log_admin_privileged_action(caller, user_id, actions)
         return {"message": "User updated successfully", "user": user.to_dict()}, 200
@@ -200,6 +195,7 @@ class UserDetail(Resource):
     @auth_ns.response(400, "Validation error, last admin or current password missing (admin)", error_model)
     @auth_ns.response(403, "Admin access required or current password wrong", error_model)
     @auth_ns.response(404, "User not found", error_model)
+    @auth_ns.response(409, "User busy", error_model)
     @auth_ns.response(429, "Rate limit exceeded", error_model)
     @admin_required
     @reauth_limit()
@@ -211,8 +207,7 @@ class UserDetail(Resource):
         if caller.id == user_id:
             raise ValidationError("Admins cannot delete their own account", error_code="user.delete_self_forbidden")
 
-        actions = lock_for_admin_delete(caller, _target_user(user_id, organization_id))  # #991
-        require_admin_reauth(caller, actions=actions, target_id=user_id)
+        actions = authorize_delete(caller, _target_user(user_id, organization_id))
         UserService.delete_user(user_id, organization_id=organization_id, actor_id=caller.id)
         log_admin_privileged_action(caller, user_id, actions)
         return {"message": "User deleted successfully"}, 200

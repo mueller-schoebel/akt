@@ -13,7 +13,7 @@ export interface ResetPasswordModalProps {
   /** The signed-in admin; null only outside an org session. Own password: profile dialog (#954). */
   currentUser: User | null
   onCancel: () => void
-  onReset: (values: { password?: string; current_password?: string }) => Promise<void>
+  onReset: (values: { password: string; current_password: string }) => Promise<void>
   t: TFunction
 }
 

@@ -68,15 +68,12 @@ def _validate_new_password(password: str) -> None:
         raise ValidationError(str(exc), error_code="user.password_too_weak") from exc
 
 
-def _require_current_password(user: User) -> None:
-    """Check the submitted ``current_password`` of the signed-in user.
-
-    Args:
-        user: The signed-in user.
+def _submitted_current_password() -> str:
+    """Return the submitted ``current_password``; ``update_own_credentials`` compares it.
 
     Raises:
         ValidationError: ``auth.reauth_required`` if no password was sent.
-        PermissionError: ``auth.reauth_invalid`` if it is wrong or not a string.
+        PermissionError: ``auth.reauth_invalid`` if it is not a string.
     """
     try:
         current_password = submitted_current_password()
@@ -84,8 +81,7 @@ def _require_current_password(user: User) -> None:
         raise PermissionError("Current password is incorrect", error_code="auth.reauth_invalid") from exc
     if current_password is None:
         raise ValidationError("This action requires your current password", error_code="auth.reauth_required")
-    if not user.check_password(current_password):
-        raise PermissionError("Current password is incorrect", error_code="auth.reauth_invalid")
+    return current_password
 
 
 @auth_ns.route("/profile")
@@ -116,7 +112,7 @@ class Profile(Resource):
     @auth_ns.response(200, "Profile updated successfully", update_profile_response)
     @auth_ns.response(400, "Validation error or current password missing", error_model)
     @auth_ns.response(403, "Current password wrong or shared demo organization", error_model)
-    @auth_ns.response(409, "Email address already exists", error_model)
+    @auth_ns.response(409, "Email address already exists or user busy", error_model)
     @auth_ns.response(429, "Rate limit exceeded", error_model)
     @jwt_required()
     # Same budget as /login, per principal, shared with the re-auth-protected
@@ -157,7 +153,7 @@ class Profile(Resource):
         data = auth_ns.payload or {}
         if not data or ("email" not in data and "password" not in data):
             raise ValidationError("No change data provided", error_code="user.no_change_data")
-        _require_current_password(user)
+        current_password = _submitted_current_password()
 
         for field in ("email", "password"):
             if field in data and not isinstance(data[field], str):
@@ -170,6 +166,7 @@ class Profile(Resource):
         # One transaction for both changes (#867): a failing step leaves neither applied.
         user = update_own_credentials(
             current_user_id,
+            current_password=current_password,
             email=data["email"].strip() if "email" in data else None,
             password=data.get("password"),
         )

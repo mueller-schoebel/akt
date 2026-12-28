@@ -21,6 +21,7 @@ from app.features.membership.auth.domain.admin_lockout_guard import (
 )
 from app.features.membership.auth.domain.token_version import revoke_principal_tokens
 from app.features.membership.auth.domain.user_demo_guard import reject_if_demo_org
+from app.features.membership.auth.domain.user_integrity_errors import user_write_error
 from app.features.membership.auth.domain.user_model import User
 from app.features.membership.auth.domain.user_queries import (
     USER_SORTABLE_FIELDS,
@@ -70,7 +71,7 @@ class UserService:
             db.session.commit()
         except IntegrityError as e:
             db.session.rollback()
-            raise DatabaseError(f"Failed to create user: {str(e)}", error_code="user.create_failed") from e
+            raise user_write_error(e, message="Failed to create user", error_code="user.create_failed") from e
         else:
             return user
 
@@ -96,7 +97,7 @@ class UserService:
         if not user:
             raise NotFoundError("User not found", error_code="user.not_found")
         # #991: never the last admin; locks before any write
-        lock_target_for_change(user, new_role=kwargs.get("role"), new_is_active=kwargs.get("is_active"), actor_id=actor_id)
+        lock_target_for_change(user, new_role=kwargs.get("role"), new_email=kwargs.get("email"), new_is_active=kwargs.get("is_active"), actor_id=actor_id)
 
         allowed_fields = ["email", "is_active", "role"]
         for field, value in kwargs.items():
@@ -124,7 +125,7 @@ class UserService:
             db.session.commit()
         except IntegrityError as e:
             db.session.rollback()
-            raise DatabaseError(f"Failed to update user: {str(e)}", error_code="user.update_failed") from e
+            raise user_write_error(e, message="Failed to update user", error_code="user.update_failed") from e
         else:
             return user
 

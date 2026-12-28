@@ -364,6 +364,7 @@
       "owned_by_other_account": "Auf diesem Gerät sind Benachrichtigungen bereits für ein anderes Konto aktiviert. Setze die Benachrichtigungs-Einstellung dieser Seite im Browser zurück und versuche es erneut."
     },
     "user": {
+      "busy": "Dieser Benutzer wird gerade geändert. Bitte versuchen Sie es in Kürze erneut.",
       "create_failed": "Der Benutzer konnte nicht erstellt werden.",
       "delete_failed": "Der Benutzer konnte nicht gelöscht werden.",
       "delete_self_forbidden": "Administratoren können ihr eigenes Konto nicht löschen.",

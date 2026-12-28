@@ -150,9 +150,9 @@ This document describes the authentication and authorization design for Adventsk
      Since #991 the same re-auth also covers `PUT /users/<id>` that demotes an admin, deactivates an active
      admin or reactivates a deactivated one, `DELETE /users/<id>` of an admin (password in the JSON body), and
      `PUT /users/<id>/permissions` when the list grants anything the user does not hold yet (audit actions
-     `demote_admin`, `deactivate_admin`, `reactivate_admin`, `delete_admin`, `grant_permissions`). The routes
-     lock the target row (and, for a removal, the admin rows) before deciding which actions need re-auth, so
-     the decision never rests on an older snapshot. On the user-management routes only a wrong or malformed
+     `demote_admin`, `deactivate_admin`, `reactivate_admin`, `delete_admin`, `grant_permissions`). A missing
+     password and a weak new password are refused first. Then the routes lock the org's active admin rows (if the
+     change needs re-auth) and the target row, decide on them which actions need re-auth, and compare the password. On the user-management routes only a wrong or malformed
      password (403 `auth.reauth_invalid`) counts toward the shared 15-minute budget; a second limit
      (`10 per minute`, scope `reauth-burst`) counts every password-carrying request on entry, which keeps
      parallel guesses bounded (#867). `PUT /profile` still counts every request on entry. `is_active` must be
@@ -162,9 +162,10 @@ This document describes the authentication and authorization design for Adventsk
      `user.self_lockout`, checked before re-auth; resending unchanged values passes), and the last active admin
      of an organization can never be demoted, deactivated or deleted (400 `user.last_admin`, also for the CLI
      delete). The check runs in the writing transaction: `admin_lockout_guard.lock_target_for_change` locks the
-     org's active admin rows (`SELECT ... FOR UPDATE`) and re-checks that the acting admin is still one
+     org's active admin rows, always before a single user row, and re-checks that the acting admin is still one
      (otherwise 403 `auth.admin_required`), so two admins removing each other at once leave one admin.
-     Password resets and permission changes lock the same way (`lock_actor_and_target`) until the commit.
+     Password resets, permission changes and creating an admin lock the same way until the commit; `PUT /profile`
+     locks only the own row. Locks (`user_row_locks`) wait at most `DB_LOCK_TIMEOUT_MS`, then 409 `user.busy`.
    - CSRF (double submit): login/refresh also set a JS-readable `csrf_refresh_token` cookie (`Path=/`);
      the client echoes it in `X-CSRF-TOKEN`. The header must equal the `csrf` claim inside the signed
      refresh token (`JWT_COOKIE_CSRF_PROTECT`). Access-token requests use a header, so they are not CSRF-able.

@@ -47,17 +47,6 @@ export const editUserHandler = async (values: Partial<UserFormData>, userId: num
 }
 
 /**
- * Handler for password reset
- * @param password - New password
- * @param userId - User ID to reset password for
- * @param onSuccess - Success callback
- */
-export const resetPasswordHandler = async (password: string, userId: number, onSuccess: () => void): Promise<void> => {
-  await userService.resetPassword(userId, password)
-  onSuccess()
-}
-
-/**
  * Handler for user deletion
  * @param userId - User ID to delete
  * @param onSuccess - Success callback
