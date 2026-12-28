@@ -1,6 +1,6 @@
 # Branch Protection Rules
 
-> **TL;DR:** Main branch requires 1 approval + all CI checks + linear history (production). Dev branch requires CI checks only (faster merges). Enable Dependabot auto-merge in Actions settings. Add CODEOWNERS for auto-reviewer assignment.
+> **TL;DR:** Main branch requires 1 approval + all CI checks + linear history (production). Dev branch requires CI checks only (faster merges). Dependabot PRs are merged by hand after green CI. Add CODEOWNERS for auto-reviewer assignment.
 
 Configure GitHub branch protections to enforce code quality and prevent accidental breaks to production.
 
@@ -76,12 +76,9 @@ gh api repos/mueller-schoebel/akt/branches/dev/protection \
   --field allow_deletions=false
 ```
 
-## Dependabot Auto-Merge
+## Dependabot PRs
 
-**Settings** → **Actions** → **General**:
-
-1. Workflow permissions: **Read and write**
-2. ✅ **Allow GitHub Actions to create and approve pull requests**
+Merged by hand after green CI. The repository allows neither approvals by GitHub Actions nor auto-merge.
 
 ## Code Owners (Optional)
 

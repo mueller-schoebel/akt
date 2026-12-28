@@ -143,7 +143,7 @@ on:
 ## Hardening: SHA pins and least privilege (AT-247)
 
 - **Pinned actions**: every `uses:` of a third-party/GitHub action is pinned to a full 40-character commit SHA with the tag as a trailing comment (`uses: actions/checkout@<sha> # v7.0.1`). Local `./` workflows and `docker://...@sha256:` digests are exempt. One version per action across all workflows. For annotated tags, resolve the commit, not the tag object: `gh api repos/<owner>/<repo>/git/ref/tags/<tag>` (if `object.type` is `tag`, follow `git/tags/<sha>` to `.object.sha`). Dependabot's `github-actions` ecosystem (`.github/dependabot.yml`, monthly since #946) keeps SHA + comment up to date.
-- **Least privilege**: every workflow starts with a top-level `permissions: contents: read`; jobs that need more declare it themselves (`codeql`: `security-events: write`; `release`: only `contents: write`, only on the release job; `dependabot-auto-merge`: `contents`/`pull-requests: write` on its single job).
+- **Least privilege**: every workflow starts with a top-level `permissions: contents: read`; jobs that need more declare it themselves (`codeql`: `security-events: write`; `release`: only `contents: write`, only on the release job).
 - **No context in `run:`**: `github.event.*`, `inputs.*`, `matrix.*` and `github.base_ref` reach shell scripts only through `env:`, never as inline `${{ }}` (script injection).
 - **Guard**: `scripts/ci/check_workflow_hardening.py` (unit tests next to it) fails when a `uses:` is not SHA-pinned or a workflow lacks a top-level `permissions:`. It runs in the `PR Checks (dev)` backend job.
 - A permission regression only shows at runtime (a `403 Resource not accessible by integration`): after changing `permissions:`, watch the first real run of the affected workflow.

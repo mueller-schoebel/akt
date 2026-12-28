@@ -99,7 +99,7 @@ updates:
 **Security updates** (critical vulnerabilities):
 
 - Scanned daily
-- Auto-merge after CI passes
+- Merged by hand after green CI
 - High priority
 
 **Dependency updates** (minor/patch):
