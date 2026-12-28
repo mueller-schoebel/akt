@@ -6,88 +6,48 @@ these fixtures create their own databases on the same server
 """
 
 import os
-import subprocess
-import sys
-import uuid
-from pathlib import Path
 
 import pytest
-from sqlalchemy import create_engine, text
-from sqlalchemy.engine import make_url
+from sqlalchemy import create_engine
 
 from app.core.anonymize.config import STAGING_MARKER
-from app.core.anonymize.staging_constants import ORG_ID
-
-BACKEND_DIR = Path(__file__).resolve().parents[2]
-SERVER_URL = os.getenv(
-    "TEST_DATABASE_URL", "postgresql://tombola@localhost:5432/tombola_test"
+from app.core.anonymize.template_db_fixture import (
+    RUN_ID_VAR,
+    STAGING_TEST_TIMEOUT_S,
+    database_url,
+    ensure_template,
+    run_sql,
+    scratch_name,
 )
 
 
-def _with_db(name: str) -> str:
-    return make_url(SERVER_URL).set(database=name).render_as_string(hide_password=False)
-
-
-def _admin(sql: str) -> None:
-    engine = create_engine(SERVER_URL, isolation_level="AUTOCOMMIT")
-    with engine.connect() as conn:
-        conn.execute(text(sql))
-    engine.dispose()
-
-
-def _flask(url: str, *args: str) -> None:
-    env = {
-        **os.environ,
-        "FLASK_APP": "app.py",
-        "FLASK_ENV": "testing",
-        "SECRET_KEY": "test-secret",
-        "JWT_SECRET_KEY": "test-jwt",  # nosec B105
-        "DATABASE_URL": url,
-    }
-    subprocess.run(  # noqa: S603  # nosec B603
-        [sys.executable, "-m", "flask", *args],
-        cwd=BACKEND_DIR,
-        env=env,
-        check=True,
-        capture_output=True,
-        timeout=240,
-    )
+def pytest_collection_modifyitems(items):
+    """Give every test that may build or wait for the staging template a longer timeout."""
+    for item in items:
+        if "staging_template" in getattr(item, "fixturenames", ()):
+            item.add_marker(pytest.mark.timeout(STAGING_TEST_TIMEOUT_S))
 
 
 @pytest.fixture(scope="session")
-def template_db_url():
-    """Database migrated by Alembic (default@head) plus one ``org_<uuid>`` schema."""
-    name = f"anon_tpl_{uuid.uuid4().hex[:10]}"
-    _admin(f'CREATE DATABASE "{name}"')
-    url = _with_db(name)
-    try:
-        _flask(url, "db", "upgrade", "default@head")
-        engine = create_engine(url)
-        with engine.begin() as conn:
-            conn.execute(
-                text(
-                    "INSERT INTO organizations (id, name, slug, created_at) "
-                    "VALUES (:i, 'Verein', 'verein', now())"
-                ),
-                {"i": str(ORG_ID)},
-            )
-        engine.dispose()
-        _flask(url, "migrate-org-schemas")
-        yield url
-    finally:
-        _admin(f'DROP DATABASE IF EXISTS "{name}" WITH (FORCE)')
+def staging_template():
+    """Name of the migrated template database, shared by all workers of this run.
+
+    ``app/conftest.py`` drops it when the run ends: a worker cannot know whether
+    another one still needs it.
+    """
+    return ensure_template(os.environ[RUN_ID_VAR])
 
 
 @pytest.fixture
-def staging_db_url(template_db_url):
+def staging_db_url(staging_template):
     """Fresh copy of the template carrying the staging marker; dropped afterwards."""
-    name = f"anon_t_{uuid.uuid4().hex[:10]}"
-    _admin(f'CREATE DATABASE "{name}" TEMPLATE "{make_url(template_db_url).database}"')
-    _admin(f"COMMENT ON DATABASE \"{name}\" IS '{STAGING_MARKER}'")
+    name = scratch_name(os.environ[RUN_ID_VAR], "t")
+    run_sql(f'CREATE DATABASE "{name}" TEMPLATE "{staging_template}"')
     try:
-        yield _with_db(name)
+        run_sql(f"COMMENT ON DATABASE \"{name}\" IS '{STAGING_MARKER}'")
+        yield database_url(name)
     finally:
-        _admin(f'DROP DATABASE IF EXISTS "{name}" WITH (FORCE)')
+        run_sql(f'DROP DATABASE IF EXISTS "{name}" WITH (FORCE)')
 
 
 @pytest.fixture

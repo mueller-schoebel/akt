@@ -15,6 +15,7 @@ from pathlib import Path
 import pytest
 from flask import g
 from sqlalchemy import text
+from sqlalchemy.exc import OperationalError
 
 # Ensure the Backend directory is in sys.path so scripts module can be imported
 backend_dir = Path(__file__).parent.parent
@@ -23,6 +24,11 @@ if str(backend_dir) not in sys.path:
 
 # Import all models to ensure they are registered with SQLAlchemy
 from app import create_app, db, limiter
+from app.core.anonymize.template_db_fixture import (
+    RUN_ID_VAR,
+    drop_run_databases,
+    new_run_id,
+)
 from app.core.shared.db.org_engine import (
     dispose_org_engine,
     get_org_engine,
@@ -60,6 +66,29 @@ from app.features.tombola.item.domain.item_model import Item  # noqa: F401
 from app.features.tombola.year.domain.year_metadata_model import (
     YearMetadata,  # noqa: F401
 )
+
+_owns_run_id = pytest.StashKey[bool]()
+
+
+def pytest_configure(config):
+    """Give the run an id that the pytest-xdist workers inherit (issue #100)."""
+    if RUN_ID_VAR not in os.environ:
+        os.environ[RUN_ID_VAR] = new_run_id()
+        config.stash[_owns_run_id] = True
+
+
+def pytest_unconfigure(config):
+    """Drop the run's staging databases in the process that started the run."""
+    if not config.stash.get(_owns_run_id, False):
+        return
+    run_id = os.environ.pop(RUN_ID_VAR)
+    if config.option.collectonly:
+        return
+    try:
+        drop_run_databases(run_id)
+    except OperationalError as exc:
+        print(f"Staging databases of run {run_id} were not dropped: {exc.orig}")
+
 
 # Counter for generating unique winning numbers across tests
 _winning_number_counter = 1000

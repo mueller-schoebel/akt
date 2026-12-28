@@ -3,12 +3,12 @@
 import os
 import uuid
 from pathlib import Path
-from urllib.parse import quote, urlsplit
 
 import psycopg2
 import pytest
 from dotenv import load_dotenv
 from sqlalchemy import text
+from sqlalchemy.engine import make_url
 
 from app.core.shared.db.org_engine import dispose_org_engine, get_org_engine
 from app.core.shared.db.org_migrations import apply_org_migrations
@@ -18,15 +18,15 @@ from app.core.shared.db.org_migrations import apply_org_migrations
 load_dotenv(dotenv_path=Path(__file__).resolve().parents[4] / ".env")
 
 
-def _super_admin_dsn() -> str:
-    """Return SUPER_ADMIN_TEST_DSN, or build the super_admin_app DSN, reusing the host/port of the test Postgres.
+def _super_admin_dsn(app) -> str:
+    """Return SUPER_ADMIN_TEST_DSN, or the super_admin_app DSN for the database the app uses.
 
-    Host and port come from ``MAINTENANCE_DATABASE_URL`` (falling back to
-    ``TEST_DATABASE_URL``, then ``localhost:5432``) so a remapped or throwaway
-    Postgres is honoured without also having to set ``SUPER_ADMIN_TEST_DSN``. The
-    password is the one ``scripts/create_super_admin_db_role.py`` created the role
-    with; there is no default (#1141), and a missing value fails instead of skipping
-    so the isolation proof can never silently disappear.
+    Host, port and database name come from the app's own database URL: the org schema
+    is created there, and in any other database the query fails with ``UndefinedTable``
+    instead of the permission error (issue #100). The password is the one
+    ``scripts/create_super_admin_db_role.py`` created the role with; there is no
+    default (#1141), and a missing value fails instead of skipping so the isolation
+    proof can never silently disappear.
     """
     explicit_dsn = os.getenv("SUPER_ADMIN_TEST_DSN")
     if explicit_dsn:
@@ -37,14 +37,10 @@ def _super_admin_dsn() -> str:
             "Set SUPER_ADMIN_DB_ROLE_PASSWORD (the value the role was created with) "
             "or SUPER_ADMIN_TEST_DSN to run the super_admin_app isolation tests."
         )
-    host, port = "localhost", 5432
-    for var in ("MAINTENANCE_DATABASE_URL", "TEST_DATABASE_URL"):
-        url = os.getenv(var)
-        if url:
-            parsed = urlsplit(url)
-            host, port = parsed.hostname or host, parsed.port or port
-            break
-    return f"postgresql://super_admin_app:{quote(password, safe='')}@{host}:{port}/tombola_test"
+    url = make_url(app.config["SQLALCHEMY_DATABASE_URI"])
+    return url.set(username="super_admin_app", password=password).render_as_string(
+        hide_password=False
+    )
 
 
 class TestSuperAdminRoleIsolation:
@@ -58,7 +54,7 @@ class TestSuperAdminRoleIsolation:
             apply_org_migrations(org_id)
 
             try:
-                conn = psycopg2.connect(_super_admin_dsn())
+                conn = psycopg2.connect(_super_admin_dsn(app))
                 try:
                     with conn.cursor() as cursor, pytest.raises(
                         psycopg2.errors.InsufficientPrivilege
@@ -95,7 +91,7 @@ class TestSuperAdminRoleIsolation:
                 "test_super_admin_role_cannot_select_from_org_schema, which is "
                 "worker-agnostic and still runs) is unaffected either way."
             )
-        conn = psycopg2.connect(_super_admin_dsn())
+        conn = psycopg2.connect(_super_admin_dsn(app))
         try:
             with conn.cursor() as cursor:
                 cursor.execute("SELECT COUNT(*) FROM organizations")
