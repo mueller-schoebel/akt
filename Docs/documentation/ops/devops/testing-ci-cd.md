@@ -72,40 +72,6 @@ npm run test:coverage:shard -- --shard=1/3   # also 2/3 and 3/3
 npm run test:coverage:merge
 ```
 
-The example below shows the basic steps without shards.
-
-```yaml
-frontend-tests:
-  runs-on: ubuntu-latest
-  steps:
-    - uses: actions/checkout@v4
-
-    - uses: actions/setup-node@v4
-      with:
-        node-version: '22'
-        cache: 'npm' # Cache npm packages
-
-    - name: Install dependencies
-      working-directory: App/Frontend
-      run: npm ci
-
-    - name: Lint
-      working-directory: App/Frontend
-      run: npm run lint
-
-    - name: Type check
-      working-directory: App/Frontend
-      run: npx tsc --noEmit
-
-    - name: Tests
-      working-directory: App/Frontend
-      run: npm run test:run
-
-    - uses: codecov/codecov-action@v4
-      with:
-        files: ./App/Frontend/coverage/coverage-final.json
-```
-
 ## Environment Variables
 
 **Secrets (in GitHub settings):**
