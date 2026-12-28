@@ -116,13 +116,16 @@ rebuild from an older checkout:
 COMPOSE=./scripts/ops/compose_prod.sh ./scripts/deploy/deploy.sh rollback
 ```
 
-- `:previous` is only one deploy back. If a later deploy has succeeded since the migration, it
-  already contains it: then do not use `rollback`; downgrade, then deploy the older ref.
+- This works only while `:previous` is still the image from before the migration. After any later
+  successful deploy, the only way back to 3.8.0 or older is to
+  [restore](#restore-the-pre-deploy-backup) the dump from before the migration and then deploy that
+  ref. That dump may already be pruned.
 - The downgrade **discards read-only grants**, and deleted `users` rows do not come back. Migrations
   on top of `b5d2f8a1c364` are downgraded too; `c8e2a4f6d913` (demo admin demotion) has an empty
   downgrade, so those users stay demoted.
-- A ref of 3.8.0 or older also predates revision `a3c7e9f1b248`: its `flask db upgrade` cannot run
-  against this database. To redeploy such a ref, restore the backup instead.
+- The other schema changes of 3.9.0 only add columns (nullable or with a server default), so the
+  3.8.0 images run on the downgraded database. Deploying a 3.8.0 ref against it fails, though:
+  its `flask db upgrade` does not know revision `a3c7e9f1b248`.
 
 ### Restore the pre-deploy backup
 
@@ -143,7 +146,7 @@ COMPOSE=./scripts/ops/compose_prod.sh ./scripts/deploy/deploy.sh rollback
 - The script asks for the database name before it drops the database. It restores the database only,
   not the uploads.
 - Do not run the downgrade as well: the dump already holds the old schema revision.
-- If a later deploy has succeeded since the migration, deploy the older ref instead of `rollback`.
+- After a later successful deploy, deploy the older ref instead of running `rollback`.
 
 ## Tests
 
