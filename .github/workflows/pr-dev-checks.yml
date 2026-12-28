@@ -168,8 +168,8 @@ jobs:
           python3 -m unittest scripts/ci/ratchet_test.py
           python3 -m unittest scripts/ci/trend_report_test.py # AT-304
 
-      # #26: no new lint/type suppression without a reviewed baseline edit (all of
-      # App/ and scripts/, so it also covers the frontend).
+      # #26: no new lint/type suppression without a reviewed baseline edit (all
+      # Python/TS/JS files of the repository, so it also covers the frontend).
       - name: Check lint/type suppressions
         run: |
           python3 scripts/ci/check_suppressions.py

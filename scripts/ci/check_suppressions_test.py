@@ -57,6 +57,25 @@ class FindPythonTest(unittest.TestCase):
             },
         )
 
+    def test_ruff_block_and_line_forms_and_short_nosem(self):
+        text = (
+            "# ruff: disable[F401, E501]\n"
+            "# ruff: enable[F401, E501]\n"
+            "import os  # ruff: ignore[F401]\n"
+            "# ruff: file-ignore[F401]\n"
+            "x = 1  # nosem\n"
+        )
+        self.assertEqual(
+            keys("a.py", text),
+            {
+                "ruff-disable:F401": 1,
+                "ruff-disable:E501": 1,
+                "ruff-ignore:F401": 1,
+                "ruff-file-ignore:F401": 1,
+                "nosemgrep:*": 1,
+            },
+        )
+
     def test_second_directive_in_one_comment(self):
         self.assertEqual(keys("a.py", "x = 1  # note  # noqa: E501\n"), {"noqa:E501": 1})
 
@@ -107,6 +126,10 @@ class FindTypeScriptTest(unittest.TestCase):
                 "fallow-ignore-next-line:unused-export": 1,
             },
         )
+
+    def test_doc_comment_opener_and_short_nosem(self):
+        text = "/** @ts-ignore */\n// nosem: rule-a\n"
+        self.assertEqual(keys("a.ts", text), {"ts-ignore:*": 1, "nosemgrep:rule-a": 1})
 
     def test_mention_without_comment_opener(self):
         self.assertEqual(keys("a.ts", "const s = 'eslint-disable @ts-ignore'\n"), {})

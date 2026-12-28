@@ -41,16 +41,20 @@ _CODES = r"[A-Z]+\d+(?:[\s,]+[A-Z]+\d+)*"
 PY_DIRECTIVES = (
     ("file-noqa", re.compile(rf"#\s*(?i:ruff|flake8)\s*:\s*(?i:noqa)\b(?:\s*:\s*({_CODES}))?")),
     ("noqa", re.compile(rf"#\s*(?i:noqa)\b(?:\s*:\s*({_CODES}))?")),
+    *(
+        (f"ruff-{kind}", re.compile(rf"#\s*ruff\s*:\s*{kind}\s*\[([^\]]*)\]"))
+        for kind in ("disable", "ignore", "file-ignore")
+    ),
     ("type-ignore", re.compile(r"#\s*type\s*:\s*ignore\b(?:\s*\[([^\]]*)\])?")),
     ("pyright-ignore", re.compile(r"#\s*pyright\s*:\s*ignore\b(?:\s*\[([^\]]*)\])?")),
     ("pyright", re.compile(r"#\s*pyright\s*:(?!\s*ignore\b)\s*([^#]+)")),
     ("mypy", re.compile(r"#\s*mypy\s*:\s*([^#]+)")),
     ("pylint", re.compile(rf"#\s*pylint\s*:\s*disable(?:-next)?\s*=\s*({_LIST})")),
     ("nosec", re.compile(r"#\s*(?i:nosec)\b(?:[\s:]*(B\d+(?:[\s,]+B\d+)*))?")),
-    ("nosemgrep", re.compile(r"#\s*nosemgrep\b(?:\s*:\s*([\w.-]+(?:\s*,\s*[\w.-]+)*))?")),
+    ("nosemgrep", re.compile(r"#\s*nosem(?:grep)?\b(?:\s*:\s*([\w.-]+(?:\s*,\s*[\w.-]+)*))?")),
 )
 
-_OPEN = r"(?://|/\*)\s*"
+_OPEN = r"(?://|/\*+)\s*"
 ESLINT_DISABLE = re.compile(
     r"(?:/\*\s*(eslint-disable(?:-next-line|-line)?)(?![\w-])(.*?)\*/"
     r"|//[ \t]*(eslint-disable(?:-next-line|-line)?)(?![\w-])([^\n]*))",
@@ -62,7 +66,7 @@ TS_DIRECTIVE = re.compile(rf"{_OPEN}@(ts-(?:ignore|expect-error|nocheck))\b")
 JS_OTHER = (
     ("fallow-ignore-next-line", re.compile(rf"{_OPEN}fallow-ignore-next-line\b[ \t]*([\w-]+(?:[ \t]*,[ \t]*[\w-]+)*)?")),
     ("fallow-ignore-file", re.compile(rf"{_OPEN}fallow-ignore-file\b[ \t]*([\w-]+(?:[ \t]*,[ \t]*[\w-]+)*)?")),
-    ("nosemgrep", re.compile(rf"{_OPEN}nosemgrep\b(?:[ \t]*:[ \t]*([\w.-]+(?:[ \t]*,[ \t]*[\w.-]+)*))?")),
+    ("nosemgrep", re.compile(rf"{_OPEN}nosem(?:grep)?\b(?:[ \t]*:[ \t]*([\w.-]+(?:[ \t]*,[ \t]*[\w.-]+)*))?")),
 )
 
 

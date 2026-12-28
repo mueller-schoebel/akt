@@ -82,6 +82,9 @@
     "App/Backend/app/features/audit_broker/api/routes.py": {
       "nosec:B105": 1
     },
+    "App/Backend/app/features/customer_portal/domain/demo_calendar_clock_service_test.py": {
+      "noqa:BLE001": 1
+    },
     "App/Backend/app/features/membership/auth/api/reauth_rate_limit.py": {
       "noqa:C408": 1
     },
