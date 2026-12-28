@@ -50,6 +50,8 @@ App/CustomerPWA/dist-ssr/
 
 # Coverage reports
 coverage/
+# vitest blob reports (sharded CI runs)
+.vitest/
 *.lcov
 
 example/

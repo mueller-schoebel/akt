@@ -69,7 +69,7 @@ for its own hosted job, which polls until the suite is done.
 
    | Changed files | Jobs |
    |---|---|
-   | npm manifests / root `package-lock.json` only | quick-checks, docs-validation, frontend-tests (plus a frontend production build), customer-pwa-tests (incl. its build), security-checks |
+   | npm manifests / root `package-lock.json` only | quick-checks, docs-validation, frontend-shards, frontend-tests (plus a frontend production build), customer-pwa-tests (incl. its build), security-checks |
    | `App/Backend/requirements*.txt` only | quick-checks, docs-validation, backend-tests (plus a `flask run` + `/health` boot check), security-checks, migration-checks |
    | `.github/workflows/**` only | workflow-checks (hardening, rulesets, make-target drift) |
    | anything else, mixed, or diff unreadable | full suite |

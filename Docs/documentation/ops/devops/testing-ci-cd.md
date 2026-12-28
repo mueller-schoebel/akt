@@ -62,36 +62,14 @@ backend-tests:
 
 ## Frontend Tests (TypeScript)
 
-```yaml
-frontend-tests:
-  runs-on: ubuntu-latest
-  steps:
-    - uses: actions/checkout@v4
+In `tests.yml` the tests run in three parallel `frontend-shards` jobs (`vitest --shard`). Each
+uploads a blob report. `frontend-tests` merges the reports, checks the coverage thresholds on the
+merged result, and runs lint and type check. To change the number of shards, edit the `shard` list
+of the matrix. The same steps locally, in `App/Frontend`:
 
-    - uses: actions/setup-node@v4
-      with:
-        node-version: '22'
-        cache: 'npm' # Cache npm packages
-
-    - name: Install dependencies
-      working-directory: App/Frontend
-      run: npm ci
-
-    - name: Lint
-      working-directory: App/Frontend
-      run: npm run lint
-
-    - name: Type check
-      working-directory: App/Frontend
-      run: npx tsc --noEmit
-
-    - name: Tests
-      working-directory: App/Frontend
-      run: npm run test:run
-
-    - uses: codecov/codecov-action@v4
-      with:
-        files: ./App/Frontend/coverage/coverage-final.json
+```bash
+npm run test:coverage:shard -- --shard=1/3   # also 2/3 and 3/3
+npm run test:coverage:merge
 ```
 
 ## Environment Variables

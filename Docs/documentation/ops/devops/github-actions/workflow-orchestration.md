@@ -18,6 +18,7 @@ AdventskalenderTombola uses **workflow orchestration gates** to ensure code qual
         ┌────────────▼────────────┐
         │   CI Pipeline runs      │ (tests.yml)
         │  ├─ quick-checks        │
+        │  ├─ frontend-shards     │
         │  ├─ frontend-tests      │
         │  ├─ backend-tests       │
         │  ├─ security-checks     │

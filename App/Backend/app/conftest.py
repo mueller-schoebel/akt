@@ -10,8 +10,10 @@ import os
 import sys
 import uuid
 from datetime import UTC, datetime
+from functools import partial
 from pathlib import Path
 
+import bcrypt
 import pytest
 from flask import g
 from sqlalchemy import text
@@ -21,6 +23,11 @@ from sqlalchemy.exc import OperationalError
 backend_dir = Path(__file__).parent.parent
 if str(backend_dir) not in sys.path:
     sys.path.insert(0, str(backend_dir))
+
+# Every test user needs a password hash, at about 0.2 s each with the default cost of 12.
+# Tests use the lowest cost (#74). Set before the app import, because the dummy hash for
+# unknown accounts is computed there and must have the same cost as real hashes.
+bcrypt.gensalt = partial(bcrypt.gensalt, rounds=4)
 
 # Import all models to ensure they are registered with SQLAlchemy
 from app import create_app, db, limiter
