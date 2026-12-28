@@ -14,11 +14,13 @@
   feature branches never count. A ``Keep-open: #n, #m`` line in the release pull
   request body (base main, head dev) leaves those issues untouched; references in
   that body are not candidates. A dev pull request whose body was edited after its
-  merge gives no candidates (warning in the summary).
+  merge gives no candidates (warning in the summary). A candidate that is still Todo
+  or In Progress, and a release range without release pull requests, are warnings too.
 
 Done is never moved back by a pull request event. Referenced issues are read from
 ``Refs``, ``Closes``, ``Fixes`` and ``Resolves`` lines (``#n``, lists allowed), never
-from fenced code blocks, ``>`` quotes or inline code.
+from fenced code blocks, ``>`` quotes, inline code or HTML comments, nor after a
+negation such as "does not fix".
 
 Board: owner and number come from ``BOARD_OWNER`` and ``BOARD_NUMBER`` (repository
 variables in the workflow); unset or empty means the old org board ``mueller-schoebel``/``1``.
@@ -46,6 +48,7 @@ import os
 import re
 import subprocess
 import sys
+import time
 from collections.abc import Callable, Mapping
 from typing import Any, NamedTuple
 
@@ -61,18 +64,24 @@ OWNER_TYPE_ERROR = "unknown owner type"
 # Lists longer than these limits are cut off silently by gh, so reaching one aborts the run.
 ITEM_LIMIT = 1000
 OPEN_PR_LIMIT = 300
+# Waits in seconds before asking for an issue state again after a rate limit answer.
+RATE_LIMIT_DELAYS = (10, 30, 60)
+MAIN_REF = "refs/heads/main"  # the release job checks out main
 
-TAG_RE = re.compile(r"^v[0-9]+\.[0-9]+\.[0-9]+([.-][0-9A-Za-z.]+)?$")
+TAG_RE = re.compile(r"v[0-9]+\.[0-9]+\.[0-9]+([.-][0-9A-Za-z.]+)?")
 FENCE_RE = re.compile(r"^\s*(```|~~~)")
 QUOTE_RE = re.compile(r"^\s*>")
 CODE_SPAN_RE = re.compile(r"`[^`\n]*`")
+# One \s* per position: two adjacent ones backtrack quadratically on long blank runs.
 REF_RE = re.compile(
     r"\b(?:refs?|closes?|closed|fix(?:es|ed)?|resolves?|resolved)\b:?\s*"
-    r"((?:#\d+(?:\s*(?:,|and|und|&)?\s*#\d+)*))",
+    r"(#[0-9]+(?:\s*(?:(?:,|and|und|&)\s*)?#[0-9]+)*)",
     re.IGNORECASE,
 )
-NUMBER_RE = re.compile(r"#(\d+)")
-KEEP_OPEN_RE = re.compile(r"^\s*keep-open\s*:\s*(.+)$", re.IGNORECASE | re.MULTILINE)
+# Directly before a keyword, on the same line (markdown emphasis allowed in between).
+NEGATION_RE = re.compile(r"(?:\bnot|n't|n\u2019t|\bnever|\bcannot)[*_]*[ \t]+[*_]*$", re.IGNORECASE)
+NUMBER_RE = re.compile(r"#([0-9]+)")
+KEEP_OPEN_RE = re.compile(r"^[ \t]*keep-open[ \t]*:[ \t]*(.+)$", re.IGNORECASE | re.MULTILINE)
 MERGE_SUBJECT_RE = re.compile(r"^Merge pull request #(\d+) from ")
 PR_QUERY = (
     "query($owner:String!,$name:String!,$number:Int!){repository(owner:$owner,name:$name){"
@@ -92,11 +101,41 @@ class Row(NamedTuple):
     reason: str
 
 
+def strip_comments(line: str) -> tuple[str, int | None]:
+    """Return the line without its closed HTML comments and the position of an unclosed ``<!--``.
+
+    Plain ``find`` calls: a regex backtracks quadratically on a long run of unclosed markers.
+    """
+    kept: list[str] = []
+    pos = 0
+    while True:
+        start = line.find("<!--", pos)
+        end = line.find("-->", start + 4) if start >= 0 else -1
+        if end < 0:
+            break
+        kept.append(line[pos:start])
+        pos = end + 3
+    opens = sum(map(len, kept)) + start - pos if start >= 0 else None
+    return "".join(kept) + line[pos:], opens
+
+
 def plain_text(body: str | None) -> str:
-    """Return the body without fenced code blocks, ``>`` quote lines and inline code spans."""
+    """Return the body without fenced code blocks, ``>`` quotes, inline code and HTML comments.
+
+    A ``<!--`` opens a comment over several lines only when a later line closes it;
+    otherwise it is text, so a stray marker cannot hide a ``Keep-open`` line.
+    """
+    source = (body or "").splitlines()
+    last_end = max((n for n, line in enumerate(source) if "-->" in line), default=-1)
     lines: list[str] = []
     fence: str | None = None
-    for line in (body or "").splitlines():
+    comment = False
+    for index, line in enumerate(source):
+        if comment:
+            _, end, line = line.partition("-->")
+            if not end:
+                continue
+            comment = False
         match = FENCE_RE.match(line)
         if fence is None and match:
             fence = match.group(1)
@@ -105,15 +144,22 @@ def plain_text(body: str | None) -> str:
             if match and match.group(1) == fence:
                 fence = None
             continue
-        if not QUOTE_RE.match(line):
-            lines.append(CODE_SPAN_RE.sub("", line))
+        if QUOTE_RE.match(line):
+            continue
+        line, opens = strip_comments(CODE_SPAN_RE.sub("", line))
+        if opens is not None and index < last_end:
+            line, comment = line[:opens], True
+        lines.append(line)
     return "\n".join(lines)
 
 
 def referenced_issues(body: str | None) -> list[int]:
     """Return the issue numbers a pull request body references, in order, without duplicates."""
     found: list[int] = []
-    for match in REF_RE.finditer(plain_text(body)):
+    text = plain_text(body)
+    for match in REF_RE.finditer(text):
+        if NEGATION_RE.search(text, max(0, match.start() - 20), match.start()):
+            continue
         for number in NUMBER_RE.findall(match.group(1)):
             if int(number) not in found:
                 found.append(int(number))
@@ -130,7 +176,7 @@ def keep_open(body: str | None) -> set[int]:
 
 def version_tag(value: str) -> str:
     """argparse type: a ``v*`` release tag such as ``v3.9.0`` or ``v3.9.0-rc.1``."""
-    if not TAG_RE.match(value):
+    if not TAG_RE.fullmatch(value):
         raise argparse.ArgumentTypeError(f"not a release tag: {value!r}")
     return value
 
@@ -227,7 +273,10 @@ def release_candidates(
             warnings.append(f"PR #{pr['number']} is not a merged PR into dev, ignored")
             continue
         edited, merged_at = pr.get("lastEditedAt"), pr.get("mergedAt")
-        if edited and merged_at and edited > merged_at:
+        if not merged_at:
+            warnings.append(f"PR #{pr['number']}: no merge time, its references are ignored")
+            continue
+        if edited and edited > merged_at:
             warnings.append(f"PR #{pr['number']}: body edited after the merge ({edited}), its references are ignored")
             continue
         for issue in referenced_issues(pr.get("body")):
@@ -308,8 +357,10 @@ class Board:
         *,
         owner: str = DEFAULT_OWNER,
         number: str = DEFAULT_NUMBER,
+        sleep: Callable[[float], None] = time.sleep,
     ) -> None:
         self.run = run
+        self.sleep = sleep
         self.repo = repo
         self.owner = owner
         self.number = number
@@ -395,9 +446,20 @@ class Board:
         return data["data"]["repository"]["pullRequest"]
 
     def issue_open(self, issue: int) -> bool:
-        """Return whether one issue is open, asked for that issue alone."""
-        data = self._json(["issue", "view", str(issue), "--repo", self.repo, "--json", "state"], self.repo_env)
-        return data["state"] == "OPEN"
+        """Return whether one issue is open, asked for that issue alone.
+
+        A release asks once per candidate, so a rate limit answer is retried after a wait.
+        Only this read is retried: a repeated close could post its comment twice.
+        """
+        args = ["issue", "view", str(issue), "--repo", self.repo, "--json", "state"]
+        for delay in RATE_LIMIT_DELAYS:
+            try:
+                return self._json(args, self.repo_env)["state"] == "OPEN"
+            except subprocess.CalledProcessError as error:
+                if "rate limit" not in (error.stderr or "").casefold():
+                    raise
+                self.sleep(delay)
+        return self._json(args, self.repo_env)["state"] == "OPEN"
 
     def close_issue(self, issue: int, comment: str) -> None:
         """Close an issue as completed with a comment."""
@@ -487,14 +549,32 @@ def run_event(board: Board, event_path: str, dry_run: bool) -> int:
 
 
 def release_tag(run: Runner, head_sha: str | None, tag: str | None) -> str | None:
-    """Return the release tag to process: the lowest ``v*`` tag containing ``head_sha``, else the newest tag."""
+    """Return the release tag to process: the lowest ``v*`` tag containing ``head_sha``, else the newest tag.
+
+    ``versionsort.suffix=-`` sorts ``v1.1.0-rc.1`` before ``v1.1.0``.
+    """
     if tag:
         return tag
     if head_sha:
-        out = run(["git", "tag", "--contains", head_sha, "--list", "v*", "--sort=v:refname"], {}).split()
+        out = run(["git", "-c", "versionsort.suffix=-", "tag", "--contains", head_sha, "--list", "v*", "--sort=v:refname"], {}).split()
         return out[0] if out else None
     out = run(["git", "describe", "--tags", "--match", "v*", "--abbrev=0", "HEAD"], {}).strip()
     return out or None
+
+
+def commit_of_tag(run: Runner, tag: str) -> str:
+    """Return the commit of a tag; ``refs/tags/`` keeps a branch of the same name out."""
+    return run(["git", "rev-list", "-n1", f"refs/tags/{tag}"], {}).strip()
+
+
+def require_on_main(run: Runner, tag: str, sha: str) -> None:
+    """Stop the run when the tagged commit is not part of main."""
+    try:
+        run(["git", "merge-base", "--is-ancestor", sha, MAIN_REF], {})
+    except subprocess.CalledProcessError as error:
+        if error.returncode != 1:
+            raise
+        raise SystemExit(f"::error::tag {tag} is not on main ({MAIN_REF})") from error
 
 
 def previous_tag_sha(run: Runner, tag_sha: str) -> str | None:
@@ -503,7 +583,7 @@ def previous_tag_sha(run: Runner, tag_sha: str) -> str | None:
         prev_tag = run(["git", "describe", "--tags", "--match", "v*", "--abbrev=0", f"{tag_sha}^"], {}).strip()
     except subprocess.CalledProcessError:
         return None
-    return run(["git", "rev-list", "-n1", prev_tag], {}).strip() or None
+    return commit_of_tag(run, prev_tag) or None
 
 
 def release_pr_numbers(run: Runner, prev_sha: str | None, tag_sha: str) -> tuple[list[int], list[int]]:
@@ -535,11 +615,17 @@ def run_release(board: Board, run: Runner, head_sha: str | None, tag: str | None
     if resolved is None:
         report([f"No v* tag contains {head_sha}: the release is not published yet, nothing to do."], dry_run)
         return 0
-    tag_sha = run(["git", "rev-list", "-n1", resolved], {}).strip()
+    tag_sha = commit_of_tag(run, resolved)
+    require_on_main(run, resolved, tag_sha)
     prev_sha = previous_tag_sha(run, tag_sha)
     notes = [] if prev_sha else [f"{resolved} has no previous v* tag: the range is the full history up to it."]
     release_numbers, dev_numbers = release_pr_numbers(run, prev_sha, tag_sha)
     warnings: list[str] = []
+    if not release_numbers:
+        warnings.append(
+            f"no release pull request merge commit in the range of {resolved} (squash or rebase merge?): "
+            "set the status of its issues by hand"
+        )
     fetched: dict[int, dict[str, Any]] = {}
     for number in [*release_numbers, *dev_numbers]:
         pr = board.pull_request(number)
@@ -553,6 +639,11 @@ def run_release(board: Board, run: Runner, head_sha: str | None, tag: str | None
     warnings += candidate_warnings
     items, unreadable = board.items()
     warnings += board_warnings(items, board.repo)
+    # Merged work that never reached On dev (a failed or skipped pr-status run) is not closed here.
+    for issue in candidates:
+        status = items.get(issue, {}).get("status")
+        if issue not in keep and status in (TODO, IN_PROGRESS):
+            warnings.append(f"#{issue} is still {status} although a merged PR of this release names it: check it by hand")
     open_issues = {i for i in candidates if i not in keep and items.get(i, {}).get("status") == ON_DEV and board.issue_open(i)}
     rows = release_rows(candidates, keep, items, open_issues, f"{resolved[1:]} (main {tag_sha[:8]})")
     version = resolved.removeprefix("v")

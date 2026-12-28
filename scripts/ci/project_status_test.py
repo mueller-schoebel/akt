@@ -4,13 +4,16 @@ No network: ``gh`` is replaced by FakeGh, ``git`` runs against a throwaway repos
 temp directory.
 """
 
+import argparse
 import contextlib
 import io
 import json
 import os
+import re
 import subprocess
 import sys
 import tempfile
+import time
 import unittest
 from pathlib import Path
 from unittest import mock
@@ -18,6 +21,7 @@ from unittest import mock
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import project_status as ps
 
+WORKFLOW = Path(__file__).resolve().parents[2] / ".github" / "workflows" / "project-status.yml"
 REPO = "mueller-schoebel/akt"
 OPTION_NAMES = {"o-todo": "Todo", "o-ip": "In Progress", "o-dev": "On dev", "o-done": "Done"}
 OPTION_IDS = {name: oid for oid, name in OPTION_NAMES.items()}
@@ -399,15 +403,16 @@ class GitRangeTest(unittest.TestCase):
         self.assertIn("PR #12 not found", out.getvalue())
 
     def test_other_gh_failures_still_abort(self):
-        fake = FakeGh([])
+        seen = []
 
         def failing(argv, env):
+            seen.append(argv)
             raise subprocess.CalledProcessError(1, argv, "", "HTTP 401: Bad credentials")
 
         board = ps.Board(failing, REPO, "p", "r")
         with self.assertRaises(subprocess.CalledProcessError):
             board.pull_request(11)
-        self.assertEqual(fake.calls, [])
+        self.assertEqual(len(seen), 1)
 
 
 class GuardsTest(unittest.TestCase):
@@ -512,6 +517,170 @@ class GuardsTest(unittest.TestCase):
     def test_unknown_mode_is_a_usage_error(self):
         with self.assertRaises(SystemExit):
             ps.main([], run=FakeGh([]), env=ENV)
+
+
+class HardenedParserTest(unittest.TestCase):
+    def test_references_in_html_comments_are_ignored(self):
+        body = "Refs #1 <!-- Refs #2 -->\n<!--\nCloses #3\n-->\nRefs #4\n<!-- a\nb --> Refs #5"
+        self.assertEqual(ps.referenced_issues(body), [1, 4, 5])
+        self.assertEqual(ps.keep_open("<!--\nKeep-open: #1\n-->\nKeep-open: #2"), {2})
+
+    def test_comment_markers_in_code_or_without_an_end_hide_nothing(self):
+        self.assertEqual(ps.referenced_issues("```\n<!--\n```\nRefs #1\n-->"), [1])
+        self.assertEqual(ps.referenced_issues("the `<!--` marker\nRefs #2\n-->"), [2])
+        self.assertEqual(ps.referenced_issues("an open <!-- marker\nRefs #3"), [3])
+        self.assertEqual(ps.keep_open("an open <!-- marker\nKeep-open: #4"), {4})
+
+    def test_only_ascii_digits_are_issue_numbers(self):
+        self.assertEqual(ps.referenced_issues("Refs #\u0661\u0662\nRefs #3"), [3])
+        self.assertEqual(ps.keep_open("Keep-open: #\u0661, #4"), {4})
+
+    def test_negated_keywords_are_not_references(self):
+        for body in ("does not fix #9", "This doesn't close #9", "won\u2019t resolve #9", "never fixes #9", "cannot close #9", "does **not** fix #9"):
+            with self.subTest(body=body):
+                self.assertEqual(ps.referenced_issues(body), [])
+        self.assertEqual(ps.referenced_issues("not only that: fixes #9\nwhether or not\nRefs #10\nknot fix #11"), [9, 10, 11])
+
+    def test_lists_with_spaces_around_separators_still_parse(self):
+        self.assertEqual(ps.referenced_issues("Refs #1 , #2 and#3 & #4 #5,#6"), [1, 2, 3, 4, 5, 6])
+
+    def test_long_whitespace_runs_parse_in_linear_time(self):
+        started = time.perf_counter()
+        self.assertEqual(ps.referenced_issues("Refs #1" + " " * 60_000 + "x"), [1])
+        self.assertEqual(ps.keep_open("\n" * 60_000 + "x"), set())
+        self.assertEqual(ps.referenced_issues("<!--" * 15_000 + "\nRefs #1"), [1])
+        self.assertLess(time.perf_counter() - started, 1.0)
+
+
+class HardenedReleaseTest(unittest.TestCase):
+    def test_tag_with_a_trailing_newline_is_rejected(self):
+        with self.assertRaises(argparse.ArgumentTypeError):
+            ps.version_tag("v1.2.3\n")
+
+    def test_merged_pr_without_merge_time_gives_no_candidates(self):
+        broken = {**merged_pr(11, "Refs #101", last_edited="2026-11-21T08:00:00Z"), "mergedAt": None}
+        issues, _, warnings = ps.release_candidates([broken, merged_pr(12, "Refs #102")], [])
+        self.assertEqual(issues, [102])
+        self.assertIn("#11", warnings[0])
+
+    def test_prerelease_tags_sort_before_the_release(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            release_merge = make_release_repo(tmp)
+            git(tmp, "tag", "v1.1.0-rc.1", "v1.1.0")
+            self.assertEqual(ps.release_tag(combined(tmp, FakeGh([])), release_merge, None), "v1.1.0-rc.1")
+
+    def test_tag_that_is_not_on_main_is_refused_before_any_gh_call(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            make_release_repo(tmp)
+            git(tmp, "tag", "v9.0.0", "dev")
+            fake = FakeGh([])
+            with self.assertRaises(SystemExit) as ctx:
+                ps.main(["release", "--tag=v9.0.0"], run=combined(tmp, fake), env=ENV)
+        self.assertIn("not on main", str(ctx.exception))
+        self.assertEqual(fake.calls, [])
+
+    def test_tags_are_resolved_as_tags(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            make_release_repo(tmp)
+            fake = FakeGh([], merged=RELEASE_PRS)
+            seen = []
+            run = combined(tmp, fake)
+
+            def recording(argv, env):
+                seen.append(argv)
+                return run(argv, env)
+
+            with contextlib.redirect_stdout(io.StringIO()):
+                ps.main(["release", "--tag=v1.1.0", "--dry-run"], run=recording, env=ENV)
+        resolved = [argv[-1] for argv in seen if argv[:2] == ["git", "rev-list"]]
+        self.assertEqual(resolved, ["refs/tags/v1.1.0", "refs/tags/v1.0.0"])
+
+    def test_release_warns_about_referenced_issues_that_never_reached_on_dev(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            release_merge = make_release_repo(tmp)
+            items = [raw(101, "In Progress"), raw(102, "On dev"), raw(103, "Todo"), raw(105, "Done")]
+            fake = FakeGh(items, merged=RELEASE_PRS, open_issues={102})
+            out = io.StringIO()
+            with contextlib.redirect_stdout(out):
+                ps.main(["release", "--head-sha", release_merge, "--dry-run"], run=combined(tmp, fake), env=ENV)
+        warnings = [line for line in out.getvalue().splitlines() if line.startswith("::warning::")]
+        self.assertEqual(len(warnings), 2)
+        self.assertIn("#101 is still In Progress", warnings[0])
+        self.assertIn("#103 is still Todo", warnings[1])
+
+    def test_release_without_merge_commits_warns(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            git(tmp, "init", "-q", "-b", "main")
+            git(tmp, "commit", "-q", "--allow-empty", "-m", "initial")
+            git(tmp, "tag", "v1.0.0")
+            git(tmp, "commit", "-q", "--allow-empty", "-m", "squashed release (#5)")
+            git(tmp, "tag", "v1.1.0")
+            out = io.StringIO()
+            with contextlib.redirect_stdout(out):
+                self.assertEqual(ps.main(["release"], run=combined(tmp, FakeGh([raw(1, "Todo")])), env=ENV), 0)
+        self.assertIn("::warning::no release pull request merge commit", out.getvalue())
+
+
+class IssueStateRetryTest(unittest.TestCase):
+    @staticmethod
+    def board(errors):
+        """A board whose first ``len(errors)`` gh calls fail with these stderr texts."""
+        pending, calls, sleeps = list(errors), [], []
+
+        def run(argv, env):
+            calls.append(argv)
+            if pending:
+                raise subprocess.CalledProcessError(1, argv, "", pending.pop(0))
+            return json.dumps({"state": "OPEN"})
+
+        return ps.Board(run, REPO, "p", "r", sleep=sleeps.append), calls, sleeps
+
+    def test_rate_limit_is_retried_with_backoff(self):
+        board, calls, sleeps = self.board(["API rate limit exceeded", "You have exceeded a secondary rate limit"])
+        self.assertTrue(board.issue_open(5))
+        self.assertEqual((len(calls), sleeps), (3, [10, 30]))
+
+    def test_lasting_rate_limit_and_other_errors_are_raised(self):
+        for errors, attempts in ((["API rate limit exceeded"] * 4, 4), (["HTTP 401: Bad credentials"], 1)):
+            with self.subTest(errors=errors):
+                board, calls, _ = self.board(errors)
+                with self.assertRaises(subprocess.CalledProcessError):
+                    board.issue_open(5)
+                self.assertEqual(len(calls), attempts)
+
+
+class WorkflowConditionsTest(unittest.TestCase):
+    """Conditions of project-status.yml the script relies on. Text checks: no YAML parser in the stdlib."""
+
+    text = WORKFLOW.read_text(encoding="utf-8")
+
+    def job(self, name):
+        return re.split(r"\n  (?=[a-z-]+:\n)", self.text.split(f"\n  {name}:\n", 1)[1])[0]
+
+    def test_pr_events_do_not_include_edited(self):
+        # An ``edited`` run could replace the queued ``closed`` run of a merge, the only one that sets On dev.
+        types = re.search(r"pull_request_target:.*?types: \[([^\]]*)\]", self.text, re.DOTALL).group(1)
+        self.assertEqual([t.strip() for t in types.split(",")], ["opened", "reopened", "ready_for_review", "converted_to_draft", "closed"])
+
+    def test_release_runs_queue_per_release(self):
+        # One group for all releases lets a third run replace the waiting second one.
+        self.assertIn(
+            "group: project-status-release-${{ github.event.workflow_run.head_sha || inputs.tag || github.run_id }}\n"
+            "      cancel-in-progress: false\n",
+            self.job("release-status"),
+        )
+
+    def test_release_job_runs_only_for_this_repository_and_main(self):
+        job = self.job("release-status")
+        for condition in (
+            "github.event.workflow_run.head_repository.full_name == github.repository",
+            "github.event.workflow_run.head_branch == 'main'",
+            "github.event.workflow_run.conclusion == 'success'",
+        ):
+            self.assertIn(condition, job)
+
+    def test_pr_job_skips_forks(self):
+        self.assertIn("github.event.pull_request.head.repo.full_name == github.repository", self.job("pr-status"))
 
 
 SECRET_ENV = {
