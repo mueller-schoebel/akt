@@ -3,7 +3,7 @@ import React from 'react'
 import { Space, Button, Popconfirm } from 'antd'
 import { EditOutlined, DeleteOutlined } from '@ant-design/icons'
 import { HelpTooltip } from '@components/HelpTooltip'
-import { withActionTooltips } from '../withActionTooltips'
+import { withActionTooltips } from '../utils/withActionTooltips'
 
 export interface EntityListActionsProps<TEntity extends { id: number | string }> {
   record: TEntity

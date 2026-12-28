@@ -10,8 +10,8 @@ import {
   SettingOutlined,
 } from '@ant-design/icons'
 import type { TFunction } from 'i18next'
-import { WhatsNewCard } from '../components/Tabs/WhatsNewCard'
-import * as styles from './App.styles'
+import { WhatsNewCard } from '../../components/Tabs/WhatsNewCard'
+import * as styles from '../App.styles'
 import { Typography } from 'antd'
 import { hasFeaturePermission } from '@shared/hooks'
 import {

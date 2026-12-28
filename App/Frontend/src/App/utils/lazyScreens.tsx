@@ -1,6 +1,6 @@
 import { lazy, Suspense, type ReactNode } from 'react'
 import { Spin } from 'antd'
-import * as styles from './App.styles'
+import * as styles from '../App.styles'
 
 // Route-level code splitting (AT-217): these screens (and their heavy
 // dependencies, e.g. recharts in DashboardScreen) are only needed once a

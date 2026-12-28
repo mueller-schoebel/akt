@@ -18,7 +18,7 @@ const DEMO_VISITOR_FEATURES: readonly string[] = ['customers', 'donors', 'items'
 
 /**
  * Pure predicate shared between `usePermission` and `getTabItems`
- * (`App/tabItems.tsx`) so both stay in sync on the same bypass/grant order.
+ * (`App/utils/tabItems.tsx`) so both stay in sync on the same bypass/grant order.
  * Grants are `<feature>:<level>` keys (AT-353); a `write` grant also
  * satisfies a `read` check, matching the backend decorator.
  * @param feature - The feature key to check (e.g. 'items', 'draws').
