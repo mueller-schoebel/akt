@@ -3,7 +3,8 @@
 Stdlib only. Decides whether a tests.yml run gets the full suite, nothing, or a scoped suite:
 
 * ``push`` (to main)                           -> ``skip`` (the release PR already ran the full suite)
-* pull request into ``dev`` not by Dependabot  -> ``skip`` (pr-dev-checks.yml covers it)
+* pull request into ``dev`` not by Dependabot  -> unit tests of the changed modules (``pr_tests.py``,
+  issue #73), ``skip`` if the change needs none; never ``full``. pr-dev-checks.yml adds the static checks
 * pull request into ``dev`` by Dependabot      -> scoped by the changed files (below)
 * anything else (PR into main, workflow_dispatch incl. nightly-full) -> ``full``
 
@@ -15,7 +16,7 @@ its base parent, read NUL-separated from stdin):
 * only ``.github/workflows/*``                    -> ``github-actions``
 * any other file, more than one ecosystem, or an empty diff -> ``full``
 
-Prints ``run=``, ``scope=`` and ``scoped=`` lines for ``$GITHUB_OUTPUT`` on stdout. File names
+Prints ``run=``, ``scope=``, ``scoped=`` and ``backend-paths=`` lines for ``$GITHUB_OUTPUT`` on stdout. File names
 only ever go to stderr, JSON-escaped behind a prefix, so a crafted name cannot inject a workflow
 command. ``release_gate.py ci-status`` checks the result against ``SCOPED_JOBS``.
 
@@ -28,6 +29,10 @@ import argparse
 import json
 import re
 import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import pr_tests  # noqa: E402
 
 DEPENDABOT = "dependabot[bot]"
 FULL, SKIP = "full", "skip"
@@ -38,6 +43,26 @@ SCOPED_JOBS: dict[str, tuple[str, ...]] = {
     "pip": ("quick-checks", "docs-validation", "backend-tests", "security-checks", "migration-checks"),
     "github-actions": ("workflow-checks",),
 }
+# Feature pull requests into dev (#73): one scope per combination, e.g. "pr-backend-frontend-all".
+PR_BACKEND, PR_PWA = "pr-backend-tests", "customer-pwa-tests"
+PR_FRONTEND = {"changed": "pr-frontend-tests", "all": "frontend-shards"}
+
+
+def pr_scope(chosen: pr_tests.Selection) -> str:
+    """Scope name for the selected tests."""
+    parts = ["pr"]
+    parts += ["backend"] if chosen.backend else []
+    parts += [f"frontend-{chosen.frontend}"] if chosen.frontend else []
+    parts += ["pwa"] if chosen.pwa else []
+    return "-".join(parts) if len(parts) > 1 else SKIP
+
+
+for _backend in ((), (pr_tests.ALL_BACKEND,)):
+    for _frontend in ("", *PR_FRONTEND):
+        for _pwa in (False, True):
+            _jobs = (PR_BACKEND,) * bool(_backend) + (PR_FRONTEND.get(_frontend),) + (PR_PWA,) * _pwa
+            if any(_jobs):
+                SCOPED_JOBS[pr_scope(pr_tests.Selection(_backend, _frontend, _pwa))] = tuple(j for j in _jobs if j)
 SCOPES = frozenset({FULL, SKIP, *SCOPED_JOBS})
 
 NPM_FILES = frozenset({"package.json", "package-lock.json", "App/Frontend/package.json", "App/CustomerPWA/package.json"})
@@ -66,6 +91,11 @@ def scope_for_files(files: list[str]) -> str:
     return found.pop()  # type: ignore[return-value]
 
 
+def selection(files: list[str] | None) -> pr_tests.Selection:
+    """Tests of a feature pull request; an unreadable diff (None) selects everything."""
+    return pr_tests.EVERYTHING if files is None else pr_tests.select(files)
+
+
 def decide(event: str, base_ref: str, author: str, files: list[str] | None) -> str:
     """Scope of one tests.yml run."""
     if event == "push":
@@ -73,16 +103,17 @@ def decide(event: str, base_ref: str, author: str, files: list[str] | None) -> s
     if event != "pull_request" or base_ref != "dev":
         return FULL
     if author != DEPENDABOT:
-        return SKIP
+        return pr_scope(selection(files))
     return scope_for_files(files or [])
 
 
-def outputs(scope: str) -> dict[str, str]:
-    """The gate outputs for a scope."""
+def outputs(scope: str, backend: tuple[str, ...] = ()) -> dict[str, str]:
+    """The gate outputs for a scope; ``backend`` are the pytest paths of a pr-backend scope."""
     return {
         "run": "true" if scope == FULL else "false",
         "scope": scope,
         "scoped": json.dumps(list(SCOPED_JOBS.get(scope, ())), separators=(",", ":")),
+        "backend-paths": " ".join(backend) if PR_BACKEND in SCOPED_JOBS.get(scope, ()) else "",
     }
 
 
@@ -103,10 +134,10 @@ def main(argv: list[str] | None = None, stdin: bytes | None = None) -> int:
         for f in files:
             print(f"changed file: {json.dumps(f)} -> {ecosystem(f) or 'other'}", file=sys.stderr)
     scope = decide(args.event, args.base_ref, args.author, files)
-    out = outputs(scope)
-    for key in ("run", "scope", "scoped"):
-        print(f"{key}={out[key]}")
-    print(f"CI scope: {scope} (run-full-suite={out['run']}, scoped-jobs={out['scoped']})", file=sys.stderr)
+    out = outputs(scope, selection(files).backend)
+    for key, value in out.items():
+        print(f"{key}={value}")
+    print(f"CI scope: {scope} (run-full-suite={out['run']}, scoped-jobs={out['scoped']}, backend-paths={out['backend-paths']})", file=sys.stderr)
     return 0
 
 
