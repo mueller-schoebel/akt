@@ -65,9 +65,7 @@ Below is our configured layout:
     "@vitejs/plugin-react",
     "typescript",
     "typedoc",
-    "@semantic-release/changelog",
     "@semantic-release/commit-analyzer",
-    "@semantic-release/git",
     "@semantic-release/github",
     "@semantic-release/release-notes-generator",
     "semantic-release"
