@@ -76,7 +76,7 @@ services are still restored.
 
 **Caddyfile:** if the saved copy differs from `App/Caddyfile` or from what the container serves,
 `rollback` writes it back to `App/Caddyfile` (the checkout is then modified until the next checkout)
-and recreates `caddy`.
+and recreates `caddy`. Without a readable saved copy it logs a `WARNING` and leaves the file as is.
 
 **Not rolled back:** the compose files and the image digests of `caddy`, `db` and the other
 third-party services stay on the new state.

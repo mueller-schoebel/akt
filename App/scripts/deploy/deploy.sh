@@ -27,7 +27,8 @@ SERVICES=(backend frontend customer-pwa)
 HEALTH_TIMEOUT="${HEALTH_TIMEOUT:-120}"
 HEALTH_INTERVAL="${HEALTH_INTERVAL:-5}"
 BACKUP_SCRIPT="${BACKUP_SCRIPT:-$APP_DIR/scripts/backup_db.sh}"
-# Inside the checkout (gitignored), so a manual rollback by another user finds it too.
+# Inside the checkout (gitignored). With the deploy's umask 077 only the deploy user and root can
+# read it.
 CADDYFILE_SNAPSHOT="$APP_DIR/.deploy-rollback/Caddyfile"
 
 compose() { "${COMPOSE_CMD[@]}" "$@"; }
@@ -273,7 +274,11 @@ cmd_release() {
 # something else. Returns 0 if something was restored, 1 if there was nothing to do, 2 on failure.
 restore_caddyfile() {
   local id want have=""
-  [ -s "$CADDYFILE_SNAPSHOT" ] || return 1
+  if [ ! -r "$CADDYFILE_SNAPSHOT" ] || [ ! -s "$CADDYFILE_SNAPSHOT" ]; then
+    [ -z "$(cid caddy)" ] \
+      || log "rollback: WARNING no readable saved Caddyfile, App/Caddyfile left as is" >&2
+    return 1
+  fi
   want="$(file_sha "$CADDYFILE_SNAPSHOT")"
   id="$(cid caddy)"
   # Read before writing: the container may mount the very file that is replaced below.

@@ -286,6 +286,16 @@ class DeployImageTest(unittest.TestCase):
         self.assertEqual(self.checkout.read_text(encoding="utf-8"), "good\n")
         self.assertNotIn("--force-recreate", self.calls.read_text(encoding="utf-8"))
 
+    def test_rollback_without_a_saved_caddyfile_warns_and_restores_the_images(self):
+        self.caddy("good")
+        self.container("backend", "sha256:cur-backend")
+        self.image("tombola-rollback/tombola-backend:previous")
+
+        r = self.deploy("rollback", "production")
+
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        self.assertIn("no readable saved Caddyfile", r.stderr)
+
     def test_rollback_with_nothing_changed_and_no_images_fails(self):
         self.caddy("good")
         self.assertEqual(self.deploy("snapshot", "production").returncode, 0)
