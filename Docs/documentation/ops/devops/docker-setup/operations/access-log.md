@@ -178,5 +178,5 @@ docker exec advent-caddy ls -l /var/log/caddy; docker exec advent-backend ls -l 
 
 ## Rollout and rollback
 
-See [Rollout and Rollback of the Log Configuration](access-log-rollout.md). After a rollback to a version
+See [Rollout and Rollback of the Log Configuration](../environments/access-log-rollout.md). After a rollback to a version
 before the client IP files, they must be deleted by hand.

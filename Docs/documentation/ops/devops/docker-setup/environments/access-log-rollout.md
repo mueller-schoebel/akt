@@ -1,6 +1,6 @@
 # Rollout and Rollback of the Log Configuration
 
-Belongs to [Caddy Access Log, Client IP Files and Docker Log Rotation](access-log.md).
+Belongs to [Caddy Access Log, Client IP Files and Docker Log Rotation](../operations/access-log.md).
 
 - **First rollout of the client IP files:** the new volumes and the new variable change the config of
   `caddy` and `backend`, so the deploy recreates both and Docker deletes their old logs with full IPs.
@@ -23,7 +23,7 @@ Belongs to [Caddy Access Log, Client IP Files and Docker Log Rotation](access-lo
   ```
 
   After a new rollout of the current version, check with the command under
-  [Reading on the host](access-log.md#reading-on-the-host) that old files are gone and that no old container is left.
+  [Reading on the host](../operations/access-log.md#reading-on-the-host) that old files are gone and that no old container is left.
 - **First rollout of #1070:** the `logging` block changes the config hash of every service. The
   deploy therefore recreates **all** containers, including db, clamav and docker-proxy, and their
   previous logs are lost. Deploy outside the December peak. `deploy.sh migrate` waits for db to be
