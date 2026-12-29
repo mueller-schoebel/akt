@@ -154,7 +154,7 @@ class OrganizationDeletionService:
         if organization is None:
             return
 
-        schema_name = organization.schema_name
+        stored_id, schema_name = organization.id, organization.schema_name
         org_user_ids = select(User.id).where(User.organization_id == organization_id)
         try:
             TokenBlacklist.query.filter(TokenBlacklist.user_id.in_(org_user_ids)).delete(
@@ -162,7 +162,7 @@ class OrganizationDeletionService:
             )
             User.query.filter_by(organization_id=organization_id).delete()
             db.session.commit()
-            remove_org_logos(organization_id)
+            remove_org_logos(stored_id)
             try:
                 with get_org_engine(organization_id).connect() as conn:
                     conn.execute(text(f"DROP SCHEMA IF EXISTS {schema_name} CASCADE"))
