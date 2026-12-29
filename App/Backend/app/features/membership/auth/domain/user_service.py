@@ -161,29 +161,6 @@ class UserService:
         return user
 
     @staticmethod
-    def _set_user_active(user_id, is_active: bool):
-        """Set a user's active flag. Shared by activate_user/deactivate_user."""
-        user = db.session.get(User, user_id)
-        if not user:
-            raise NotFoundError(f"User with id {user_id} not found", error_code="user.not_found")
-        lock_target_for_change(user, new_is_active=is_active)  # #991
-        if user.is_active and not is_active:
-            revoke_principal_tokens(user)  # AT-348: deactivation ends live sessions
-        user.is_active = is_active
-        db.session.commit()
-        return user
-
-    @staticmethod
-    def deactivate_user(user_id):
-        """Deactivate a user account."""
-        return UserService._set_user_active(user_id, False)
-
-    @staticmethod
-    def activate_user(user_id):
-        """Activate a user account."""
-        return UserService._set_user_active(user_id, True)
-
-    @staticmethod
     def delete_user(user_id, organization_id=None, actor_id=None):
         """Delete a user (hard delete).
 

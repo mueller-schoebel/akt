@@ -132,12 +132,14 @@ class TestLastAdmin:
             db.session.rollback()
             assert _active_admin_ids(test_organization["id"]) == {only}
 
-    def test_deactivate_user_helper_refuses_the_last_admin(self, app, test_organization):
+    def test_deactivating_the_last_admin_is_refused_without_org_scope(self, app, test_organization):
         with app.app_context():
             only = _add_user(test_organization["id"], "only_admin")
 
-            with pytest.raises(ValidationError):
-                UserService.deactivate_user(only)
+            with pytest.raises(ValidationError) as exc:
+                UserService.update_user(only, is_active=False)
+
+            assert exc.value.error_code == "user.last_admin"
 
     def test_inactive_admins_do_not_count(self, app, test_organization):
         with app.app_context():

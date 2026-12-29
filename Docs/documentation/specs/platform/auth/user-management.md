@@ -41,7 +41,7 @@ The organization's `user_count` statistic includes inactive users.
 
 ### Who changes it
 
-- An organization admin, with the "Status active" switch in the user dialog (`PUT /api/auth/users/<id>`, JSON boolean). Deactivating or reactivating an **admin** needs the acting admin's current password; for other users it does not.
+- An organization admin, with the "Status active" switch in the user dialog (`PUT /api/auth/users/<id>`, JSON boolean). Deactivating or reactivating an **admin** needs the acting admin's current password; for other users it does not. Every actual change is written to the audit log with ids only (`audit.admin_privileged_action`, see [Authentication](authentication.md)).
 - Operator tooling: provisioning of test and audit accounts (CLI) activates the accounts it manages and, depending on the command and its options, deactivates others. Accounts deactivated this way also lose their password, so they need a new one after reactivation.
 
 Code: `principal_lookup.py` (per-request check), `auth_service.py` (login), `user_service.py` (change and revocation), `admin_lockout_guard.py` and `admin_reauth.py` (guards).
