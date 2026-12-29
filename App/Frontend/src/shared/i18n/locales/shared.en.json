@@ -262,7 +262,7 @@
       "invalid_credentials": "Email address or password is incorrect.",
       "not_found": "Customer account not found.",
       "password_too_weak": "The password must be at least 8 characters long and contain uppercase and lowercase letters, a number and a special character.",
-      "release_pending": "The customer was anonymized, but the portal account could not be released yet. Please repeat the deletion later."
+      "release_pending": "The deletion is not finished yet because the customer's portal account could not be released. Please repeat the deletion later."
     },
     "delivery_method": {
       "already_exists": "A delivery method with this name already exists for this year.",

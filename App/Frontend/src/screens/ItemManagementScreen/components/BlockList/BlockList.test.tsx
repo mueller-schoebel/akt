@@ -18,7 +18,6 @@ vi.mock('@shared/hooks', async (importOriginal) => {
 
 const mockUseIsMobile = vi.mocked(useIsMobile)
 
-
 const mockBlocks: Block[] = [
   {
     id: 1,
@@ -167,11 +166,6 @@ describe('BlockList', () => {
   })
 
   it('shows a translated (not raw backend) error message when delete fails', async () => {
-    // AT-176: EntityList's built-in delete uses one generic translated
-    // message for every entity type, not translateApiError against the
-    // specific backend error_code — this is the same trade-off every other
-    // EntityList-backed screen already accepts, not a regression unique to
-    // blocks.
     server.use(
       http.delete('*/api/blocks/1', () =>
         HttpResponse.json(
@@ -198,7 +192,11 @@ describe('BlockList', () => {
     fireEvent.click(confirmBtn)
 
     await waitFor(() => {
-      expect(screen.getByText('Fehler beim Löschen des Blocks')).toBeInTheDocument()
+      expect(
+        screen.getByText(
+          'Für das aktuelle Jahr wurde bereits eine Ziehung durchgeführt. Blöcke können nicht mehr angelegt, bearbeitet oder gelöscht werden.'
+        )
+      ).toBeInTheDocument()
     })
     expect(screen.queryByText('raw backend text')).not.toBeInTheDocument()
   })

@@ -10,7 +10,7 @@ from app import db
 from app.core.shared.db.org_context import resolve_public_org
 from app.core.shared.db.org_engine import get_org_session
 from app.core.shared.exceptions import NotFoundError
-from app.features.membership.customer.domain.customer_deletion import (
+from app.features.membership.customer.domain.customer_drawn_years import (
     anonymize_keeping_drawn_years,
     lock_drawn_years,
 )
@@ -25,9 +25,7 @@ from app.features.membership.customer_account.domain.models import (
 )
 from app.features.membership.customer_account.domain.portal_account_release import (
     release_after_self_deletion,
-)
-from app.features.membership.organization.domain.organization_model import (
-    Organization,
+    unlink_in_all_organizations,
 )
 from app.features.membership.organization.domain.retention_anonymizer import (
     unlink_portal_accounts,
@@ -41,7 +39,7 @@ class CustomerAccountDeletionService:
 
     @staticmethod
     def delete_account(customer_account_id: uuid.UUID) -> None:
-        """Hard-delete a CustomerAccount, unlinking it from every org it has claimed a prize in.
+        """Hard-delete a CustomerAccount, unlinking it from every org that has a customer of it.
 
         Per-org `Customer`/`WinningNumber` rows are NOT touched — only the
         `Customer.portal_account_id` link is cleared, since each org's own
@@ -50,7 +48,7 @@ class CustomerAccountDeletionService:
         and `PushSubscription` rows cascade-delete at the DB level
         (`ondelete="CASCADE"` FKs to `customer_account.id`), so only the
         cross-schema `Customer.portal_account_id` link needs explicit
-        clearing here.
+        clearing here, in every org, with or without a link row (#159).
 
         Args:
             customer_account_id: The calling account's id.
@@ -58,44 +56,21 @@ class CustomerAccountDeletionService:
         Raises:
             NotFoundError: If no CustomerAccount with this id exists
                 (`error_code="customer_account.not_found"`).
+            RetryLaterError: An org's schema could not be read; nothing was
+                changed (`error_code="customer_account.deletion_pending"`).
+            LockTimeoutError: The account is in use.
         """
-        # Held until the commit below, so no claim adds a customer meanwhile.
-        exists = lock_account(customer_account_id, for_deletion=True)
-        account = db.session.get(CustomerAccount, customer_account_id) if exists else None
-        if account is None:
-            raise NotFoundError("Account not found", error_code="customer_account.not_found")
-
-        links = CustomerAccountOrgLink.query.filter_by(
-            customer_account_id=customer_account_id
-        ).all()
-        organizations = {
-            org.id: org
-            for org in Organization.query.filter(
-                Organization.id.in_([link.organization_id for link in links])
-            ).all()
-        }
-
-        for link in links:
-            organization = organizations.get(link.organization_id)
-            if organization is None:
-                # Org was hard/soft-deleted since the link was created —
-                # nothing to unlink.
-                continue
-            session = get_org_session(organization.id)
-            try:
-                customer = (
-                    session.query(Customer)
-                    .filter_by(portal_account_id=customer_account_id)
-                    .first()
-                )
-                if customer is not None:
-                    customer.portal_account_id = None
-                    session.commit()
-            finally:
-                session.close()
-
-        db.session.delete(account)
-        db.session.commit()
+        try:
+            # Held until the commit below, so no claim adds a customer meanwhile.
+            exists = lock_account(customer_account_id, for_deletion=True)
+            account = db.session.get(CustomerAccount, customer_account_id) if exists else None
+            if account is None:
+                raise NotFoundError("Account not found", error_code="customer_account.not_found")
+            unlink_in_all_organizations(customer_account_id)
+            db.session.delete(account)
+            db.session.commit()
+        finally:
+            db.session.rollback()  # releases the account lock on every path
 
     @staticmethod
     def delete_org_data(customer_account_id: uuid.UUID, org_slug: str) -> dict[str, Any]:

@@ -1,5 +1,6 @@
 /* eslint-disable jsdoc/require-jsdoc */
 import type { TFunction } from 'i18next'
+import { isApiError, translateApiError } from '@shared/utils'
 import type { EntityListService } from '../../EntityList.types'
 
 export interface UseEntityDeleteParams<TEntity extends { id: number | string }> {
@@ -18,7 +19,7 @@ export interface UseEntityDeleteParams<TEntity extends { id: number | string }> 
  * @param root0 - Hook params.
  * @param root0.service - EntityList's CRUD service, used for the delete call.
  * @param root0.entityNameSingular - Singular entity name, used in toast messages.
- * @param root0.loadEntities - Reloads the list after a successful delete.
+ * @param root0.loadEntities - Reloads the list after a successful or partly done delete.
  * @param root0.onDeleteSuccess - Optional callback fired after a successful delete.
  * @param root0.message - AntD's `App.useApp().message` instance for toasts.
  * @param root0.t - Translation function.
@@ -38,8 +39,14 @@ export function useEntityDelete<TEntity extends { id: number | string }>({
       message.success(t('entity_list.delete_success', { entity: entityNameSingular }))
       loadEntities()
       onDeleteSuccess?.()
-    } catch {
-      message.error(t('entity_list.delete_failed', { entity: entityNameSingular }))
+    } catch (error: unknown) {
+      message.error(
+        translateApiError(error, t('entity_list.delete_failed', { entity: entityNameSingular }))
+      )
+      // Partly done: the customer may already be anonymized, so the row is stale.
+      if (isApiError(error) && error.errorCode === 'customer_account.release_pending') {
+        loadEntities()
+      }
     }
   }
 }

@@ -215,7 +215,10 @@ describe('CustomerList', () => {
       http.get('*/api/customers', () =>
         HttpResponse.json({
           customers: [
-            { ...customerWithoutPendingChange, winning_numbers: [{ id: 7, number: 77, year: 2025 }] },
+            {
+              ...customerWithoutPendingChange,
+              winning_numbers: [{ id: 7, number: 77, year: 2025 }],
+            },
           ],
           total: 1,
           page: 1,
@@ -292,5 +295,64 @@ describe('CustomerList', () => {
       )
     ).toBeInTheDocument()
     expect(screen.queryByText('raw backend text')).not.toBeInTheDocument()
+  })
+
+  it.each([
+    {
+      errorCode: 'customer_account.release_pending',
+      text: 'Die Löschung ist noch nicht abgeschlossen, weil das Portal-Konto des Kunden nicht freigegeben werden konnte. Bitte wiederholen Sie die Löschung später.',
+      reloads: true,
+    },
+    {
+      errorCode: 'customer_account.busy',
+      text: 'Das Kundenkonto wird gerade verwendet. Bitte versuchen Sie es in Kürze erneut.',
+      reloads: false,
+    },
+  ])('shows the translated text when a delete answers 409 $errorCode', async (testCase) => {
+    setupDefaultHandlers()
+    let deleted = false
+    server.use(
+      http.get('*/api/customers', () =>
+        HttpResponse.json({
+          // An interrupted anonymization has already scrubbed the row.
+          customers: [
+            deleted
+              ? { ...customerWithoutPendingChange, first_name: '[anonymisiert]', last_name: '' }
+              : customerWithoutPendingChange,
+          ],
+          total: 1,
+          page: 1,
+          per_page: 50,
+          total_pages: 1,
+        })
+      ),
+      http.delete('*/api/customers/2', () => {
+        deleted = true
+        return HttpResponse.json(
+          { error: 'raw backend text', error_code: testCase.errorCode },
+          { status: 409 }
+        )
+      })
+    )
+
+    render(<CustomerList />, { wrapper: TestWrapper })
+
+    const row = (await screen.findByText('Grace Hopper')).closest('tr')!
+    await waitFor(() => {
+      expect(document.querySelector('.ant-spin-spinning')).toBeNull()
+    })
+    fireEvent.click(within(row).getByRole('button', { name: i18n.t('help.entityList.delete') }))
+    fireEvent.click(await screen.findByRole('button', { name: i18n.t('entity_list.yes') }))
+
+    expect(await screen.findByText(testCase.text)).toBeInTheDocument()
+    expect(screen.queryByText('raw backend text')).not.toBeInTheDocument()
+    if (testCase.reloads) {
+      expect(await screen.findByText(/\[anonymisiert\]/)).toBeInTheDocument()
+      await waitFor(() => {
+        expect(document.querySelector('.ant-spin-spinning')).toBeNull()
+      })
+    } else {
+      expect(screen.getByText('Grace Hopper')).toBeInTheDocument()
+    }
   })
 })
