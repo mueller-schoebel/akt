@@ -4,9 +4,9 @@ Before starting development, ensure your system meets the requirements and clone
 
 ## System Requirements
 
-- **Node.js** v18 or higher
+- **Node.js** 22, at least 22.22.2 (matching `.nvmrc`, CI and the Docker images)
 - **Python** 3.13 or higher (matching CI and the Docker image)
-- **npm** or **yarn**
+- **npm** 10 (ships with Node 22)
 - **Git**
 
 ### Verify Versions

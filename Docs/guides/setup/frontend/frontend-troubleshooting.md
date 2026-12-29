@@ -12,8 +12,8 @@ Common issues when setting up or running the React frontend.
 # Check current version
 node --version
 
-# Install Node 18+
-# Download from https://nodejs.org/
+# Install Node 22 (version from .nvmrc)
+nvm install
 ```
 
 ## Dependencies Won't Install
