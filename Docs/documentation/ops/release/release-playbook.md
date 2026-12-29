@@ -125,7 +125,7 @@ Ob ein `headSha` ein Vorfahr des Release-Heads ist, prüft man mit `git merge-ba
 **Automatischer Effekt.** Jeder `tests.yml`-Lauf legt die Check-Runs „Full Suite Verified“ und „CI Status
 Check“ auf seinem Commit an, also auch der Nightly-Lauf auf dem dev-Head. `release.yml` (verify-release) liest
 je Check-Name den neuesten Check-Run am PR-Head, sortiert nach `started_at`. In Dispatch-Läufen (manuell oder
-Nightly) wird „Full Suite Verified“ derzeit immer übersprungen. Ein solcher Skip wird ignoriert, wenn „CI Status
+Nightly) wird „Full Suite Verified“ derzeit immer übersprungen, weil der Job nur in PRs nach `main` läuft (#172). Ein solcher Skip wird ignoriert, wenn „CI Status
 Check“ im selben Lauf grün ist (Issue #106): Er verdeckt den früheren Nachweis des Release-PRs nicht, ist aber
 auch selbst kein Nachweis und hebt einen roten Lauf nicht auf. Ein neuerer roter, abgebrochener oder noch
 laufender Lauf auf demselben SHA verweigert das Release weiterhin. Der Gate-Check akzeptiert nur den gleichen
