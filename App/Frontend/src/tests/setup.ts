@@ -1,10 +1,14 @@
 import '@testing-library/jest-dom'
 import { expect, beforeAll, afterEach, afterAll, vi } from 'vitest'
-import { cleanup } from '@testing-library/react'
+import { cleanup, configure } from '@testing-library/react'
 import * as matchers from '@testing-library/jest-dom/matchers'
 import React from 'react'
 import { server } from './mswServer'
 import { resetSession } from './sessionHelpers'
+
+// MSW 3 answers over a real socket, so a mocked response takes more ticks than before and
+// waitFor/findBy's default of 1 s ran out in a loaded full run.
+configure({ asyncUtilTimeout: 5000 })
 
 // Erweitere expect mit jest-dom matchers
 expect.extend(matchers)
@@ -45,7 +49,7 @@ beforeAll(() => {
   // Re-assert after the jsdom environment is guaranteed fully initialized, in case the
   // top-level check above ran before `window.ProgressEvent` was ready.
   ensureProgressEventGlobal()
-  server.listen({ onUnhandledRequest: 'error' })
+  server.listen({ onUnhandledFrame: 'error' })
 })
 
 // Clean up after all tests are done

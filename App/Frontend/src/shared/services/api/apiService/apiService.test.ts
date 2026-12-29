@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
-import { http, HttpResponse } from 'msw'
+import { http, HttpResponse, delay } from 'msw'
 import { server } from '@/tests/mswServer'
 import { ApiError } from '@shared/types'
 import { seedRefreshSession } from '@/tests/sessionHelpers'
@@ -80,20 +80,31 @@ describe('apiService token refresh', () => {
     seedRefreshSession()
     let refreshCalls = 0
     let csrfHeader: string | null = null
+    // Holds the refresh until both requests were rejected, so both 401s meet the same refresh.
+    let rejected = 0
+    let releaseRefresh: () => void = () => undefined
+    const bothRejected = new Promise<void>((resolve) => {
+      releaseRefresh = resolve
+    })
     server.use(
-      http.post('*/api/auth/refresh', ({ request }) => {
+      http.post('*/api/auth/refresh', async ({ request }) => {
         refreshCalls += 1
         csrfHeader = request.headers.get('X-CSRF-TOKEN')
+        await bothRejected
+        await delay(50)
         return HttpResponse.json({ access_token: 'fresh' })
       }),
-      http.get('*/api/things/:id', ({ request }) =>
-        request.headers.get('Authorization') === 'Bearer fresh'
-          ? HttpResponse.json({ status: 'success', data: { ok: true } })
-          : HttpResponse.json(
-              { error: 'Token has expired', error_code: 'auth.token_expired' },
-              { status: 401 }
-            )
-      )
+      http.get('*/api/things/:id', ({ request }) => {
+        if (request.headers.get('Authorization') === 'Bearer fresh') {
+          return HttpResponse.json({ status: 'success', data: { ok: true } })
+        }
+        rejected += 1
+        if (rejected === 2) releaseRefresh()
+        return HttpResponse.json(
+          { error: 'Token has expired', error_code: 'auth.token_expired' },
+          { status: 401 }
+        )
+      })
     )
 
     const results = await Promise.all([

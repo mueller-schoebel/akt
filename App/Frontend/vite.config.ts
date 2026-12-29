@@ -48,13 +48,17 @@ const swEntryFileName = (chunk: { name: string }) =>
   chunk.name === 'sw' ? 'sw.js' : 'assets/[name]-[hash].js'
 
 // https://vitejs.dev/config/
+const TEST_API_ORIGIN = 'http://localhost:5000'
+
 export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, __dirname, '')
 
   // A production build must know its API URL. Without this, a missing value
   // would silently fall back to a localhost address in the shipped bundle.
   if (mode === 'production' && !env.VITE_API_BASE_URL) {
-    throw new Error('VITE_API_BASE_URL must be set for production builds (no localhost fallback outside dev).')
+    throw new Error(
+      'VITE_API_BASE_URL must be set for production builds (no localhost fallback outside dev).'
+    )
   }
 
   const serverPort = Number(env.VITE_DEV_SERVER_PORT || '5173')
@@ -99,6 +103,11 @@ export default defineConfig(({ mode }) => {
     test: {
       globals: true,
       environment: 'jsdom',
+      // The test page must share the API's origin. MSW 3 intercepts at socket level, so
+      // jsdom's CORS preflight and origin check now apply to mocked requests
+      // (mswjs/msw#2803). Both values are pinned so a local .env cannot split them.
+      environmentOptions: { jsdom: { url: TEST_API_ORIGIN } },
+      env: { VITE_API_BASE_URL: TEST_API_ORIGIN },
       setupFiles: './src/tests/setup.ts',
       css: true,
       pool: 'forks',

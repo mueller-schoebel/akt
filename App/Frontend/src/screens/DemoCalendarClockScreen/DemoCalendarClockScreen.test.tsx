@@ -118,7 +118,7 @@ describe('DemoCalendarClockScreen', () => {
     render(<DemoCalendarClockScreen />, { wrapper: TestWrapper })
 
     await waitFor(() => {
-      expect(screen.getByRole('button', { name: '15. Dezember' })).toBeInTheDocument()
+      expect(screen.getByRole('button', { name: '15. Dezember' })).toBeEnabled()
     })
 
     fireEvent.click(screen.getByRole('button', { name: '15. Dezember' }))
@@ -199,9 +199,7 @@ describe('DemoCalendarClockScreen', () => {
     render(<DemoCalendarClockScreen />, { wrapper: TestWrapper })
 
     await waitFor(() => {
-      expect(
-        screen.getByRole('button', { name: 'Auf echtes Datum zurücksetzen' })
-      ).toBeInTheDocument()
+      expect(screen.getByRole('button', { name: 'Auf echtes Datum zurücksetzen' })).toBeEnabled()
     })
 
     fireEvent.click(screen.getByRole('button', { name: 'Auf echtes Datum zurücksetzen' }))
@@ -209,6 +207,6 @@ describe('DemoCalendarClockScreen', () => {
     await waitFor(() => {
       expect(capturedBody).toEqual({ simulated_date: null })
     })
-    expect(screen.getByText('Es wird das echte Datum verwendet.')).toBeInTheDocument()
+    expect(await screen.findByText('Es wird das echte Datum verwendet.')).toBeInTheDocument()
   })
 })

@@ -8,7 +8,7 @@ import { resetSessionBootstrapForTests } from '../utils/sessionBootstrap'
 import { resetAuthBroadcastForTests } from '../utils/authBroadcast'
 import { resetProactiveRefreshForTests } from '../hooks/useAuthToken'
 
-beforeAll(() => server.listen({ onUnhandledRequest: 'error' }))
+beforeAll(() => server.listen({ onUnhandledFrame: 'error' }))
 
 // jsdom's own built-in `localStorage` doesn't reliably expose `.clear()` in
 // this environment (HAP-36) — install a real, full mock instead of relying

@@ -310,7 +310,7 @@ describe('MainContent', () => {
       expect(document.querySelector('.ant-spin-spinning')).not.toBeInTheDocument()
     })
 
-    const demoButton = screen.getByRole('button', { name: /Demo ausprobieren/i })
+    const demoButton = await screen.findByRole('button', { name: /Demo ausprobieren/i })
     fireEvent.click(demoButton)
 
     // AT-220: role="tablist" is hidden on mobile via tabBarStyle; assert on

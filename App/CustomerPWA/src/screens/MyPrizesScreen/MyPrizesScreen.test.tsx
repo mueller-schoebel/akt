@@ -183,7 +183,7 @@ describe('MyPrizesScreen', () => {
     renderAt('/kunde/test-org/meine-preise')
     await waitFor(() => expect(screen.getByRole('status')).toBeInTheDocument())
 
-    fireEvent.click(screen.getByRole('button', { name: 'Anfrage zurückziehen' }))
+    fireEvent.click(await screen.findByRole('button', { name: 'Anfrage zurückziehen' }))
 
     await waitFor(() => expect(screen.queryByRole('status')).not.toBeInTheDocument())
     expect(screen.getByText('Test Organization')).toBeInTheDocument()
