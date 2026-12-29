@@ -87,6 +87,7 @@ export type {
   UsageStats,
   UsageStatsDrawsPerMonth,
 } from './organization'
+export type { MetricSeries, OrganizationMetrics, OrganizationMetricsResponse } from './metrics'
 export type { ClamavState, ClamavReason, ClamavStatus, SystemCapabilities } from './systemHealth'
 export type { Item, ItemFormData, ItemListResponse } from './item'
 export type { Block, BlockFormData, BlockListResponse, ItemBlockAssignment } from './block'

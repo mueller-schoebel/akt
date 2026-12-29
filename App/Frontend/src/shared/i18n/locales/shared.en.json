@@ -1102,6 +1102,25 @@
       "total": "Total"
     }
   },
+  "platform_metrics": {
+    "tab_overview": "Overview",
+    "tab_metrics": "Metrics",
+    "organizations": {
+      "title": "Activity per Organization",
+      "singular": "Organization",
+      "plural": "Organizations",
+      "description": "Last 12 weeks, without demo organizations. Small customer counts and exact login counts are not shown, to protect individuals.",
+      "search_placeholder": "Search organizations...",
+      "name": "Organization",
+      "last_action": "Last action (week of)",
+      "logins": "Logins (30 days)",
+      "no_action": "None",
+      "at_least": "at least {{count}}",
+      "below": "< {{limit}}",
+      "week_from": "Week of",
+      "current_week": "{{week}} (current)"
+    }
+  },
   "organizations": {
     "title": "Organization Management",
     "singular": "Organization",

@@ -125,6 +125,7 @@ def register_namespaces(api: Api) -> None:
     from app.features.membership.donator.api.routes import donator_ns
     from app.features.membership.organization.api.dashboard_routes import dashboard_ns
     from app.features.membership.organization.api.demo_routes import demo_ns
+    from app.features.membership.organization.api.metrics_routes import metrics_ns
     from app.features.membership.organization.api.org_retention_routes import (
         org_retention_ns,
     )
@@ -173,6 +174,7 @@ def register_namespaces(api: Api) -> None:
     api.add_namespace(organization_ns, path="/api/admin/organizations")
     api.add_namespace(organization_self_service_ns, path="/api/organizations/me")
     api.add_namespace(dashboard_ns, path="/api/dashboard")
+    api.add_namespace(metrics_ns, path="/api/admin/metrics")
     api.add_namespace(settings_ns, path="/api/admin/settings")
     api.add_namespace(org_retention_ns, path="/api/admin/settings/org-retention-days")
     api.add_namespace(
