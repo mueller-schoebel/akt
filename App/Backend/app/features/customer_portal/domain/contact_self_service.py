@@ -12,6 +12,7 @@ from app.core.shared.exceptions import ValidationError
 from app.features.membership.customer.domain.models import Customer
 from app.features.membership.customer_account.domain.account_lock import (
     account_in_use,
+    usable_portal_customer,
 )
 from app.features.membership.customer_account.domain.models import CustomerAccount
 
@@ -118,7 +119,7 @@ class ContactSelfServiceService:
         email = ContactSelfServiceService._account_email(customer_account_id)
         session = get_public_org_session(org_slug)
         try:
-            customer = ContactSelfServiceService._customer(session, customer_account_id)
+            customer = usable_portal_customer(session, customer_account_id)
             if customer is None:
                 # first_name/last_name are DB-level NOT NULL; a bare
                 # placeholder-but-non-null value is used here rather than

@@ -16,6 +16,7 @@ from app.features.membership.customer.domain.models import Customer, WinningNumb
 from app.features.membership.customer_account.domain.account_lock import (
     account_in_use,
     ensure_org_link,
+    usable_portal_customer,
 )
 from app.features.membership.customer_account.domain.models import (
     CustomerAccount,
@@ -126,11 +127,7 @@ class WinningNumberClaimService:
                     error_code="winning_number.already_claimed",
                 )
 
-            customer = (
-                session.query(Customer)
-                .filter_by(portal_account_id=customer_account_id)
-                .first()
-            )
+            customer = usable_portal_customer(session, customer_account_id)
             if customer is None:
                 account = db.session.get(CustomerAccount, customer_account_id)
                 if account is None:

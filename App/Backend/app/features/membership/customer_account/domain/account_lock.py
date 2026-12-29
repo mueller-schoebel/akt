@@ -17,10 +17,12 @@ from contextlib import contextmanager
 
 from sqlalchemy import select
 from sqlalchemy.dialects.postgresql import insert
+from sqlalchemy.orm import Session
 
 from app import db
 from app.core.shared.db.lock_timeout import lock_rows
 from app.core.shared.exceptions import NotFoundError
+from app.features.membership.customer.domain.models import Customer
 from app.features.membership.customer_account.domain.models import (
     CustomerAccount,
     CustomerAccountOrgLink,
@@ -78,6 +80,35 @@ def account_in_use(customer_account_id: uuid.UUID) -> Iterator[None]:
         yield
     finally:
         db.session.rollback()
+
+
+def usable_portal_customer(session: Session, customer_account_id: uuid.UUID) -> Customer | None:
+    """The login's customer in one org, for a caller that writes to it.
+
+    An anonymized customer can still carry its portal id: between release and
+    unlink, or after ``customer_account.release_pending``. New data must not
+    end up on that row, and a later retention run would take the login for
+    unused. So the row is unlinked here (flushed, the caller commits) and the
+    caller creates a new customer. Call it within ``account_in_use``.
+
+    Args:
+        session: Session of the organization.
+        customer_account_id: The login.
+
+    Returns:
+        The customer, or None if there is none or only an anonymized one.
+    """
+    # Imported here: the organization domain imports the customer models.
+    from app.features.membership.organization.domain.retention_candidates import (
+        ANONYMIZED_PLACEHOLDER,
+    )
+
+    customer = session.query(Customer).filter_by(portal_account_id=customer_account_id).first()
+    if customer is None or customer.first_name != ANONYMIZED_PLACEHOLDER:
+        return customer
+    customer.portal_account_id = None
+    session.flush()
+    return None
 
 
 def ensure_org_link(customer_account_id: uuid.UUID, organization_id: uuid.UUID) -> None:

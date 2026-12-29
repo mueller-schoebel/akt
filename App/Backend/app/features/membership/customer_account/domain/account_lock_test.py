@@ -17,6 +17,9 @@ from app.features.membership.customer_account.domain.account_lock import ensure_
 from app.features.membership.customer_account.domain.claim_service import (
     WinningNumberClaimService,
 )
+from app.features.membership.customer_account.domain.customer_account_deletion_service import (
+    CustomerAccountDeletionService,
+)
 from app.features.membership.customer_account.domain.services import (
     CustomerAccountService,
 )
@@ -109,6 +112,29 @@ def test_login_being_deleted_is_a_retryable_conflict(app, join, account_id, test
 
     assert exc_info.value.error_code == "customer_account.busy"
     assert _customers(test_organization) == 0
+
+
+def test_deleting_the_whole_account_waits_for_its_users(app):
+    """``delete_account`` takes the same lock (#159)."""
+    with app.app_context():
+        account_id = CustomerAccountService.register(
+            email="whole84@example.com", password="SecurePass123!"
+        ).id
+        before = app.config.get("DB_LOCK_TIMEOUT_MS")
+        app.config["DB_LOCK_TIMEOUT_MS"] = 100
+        try:
+            with db.engine.connect() as conn:
+                conn.execute(
+                    text("SELECT id FROM customer_account WHERE id = :id FOR KEY SHARE"),
+                    {"id": account_id},
+                )
+                with pytest.raises(LockTimeoutError):
+                    CustomerAccountDeletionService.delete_account(account_id)
+        finally:
+            app.config["DB_LOCK_TIMEOUT_MS"] = before
+            db.session.rollback()
+
+        CustomerAccountDeletionService.delete_account(account_id)
 
 
 def test_missing_login_is_not_taken_for_a_duplicate_link(app, test_organization):

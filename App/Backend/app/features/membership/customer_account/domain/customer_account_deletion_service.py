@@ -59,7 +59,9 @@ class CustomerAccountDeletionService:
             NotFoundError: If no CustomerAccount with this id exists
                 (`error_code="customer_account.not_found"`).
         """
-        account = db.session.get(CustomerAccount, customer_account_id)
+        # Held until the commit below, so no claim adds a customer meanwhile.
+        exists = lock_account(customer_account_id, for_deletion=True)
+        account = db.session.get(CustomerAccount, customer_account_id) if exists else None
         if account is None:
             raise NotFoundError("Account not found", error_code="customer_account.not_found")
 
