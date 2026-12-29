@@ -82,7 +82,7 @@ Closes #<n> für jede Issue, die mit diesem Release fertig wird (Refs-Liste des 
 | Full Suite Verified | `tests.yml` (Check-Run auf dem PR-Head) | Vollständige Suite, ca. 30 min. Ohne grünen Check kein Release |
 | verify-release | `release.yml`, `scripts/ci/release_gate.py verify-release` | Prüft vor dem Release, dass der Merge-Commit auf `main` aus einem PR mit grüner Full Suite stammt |
 | Nächtlicher Voll-Lauf auf dev | `.github/workflows/nightly-full.yml` (täglich 01:23 UTC; plus manuell) | Startet `tests.yml` auf dev. Rot oder abgebrochen: Issue „Nightly full run failed“ (Label `bug`) anlegen oder kommentieren. Grün: Issue kommentieren und schließen. Details: Abschnitt d |
-| Audit-Wächter | `.github/workflows/audit-watchdog.yml` (täglich, plus manuell), Register `.github/audit-register.yml` | Prüft die Heartbeats der geplanten Audits. Überfällig, rot oder nie gestartet: Issue „Audit überfällig: <name>“ (Label `bug`). Details: Abschnitt e |
+| Audit-Wächter | `audit-watchdog.yml` im privaten Audit-Repository (täglich, plus manuell), Register `.github/audit-register.yml` | Prüft die Heartbeats der geplanten Audits. Überfällig, rot oder nie gestartet: Issue „Audit überfällig: <name>“ (Label `bug`). Details: Abschnitt e |
 | Audit-Gate (optional) | `release.yml`, `scripts/ci/release_gate.py audit-gate` | Nur Warnung, außer `AUDIT_GATE_ENFORCE` ist exakt `true`. Abschnitt e |
 | Token-Erinnerungen | `.github/workflows/token-expiry.yml` (montags, plus manuell) | Ein Issue je Token, wenn ein Ablauf in 14 Tagen oder früher ansteht, der Token abgelaufen ist oder kein Datum hat. Vor dem Release darf kein Erinnerungs-Issue offen sein, das den Release betrifft. Register und Anleitungen: [Token-Register](token-renewal/README.md) |
 | deploy.yml | nach „Release (semantic)“ auf main, Umgebung production | Ablauf: Snapshot, Backup, Migration, Release. Schlägt `release` fehl, ruft der Workflow `deploy.sh rollback` auf |
@@ -133,7 +133,7 @@ SHA, Vorfahren zählen für ihn nicht. Ob Dispatch-Läufe künftig als Nachweis 
 
 ## e) Audit-Wächter und optionales Audit-Gate (Issue #932)
 
-Der Workflow audit-watchdog.yml prüft täglich, ob jeder
+Der Workflow audit-watchdog.yml (im privaten Audit-Repository `mueller-schoebel/akt-audits`) prüft täglich, ob jeder
 geplante Audit im Heartbeat-Register [audit-register.yml](../../../../.github/audit-register.yml) innerhalb seiner
 Frist gelaufen ist und ob der letzte Lauf grün war. Ein Lauf, dessen Jobs nie gestartet sind (Abrechnung oder
 Ausgabenlimit der gehosteten Runner), zählt als rot. Pro Problem gibt es genau ein Issue „Audit überfällig: <name>“
