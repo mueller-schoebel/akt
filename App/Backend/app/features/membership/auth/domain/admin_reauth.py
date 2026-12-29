@@ -13,7 +13,7 @@ admin's current password, like ``PUT /api/auth/profile`` for the own account:
 
 Revoking permissions and deactivating or deleting a non-admin need no password.
 
-Every such action is written to the audit log with ids only (actor, target,
+Every such action, and every status change of a non-admin, is written to the audit log with ids only (actor, target,
 organization, action; never an email or a username): ``audit.admin_privileged_action``
 on success, ``audit.admin_reauth_missing`` / ``audit.admin_reauth_failed`` for a
 refusal; a breach of the shared rate limit logs ``audit.reauth_rate_limited``.
@@ -47,6 +47,9 @@ ACTION_DEACTIVATE_ADMIN = "deactivate_admin"
 ACTION_DELETE_ADMIN = "delete_admin"
 ACTION_REACTIVATE_ADMIN = "reactivate_admin"
 ACTION_GRANT_PERMISSIONS = "grant_permissions"
+# Audited only, no re-authentication (see ``user_status_actions``).
+ACTION_DEACTIVATE_USER = "deactivate_user"
+ACTION_REACTIVATE_USER = "reactivate_user"
 
 
 def update_reauth_actions(
@@ -82,6 +85,24 @@ def update_reauth_actions(
     if target.role == ADMIN_ROLE and not target.is_active and new_is_active is True:
         actions.append(ACTION_REACTIVATE_ADMIN)
     return actions
+
+
+def user_status_actions(target: User, new_is_active: bool | None) -> list[str]:
+    """Return the status change of a non-admin, which is audited but needs no password.
+
+    Separate from ``update_reauth_actions`` because that result also decides on
+    the password and the admin locks; it covers status changes of admins.
+
+    Args:
+        target: The user as currently stored (locked row).
+        new_is_active: The requested active flag, or ``None`` when not sent.
+
+    Returns:
+        One action if the flag of a non-admin changes, otherwise empty.
+    """
+    if target.role == ADMIN_ROLE or new_is_active is None or target.is_active == new_is_active:
+        return []
+    return [ACTION_REACTIVATE_USER if new_is_active else ACTION_DEACTIVATE_USER]
 
 
 def verify_admin_reauth(caller: User, current_password: str | None, *, actions: list[str], target_id: int | None) -> None:
@@ -143,12 +164,12 @@ def reject_invalid_reauth(caller: User, *, actions: list[str], target_id: int | 
 
 
 def log_admin_privileged_action(caller: User, target_id: int, actions: list[str]) -> None:
-    """Write one audit event per protected action that was carried out.
+    """Write one audit event per action that was carried out.
 
     Args:
         caller: The admin who performed the action.
         target_id: The affected user.
-        actions: The protected actions performed.
+        actions: The audited actions performed.
     """
     _audit_all(logging.INFO, LOG_EVENT_AUDIT_ADMIN_PRIVILEGED_ACTION, caller, target_id, actions)
 

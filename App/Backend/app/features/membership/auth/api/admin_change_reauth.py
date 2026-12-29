@@ -20,6 +20,7 @@ from app.features.membership.auth.domain.admin_reauth import (
     ACTION_DELETE_ADMIN,
     ADMIN_ROLE,
     update_reauth_actions,
+    user_status_actions,
 )
 from app.features.membership.auth.domain.user_model import User
 from app.features.membership.auth.domain.user_row_locks import lock_active_admins
@@ -58,7 +59,7 @@ def authorize_update(
         new_is_active: The requested active flag, or ``None`` when not sent.
 
     Returns:
-        The re-auth-protected actions the change performs.
+        The actions to audit: the re-auth-protected ones plus a non-admin's status change.
     """
     reject_self_lockout(caller, target, new_role=new_role, new_is_active=new_is_active)
     target_id = target.id
@@ -69,7 +70,7 @@ def authorize_update(
     )
     actions = update_reauth_actions(target, new_role, new_email, new_is_active)
     require_admin_reauth(caller, actions=actions, target_id=target_id)
-    return actions
+    return actions + user_status_actions(target, new_is_active)
 
 
 def authorize_delete(caller: User, target: User) -> list[str]:
