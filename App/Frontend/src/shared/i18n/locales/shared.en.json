@@ -948,7 +948,8 @@
     "winning_numbers": {
       "empty": "No winning numbers",
       "remove_confirm_title": "Remove winning number?",
-      "remove_confirm_desc": "Do you really want to remove winning number {{number}} ({{year}})?"
+      "remove_confirm_desc": "Do you really want to remove winning number {{number}} ({{year}})?",
+      "late_claim": "Claimed after the draw: {{date}}"
     }
   },
   "entity_list": {
@@ -1302,7 +1303,7 @@
       "info_label": "Help"
     },
     "customers": {
-      "winningNumbers": "This customer's ticket numbers in the selected year. Click a number to remove it (with confirmation); \"Add\" assigns another number.",
+      "winningNumbers": "This customer's ticket numbers in the selected year. Click a number to remove it (with confirmation); \"Add\" assigns another number. \"Claimed after the draw\": the customer claimed the ticket in the app when the year already had a draw.",
       "winningNumberYear": "Year the ticket number applies to. Each number can belong to only one customer per year.",
       "notes": "Visible internally only. Do not enter sensitive personal data – notes are part of this person's data export."
     },
@@ -1351,7 +1352,7 @@
     "tickets": {
       "showQr": "Preview this ticket's QR code – exactly as it will be printed.",
       "downloadPng": "Download this ticket's QR code as a PNG file.",
-      "status": "\"Unassigned\": the ticket exists but belongs to no customer yet. \"Assigned\": the ticket belongs to a customer.",
+      "status": "\"Unassigned\": the ticket exists but belongs to no customer yet. \"Assigned\": the ticket belongs to a customer. \"Claimed after the draw\": the customer claimed the ticket in the app when the year already had a draw.",
       "claimUrl": "Personal link containing a secret key. The customer uses it (or the QR code) to claim the ticket in the app. Do not share publicly.",
       "bulkCount": "Creates tickets 1 up to the given count. Possible only once per year and cannot be undone – agree on the count with the print shop first."
     },

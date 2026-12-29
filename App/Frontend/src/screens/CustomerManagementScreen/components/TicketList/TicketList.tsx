@@ -13,6 +13,7 @@ import { HelpTooltip } from '@components/HelpTooltip'
 import EntityList from '@components/EntityList/EntityList'
 import ticketService from '@shared/services/customer/ticketService'
 import { useYear } from '@shared/context'
+import { LateClaimTag } from '@shared/components/LateClaimTag'
 import type { WinningNumberListItem, WinningNumberStatus } from '@shared/types'
 import { translateApiError } from '@shared/utils'
 import {
@@ -85,9 +86,10 @@ export function TicketList() {
       width: 240,
       render: (_, record) =>
         record.customer_name ? (
-          <Space size={4}>
+          <Space size={4} wrap>
             <Tag color="green">{t('tickets.status.assigned')}</Tag>
             <Text>{record.customer_name}</Text>
+            <LateClaimTag claimedAt={record.late_claimed_at} />
           </Space>
         ) : (
           <Tag>{t('tickets.status.unassigned')}</Tag>

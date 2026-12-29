@@ -8,6 +8,7 @@ import { Space, Tag, Typography } from 'antd'
 import { QrcodeOutlined } from '@ant-design/icons'
 import type { TFunction } from 'i18next'
 import type { EntityCardRenderResult } from '@components/EntityList/EntityCardList'
+import { LateClaimTag } from '@shared/components/LateClaimTag'
 import type { WinningNumberListItem } from '@shared/types'
 
 const { Text } = Typography
@@ -30,9 +31,10 @@ export function renderTicketMobileCard(
         <QrcodeOutlined />
         <Text strong>{record.number}</Text>
         {record.customer_name ? (
-          <Space size={4}>
+          <Space size={4} wrap>
             <Tag color="green">{t('tickets.status.assigned')}</Tag>
             <Text>{record.customer_name}</Text>
+            <LateClaimTag claimedAt={record.late_claimed_at} />
           </Space>
         ) : (
           <Tag>{t('tickets.status.unassigned')}</Tag>

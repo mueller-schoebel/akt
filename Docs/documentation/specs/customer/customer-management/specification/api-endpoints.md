@@ -35,7 +35,8 @@ Get list of all customers with pagination and search.
           "customer_id": 1,
           "number": 123,
           "year": 2024,
-          "created_at": "2024-01-15T10:35:00Z"
+          "created_at": "2024-01-15T10:35:00Z",
+          "late_claimed_at": null
         }
       ]
     }

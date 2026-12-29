@@ -10,6 +10,7 @@ import { TrophyOutlined, PlusOutlined } from '@ant-design/icons'
 import { useTranslation } from 'react-i18next'
 import { styles } from './WinningNumbersRenderer.styles'
 import { theme } from '@shared/styles'
+import { LateClaimTag } from '../../LateClaimTag'
 
 const { Text } = Typography
 
@@ -18,11 +19,13 @@ const { Text } = Typography
  * id - Unique identifier for the winning number record
  * number - The winning number value
  * year - Year the number was won
+ * late_claimed_at - When the number was claimed after the year's draw, if it was
  */
 export interface WinningNumber {
   id: number
   number: number
   year: number
+  late_claimed_at?: string | null
 }
 
 /**
@@ -102,30 +105,32 @@ export function WinningNumbersRenderer({
 
   return (
     <Space size="small" wrap>
-      {winningNumbers?.map((wn) =>
-        // Without onRemove (read-only users, AT-353) the tag isn't clickable.
-        !onRemove ? (
-          <Tag key={wn.id} color="gold" icon={<TrophyOutlined />} style={styles.container}>
-            {wn.number}
-          </Tag>
-        ) : (
-          <Popconfirm
-            key={wn.id}
-            title={t('renderers.winning_numbers.remove_confirm_title')}
-            description={t('renderers.winning_numbers.remove_confirm_desc', {
-              number: wn.number,
-              year: wn.year,
-            })}
-            onConfirm={() => onRemove(wn.id)}
-            okText={t('common.yes')}
-            cancelText={t('common.no')}
-          >
+      {winningNumbers?.map((wn) => (
+        <span key={wn.id}>
+          {/* Without onRemove (read-only users, AT-353) the tag isn't clickable. */}
+          {!onRemove ? (
             <Tag color="gold" icon={<TrophyOutlined />} style={styles.container}>
               {wn.number}
             </Tag>
-          </Popconfirm>
-        )
-      )}
+          ) : (
+            <Popconfirm
+              title={t('renderers.winning_numbers.remove_confirm_title')}
+              description={t('renderers.winning_numbers.remove_confirm_desc', {
+                number: wn.number,
+                year: wn.year,
+              })}
+              onConfirm={() => onRemove(wn.id)}
+              okText={t('common.yes')}
+              cancelText={t('common.no')}
+            >
+              <Tag color="gold" icon={<TrophyOutlined />} style={styles.container}>
+                {wn.number}
+              </Tag>
+            </Popconfirm>
+          )}
+          <LateClaimTag claimedAt={wn.late_claimed_at} />
+        </span>
+      ))}
 
       {onAdd &&
         (isAdding ? (

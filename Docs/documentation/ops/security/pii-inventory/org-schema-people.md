@@ -50,6 +50,7 @@ Jede Organisation hat ein eigenes Schema `org_<uuid>` mit identischer Struktur (
 | org_* | winning_number | created_at | TIMESTAMP | nein | TECH | KEEP | Zeitstempel; Sekundengenauigkeit siehe D5 |
 | org_* | winning_number | customer_id | INTEGER | ja | TECH | KEEP | Verteilung Gewinnzahlen pro Kunde bleibt erhalten; NULL = noch nicht beanspruchte Zahl |
 | org_* | winning_number | id | INTEGER | nein | TECH | KEEP | Technischer Schlüssel, kein Personenbezug allein; Verknüpfungen bleiben erhalten (D3) |
+| org_* | winning_number | late_claimed_at | TIMESTAMP | ja | TECH | KEEP | Zeitpunkt einer Einlösung nach der Ziehung des Jahres (#85); NULL = keine späte Einlösung. Genauigkeit siehe D5 |
 | org_* | winning_number | number | INTEGER | nein | BIZ | KEEP | Losnummer; ohne Kundenbezug kein Personenbezug |
 | org_* | winning_number | year | INTEGER | nein | BIZ | KEEP |  |
 

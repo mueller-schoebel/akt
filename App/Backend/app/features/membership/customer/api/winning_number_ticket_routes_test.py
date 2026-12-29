@@ -1,5 +1,7 @@
 """Tests for the admin ticket list and per-ticket QR code endpoints."""
 
+from datetime import datetime
+
 import pytest
 from flask import g
 
@@ -69,6 +71,32 @@ class TestTicketList:
         assert third["claim_url"] == (
             f"http://localhost:5174/kunde/{test_organization['slug']}/claim/{secret}?number=3"
         )
+
+    def test_late_claims_carry_their_utc_timestamp(
+        self, client, auth_headers, test_organization, tickets
+    ):
+        """The ticket list and the customer both show when a ticket was claimed late (#85)."""
+        from app.features.membership.customer.domain.models import WinningNumber
+
+        with client.application.app_context():
+            session = get_org_session(test_organization["id"])
+            ticket = session.get(WinningNumber, tickets[3][0])
+            ticket.late_claimed_at = datetime(YEAR, 12, 20, 23, 30)
+            customer_id = ticket.customer_id
+            session.commit()
+            session.close()
+
+        listed = client.get(
+            f"/api/customers/winning-numbers?year={YEAR}", headers=auth_headers
+        ).get_json()["winning_numbers"]
+        customer = client.get(
+            f"/api/customers/{customer_id}?year={YEAR}", headers=auth_headers
+        ).get_json()
+
+        expected = f"{YEAR}-12-20T23:30:00+00:00"
+        assert listed[2]["late_claimed_at"] == expected
+        assert listed[0]["late_claimed_at"] is None
+        assert customer["winning_numbers"][0]["late_claimed_at"] == expected
 
     @pytest.mark.parametrize(
         ("status", "expected_total"), [("assigned", 1), ("unassigned", 11), ("all", 12)]

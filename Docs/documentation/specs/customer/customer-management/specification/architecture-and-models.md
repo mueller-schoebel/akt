@@ -25,6 +25,12 @@
 | number      | Integer  | No       | The winning number         |
 | year        | Integer  | No       | Year of the winning number |
 | created_at  | DateTime | No       | Creation timestamp (UTC)   |
+| late_claimed_at | DateTime | Yes  | Claimed in the PWA after the year's draw (UTC), else NULL |
+
+**Late claims (#85):** claiming a blank ticket stays allowed after the year's draw. The claim then sets
+`late_claimed_at` and logs `customer_claim.late` (organization, year, number; no personal data). The ticket and
+customer lists show the marker. It is display only: no prize is withheld or reassigned because of it. A forced re-draw
+leaves markers in place, and claims made before the column existed are not marked.
 
 **Constraints:**
 
