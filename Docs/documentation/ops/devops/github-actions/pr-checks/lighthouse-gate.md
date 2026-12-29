@@ -17,21 +17,25 @@ Config: `App/Frontend/.lighthouserc.json`, pinned by `lighthouseConfig.test.ts`.
 
 ## Past runs
 
-Runs that reached a score assertion. Runs that failed earlier (install, build, runner or billing) say nothing
-about the score and are left out.
+Runs in which the Lighthouse step was a hard gate and either passed or failed. Runs that stopped earlier (install,
+build, no runner) are left out. A re-run counts once, with its last attempt. Dates are 2026.
 
-| Measurement method                                | Period            | Passed | Failed on score |
-|---------------------------------------------------|-------------------|-------:|----------------:|
-| 3 runs, best run counts                           | 09-21 to 11-22    |     23 |              15 |
-| 5 runs, median, API on a second origin            | 12-11             |      0 |               3 |
-| 5 runs, median, API on the same origin (current)  | since 12-11       |      3 |               0 |
+| Measurement method                              | Period         | Passed | Failed in the Lighthouse step |
+|-------------------------------------------------|----------------|-------:|------------------------------:|
+| 3 runs, best run counts                         | 09-21 to 11-22 |     17 |                            15 |
+| 5 runs, median, API on a second origin          | 12-11          |      2 |                             2 |
+| 5 runs, median, API on the same origin (current) | 12-28          |      1 |                             0 |
 
-The older failures are not all flakiness: many were real regressions or the cross-origin setup of the audit.
-Only the last row describes the current gate.
+- Of the 15 failures in the first row, scores were still logged for 5, all below 0.6. For the other 10 the logs have
+  expired.
+- Re-runs hide further failures: four earlier attempts of three runs in the first row also failed in the Lighthouse
+  step. One of these runs passed on a later attempt at the same commit.
+- The cause of the older failures was not determined per run. Only the last row and the dispatches below describe
+  the current gate.
 
 ## Measured spread (current method)
 
-10 manual dispatches on one commit on `ubuntu-latest` (2026-12-28), 50 audits:
+10 manual dispatches on one commit on `ubuntu-latest` (2026-12-28 and 29), 50 audits:
 
 | Run | Performance median | Min | Max | Accessibility | Best practices | Result  |
 |----:|-------------------:|----:|----:|--------------:|---------------:|---------|
