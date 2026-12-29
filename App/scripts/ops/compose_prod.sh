@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Run `docker compose` for the production stack with the environment the deploy
 # workflow uses. docker-compose.yml interpolates DATABASE_URL (POSTGRES_*) and the
-# frontend build args (VITE_*) from the *shell* environment, so a bare
+# frontend runtime values (VITE_*) from the *shell* environment, so a bare
 # `docker compose up` aborts on the missing POSTGRES_PASSWORD and
 # VITE_API_BASE_URL (there are no defaults).
 #
@@ -28,7 +28,7 @@ load .env.prod
 while IFS='=' read -r k v; do
   case "$k" in POSTGRES_USER | POSTGRES_PASSWORD | POSTGRES_DB) export "$k=${v//\$\$/\$}" ;; esac
 done < Backend/.env
-# Like the deploy workflow: every VITE_* build variable.
+# Like the deploy workflow: every VITE_* variable.
 while IFS='=' read -r k v; do
   case "$k" in VITE_*) export "$k=${v//\$\$/\$}" ;; esac
 done < Frontend/.env

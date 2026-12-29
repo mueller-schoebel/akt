@@ -30,6 +30,7 @@ self.addEventListener('activate', (event) => {
  * Emits `/sw.js` in production builds: injects the precache list and a
  * version derived from it (hashed file names + offline page content), so
  * every deploy that changes the shell produces a byte-different worker.
+ * Also emits `/sw-kill.js` for the runtime kill switch (nginx/40-runtime-config.sh).
  * With `killSwitch` the regular worker is replaced by {@link KILL_SWITCH_SW}.
  * @param options - `publicDir` for the offline page, `killSwitch` flag.
  * @param options.publicDir - Absolute path of the Vite public directory.
@@ -48,6 +49,8 @@ export function serviceWorkerPlugin(options: { publicDir: string; killSwitch: bo
       if (swChunk.imports.length > 0) {
         this.error(`sw.js must be self-contained, but imports ${swChunk.imports.join(', ')}`)
       }
+      // Always shipped: the container swaps it in for /sw.js without a rebuild (#72).
+      this.emitFile({ type: 'asset', fileName: 'sw-kill.js', source: KILL_SWITCH_SW })
       if (options.killSwitch) {
         swChunk.code = KILL_SWITCH_SW
         return

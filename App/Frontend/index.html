@@ -24,6 +24,8 @@
     <!-- Sets data-theme before first paint (no flash of the wrong theme, AT-292).
          External + synchronous because the CSP only allows script-src 'self'. -->
     <script src="/theme-init.js"></script>
+    <!-- Per-environment values, written at container start (#72). Synchronous: the bundle reads them on load. -->
+    <script src="/runtime-config.js"></script>
     <title>AdventskalenderTombola</title>
   </head>
   <body>

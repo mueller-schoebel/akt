@@ -1,4 +1,4 @@
-/** Subset of `import.meta.env` the analytics layer reads. */
+/** Subset of the environment the analytics layer reads. */
 export interface AnalyticsEnv {
   PROD?: boolean
   VITE_ANALYTICS_ENABLED?: string
@@ -24,13 +24,13 @@ function isAcceptableScriptUrl(url: string): boolean {
 }
 
 /**
- * Resolves the analytics configuration from build-time env variables.
+ * Resolves the analytics configuration from the runtime environment (`getRuntimeEnv`).
  *
  * Tracking is off unless this is a production build, `VITE_ANALYTICS_ENABLED` is exactly
  * `true`, and both a plausible website id and an acceptable script URL are set. Any other
  * combination yields `null`, which makes the whole analytics layer a no-op: no script tag,
  * no network.
- * @param env - Environment to read (defaults to `import.meta.env` at the call site).
+ * @param env - Environment to read.
  * @returns The configuration, or `null` when tracking must stay off.
  */
 export function readAnalyticsConfig(env: AnalyticsEnv): AnalyticsConfig | null {

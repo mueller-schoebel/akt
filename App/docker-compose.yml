@@ -136,14 +136,8 @@ services:
       context: ../
       dockerfile: App/Frontend/Dockerfile
       args:
-        VITE_API_BASE_URL: ${VITE_API_BASE_URL:?VITE_API_BASE_URL is required (public API URL, no localhost outside dev)}
-        VITE_API_TIMEOUT: ${VITE_API_TIMEOUT:-10000}
-        VITE_APP_NAME: ${VITE_APP_NAME:-AdventskalenderTombola}
+        # The only build value: it describes the code, so a rolled-back image keeps its own version.
         VITE_APP_VERSION: ${VITE_APP_VERSION:-1.0.0}
-        VITE_PRODUCTION_URL: ${VITE_PRODUCTION_URL:-}
-        VITE_ANALYTICS_ENABLED: ${VITE_ANALYTICS_ENABLED:-false}
-        VITE_ANALYTICS_WEBSITE_ID: ${VITE_ANALYTICS_WEBSITE_ID:-}
-        VITE_ANALYTICS_SCRIPT_URL: ${VITE_ANALYTICS_SCRIPT_URL:-}
     container_name: advent-frontend
     restart: unless-stopped
     logging: *default-logging
@@ -151,6 +145,16 @@ services:
     env_file:
       - path: ./Frontend/.env
         required: true
+    # Public runtime configuration (#72): Frontend/nginx/40-runtime-config.sh writes these into
+    # /runtime-config.js at container start; the image itself is environment-neutral.
+    environment:
+      VITE_API_BASE_URL: ${VITE_API_BASE_URL:?VITE_API_BASE_URL is required (public API URL, no localhost outside dev)}
+      VITE_API_TIMEOUT: ${VITE_API_TIMEOUT:-10000}
+      VITE_APP_NAME: ${VITE_APP_NAME:-AdventskalenderTombola}
+      VITE_PRODUCTION_URL: ${VITE_PRODUCTION_URL:-}
+      VITE_ANALYTICS_ENABLED: ${VITE_ANALYTICS_ENABLED:-false}
+      VITE_ANALYTICS_WEBSITE_ID: ${VITE_ANALYTICS_WEBSITE_ID:-}
+      VITE_ANALYTICS_SCRIPT_URL: ${VITE_ANALYTICS_SCRIPT_URL:-}
     depends_on:
       - backend
     networks:

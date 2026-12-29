@@ -1,3 +1,4 @@
+import { getRuntimeEnv } from '@shared/utils/runtimeEnv'
 import { readAnalyticsConfig } from './analyticsConfig'
 import type { AnalyticsConfig } from './analyticsConfig'
 import { sanitizeEventProps, sanitizePagePath } from './analyticsProperties'
@@ -123,5 +124,5 @@ export function createAnalyticsService(config: AnalyticsConfig | null): Analytic
   return { trackEvent, trackPageView, setSuppressed }
 }
 
-/** App-wide instance, configured from build-time env (off unless explicitly enabled in production). */
-export const analyticsService = createAnalyticsService(readAnalyticsConfig(import.meta.env))
+/** App-wide instance, configured from the runtime env (off unless explicitly enabled in production). */
+export const analyticsService = createAnalyticsService(readAnalyticsConfig(getRuntimeEnv()))

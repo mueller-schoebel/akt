@@ -4,7 +4,7 @@
 > **AI TL;DR**
 >
 > - **Purpose**: Configure frontend API endpoints, timeouts, and application metadata for the Vite build system.
-> - **Most Important Rule**: Frontend environment variables must be prefixed with `VITE_` and are embedded in the bundle at build-time.
+> - **Most Important Rule**: Frontend environment variables must be prefixed with `VITE_`. In the Docker image they are applied at container start, not at build time.
 > - **Key Features**:
 >   - `VITE_APP_VERSION` is dynamically injected from Git tags during the deploy pipeline and displayed in the header and branding.
 >   - In production builds (`import.meta.env.PROD === true`), the user registration UI is automatically hidden.
@@ -52,7 +52,7 @@ The frontend behaves differently depending on the build profile:
 
 ### Dynamic Version Injection
 
-During the release-deploy pipeline ([deploy.yml](../../../../../../.github/deploy.yml.template)), the runner fetches all git tags, strips the leading `v`, and exports the value as `VITE_APP_VERSION`. This version is embedded in the build and displayed next to the app title in the main application header and the login branding screen.
+During the release-deploy pipeline ([deploy.yml](../../../../../../.github/deploy.yml.template)), the runner fetches all git tags, strips the leading `v`, and exports the value as `VITE_APP_VERSION`. This version is passed to the image build as its default (a `VITE_APP_VERSION` in the container environment overrides it) and displayed next to the app title in the main application header and the login branding screen.
 
 ### Registration Deactivation
 
@@ -73,6 +73,13 @@ const { apiBaseUrl, appVersion } = getEnvConfig()
 
 ## Technical Details
 
-- Frontend variables are embedded in the production bundle at **build time**.
+- **Docker image (test, production):** the image is environment-neutral (#72). At container start
+  `App/Frontend/nginx/40-runtime-config.sh` writes the known `VITE_*` values of the container environment to
+  `/runtime-config.js`, which `index.html` loads before the bundle. Changing a value needs a new container, not a
+  new image. The script has a fixed key list: add a new variable there, in `docker-compose.yml` and in `vite-env.d.ts`.
+- **`npm run dev`, `vite preview`, E2E:** `/runtime-config.js` is empty and the `VITE_*` values of the build apply.
+- Without `VITE_API_BASE_URL` the app calls the API on its own origin (outside dev).
+- `App/scripts/check_image_neutral.sh` checks in CI that no environment value ends up in an image.
+- Everything in `/runtime-config.js` is public.
 - All variables exposed to the frontend must start with the `VITE_` prefix.
 - **NEVER** place sensitive credentials or keys in frontend configurations.
