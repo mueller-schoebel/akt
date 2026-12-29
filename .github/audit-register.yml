@@ -37,12 +37,12 @@ audits:
     source: workflow
     workflow: token-expiry.yml
     max_age_days: 8
-  # #946: weekly schedule (Sundays), so 8 days instead of 2.
+  # Daily schedule.
   - name: nightly-full
     source: workflow
     workflow: nightly-full.yml
-    max_age_days: 8
-    gate_max_age_days: 8
+    max_age_days: 2
+    gate_max_age_days: 2
   - name: tech-debt-routine
     source: branch
     head_glob: "audit/*-tech-debt"
