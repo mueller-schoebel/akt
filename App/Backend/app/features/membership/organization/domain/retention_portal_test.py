@@ -217,19 +217,28 @@ class TestMultiOrgAccount:
         assert _customer(second_org_id, cid_b) == ("Erika", account_id)
 
     def test_uncheckable_org_schema_keeps_account(self, org_id):
-        """An org whose schema cannot be queried counts as a reference."""
+        """Schema not checkable: account, link and portal id stay; the next run finishes (#84)."""
         broken = Organization(name="Ohne Schema", slug="ohne-schema")
         db.session.add(broken)
         db.session.commit()
         account_id = _account()
-        _linked_customer(org_id, account_id)
+        cid = _linked_customer(org_id, account_id)
         try:
             result = RetentionService.run_for_org(org_id, execute=True, today=TODAY)
         finally:
             dispose_org_engine(broken.id)
 
-        assert (result.portal_links_removed, result.portal_accounts_deleted) == (1, 0)
+        assert (result.portal_links_removed, result.portal_accounts_deleted) == (0, 0)
         assert db.session.get(CustomerAccount, account_id) is not None
+        assert _links(account_id) == {org_id}
+        assert _customer(org_id, cid) == (ANONYMIZED_PLACEHOLDER, account_id)
+
+        db.session.delete(broken)
+        db.session.commit()
+        again = RetentionService.run_for_org(org_id, execute=True, today=TODAY)
+
+        assert (again.portal_links_removed, again.portal_accounts_deleted) == (1, 1)
+        assert _customer(org_id, cid) == (ANONYMIZED_PLACEHOLDER, None)
 
 
 class TestRecovery:

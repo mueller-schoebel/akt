@@ -5,10 +5,15 @@ from datetime import UTC, datetime
 from typing import Any, cast
 
 from sqlalchemy.exc import IntegrityError
+from sqlalchemy.orm import Session
 
 from app.core.shared.db.org_context import get_public_org_session
 from app.core.shared.exceptions import ValidationError
 from app.features.membership.customer.domain.models import Customer
+from app.features.membership.customer_account.domain.account_lock import (
+    account_in_use,
+    usable_portal_customer,
+)
 from app.features.membership.customer_account.domain.models import CustomerAccount
 
 _REQUIRED_FIELDS = ("first_name", "last_name", "street", "city", "postal_code")
@@ -51,11 +56,7 @@ class ContactSelfServiceService:
         email = ContactSelfServiceService._account_email(customer_account_id)
         session = get_public_org_session(org_slug)
         try:
-            customer = (
-                session.query(Customer)
-                .filter_by(portal_account_id=customer_account_id)
-                .first()
-            )
+            customer = ContactSelfServiceService._customer(session, customer_account_id)
             return ContactSelfServiceService._to_dict(customer, email)
         finally:
             session.close()
@@ -93,7 +94,8 @@ class ContactSelfServiceService:
 
         Raises:
             NotFoundError: If `org_slug` doesn't resolve to an organization
-                (`error_code="organization.not_found"`).
+                (`error_code="organization.not_found"`) or the account is
+                gone (`error_code="customer_account.not_found"`).
             ValidationError: If a required field is blank
                 (`error_code="contact_change.<field>_required"`) or too long
                 (`error_code="contact_change.value_too_long"`).
@@ -106,15 +108,18 @@ class ContactSelfServiceService:
             "postal_code": postal_code,
         }
         ContactSelfServiceService._validate(submitted)
+        with account_in_use(customer_account_id):
+            return ContactSelfServiceService._stage(customer_account_id, org_slug, submitted)
 
+    @staticmethod
+    def _stage(
+        customer_account_id: uuid.UUID, org_slug: str, submitted: dict[str, str]
+    ) -> dict[str, Any]:
+        """Body of ``propose_contact``; the caller holds the account lock."""
         email = ContactSelfServiceService._account_email(customer_account_id)
         session = get_public_org_session(org_slug)
         try:
-            customer = (
-                session.query(Customer)
-                .filter_by(portal_account_id=customer_account_id)
-                .first()
-            )
+            customer = usable_portal_customer(session, customer_account_id)
             if customer is None:
                 # first_name/last_name are DB-level NOT NULL; a bare
                 # placeholder-but-non-null value is used here rather than
@@ -130,11 +135,7 @@ class ContactSelfServiceService:
                         session.add(customer)
                         session.flush()
                 except IntegrityError:
-                    customer = (
-                        session.query(Customer)
-                        .filter_by(portal_account_id=customer_account_id)
-                        .first()
-                    )
+                    customer = ContactSelfServiceService._customer(session, customer_account_id)
                     if customer is None:
                         raise
 
@@ -147,6 +148,10 @@ class ContactSelfServiceService:
             return ContactSelfServiceService._to_dict(customer, email)
         finally:
             session.close()
+
+    @staticmethod
+    def _customer(session: Session, customer_account_id: uuid.UUID) -> Customer | None:
+        return session.query(Customer).filter_by(portal_account_id=customer_account_id).first()
 
     @staticmethod
     def _validate(submitted: dict[str, str]) -> None:

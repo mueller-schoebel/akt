@@ -14,3 +14,5 @@ export { LegalFooter } from './LegalFooter'
 export { QrScanner } from './QrScanner'
 export type { QrScannerProps } from './QrScanner'
 
+export { AccountDeletedNotice } from './AccountDeletedNotice'
+export type { AccountDeletedOutcome } from './AccountDeletedNotice'

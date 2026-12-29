@@ -8,7 +8,7 @@ import { MyPrizesScreen } from './screens/MyPrizesScreen'
 import { KontoScreen } from './screens/KontoScreen'
 import { LandingScreen } from './screens/LandingScreen'
 import { LegalScreen } from './screens/LegalScreen'
-import { AppHeader, BottomNav } from './components'
+import { AccountDeletedNotice, AppHeader, BottomNav } from './components'
 
 /**
  * Root component for the customer PWA — routes every org-scoped screen
@@ -27,6 +27,7 @@ function App() {
   return (
     <>
       <AppHeader />
+      <AccountDeletedNotice />
       <Routes>
         <Route path="/kunde/:orgSlug" element={<PublicCalendarScreen />} />
         <Route path="/kunde/:orgSlug/register" element={<RegisterScreen />} />

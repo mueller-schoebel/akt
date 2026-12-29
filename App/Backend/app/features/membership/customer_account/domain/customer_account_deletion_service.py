@@ -4,6 +4,8 @@ import logging
 import uuid
 from typing import Any
 
+from sqlalchemy.orm import Session
+
 from app import db
 from app.core.shared.db.org_context import resolve_public_org
 from app.core.shared.db.org_engine import get_org_session
@@ -13,9 +15,16 @@ from app.features.membership.customer.domain.customer_deletion import (
     lock_drawn_years,
 )
 from app.features.membership.customer.domain.models import Customer
+from app.features.membership.customer_account.domain.account_lock import (
+    ensure_org_link,
+    lock_account,
+)
 from app.features.membership.customer_account.domain.models import (
     CustomerAccount,
     CustomerAccountOrgLink,
+)
+from app.features.membership.customer_account.domain.portal_account_release import (
+    release_after_self_deletion,
 )
 from app.features.membership.organization.domain.organization_model import (
     Organization,
@@ -50,7 +59,9 @@ class CustomerAccountDeletionService:
             NotFoundError: If no CustomerAccount with this id exists
                 (`error_code="customer_account.not_found"`).
         """
-        account = db.session.get(CustomerAccount, customer_account_id)
+        # Held until the commit below, so no claim adds a customer meanwhile.
+        exists = lock_account(customer_account_id, for_deletion=True)
+        account = db.session.get(CustomerAccount, customer_account_id) if exists else None
         if account is None:
             raise NotFoundError("Account not found", error_code="customer_account.not_found")
 
@@ -100,20 +111,24 @@ class CustomerAccountDeletionService:
         numbers of years without a draw are deleted. A `Customer` without
         drawn-year numbers is deleted outright, cascading to its numbers.
 
-        Unlike the admin delete, only this org's `CustomerAccountOrgLink`
-        is removed; the account itself stays (deleting it is
-        ``delete_account``). The link is removed even if no `Customer` is
-        left, so a retry cleans up after a call that failed between the
-        org-schema commit and the link delete.
+        Then the account's link to this org is removed and, if no other org
+        uses the account, the account itself with its push subscriptions
+        (#84), by the admin anonymization's rule (``release_portal_accounts``).
+        The account stays locked from before the erasure until then, so no
+        claim can attach a new customer to it. A failure in between is
+        finished by a repeated call: the org link is ensured before the
+        erasure, and an anonymized row keeps `portal_account_id` until the
+        release. An account with neither here is never touched.
 
         Args:
             customer_account_id: The calling account's id.
             org_slug: The organization's public slug.
 
         Returns:
-            `{"deleted": bool, "anonymized": bool}` — exactly one is `True`
-            if the account had a `Customer` row in this org, both `False`
-            if it didn't (nothing to do).
+            `{"deleted": bool, "anonymized": bool, "account_deleted": bool}` —
+            exactly one of the first two is `True` if the account had a
+            `Customer` row in this org, both `False` if it didn't.
+            `account_deleted` tells whether the login no longer exists.
 
         Raises:
             NotFoundError: If `org_slug` doesn't resolve to an active
@@ -121,71 +136,80 @@ class CustomerAccountDeletionService:
             PermissionError: If the org's PWA is disabled
                 (`error_code="organization.pwa_disabled"`), raised by
                 `resolve_public_org`.
+            RetryLaterError: Data erased, but the login could not be released
+                yet (`error_code="customer_account.release_pending"`).
+            LockTimeoutError: The account or a draw year is locked.
         """
-        organization = resolve_public_org(org_slug)
-        session = get_org_session(organization.id)
+        organization_id = resolve_public_org(org_slug).id
+        session = get_org_session(organization_id)
         try:
-            customer = (
-                session.query(Customer)
-                .filter_by(portal_account_id=customer_account_id)
-                .first()
-            )
+            _anchor_link(session, customer_account_id, organization_id)
+            exists = lock_account(customer_account_id, for_deletion=True)
+            customer = _portal_customer(session, customer_account_id)
             if customer is None:
-                # Nothing left in this org, but a link may be left over from
-                # an earlier call that failed after its org-schema commit.
-                CustomerAccountDeletionService._remove_org_link(
-                    customer_account_id, organization.id
-                )
-                return {"deleted": False, "anonymized": False}
+                # A link may be left from an earlier, failed call. Without one, keep the account.
+                has_link = CustomerAccountOrgLink.query.filter_by(
+                    customer_account_id=customer_account_id,
+                    organization_id=organization_id,
+                ).count()
+                gone = not exists
+                if has_link:
+                    gone = release_after_self_deletion(customer_account_id, organization_id)
+                return {"deleted": False, "anonymized": False, "account_deleted": gone}
             customer_id = customer.id
-            # Locks the customer's years against a concurrent draw until
-            # the commit below, so the decision cannot go stale (#1043).
-            drawn = lock_drawn_years(session, customer_id)
-
-            # Anonymize/delete the org-schema data *before* removing the
-            # cross-schema CustomerAccountOrgLink (committed separately,
-            # below, since it lives on a different DB connection): if the
-            # process dies between the two commits, the worst case is a
-            # link that still points at already-erased/anonymized data
-            # rather than a dangling link pointing at PII that was never
-            # touched. A retry removes that leftover link (branch above).
+            drawn = _erase(session, organization_id, customer)
+            gone = release_after_self_deletion(customer_account_id, organization_id, customer_id)
             if drawn:
-                anonymize_keeping_drawn_years(session, customer_id, drawn)
                 unlink_portal_accounts(session, [customer_id])
                 session.commit()
-                audit_logger.info(
-                    "customer self-deletion: anonymized instead of deleted "
-                    "(drawn-year winning numbers)",
-                    extra={
-                        "organization_id": str(organization.id),
-                        "customer_id": customer_id,
-                        "drawn_years": sorted(drawn),
-                    },
-                )
-                anonymized_or_deleted = {"deleted": False, "anonymized": True}
-            else:
-                # No drawn year, hence no DrawAssignment to scrub: every
-                # assignment belongs to a DrawResult (draw_result_id is NOT
-                # NULL), and one matching a number of this customer would
-                # make that number's year a drawn year.
-                session.delete(customer)
-                session.commit()
-                anonymized_or_deleted = {"deleted": True, "anonymized": False}
-
-            CustomerAccountDeletionService._remove_org_link(
-                customer_account_id, organization.id
-            )
-            return anonymized_or_deleted
+            return {"deleted": not drawn, "anonymized": drawn, "account_deleted": gone}
         finally:
+            db.session.rollback()  # releases the account lock on every path
             session.close()
 
-    @staticmethod
-    def _remove_org_link(customer_account_id: uuid.UUID, organization_id: uuid.UUID) -> None:
-        """Delete the account's link to one org, if there is one (idempotent)."""
-        link = CustomerAccountOrgLink.query.filter_by(
-            customer_account_id=customer_account_id,
-            organization_id=organization_id,
-        ).first()
-        if link is not None:
-            db.session.delete(link)
-            db.session.commit()
+
+def _portal_customer(session: Session, customer_account_id: uuid.UUID) -> Customer | None:
+    """The account's customer in one org (at most one: unique column)."""
+    return session.query(Customer).filter_by(portal_account_id=customer_account_id).first()
+
+
+def _anchor_link(
+    session: Session, customer_account_id: uuid.UUID, organization_id: uuid.UUID
+) -> None:
+    """Commit an org link if the account has a customer here but no link.
+
+    Contact self-service creates such customers. Once the customer is
+    deleted, only the link tells a repeated call that a release is due.
+    """
+    if _portal_customer(session, customer_account_id) is not None and lock_account(
+        customer_account_id, for_deletion=False
+    ):
+        ensure_org_link(customer_account_id, organization_id)
+    db.session.commit()
+    session.rollback()  # the caller reads the customer again under its lock
+
+
+def _erase(session: Session, organization_id: uuid.UUID, customer: Customer) -> bool:
+    """Anonymize or delete the customer and commit; True if anonymized."""
+    customer_id = customer.id
+    # Locks the customer's years against a concurrent draw until the commit
+    # below, so the decision cannot go stale (#1043).
+    drawn = lock_drawn_years(session, customer_id)
+    if not drawn:
+        # No drawn year, hence no DrawAssignment to scrub: every assignment
+        # belongs to a DrawResult (draw_result_id is NOT NULL), and one
+        # matching a number of this customer would make that year a drawn one.
+        session.delete(customer)
+        session.commit()
+        return False
+    anonymize_keeping_drawn_years(session, customer_id, drawn)
+    session.commit()
+    audit_logger.info(
+        "customer self-deletion: anonymized instead of deleted (drawn-year winning numbers)",
+        extra={
+            "organization_id": str(organization_id),
+            "customer_id": customer_id,
+            "drawn_years": sorted(drawn),
+        },
+    )
+    return True

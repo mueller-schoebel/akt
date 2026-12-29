@@ -16,7 +16,7 @@ describe('accountDeletionService', () => {
           '*/api/public/customer-portal/account/account/org-data/test-org',
           ({ request }) => {
             capturedAuth = request.headers.get('Authorization')
-            return HttpResponse.json({ deleted: false, anonymized: true })
+            return HttpResponse.json({ deleted: false, anonymized: true, account_deleted: true })
           }
         )
       )
@@ -24,7 +24,7 @@ describe('accountDeletionService', () => {
       const result = await accountDeletionService.deleteOrgData('test-org', 'my-token')
 
       expect(capturedAuth).toBe('Bearer my-token')
-      expect(result).toEqual({ deleted: false, anonymized: true })
+      expect(result).toEqual({ deleted: false, anonymized: true, accountDeleted: true })
     })
 
     it('throws AccountDeletionApiError with the error_code, never the backend text', async () => {

@@ -13,12 +13,17 @@ interface ApiErrorBody {
 interface OrgDataDeletionResponse {
   deleted: boolean
   anonymized: boolean
+  account_deleted: boolean
 }
 
-/** Whether the calling account's org data was hard-deleted or anonymized. */
+/**
+ * Whether the calling account's org data was hard-deleted or anonymized, and
+ * whether the account went too because no other org uses it (#84).
+ */
 export interface OrgDataDeletionResult {
   deleted: boolean
   anonymized: boolean
+  accountDeleted: boolean
 }
 
 /**
@@ -60,7 +65,7 @@ async function parseErrorAndThrow(response: Response): Promise<never> {
 export const accountDeletionService = {
   /**
    * Delete (or anonymize, if a prize history exists) the calling account's
-   * data in one org.
+   * data in one org. If no other org uses the account, it is deleted too.
    * @param orgSlug - The organization's public slug.
    * @param accessToken - The authenticated account's JWT access token.
    * @returns Which outcome actually happened.
@@ -78,7 +83,11 @@ export const accountDeletionService = {
     if (!response.ok) return parseErrorAndThrow(response)
 
     const data = (await response.json()) as OrgDataDeletionResponse
-    return { deleted: data.deleted, anonymized: data.anonymized }
+    return {
+      deleted: data.deleted,
+      anonymized: data.anonymized,
+      accountDeleted: data.account_deleted,
+    }
   },
 
   /**

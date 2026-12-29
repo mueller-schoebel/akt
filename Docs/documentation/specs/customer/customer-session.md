@@ -40,6 +40,7 @@ rejected by `/api/auth/refresh`. A PWA cookie parser must match the name anchore
 | `POST .../account/session/logout` | Cookie plus `X-CSRF-TOKEN` and/or a customer Bearer token. Revokes the presented tokens and their family, deletes the cookies. A valid Bearer token is revoked with its family even when the cookie's CSRF check fails; the cookie's token only with a matching header. A missing/wrong header answers 401 `auth.csrf_invalid` and **keeps** the cookies, so a cross-site POST cannot delete them (relevant if `SameSite=None` is ever configured). Rate limit 30 per minute per IP. |
 | `POST .../account/logout` | Legacy Bearer logout for PWA bundles from before #996 (removed in PR 4). Now also revokes the family and deletes the cookies, so a cookie set at login cannot outlive this logout. A body `refresh_token` is revoked only if it belongs to the same account. |
 | `DELETE .../account/account` | The 204 response deletes the cookies. |
+| `DELETE .../account/account/org-data/<org_slug>` | Erases (or anonymizes) the account's data in one organization. If no other organization uses the account afterwards, the account and its push subscriptions are deleted too (#84, same rule as the admin anonymization and the retention run); then the response has `account_deleted: true` and deletes the cookies. If another organization's schema cannot be checked, the answer is 409 `customer_account.release_pending`: the data is erased, link and account stay, and a repeated call finishes. Rate limit 10 per minute per IP. |
 
 Refresh checks, in this order (`verify_customer_refresh_cookie`):
 
@@ -109,7 +110,11 @@ semantics decision and is tracked in #862.
     header shows a hint that a reload may restore the session (`logoutFailed`). While it is set, no restore
     runs, and the `online` event retries the logout. A login in another tab clears it (the new login
     replaced the cookie).
-- **Account deletion**: the 204 clears the cookies; the client only clears its memory.
+- **Account deletion** (directly, or `account_deleted: true` after an org-data deletion): the response
+  clears the cookies; the client only clears its memory and the browser's own push subscription. After an
+  org-data deletion, the calendar page confirms that data and login are gone.
+- **Concurrent use**: a claim or contact self-service locks the account row until its customer is
+  committed (`account_lock.py`); a deletion locks it exclusively. Waiting too long gives 409 `customer_account.busy`.
 - **Other tabs**: `BroadcastChannel` `customer-pwa:auth` (`login` makes other tabs restore, `logout` makes
   them clear). Without it, the other tab finds out at its next 401.
 - **CSRF cookie deletion** (after a lost session, #862) mirrors the backend's attributes: `Path=/`,

@@ -121,6 +121,24 @@ describe('pushSubscriptionService', () => {
       })
     }
 
+    it('removeFromBrowser unsubscribes the browser without a backend call', async () => {
+      const browserUnsubscribe = vi.fn().mockResolvedValue(true)
+      stubRegistration({ endpoint: 'https://push.example.com/abc', unsubscribe: browserUnsubscribe })
+
+      await pushSubscriptionService.removeFromBrowser()
+
+      expect(browserUnsubscribe).toHaveBeenCalledTimes(1)
+    })
+
+    it('removeFromBrowser never rejects', async () => {
+      stubRegistration({
+        endpoint: 'https://push.example.com/abc',
+        unsubscribe: vi.fn().mockRejectedValue(new Error('gone')),
+      })
+
+      await expect(pushSubscriptionService.removeFromBrowser()).resolves.toBeUndefined()
+    })
+
     it('removes the backend row first, then the browser subscription', async () => {
       const order: string[] = []
       const browserUnsubscribe = vi.fn(async () => {
