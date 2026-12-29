@@ -103,7 +103,7 @@ class ClientIpFileHandler(logging.Handler):
         super().__init__()
         directory.mkdir(mode=0o700, parents=True, exist_ok=True)
         if not os.access(directory, os.W_OK | os.X_OK):
-            raise PermissionError(f"{directory} is not writable")
+            raise OSError(f"{directory} is not writable")
         self._directory = directory
         self._now = now
 
