@@ -55,6 +55,8 @@ export interface EntityListProps<TEntity extends { id: number | string }> {
   icon?: ReactNode
   service: EntityListService<TEntity>
   entitiesKey: string
+  /** Prefix of this list's address parameters (#181); set it where two lists share `entitiesKey` */
+  urlKey?: string
   columns: ColumnsType<TEntity>
   searchPlaceholder?: string
   /**

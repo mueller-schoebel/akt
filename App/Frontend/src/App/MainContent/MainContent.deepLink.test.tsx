@@ -6,6 +6,7 @@ import { http, HttpResponse } from 'msw'
 import { server } from '@/tests/mswServer'
 import { seedRefreshSession } from '@/tests/sessionHelpers'
 import i18n from '@shared/i18n/i18n'
+import { apiService } from '@shared/services/api/apiService'
 import { AuthProvider, AppProvider, ThemeProvider } from '@shared/context'
 import { MainContent } from './MainContent'
 
@@ -65,6 +66,9 @@ describe('opening a shared link (#181)', () => {
   beforeEach(() => {
     window.history.replaceState({}, '', LINK)
     useUser(orgUser)
+    server.use(
+      http.get('*/api/expired', () => HttpResponse.json({ error: 'expired' }, { status: 401 }))
+    )
   })
 
   it('shows the linked view after logging in', async () => {
@@ -100,6 +104,30 @@ describe('opening a shared link (#181)', () => {
 
     await waitFor(() => expect(selectedTabs()).toEqual(['Home']), { timeout: 10000 })
     expect(new URLSearchParams(window.location.search).has('view')).toBe(false)
+  })
+
+  it('keeps the view when the session expires and shows it again after signing in', async () => {
+    seedRefreshSession()
+    let restored = false
+    server.use(
+      // The first refresh restores the session, every later one proves it dead.
+      http.post('*/api/auth/refresh', () => {
+        if (restored) return HttpResponse.json({ error: 'expired' }, { status: 401 })
+        restored = true
+        return HttpResponse.json({ access_token: 'token' })
+      })
+    )
+    renderApp()
+    await waitFor(() => expect(selectedTabs()).toContain('Kunden'), { timeout: 10000 })
+    const linked = window.location.search
+
+    await expect(apiService.get('/api/expired')).rejects.toBeDefined()
+
+    await screen.findByPlaceholderText(i18n.t('auth.login.password_placeholder', { ns: 'shared' }))
+    expect(window.location.search).toBe(linked)
+    await signIn()
+    await waitFor(() => expect(selectedTabs()).toContain('Kunden'), { timeout: 10000 })
+    expect(window.location.search).toBe(linked)
   })
 
   it('drops the view on a manual sign-out', async () => {

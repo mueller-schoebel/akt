@@ -15,6 +15,7 @@ export interface UseEntityListDataParams<TEntity extends { id: number | string }
   useYearFilter: boolean
   currentYear?: number
   entitiesKey: string
+  urlKey: string
   entityNamePlural: string
   onLoadComplete?: () => void
   refreshKey?: unknown
@@ -36,6 +37,7 @@ export function useEntityListData<TEntity extends { id: number | string }>({
   useYearFilter,
   currentYear,
   entitiesKey,
+  urlKey,
   entityNamePlural,
   onLoadComplete,
   refreshKey,
@@ -45,21 +47,21 @@ export function useEntityListData<TEntity extends { id: number | string }>({
   const [entities, setEntities] = useState<TEntity[]>([])
   const [total, setTotal] = useState(0)
   const [searchText, setSearchText] = useUrlState<string>(
-    shareSearch ? `${entitiesKey}.q` : null,
+    shareSearch ? `${urlKey}.q` : null,
     '',
     (raw) => raw
   )
   // Search, page and sorting live in the address (#181). The page of an unshared search is left
   // out: without the term it would point somewhere else for the recipient.
-  const [page, setPage] = useUrlState(`${entitiesKey}.page`, 1, parsePage, {
+  const [page, setPage] = useUrlState(`${urlKey}.page`, 1, parsePage, {
     hidden: !!searchText && !shareSearch,
   })
   const [loading, setLoading] = useState(false)
-  const [sortByValue, setSortBy] = useUrlState<string>(`${entitiesKey}.sort`, '', (raw) =>
+  const [sortByValue, setSortBy] = useUrlState<string>(`${urlKey}.sort`, '', (raw) =>
     columns.some((c) => c.sorter && c.key === raw) ? raw : null
   )
   const [sortOrderValue, setSortOrder] = useUrlState<SortOrder | ''>(
-    `${entitiesKey}.order`,
+    `${urlKey}.order`,
     '',
     oneOf<SortOrder>('asc', 'desc'),
     { hidden: !sortByValue }

@@ -70,6 +70,15 @@ export function EntityListHeader(props: EntityListHeaderProps) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [debouncedSearchValue])
 
+  /**
+   * Searches at once (Enter or search button); the debounce then has nothing left to do.
+   * @param value - Search term.
+   */
+  const submitSearch = (value: string) => {
+    lastDebouncedValue.current = value
+    handleSearch(value)
+  }
+
   const renderDescription = function () {
     if (!description) return null
     if (typeof description === 'function') {
@@ -107,7 +116,7 @@ export function EntityListHeader(props: EntityListHeaderProps) {
           size="large"
           value={searchValue}
           onChange={(e) => setSearchValue(e.target.value)}
-          onSearch={handleSearch}
+          onSearch={submitSearch}
         />
         {customFilters && <div>{customFilters}</div>}
       </Space>

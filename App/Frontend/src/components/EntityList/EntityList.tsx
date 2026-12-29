@@ -30,6 +30,7 @@ export function EntityList<TEntity extends { id: number | string }>(
     icon,
     service,
     entitiesKey,
+    urlKey = entitiesKey,
     columns: baseColumns,
     searchPlaceholder,
     shareSearch = false,
@@ -60,21 +61,21 @@ export function EntityList<TEntity extends { id: number | string }>(
   // Mobile card/FAB mode requires renderMobileCard, else the create button would vanish with no FAB.
   const isMobileCardMode = isMobile && !!renderMobileCard
 
-  const { searchText, setSearchText, entities, total, page, setPage, ...list } =
-    useEntityListData<TEntity>({
-      service,
-      defaultPageSize,
-      shareSearch,
-      columns: baseColumns,
-      useYearFilter,
-      currentYear,
-      entitiesKey,
-      entityNamePlural,
-      onLoadComplete,
-      refreshKey: props.refreshKey,
-      t,
-    })
-  const { loading, loadEntities, sortBy, sortOrder, setSort } = list
+  const { searchText, setSearchText, page, setPage, ...list } = useEntityListData<TEntity>({
+    service,
+    defaultPageSize,
+    shareSearch,
+    urlKey,
+    columns: baseColumns,
+    useYearFilter,
+    currentYear,
+    entitiesKey,
+    entityNamePlural,
+    onLoadComplete,
+    refreshKey: props.refreshKey,
+    t,
+  })
+  const { entities, total, loading, loadEntities, sortBy, sortOrder, setSort } = list
   const tracking = useEntityListTracking(entitiesKey, setPage, setSort)
   const handleSearch = function (val: string) {
     tracking.trackSearch(val)
@@ -109,7 +110,6 @@ export function EntityList<TEntity extends { id: number | string }>(
     message,
     t,
   })
-
   const showActionsColumn = !hideEditAction || !hideDeleteAction || !!additionalActions
   const baseColumnsWithActions = useEntityColumns({
     baseColumns,

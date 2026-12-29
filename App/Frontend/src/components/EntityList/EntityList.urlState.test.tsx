@@ -24,7 +24,7 @@ function makeService(total = 25) {
   }
 }
 
-function renderList(service: EntityListService<Row>, shareSearch = false) {
+function renderList(service: EntityListService<Row>, shareSearch = false, urlKey?: string) {
   return render(
     <App>
       <EntityList<Row>
@@ -36,6 +36,7 @@ function renderList(service: EntityListService<Row>, shareSearch = false) {
         columns={[{ title: 'Name', dataIndex: 'name', key: 'name', sorter: true }]}
         searchPlaceholder="search-ph"
         shareSearch={shareSearch}
+        urlKey={urlKey}
       />
     </App>
   )
@@ -112,12 +113,45 @@ describe('EntityList view state in the URL (#181)', () => {
 
     const input = screen.getByPlaceholderText('search-ph')
     fireEvent.change(input, { target: { value: 'Erika' } })
+    fireEvent.keyDown(input, { key: 'Enter', code: 'Enter', charCode: 13 })
     await waitFor(() => expect(service.getAll.mock.calls.at(-1)?.[2]).toBe('Erika'))
     fireEvent.click(await screen.findByRole('button', { name: 'Page 2' }))
     await waitFor(() => expect(service.getAll.mock.calls.at(-1)?.[0]).toBe(2))
 
     expect(window.location.search).not.toContain('Erika')
     expect(params().has('items.page')).toBe(false)
+  })
+
+  it('keeps the page chosen right after an Enter search when the debounce catches up', async () => {
+    const service = makeService()
+    renderList(service)
+    await waitForLoaded()
+
+    const input = screen.getByPlaceholderText('search-ph')
+    fireEvent.change(input, { target: { value: 'Row' } })
+    fireEvent.keyDown(input, { key: 'Enter', code: 'Enter', charCode: 13 })
+    fireEvent.click(await screen.findByRole('button', { name: 'Page 2' }))
+    await new Promise((resolve) => setTimeout(resolve, 600))
+
+    expect(service.getAll.mock.calls.at(-1)?.[0]).toBe(2)
+  })
+
+  it('separates two lists of the same entities by urlKey', async () => {
+    window.history.replaceState({}, '', '/?items.page=2&other.page=3')
+    const service = makeService()
+    renderList(service, false, 'other')
+    await waitForLoaded()
+
+    expect(service.getAll).toHaveBeenNthCalledWith(
+      1,
+      3,
+      10,
+      undefined,
+      undefined,
+      undefined,
+      undefined
+    )
+    expect(params().get('items.page')).toBe('2')
   })
 
   it('shares the search term where the list opts in', async () => {
