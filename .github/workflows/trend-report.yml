@@ -27,7 +27,7 @@ jobs:
     timeout-minutes: 15
     permissions:
       contents: read
-      actions: read # download artifacts of earlier runs
+      actions: read # download artifacts and read job times of earlier runs
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -96,6 +96,23 @@ jobs:
           done
           cat inputs/sources.txt
 
+      # #63: job durations of the last full-suite runs of tests.yml. Nightly
+      # and manual dispatches on dev only (never pull_request output).
+      - name: Collect CI job times
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          runs=$(gh api "repos/${GITHUB_REPOSITORY}/actions/workflows/tests.yml/runs?branch=dev&event=workflow_dispatch&status=success&per_page=5" \
+            --jq '.workflow_runs[].id') || { echo "::warning::could not list tests.yml runs"; runs=""; }
+          for run in $runs; do
+            gh api "repos/${GITHUB_REPOSITORY}/actions/runs/${run}/jobs?per_page=100" \
+              --jq '.jobs[] | select(.conclusion == "success") | {name, conclusion, started_at, completed_at}' \
+              >> inputs/job-times.jsonl || echo "::warning::could not list jobs of run ${run}"
+          done
+          if [ -s inputs/job-times.jsonl ]; then
+            echo "job-times=runs $(echo $runs)" >> inputs/sources.txt
+          fi
+
       - name: Build trend report
         run: |
           args=(--eslint-json App/Frontend/eslint-report.json)
@@ -114,6 +131,7 @@ jobs:
           for svc in backend frontend customer-pwa; do
             opt --trivy-json "inputs/trivy-report-${svc}/trivy-${svc}.json"
           done
+          opt --job-times inputs/job-times.jsonl
           opt --previous inputs/trend-report/trend-report.json
           while IFS= read -r line; do args+=(--source "$line"); done < inputs/sources.txt
           mkdir -p trend

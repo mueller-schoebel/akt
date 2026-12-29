@@ -101,6 +101,29 @@ class TrendReportTest(unittest.TestCase):
         self.assertIn("bandit", report["missing"])
         self.assertIn("trivy", report["missing"])
 
+    def test_job_times_are_the_median_per_job_over_successful_runs(self):
+        def job(name, seconds, conclusion="success"):
+            return json.dumps({"name": name, "conclusion": conclusion, "started_at": "2026-01-01T00:00:00Z",
+                               "completed_at": f"2026-01-01T00:{seconds // 60:02d}:{seconds % 60:02d}Z"})
+
+        jobs = self.write("jobs.jsonl", "\n".join([
+            job("Integration Tests", 200), job("Integration Tests", 100), job("Integration Tests", 400),
+            job("Integration Tests", 1, "skipped"), job("Integration Tests", 1, "cancelled"),
+            job("Frontend Tests (shard 1/3)", 60)]))
+        previous = self.write("prev.json", {"metrics": {"ci_seconds: Integration Tests": {"value": 250}}})
+        code, out = self.run_report("--job-times", jobs, "--previous", previous)
+        self.assertEqual(code, 0, out)
+        report = json.loads(self.out_json.read_text())
+        entry = report["metrics"]["ci_seconds: Integration Tests"]
+        self.assertEqual((entry["value"], entry["trend"]), (200, "better"))
+        self.assertIn("median of 3", entry["source"])
+        self.assertEqual(report["metrics"]["ci_seconds: Frontend Tests (shard 1/3)"]["value"], 60)
+        self.assertNotIn("CI job times", report["missing"])
+
+    def test_missing_job_times_are_na(self):
+        self.assertEqual(self.run_report()[0], 0)
+        self.assertIn("CI job times", json.loads(self.out_json.read_text())["missing"])
+
     def test_bad_input_exits_2(self):
         code, out = self.run_report("--eslint-json", self.write("bad.json", "{nope"))
         self.assertEqual(code, 2)
