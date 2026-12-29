@@ -141,12 +141,16 @@ on:
 - **Release notes** are in the GitHub releases, starting with the first automatic release after 3.11.2. `App/Frontend/CHANGELOG.md` ends at 3.10.0 and is no longer updated; 3.11.0 to 3.11.2 have no notes in this repository. The dashboard's "What's new" list is separate and curated by hand (`changelogEntries.ts`).
 - **Follow-up workflows**: tags and releases created with `GITHUB_TOKEN` do not trigger `push` or `release` workflows. Anything that follows a release must use `workflow_run` on `Release (semantic)`, as `project-status.yml` does.
 
+## Shared setup actions (#29)
+
+`tests.yml` installs Node and Python through two composite actions: `.github/actions/setup-node` (npm cache, `npm ci`, native bindings) and `.github/actions/setup-python` (pip cache, backend requirements). Every job checks out first, because a local action is read from the workspace. Dependabot watches them through `directories` in `.github/dependabot.yml`; a bump that touches an action gets the full suite.
+
 ## Hardening: SHA pins and least privilege (AT-247)
 
 - **Pinned actions**: every `uses:` of a third-party/GitHub action is pinned to a full 40-character commit SHA with the tag as a trailing comment (`uses: actions/checkout@<sha> # v7.0.1`). Local `./` workflows and `docker://...@sha256:` digests are exempt. One version per action across all workflows. For annotated tags, resolve the commit, not the tag object: `gh api repos/<owner>/<repo>/git/ref/tags/<tag>` (if `object.type` is `tag`, follow `git/tags/<sha>` to `.object.sha`). Dependabot's `github-actions` ecosystem (`.github/dependabot.yml`, monthly since #946) keeps SHA + comment up to date.
 - **Least privilege**: every workflow starts with a top-level `permissions: contents: read`; jobs that need more declare it themselves (`codeql`: `security-events: write`; `release`: only `contents: write`, only on the release job).
 - **No context in `run:`**: `github.event.*`, `inputs.*`, `matrix.*` and `github.base_ref` reach shell scripts only through `env:`, never as inline `${{ }}` (script injection).
-- **Guard**: `scripts/ci/check_workflow_hardening.py` (unit tests next to it) fails when a `uses:` is not SHA-pinned or a workflow lacks a top-level `permissions:`. It runs in the `PR Checks (dev)` backend job.
+- **Guard**: `scripts/ci/check_workflow_hardening.py` (unit tests next to it) fails when a `uses:` (in a workflow or in a composite action under `.github/actions/`) is not SHA-pinned or a workflow lacks a top-level `permissions:`. It runs in the `PR Checks (dev)` backend job.
 - A permission regression only shows at runtime (a `403 Resource not accessible by integration`): after changing `permissions:`, watch the first real run of the affected workflow.
 
 ## Make-target drift (AT-315)

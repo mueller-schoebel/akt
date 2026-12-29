@@ -95,7 +95,10 @@ updates:
 
   # GitHub Actions Updates
   - package-ecosystem: 'github-actions'
-    directory: '/'
+    # '/' covers .github/workflows only; the composite actions need their own entry (#29).
+    directories:
+      - '/'
+      - '/.github/actions/*'
     target-branch: 'dev'
     # #946: monthly (first day of the month) to stay inside the CI minutes budget.
     schedule:

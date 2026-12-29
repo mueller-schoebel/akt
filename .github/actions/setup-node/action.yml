@@ -1,0 +1,39 @@
+# Shared Node setup of tests.yml (#29): setup-node with the npm cache, then `npm ci`.
+# A local action needs a checkout first, so every job keeps its own checkout step.
+name: Setup Node and install npm dependencies
+description: Node.js with npm cache, `npm ci --no-optional`, then the named native bindings.
+
+inputs:
+  node-version:
+    description: Node.js version
+    required: true
+  working-directory:
+    description: Directory to run npm in ('.' installs every workspace)
+    required: true
+  native-packages:
+    description: >-
+      Space-separated native bindings that --no-optional skips. Vite 8 builds with Rolldown;
+      Rollup and fallow ship native binaries the same way.
+    default: ''
+
+runs:
+  using: composite
+  steps:
+    - name: Setup Node.js
+      uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+      with:
+        node-version: ${{ inputs.node-version }}
+        cache: 'npm'
+        cache-dependency-path: package-lock.json
+
+    - name: Install npm dependencies
+      shell: bash
+      working-directory: ${{ inputs.working-directory }}
+      env:
+        NATIVE_PACKAGES: ${{ inputs.native-packages }}
+      run: |
+        npm ci --prefer-offline --no-optional
+        # One call per package: a binding that is missing for a version must not block the others.
+        for package in $NATIVE_PACKAGES; do
+          npm install --no-save "$package" || true
+        done
