@@ -23,6 +23,8 @@ from collections.abc import Callable
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
+logger = logging.getLogger(__name__)
+
 # A full client IP may be kept for at most 7 days. The day in between covers the
 # hour a file spans, the interval of the job and a restart of the container.
 CLIENT_IP_LOG_KEEP = timedelta(days=6)
@@ -132,23 +134,29 @@ def purge_client_ip_logs(directory: Path, now: datetime | None = None) -> int:
     """Delete every hourly file that is older than ``CLIENT_IP_LOG_KEEP``.
 
     The age comes from the hour in the file name, i.e. from the oldest possible line.
-    Safe to run in several workers at once.
+    Safe to run in several workers at once. A file that cannot be deleted is logged
+    as an error and does not keep the others; the next run tries it again.
 
     Args:
         directory: The directory of ``ClientIpFileHandler``.
         now: Current time, replaceable in tests.
 
     Returns:
-        int: The number of expired files.
+        int: The number of deleted files.
     """
     cutoff = (now or _utc_now()) - CLIENT_IP_LOG_KEEP
-    expired = 0
+    deleted = 0
     for path in directory.glob("client-ip-*.jsonl"):
         try:
             hour = datetime.strptime(path.name, _FILE_FORMAT).replace(tzinfo=UTC)
         except ValueError:
             continue
-        if hour <= cutoff:
+        if hour > cutoff:
+            continue
+        try:
             path.unlink(missing_ok=True)
-            expired += 1
-    return expired
+        except OSError:
+            logger.exception("Expired client IP log file %s could not be deleted", path.name)
+        else:
+            deleted += 1
+    return deleted

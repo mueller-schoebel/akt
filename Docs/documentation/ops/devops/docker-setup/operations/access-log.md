@@ -6,7 +6,7 @@ test environment runs without Caddy (`deploy.yml` uses only `docker-compose.yml`
 
 ## Format
 
-Every site block in `App/Caddyfile` has a bare `log` directive. The global options then send each request
+Every site block in `App/Caddyfile` imports the snippet `(access_log)`. The global options then send each request
 line to two places:
 
 - **stdout**, with the client IP cut to its network (IPv4 /24, IPv6 /48) and without the port
@@ -15,15 +15,15 @@ line to two places:
 Docker's `json-file` driver stores stdout and stderr. It rotates by size only, so nothing with a full
 client IP may go there (see [Client IPs](#client-ips-where-and-how-long)).
 
-Example (lines are wrapped here; the real line has more `headers` from a browser):
+Example from stdout (lines are wrapped here):
 
 ```json
 {"level":"error","ts":1796824392.99,"logger":"http.log.access","msg":"handled request",
  "request":{"remote_ip":"203.0.113.0","client_ip":"203.0.113.0",
   "proto":"HTTP/2.0","method":"GET","host":"adv.example.test",
-  "uri":"/kunde/org/claim/REDACTED?REDACTED",
-  "headers":{"User-Agent":["Mozilla/5.0 (X11; Linux x86_64) ..."],"Accept":["*/*"]}},
- "bytes_read":0,"user_id":"","duration":0.0015,"size":0,"status":502}
+  "uri":"/kunde/org/claim/REDACTED?REDACTED"},
+ "bytes_read":0,"user_id":"","duration":0.0015,"size":0,"status":502,
+ "user_agent":"Mozilla/5.0 (X11; Linux x86_64) ..."}
 ```
 
 | Field | Meaning |
@@ -32,7 +32,8 @@ Example (lines are wrapped here; the real line has more `headers` from a browser
 | `request.method`, `request.host`, `request.proto` | as sent |
 | `request.uri` | path only; the query string becomes `?REDACTED`, the segment after `/claim/` becomes `REDACTED` |
 | `request.client_ip` | the client IP (masked on stdout, full in the file); equals `remote_ip`, because Caddy is the edge and trusts no proxy in front of it. The backend sees the same address: Caddy overwrites `X-Forwarded-For`, and the backend trusts that header only from Caddy's edge subnet (`TRUSTED_PROXIES`, `trusted_proxy.py`). |
-| `request.headers` | everything except the deleted headers below; `User-Agent` cut to 120 characters |
+| `user_agent` | stdout only, cut to 120 characters |
+| `request.headers` | client IP file only, without the headers named below; `User-Agent` cut to 120 characters |
 | `status`, `duration` (seconds), `size` (response bytes), `bytes_read` (request body bytes) | |
 | `level` | `error` for 5xx, `info` otherwise (Caddy default) |
 
@@ -58,24 +59,28 @@ admin route carries a token in the URL (JWTs travel as header or cookie,
 covers the encodings `cl%61im` and `%2F` as a separator. Other encodings (for example `%63laim`) pass
 through unmasked. Links that the app produces (QR export, ClaimScreen) never use them.
 
-Deleted headers:
+**Request headers on stdout:** none, except the User-Agent. The whole `request>headers` object is deleted,
+because any header can carry a client address (`X-Client-Ip`, `X-Original-Forwarded-For`, ...) and a list
+of known names is never complete. The snippet `(access_log)`, which every site block imports, adds the
+User-Agent back as `user_agent` with `log_append`. Requests to a host without a site block have no
+`user_agent`.
+
+**Request headers in the client IP file:** all except the following, because the file is deleted by age:
 
 - Credentials: `Authorization`, `Proxy-Authorization`, `Cookie`, `X-Csrf-Token`.
 - `Referer`: the same-origin Referer is the full URL, for example a claim link.
 - IP headers that the client can set and that would skew any analysis: `X-Forwarded-For`, `Forwarded`,
   `X-Real-Ip`, `True-Client-Ip`, `Cf-Connecting-Ip`. The trusted value is `client_ip`.
-- All response headers (`resp_headers`, including `Set-Cookie`).
 
-All other request headers stay, because Caddy's filter has only a denylist for single keys. An
-allowlist is possible as a follow-up: delete `request>headers` completely and add the User-Agent back
-with `log_append user_agent {http.request.header.User-Agent}` (tested with Caddy 2.11).
+Response headers (`resp_headers`, including `Set-Cookie`) are in neither log.
 
-The same filter applies to the client IP file. The `fields` block therefore appears twice in the
-Caddyfile; a snippet cannot be imported into the global options. `App/scripts/check_prod_compose.sh`
-fails if the two copies differ in more than the IP mask, if a site block lacks the bare `log`, or if
-`caddy validate` fails with the pinned prod image. It also runs the Caddyfile in that image and checks
-that full IPs appear only in the file and that files past the limit are deleted. The `Edge Config` job in
-`pr-dev-checks.yml` runs it on every PR into `dev` that touches the Caddyfile or a compose file.
+The rules for `request>uri` appear twice in the Caddyfile; a snippet cannot be imported into the global
+options. `App/scripts/check_prod_compose.sh` fails if the two copies differ, if stdout lacks the IP mask
+or keeps the headers, if a site block lacks `import access_log`, or if `caddy validate` fails with the
+pinned prod image. It also runs the Caddyfile in that image and checks that full IPs appear only in the
+file, that an address in an unknown header does not reach stdout, and that files past the limit are
+deleted. The `Edge Config` job in `pr-dev-checks.yml` runs it on every PR into `dev` that touches the
+Caddyfile or a compose file.
 
 **A new route with a secret in its path needs its own `regexp` line** under `request>uri`, in both
 copies.
@@ -120,8 +125,6 @@ request with its status.
 - Under heavy load the Caddy files are also limited by size (400 files of up to 20 MiB before
   compression); then the oldest go first, before the 6 days are over.
   A backend file stops at 10 MiB per hour; further events of that hour are only on stdout, masked.
-- A client can put an address into a header that the filter does not know. Such a header stays in the
-  masked line.
 - Not covered, because it is outside this repository: logs of the host (sshd, fail2ban, journald), the
   proxy in front of the test environment, and copies someone made by hand.
 
@@ -173,24 +176,7 @@ docker exec advent-caddy ls -l /var/log/caddy; docker exec advent-backend ls -l 
 - Legal basis and the sentence for the privacy policy (purpose and retention period) come with #1072.
   The privacy policy is not changed here.
 
-## Rollout
+## Rollout and rollback
 
-- **First rollout of the client IP files:** the new volumes and the new variable change the config of
-  `caddy` and `backend`, so the deploy recreates both and Docker deletes their old logs with full IPs.
-  Check afterwards that no stopped old container is left (`docker ps -a`); its log would stay.
-  A rollback to a version before this change writes full IPs to stdout again.
-- **First rollout of #1070:** the `logging` block changes the config hash of every service. The
-  deploy therefore recreates **all** containers, including db, clamav and docker-proxy, and their
-  previous logs are lost. Deploy outside the December peak. `deploy.sh migrate` waits for db to be
-  healthy (`up --wait`) before the migration starts. clamav is not awaited, because the migration
-  does not need it and its healthcheck can take minutes.
-- **Caddyfile changes:** the Caddyfile is a single-file bind mount. Compose does not recreate Caddy
-  when only the file changes, and a checkout that replaces the file leaves the container on the old
-  inode, so `caddy reload` would read the old content. `deploy.sh release` therefore compares the
-  file's SHA-256 inside the container with the checkout and recreates Caddy if they differ (a few
-  seconds without the edge).
-- **Rollback:** `deploy.sh release` probes the site through Caddy and TLS, and the rollback restores
-  the previous Caddyfile (#91, see
-  [deploy hardening](../../github-actions/deploy-gate/deploy-hardening.md#rollback)). Compose files
-  are not rolled back; by hand: check out the previous files, then
-  `docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d --force-recreate caddy`.
+See [Rollout and Rollback of the Log Configuration](access-log-rollout.md). After a rollback to a version
+before the client IP files, they must be deleted by hand.

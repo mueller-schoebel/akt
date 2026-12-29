@@ -12,13 +12,13 @@
 # Redaction: the whole query string is cut (claim `redirect=`, winning
 # `number=`, name `search=`), everything after `/claim/` on `/kunde` paths is
 # masked (claim_secret; `/api/...claim/<org_slug>` keeps its slug, the secret is
-# in the body), and the headers that carry credentials, a full URL or a
-# client-set IP are deleted. `request>uri` is the raw URI: only the encodings
-# `%61` and `%2f` are covered. A new route with a secret in its path needs its
-# own line in `request>uri`.
-# The `fields` block appears twice: a snippet cannot be imported into the global
+# in the body). stdout has no request headers except the User-Agent; in the file,
+# the headers that carry credentials, a full URL or a client-set IP are deleted.
+# `request>uri` is the raw URI: only the encodings `%61` and `%2f` are covered. A
+# new route with a secret in its path needs its own line in `request>uri`.
+# The `request>uri` rules appear twice: a snippet cannot be imported into the global
 # options, which must come first. App/scripts/check_prod_compose.sh fails if the
-# two copies differ in more than the IP mask, and runs this file to check the logs.
+# two copies differ, and runs this file to check the logs.
 # Ops doc: Docs/documentation/ops/devops/docker-setup/operations/access-log.md
 {
 	# HTTP/3 needs udp/443, which is not published; avoid advertising it.
@@ -41,19 +41,10 @@
 					regexp "\?.*$" "?REDACTED"
 					regexp "(?i)^(/+kunde(?:/|%2f).*?cl(?:a|%61)im(?:/|%2f)+)[^?]*" "${1}REDACTED"
 				}
-				request>headers>Authorization delete
-				request>headers>Proxy-Authorization delete
-				request>headers>Cookie delete
-				request>headers>X-Csrf-Token delete
-				# Same-origin Referer is the full URL (Referrer-Policy in `(security_headers)`), e.g. a claim link.
-				request>headers>Referer delete
-				# Client-controlled; the trusted client IP is `client_ip` (Caddy is the edge).
-				request>headers>X-Forwarded-For delete
-				request>headers>Forwarded delete
-				request>headers>X-Real-Ip delete
-				request>headers>True-Client-Ip delete
-				request>headers>Cf-Connecting-Ip delete
-				request>headers>User-Agent regexp "^(.{0,120}).*$" "${1}"
+				# All of them: any header can carry a client address (X-Client-Ip, ...), and a list of
+				# known names is never complete. `(access_log)` adds the User-Agent back.
+				request>headers delete
+				user_agent regexp "^(.{0,120}).*$" "${1}"
 				resp_headers delete
 			}
 		}
@@ -88,6 +79,8 @@
 				request>headers>X-Real-Ip delete
 				request>headers>True-Client-Ip delete
 				request>headers>Cf-Connecting-Ip delete
+				# `user_agent` holds the same value for stdout.
+				user_agent delete
 				request>headers>User-Agent regexp "^(.{0,120}).*$" "${1}"
 				resp_headers delete
 			}
@@ -109,11 +102,18 @@
 	}
 }
 
+# Access log on, written by the global loggers above. Requests to hosts without a site
+# block are logged too, but without `user_agent`.
+(access_log) {
+	log
+	log_append user_agent {http.request.header.User-Agent}
+}
+
 {$SITE_ADDRESS} {
 	encode zstd gzip
 
 	import security_headers
-	log
+	import access_log
 
 	# Customer PWA is built with base '/kunde/' but its nginx serves it at '/'.
 	redir /kunde /kunde/ permanent
@@ -156,7 +156,7 @@
 {$LEGACY_ADDRESS:http://legacy.invalid} {
 	import security_headers
 	# Old printed QR codes still land here with full claim links.
-	log
+	import access_log
 	# 308 keeps the method (POST stays POST) for old API/PWA clients.
 	redir https://{$SITE_ADDRESS}{uri} 308
 }

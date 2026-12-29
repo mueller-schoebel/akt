@@ -4,6 +4,7 @@ import json
 import logging
 import stat
 from datetime import UTC, datetime, timedelta
+from pathlib import Path
 
 import pytest
 
@@ -97,6 +98,25 @@ def test_purge_deletes_by_the_hour_in_the_name_and_keeps_other_files(tmp_path):
     assert purge_client_ip_logs(tmp_path, now=NOW) == 1
     assert not expired.exists()
     assert kept.exists() and foreign.exists()
+
+
+def test_purge_continues_after_a_file_that_cannot_be_deleted(tmp_path, monkeypatch, caplog):
+    names = [f"client-ip-{NOW - timedelta(days=day):%Y-%m-%dT%H}.jsonl" for day in (7, 8, 9)]
+    for name in names:
+        (tmp_path / name).touch()
+    unlink = Path.unlink
+
+    def failing_unlink(path, missing_ok=False):
+        if path.name == names[1]:
+            raise PermissionError("read-only")
+        unlink(path, missing_ok=missing_ok)
+
+    monkeypatch.setattr(Path, "unlink", failing_unlink)
+
+    assert purge_client_ip_logs(tmp_path, now=NOW) == 2
+    assert [path.name for path in tmp_path.iterdir()] == [names[1]]
+    [record] = [r for r in caplog.records if r.levelno == logging.ERROR]
+    assert names[1] in record.getMessage()
 
 
 def test_purge_without_directory_is_a_no_op(tmp_path):
