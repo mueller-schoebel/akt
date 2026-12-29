@@ -11,11 +11,15 @@ This is the format Splunk's default `_json` sourcetype field-extracts
 without any custom `props.conf`/`transforms.conf`. `LOG_FORMAT=console`
 (the local-dev default, see `app/core/config/config.py`) switches to plain
 text instead, since JSON lines are hard to read in a terminal.
+
+A `client_ip` is masked on this stream. The full address goes only to the hourly
+files in `CLIENT_IP_LOG_DIR`, see `app/core/shared/utils/client_ip_log.py`.
 """
 
 import logging
 import time
 import uuid
+from pathlib import Path
 from typing import Any
 
 from flask import Flask, Response, g, has_request_context, request
@@ -23,6 +27,7 @@ from flask_jwt_extended import get_jwt
 from pythonjsonlogger.json import JsonFormatter
 
 from app.core.config.constants import LOG_EVENT_API_REQUEST, RETENTION_AUDIT_LOGGER
+from app.core.shared.utils.client_ip_log import ClientIpFileHandler, MaskClientIpFilter
 
 _CONSOLE_FORMAT = "%(asctime)s %(levelname)s %(name)s: %(message)s"
 _JSON_FMT = "%(asctime)s %(levelname)s %(name)s %(message)s"
@@ -106,33 +111,45 @@ def configure_logging(app: Flask, config_name: str | None) -> None:
     log_level = app.config.get("LOG_LEVEL", "INFO")
     log_format = app.config.get("LOG_FORMAT", "json")
 
+    json_formatter = JsonFormatter(
+        _JSON_FMT,
+        rename_fields={
+            "asctime": "timestamp",
+            "levelname": "level",
+            "name": "logger",
+        },
+        static_fields={
+            "service": "tombola-backend",
+            "environment": config_name,
+            "version": __version__,
+        },
+    )
     handler = logging.StreamHandler()
-    if log_format == "console":
-        handler.setFormatter(logging.Formatter(_CONSOLE_FORMAT))
-    else:
-        handler.setFormatter(
-            JsonFormatter(
-                _JSON_FMT,
-                rename_fields={
-                    "asctime": "timestamp",
-                    "levelname": "level",
-                    "name": "logger",
-                },
-                static_fields={
-                    "service": "tombola-backend",
-                    "environment": config_name,
-                    "version": __version__,
-                },
-            )
-        )
+    handler.setFormatter(logging.Formatter(_CONSOLE_FORMAT) if log_format == "console" else json_formatter)
     handler.addFilter(RequestContextFilter())
+    handler.addFilter(MaskClientIpFilter())
+    handlers: list[logging.Handler] = [handler]
+
+    client_ip_log_error: OSError | None = None
+    if directory := app.config.get("CLIENT_IP_LOG_DIR"):
+        try:
+            file_handler = ClientIpFileHandler(Path(directory))
+        except OSError as error:  # a broken volume must not stop the app
+            client_ip_log_error = error
+        else:
+            file_handler.setFormatter(json_formatter)
+            file_handler.addFilter(RequestContextFilter())
+            handlers.append(file_handler)
 
     # `retention.audit` (deletion/retention runs, ids only) sits outside the `app`
     # tree; without its own handler and level its INFO lines were lost (SD-20, #1069).
     for logger in (app.logger, logging.getLogger(RETENTION_AUDIT_LOGGER)):
-        logger.handlers = [handler]
+        logger.handlers = list(handlers)
         logger.setLevel(log_level)
         logger.propagate = False
+
+    if client_ip_log_error is not None:
+        app.logger.error("CLIENT_IP_LOG_DIR is not usable, full client IPs are not logged: %s", client_ip_log_error)
 
 
 def register_request_logging_hooks(app: Flask) -> None:

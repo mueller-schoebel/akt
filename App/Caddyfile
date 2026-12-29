@@ -1,25 +1,74 @@
-# Log redaction (#1070, SD-11). It applies to every log line that carries a
-# request: the access log (stdout, `(access_log)` below) and Caddy's own error
-# log `http.log.error` (stderr, e.g. a 502 while the backend restarts). Docker
-# stores both streams. The whole query string is cut (claim `redirect=`, winning
+# Logs (#1070, SD-11). Full client IPs are kept for at most 7 days, so they go only to
+# `client-ip.log`: Caddy starts a new file every hour and deletes files 6 days after they were
+# closed. stdout is rotated by Docker by size, not by age, so its access lines carry only the
+# network of the address (/24, /48).
+#   log default    stderr: Caddy's own runtime log, no requests
+#   log access     stdout: one access line per request, masked IP
+#   log client_ip  file:   the same lines with the full IP, plus everything else under `http.log`,
+#                  `http.handlers` and `http.stdlib` (e.g. a 502 while the backend restarts), because
+#                  those lines can name the client address in free text
+# A logger that is included in a named log is excluded from `default` by Caddy.
+#
+# Redaction: the whole query string is cut (claim `redirect=`, winning
 # `number=`, name `search=`), everything after `/claim/` on `/kunde` paths is
 # masked (claim_secret; `/api/...claim/<org_slug>` keeps its slug, the secret is
 # in the body), and the headers that carry credentials, a full URL or a
 # client-set IP are deleted. `request>uri` is the raw URI: only the encodings
 # `%61` and `%2f` are covered. A new route with a secret in its path needs its
 # own line in `request>uri`.
-# The `fields` block appears twice (here and in `(access_log)`): a snippet cannot
-# be imported into the global options, which must come first.
-# App/scripts/check_prod_compose.sh fails if the two copies differ.
+# The `fields` block appears twice: a snippet cannot be imported into the global
+# options, which must come first. App/scripts/check_prod_compose.sh fails if the
+# two copies differ in more than the IP mask, and runs this file to check the logs.
 # Ops doc: Docs/documentation/ops/devops/docker-setup/operations/access-log.md
 {
 	# HTTP/3 needs udp/443, which is not published; avoid advertising it.
 	servers {
 		protocols h1 h2
 	}
-	# Runtime and error log (stderr).
 	log default {
 		output stderr
+	}
+	log access {
+		include http.log.access
+		output stdout
+		format filter {
+			wrap json
+			fields {
+				request>remote_ip ip_mask 24 48
+				request>client_ip ip_mask 24 48
+				request>remote_port delete
+				request>uri multi_regexp {
+					regexp "\?.*$" "?REDACTED"
+					regexp "(?i)^(/+kunde(?:/|%2f).*?cl(?:a|%61)im(?:/|%2f)+)[^?]*" "${1}REDACTED"
+				}
+				request>headers>Authorization delete
+				request>headers>Proxy-Authorization delete
+				request>headers>Cookie delete
+				request>headers>X-Csrf-Token delete
+				# Same-origin Referer is the full URL (Referrer-Policy in `(security_headers)`), e.g. a claim link.
+				request>headers>Referer delete
+				# Client-controlled; the trusted client IP is `client_ip` (Caddy is the edge).
+				request>headers>X-Forwarded-For delete
+				request>headers>Forwarded delete
+				request>headers>X-Real-Ip delete
+				request>headers>True-Client-Ip delete
+				request>headers>Cf-Connecting-Ip delete
+				request>headers>User-Agent regexp "^(.{0,120}).*$" "${1}"
+				resp_headers delete
+			}
+		}
+	}
+	log client_ip {
+		include http.log http.handlers http.stdlib
+		output file /var/log/caddy/client-ip.log {
+			# Hourly by the clock. Files are deleted at the first rotation after `roll_keep_for`
+			# (whole days), so a line lives for 6 days and at most about 2 hours.
+			roll_minutes 0
+			roll_keep_for 6d
+			# Disk limit under load: the oldest files go first.
+			roll_size 20MiB
+			roll_keep 400
+		}
 		format filter {
 			wrap json
 			fields {
@@ -60,43 +109,11 @@
 	}
 }
 
-# JSON access log on stdout: Docker's json-file rotation in docker-compose.prod.yml
-# caps it, and Vector (#1071) will read it from there. Raw client IPs stay in it
-# until rotation drops them; Vector pseudonymizes later. Same `fields` as above.
-(access_log) {
-	log {
-		output stdout
-		format filter {
-			wrap json
-			fields {
-				request>uri multi_regexp {
-					regexp "\?.*$" "?REDACTED"
-					regexp "(?i)^(/+kunde(?:/|%2f).*?cl(?:a|%61)im(?:/|%2f)+)[^?]*" "${1}REDACTED"
-				}
-				request>headers>Authorization delete
-				request>headers>Proxy-Authorization delete
-				request>headers>Cookie delete
-				request>headers>X-Csrf-Token delete
-				# Same-origin Referer is the full URL (Referrer-Policy in `(security_headers)`), e.g. a claim link.
-				request>headers>Referer delete
-				# Client-controlled; the trusted client IP is `client_ip` (Caddy is the edge).
-				request>headers>X-Forwarded-For delete
-				request>headers>Forwarded delete
-				request>headers>X-Real-Ip delete
-				request>headers>True-Client-Ip delete
-				request>headers>Cf-Connecting-Ip delete
-				request>headers>User-Agent regexp "^(.{0,120}).*$" "${1}"
-				resp_headers delete
-			}
-		}
-	}
-}
-
 {$SITE_ADDRESS} {
 	encode zstd gzip
 
 	import security_headers
-	import access_log
+	log
 
 	# Customer PWA is built with base '/kunde/' but its nginx serves it at '/'.
 	redir /kunde /kunde/ permanent
@@ -139,7 +156,7 @@
 {$LEGACY_ADDRESS:http://legacy.invalid} {
 	import security_headers
 	# Old printed QR codes still land here with full claim links.
-	import access_log
+	log
 	# 308 keeps the method (POST stays POST) for old API/PWA clients.
 	redir https://{$SITE_ADDRESS}{uri} 308
 }

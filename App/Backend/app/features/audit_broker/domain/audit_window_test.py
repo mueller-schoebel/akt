@@ -150,3 +150,13 @@ def test_revoke_deletes_the_audit_customers_push_subscriptions(app):
         assert [s.endpoint for s in PushSubscription.query.all()] == ["https://push.example/b"]
     finally:
         cleanup_audit_orgs()
+
+
+def test_failed_attempts_do_not_store_the_client_ip(app):
+    """The counter key has no expiry, so it must not contain the address."""
+    audit_window.register_failed_attempt("203.0.113.77")
+    audit_window.register_failed_attempt("203.0.113.77")
+    audit_window.register_failed_attempt("203.0.113.78")
+    rows = AppSetting.query.filter(AppSetting.key.startswith(audit_window.FAILED_PREFIX)).all()
+    assert sorted(row.value for row in rows) == ["1", "2"]
+    assert not any("203.0.113" in row.key for row in rows)
