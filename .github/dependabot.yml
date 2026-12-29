@@ -58,6 +58,9 @@ updates:
         update-types: ['version-update:semver-minor', 'version-update:semver-patch']
       - dependency-name: '@vitest/coverage-v8'
         update-types: ['version-update:semver-minor', 'version-update:semver-patch']
+      # The Node types follow the runtime (Node 22, .nvmrc); see the docker entries (#104).
+      - dependency-name: '@types/node'
+        update-types: ['version-update:semver-major']
 
   # Backend Dependencies (uv hash locks, issue #69). Not 'pip': that updater runs pip-compile, which
   # drops the platform markers of the universal locks, so `pip install --require-hashes` fails.
@@ -138,6 +141,10 @@ updates:
       - 'docker'
       - 'backend'
     rebase-strategy: 'disabled' # #946, see the npm entry
+    ignore:
+      # Runtime versions change together in images, CI, locks and tooling, never image by image (#104).
+      - dependency-name: 'python'
+        update-types: ['version-update:semver-major', 'version-update:semver-minor']
 
   # Docker base images (frontend) (#1081): monthly, one open PR, same budget rules as above.
   - package-ecosystem: 'docker'
@@ -157,6 +164,10 @@ updates:
       - 'docker'
       - 'frontend'
     rebase-strategy: 'disabled' # #946, see the npm entry
+    ignore:
+      # Runtime versions change together (#104), see the backend entry. nginx updates stay enabled.
+      - dependency-name: 'node'
+        update-types: ['version-update:semver-major', 'version-update:semver-minor']
 
   # Docker base images (pwa) (#1081): monthly, one open PR, same budget rules as above.
   - package-ecosystem: 'docker'
@@ -176,6 +187,10 @@ updates:
       - 'docker'
       - 'pwa'
     rebase-strategy: 'disabled' # #946, see the npm entry
+    ignore:
+      # Runtime versions change together (#104), see the backend entry. nginx updates stay enabled.
+      - dependency-name: 'node'
+        update-types: ['version-update:semver-major', 'version-update:semver-minor']
 
   # Docker Compose images (postgres, clamav, caddy ...) (#1081)
   - package-ecosystem: 'docker-compose'
