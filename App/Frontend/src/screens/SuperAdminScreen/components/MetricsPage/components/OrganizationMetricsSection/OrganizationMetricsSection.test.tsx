@@ -41,6 +41,7 @@ function buildOrganization(fields: Partial<OrganizationMetrics> = {}): Organizat
       'item.created': { total: 42, weeks: [40, 2, 0] },
       'donator.created': { total: 3, weeks: [3, 0, 0] },
       'customer.created': { total: null, weeks: [8, null, 0] },
+      'export.created': { total: 17, weeks: [0, 17, 0] },
     },
     ...fields,
   }
@@ -82,6 +83,8 @@ describe('OrganizationMetricsSection', () => {
     expect(within(row).getByText('6-20')).toBeInTheDocument()
     expect(within(row).getByText('42')).toBeInTheDocument()
     expect(within(row).getByText('mind. 9')).toBeInTheDocument()
+    expect(screen.getAllByText('Exporte').length).toBeGreaterThan(0)
+    expect(within(row).getByText('17')).toBeInTheDocument()
   })
 
   it('expands to single weeks, newest first, with withheld counts marked', async () => {
@@ -96,6 +99,21 @@ describe('OrganizationMetricsSection', () => {
     const previous = current.nextElementSibling as HTMLElement
     expect(within(previous).getByText('21.12.2026')).toBeInTheDocument()
     expect(within(previous).getByText('< 5')).toBeInTheDocument()
+    expect(within(previous).getByText('17')).toBeInTheDocument()
+  })
+
+  it.each([
+    ['de', /nur in dieser Ansicht/, /Exporte werden erst seit Einführung/],
+    ['en', /only in this view/, /Exports are counted only since/],
+  ])('says in %s what the figures do not cover', async (language, scope, exports) => {
+    await i18n.changeLanguage(language)
+    serve([])
+
+    render(<OrganizationMetricsSection />, { wrapper: TestWrapper })
+
+    expect(await screen.findByText(scope)).toBeInTheDocument()
+    expect(screen.getByText(exports)).toBeInTheDocument()
+    await waitUntilLoaded()
   })
 
   it('filters by name', async () => {

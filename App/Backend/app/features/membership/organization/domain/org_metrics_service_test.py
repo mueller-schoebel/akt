@@ -19,6 +19,7 @@ from app.features.membership.organization.domain.usage_event_service import (
     EVENT_CUSTOMER_CREATED,
     EVENT_DONATOR_CREATED,
     EVENT_DRAW_STARTED,
+    EVENT_EXPORT_CREATED,
     EVENT_ITEM_CREATED,
     EVENT_LOGIN,
 )
@@ -115,6 +116,7 @@ class TestOrganizations:
             EVENT_ITEM_CREATED,
             EVENT_DONATOR_CREATED,
             EVENT_CUSTOMER_CREATED,
+            EVENT_EXPORT_CREATED,
         }
         assert all(s == {"total": 0, "weeks": [0] * 12} for s in row["metrics"].values())
 
@@ -153,6 +155,16 @@ class TestDisclosureRules:
 
         assert series["weeks"][-3:] == [0, None, 5]
         assert series["total"] is None, "an exact total would reveal the withheld week"
+
+    def test_exports_are_counted_exactly_and_are_an_action(self):
+        """Exports are the organization's own actions, not a count of customers."""
+        org = _org("exports")
+        _events(org, EVENT_EXPORT_CREATED, THIS_MONDAY, count=1)
+
+        row = _only_row()
+
+        assert row["metrics"][EVENT_EXPORT_CREATED] == {"total": 1, "weeks": [0] * 11 + [1]}
+        assert row["last_action_week"] == "2027-01-11"
 
     def test_customer_total_is_shown_when_no_week_is_withheld(self):
         """Without a withheld week the total reveals nothing new."""

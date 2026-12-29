@@ -2,7 +2,8 @@
  * OrganizationMetricsSection Component
  * Usage counts per organization over the last 12 weeks, expandable to single
  * weeks. Read only. The backend already withholds small customer counts and
- * exact login numbers; this component only displays what it receives.
+ * exact login numbers in this response (other Super Admin views show exact
+ * figures); this component only displays what it receives.
  */
 
 import { useTranslation } from 'react-i18next'

@@ -11,7 +11,13 @@ applied here, never in the client:
   (``None``), and so is the total that would reveal them.
 - Logins often belong to a single person, so they are reported as a class over
   ``LOGIN_WINDOW_DAYS`` and count neither as weekly figure nor as last action.
+- Exports are counted exactly, like the organization's other actions, and only
+  since the event type exists: earlier weeks read 0.
 - Demo organizations are left out (decision F1), as are soft-deleted ones.
+
+Withholding applies to this view only. Other Super-Admin views show exact
+figures on purpose (organization list, platform totals; maintainer decision
+2026-12-29), so it is no guarantee that a figure is unknown to the reader.
 """
 
 from collections import defaultdict
@@ -31,6 +37,7 @@ from app.features.membership.organization.domain.usage_event_service import (
     EVENT_CUSTOMER_CREATED,
     EVENT_DONATOR_CREATED,
     EVENT_DRAW_STARTED,
+    EVENT_EXPORT_CREATED,
     EVENT_ITEM_CREATED,
     EVENT_LOGIN,
 )
@@ -58,6 +65,7 @@ WEEKLY_METRICS = (
     WeeklyMetric(EVENT_ITEM_CREATED),
     WeeklyMetric(EVENT_DONATOR_CREATED),
     WeeklyMetric(EVENT_CUSTOMER_CREATED, min_group_size=MIN_GROUP_SIZE),
+    WeeklyMetric(EVENT_EXPORT_CREATED),
 )
 _WEEKLY_EVENT_TYPES = [metric.event_type for metric in WEEKLY_METRICS]
 

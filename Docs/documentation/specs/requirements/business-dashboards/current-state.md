@@ -62,10 +62,9 @@ Jahresvergleich oder Dokumentationsstand.
   `BE/tombola/item/api/item_routes.py:112`, `BE/membership/donator/api/routes.py:90`,
   `BE/membership/customer/api/routes.py:120`, `BE/membership/auth/api/routes.py:117`.
 - Kein `is_demo`-Filter in der Aggregation (`usage_event_service.py:70-88`).
-- `export.created` (#1084) ist **kein** Usage-Event, sondern nur eine Logzeile
-  (`BE/tombola/export/domain/export_audit.py:146`, Konstante
-  `App/Backend/app/core/config/constants.py:160`). Exportzählwerte sind heute nur über die
-  Logpipeline (#935) auswertbar, nicht per SQL.
+- `export.created`: seit 2026-12-29 auch ein Usage-Event (nur Org und Jahr), geschrieben in
+  `BE/tombola/export/domain/export_audit.py` neben der gleichnamigen Logzeile (#1084). Exporttyp und
+  Umfang stehen nur im Log.
 
 ## 4. Datenlage im Domänenmodell
 
@@ -83,7 +82,7 @@ Jahresvergleich oder Dokumentationsstand.
 | Benachrichtigung | `notification_log`, `BE/tombola/draw/domain/notification_log_model.py:31-43` | `notified_date`, `notification_type` (`win`, `door_open`) | - |
 | Organisation | `organizations`, `ORG/domain/organization_model.py:50-98` | `created_at`, `deleted_at`, `is_demo`, `pwa_enabled`, Aufbewahrungsmonate | - |
 | Benutzer | `user`, `BE/membership/auth/domain/user_model.py:29-49` | `organization_id`, `role`, `is_active`, `last_login` | - |
-| Exporte | nur Log `export.created` | Typ, Umfang, Jahr | keine DB-Spur |
+| Exporte | `usage_events` und Log `export.created` | Anzahl je Org und Jahr; Typ, Umfang nur im Log | kein Typ in der DB |
 
 **Steuer-Dokumentation**: Es gibt keinen Steuer-Export im Code; `business-requirements.md` führt
 ihn als ⏳. Vorhanden sind die Ordnungsamt-Listen `ordnungsamt_vorher` und `ordnungsamt_nacher`
