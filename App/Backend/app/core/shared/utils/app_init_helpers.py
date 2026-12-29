@@ -42,13 +42,13 @@ def register_standard_routes(app: Flask, config_name: str | None) -> None:
         }
         try:
             db.session.execute(text("SELECT 1"))
-        except Exception as e:  # noqa: BLE001
+        except Exception:  # noqa: BLE001
             app.logger.exception(
                 "Health check failed - Database error",
                 extra={"event": LOG_EVENT_HEALTH_CHECK_FAILED},
             )
             status["status"] = "unhealthy"
-            status["checks"]["database"] = f"error: {str(e)}"
+            status["checks"]["database"] = "error"
             return status, 503
 
         return status, 200

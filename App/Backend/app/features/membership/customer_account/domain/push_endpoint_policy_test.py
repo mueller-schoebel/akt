@@ -175,4 +175,6 @@ class TestAllowlistConfig:
         monkeypatch.setitem(app.config, _KEY, "")
         with app.app_context(), caplog.at_level(logging.INFO, logger=push_endpoint_policy.__name__):
             log_effective_push_hosts()
-        assert "fcm.googleapis.com" in caplog.text
+        assert [r.getMessage() for r in caplog.records if r.name == push_endpoint_policy.__name__] == [
+            f"Push endpoint host allowlist: {', '.join(DEFAULT_ALLOWED_PUSH_HOSTS)}"
+        ]

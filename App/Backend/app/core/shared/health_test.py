@@ -20,7 +20,8 @@ def test_health_check_db_failure(client, mocker):
     assert response.status_code == 503
     data = response.get_json()
     assert data["status"] == "unhealthy"
-    assert "Database down" in data["checks"]["database"]
+    assert data["checks"]["database"] == "error"
+    assert "Database down" not in response.get_data(as_text=True)
 
 
 def test_api_health_check_success(client):
