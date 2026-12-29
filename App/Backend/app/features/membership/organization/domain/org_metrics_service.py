@@ -15,9 +15,8 @@ applied here, never in the client:
   since the event type exists: earlier weeks read 0.
 - Demo organizations are left out (decision F1), as are soft-deleted ones.
 
-Withholding applies to this view only. Other Super-Admin views show exact
-figures on purpose (organization list, platform totals; maintainer decision
-2026-12-29), so it is no guarantee that a figure is unknown to the reader.
+Withholding applies to this view only; other Super-Admin views show exact
+figures (maintainer decision 2026-12-29).
 """
 
 from collections import defaultdict
