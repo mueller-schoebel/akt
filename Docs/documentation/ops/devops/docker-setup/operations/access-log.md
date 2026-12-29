@@ -1,4 +1,4 @@
-# Caddy Access Log and Docker Log Rotation
+# Caddy Access Log, Client IP Files and Docker Log Rotation
 
 Issue #1070 (step c1 of #935). Data source for SD-11 and rule R8 in the
 detection catalog. Production only: the
@@ -6,20 +6,24 @@ test environment runs without Caddy (`deploy.yml` uses only `docker-compose.yml`
 
 ## Format
 
-Caddy writes one JSON line per request to **stdout** (`(access_log)` snippet in `App/Caddyfile`, imported
-by the site block and the legacy-domain block). Its own runtime and error log stays on stderr
-(global `log default`). Docker's `json-file` driver stores both, so `docker logs` reads them and Vector
-(#1071) can pick them up later without a volume or file permissions.
+Every site block in `App/Caddyfile` imports the snippet `(access_log)`. The global options then send each request
+line to two places:
 
-Example (lines are wrapped here; the real line has more `headers` from a browser):
+- **stdout**, with the client IP cut to its network (IPv4 /24, IPv6 /48) and without the port
+- **`/var/log/caddy/client-ip.log`** in the volume `caddy_client_ip_logs`, with the full client IP
+
+Docker's `json-file` driver stores stdout and stderr. It rotates by size only, so nothing with a full
+client IP may go there (see [Client IPs](#client-ips-where-and-how-long)).
+
+Example from stdout (lines are wrapped here):
 
 ```json
-{"level":"error","ts":1796824392.99,"logger":"http.log.access.log0","msg":"handled request",
- "request":{"remote_ip":"203.0.113.7","remote_port":"35272","client_ip":"203.0.113.7",
+{"level":"error","ts":1796824392.99,"logger":"http.log.access","msg":"handled request",
+ "request":{"remote_ip":"203.0.113.0","client_ip":"203.0.113.0",
   "proto":"HTTP/2.0","method":"GET","host":"adv.example.test",
-  "uri":"/kunde/org/claim/REDACTED?REDACTED",
-  "headers":{"User-Agent":["Mozilla/5.0 (X11; Linux x86_64) ..."],"Accept":["*/*"]}},
- "bytes_read":0,"user_id":"","duration":0.0015,"size":0,"status":502}
+  "uri":"/kunde/org/claim/REDACTED?REDACTED"},
+ "bytes_read":0,"user_id":"","duration":0.0015,"size":0,"status":502,
+ "user_agent":"Mozilla/5.0 (X11; Linux x86_64) ..."}
 ```
 
 | Field | Meaning |
@@ -27,8 +31,9 @@ Example (lines are wrapped here; the real line has more `headers` from a browser
 | `ts` | Unix time (seconds, float) |
 | `request.method`, `request.host`, `request.proto` | as sent |
 | `request.uri` | path only; the query string becomes `?REDACTED`, the segment after `/claim/` becomes `REDACTED` |
-| `request.client_ip` | the client IP; equals `remote_ip`, because Caddy is the edge and trusts no proxy in front of it. The backend sees the same address: Caddy overwrites `X-Forwarded-For`, and the backend trusts that header only from Caddy's edge subnet (`TRUSTED_PROXIES`, `trusted_proxy.py`). |
-| `request.headers` | everything except the deleted headers below; `User-Agent` cut to 120 characters |
+| `request.client_ip` | the client IP (masked on stdout, full in the file); equals `remote_ip`, because Caddy is the edge and trusts no proxy in front of it. The backend sees the same address: Caddy overwrites `X-Forwarded-For`, and the backend trusts that header only from Caddy's edge subnet (`TRUSTED_PROXIES`, `trusted_proxy.py`). |
+| `user_agent` | stdout only, cut to 120 characters |
+| `request.headers` | client IP file only, without the headers named below; `User-Agent` cut to 120 characters |
 | `status`, `duration` (seconds), `size` (response bytes), `bytes_read` (request body bytes) | |
 | `level` | `error` for 5xx, `info` otherwise (Caddy default) |
 
@@ -54,25 +59,28 @@ admin route carries a token in the URL (JWTs travel as header or cookie,
 covers the encodings `cl%61im` and `%2F` as a separator. Other encodings (for example `%63laim`) pass
 through unmasked. Links that the app produces (QR export, ClaimScreen) never use them.
 
-Deleted headers:
+**Request headers on stdout:** none, except the User-Agent. The whole `request>headers` object is deleted,
+because any header can carry a client address (`X-Client-Ip`, `X-Original-Forwarded-For`, ...) and a list
+of known names is never complete. The snippet `(access_log)`, which every site block imports, adds the
+User-Agent back as `user_agent` with `log_append`. Requests to a host without a site block have no
+`user_agent`.
+
+**Request headers in the client IP file:** all except the following, because the file is deleted by age:
 
 - Credentials: `Authorization`, `Proxy-Authorization`, `Cookie`, `X-Csrf-Token`.
 - `Referer`: the same-origin Referer is the full URL, for example a claim link.
 - IP headers that the client can set and that would skew any analysis: `X-Forwarded-For`, `Forwarded`,
   `X-Real-Ip`, `True-Client-Ip`, `Cf-Connecting-Ip`. The trusted value is `client_ip`.
-- All response headers (`resp_headers`, including `Set-Cookie`).
 
-All other request headers stay, because Caddy's filter has only a denylist for single keys. An
-allowlist is possible as a follow-up: delete `request>headers` completely and add the User-Agent back
-with `log_append user_agent {http.request.header.User-Agent}` (tested with Caddy 2.11).
+Response headers (`resp_headers`, including `Set-Cookie`) are in neither log.
 
-The same filter applies to Caddy's error log `http.log.error` on stderr. Each failed proxy attempt
-(for example a 502 while the backend restarts during a deploy) writes the full request there. The
-`fields` block therefore appears twice in the Caddyfile: in the global `log default` and in
-`(access_log)`. A snippet cannot be imported into the global options.
-`App/scripts/check_prod_compose.sh` fails if the two copies differ, if a site block lacks
-`import access_log`, or if `caddy validate` fails with the pinned prod image. The `Edge Config` job in
-`pr-dev-checks.yml` runs it on every PR into `dev` that touches the Caddyfile or a compose file.
+The rules for `request>uri` appear twice in the Caddyfile; a snippet cannot be imported into the global
+options. `App/scripts/check_prod_compose.sh` fails if the two copies differ, if stdout lacks the IP mask
+or keeps the headers, if a site block lacks `import access_log`, or if `caddy validate` fails with the
+pinned prod image. It also runs the Caddyfile in that image and checks that full IPs appear only in the
+file, that an address in an unknown header does not reach stdout, and that files past the limit are
+deleted. The `Edge Config` job in `pr-dev-checks.yml` runs it on every PR into `dev` that touches the
+Caddyfile or a compose file.
 
 **A new route with a secret in its path needs its own `regexp` line** under `request>uri`, in both
 copies.
@@ -81,89 +89,94 @@ copies.
 `nginx.conf` files), so Caddy is the only source of request lines. Before, the image's default log
 wrote the query string, `Referer` and `X-Forwarded-For` to stdout, and in the PWA the claim secret.
 nginx keeps its error log on stderr (`error_log`, unchanged). On error-level events that log still holds
-the client IP, the request line with the query string, and the `Referer`. Tested locally: an image
+the address of the peer (in production that is Caddy, not the client: no `real_ip` is configured), the request line with the query string, and the `Referer`. Tested locally: an image
 without `index.html` answers the claim path with a redirect-cycle error (500), and that line carries all
 three. With the stock `index.html`, the claim path logs nothing, because `try_files` falls back to it.
 
-## Both streams contain raw IPs
+## Client IPs: where and how long
 
-| Stream | Content |
-|---|---|
-| stdout | access log, one line per request to the site or legacy address |
-| stderr | Caddy's runtime and error log, with the same filter: `http.log.error` lines, certificate events, and access lines of the logger `http.log.access` (no suffix) for requests to hosts that no site block serves, for example port 80 with a bare IP or an unknown `Host`. These also carry the **raw client IP**. |
+Maintainer decision (2026-12-29): a full client IP is kept for at most 7 days and is replaced afterwards.
+The user id stays, for the investigation of incidents. Implementation: the long-lived log gets the masked
+address from the start, and the full address exists only in files that are deleted by age. After the
+deletion, only the masked line is left.
 
-`http.stdlib` lines such as `TLS handshake error from <IP>` are logged at debug level in Caddy 2.11,
-so they do not appear at the default level (checked locally). They would appear, with the IP, if
-someone set `level DEBUG`. Retention and privacy therefore apply to both streams.
-
-## Rotation and retention
-
-`logging` in the compose files, `json-file` driver:
-
-| Service | Limit | Why |
+| Place | Client IP | Deleted |
 |---|---|---|
-| `caddy` (`docker-compose.prod.yml`) | `max-size: 20m`, `max-file: 5` (100 MB, both streams) | about 7 days at the December peak, see below |
-| all others (`x-logging` in `docker-compose.yml`) | `max-size: 10m`, `max-file: 3` (30 MB) | backend JSON events, also with raw IPs in `auth.*` and `jwt.*` |
+| Caddy stdout (access lines) | masked | by size, 100 MB |
+| Caddy stderr (runtime log: certificates, start) | none | by size, same 100 MB |
+| Caddy `client-ip.log`, volume `caddy_client_ip_logs`: access lines, plus the error lines of `http.log.error`, `http.handlers` and `http.stdlib` | **full** | a new file every hour, deleted 6 days after it was closed; a line lives at most about 6 days and 2 hours |
+| Backend stdout (`auth.*`, `jwt.*`, `customer_claim.*`, `demo.*`, exports and other events with `client_ip`) | masked | by size, 30 MB |
+| Backend `client-ip-<hour>.jsonl`, volume `client_ip_logs` (`CLIENT_IP_LOG_DIR`): the same events | **full** | 6 days after the start of the hour, by an hourly job in the backend that also runs at each start |
+| Database, failed keys of the audit broker (test environment only) | keyed hash | when the audit window is opened or the key changes. Rows from before this change hold the full address until then |
+| Rate limiter | full, in memory only | with the process |
+
+Caddy's error lines (for example a 502 while the backend restarts) can name the client address in free
+text, which no field filter reaches. They are therefore only in the file. The container log still shows the
+request with its status.
+
+**Limits:**
+
+- Deletion needs a running container. While Caddy or the backend is stopped, its files stay; the backend
+  deletes at the next start, Caddy with the first log line after the start. The file that Caddy was
+  writing when it stopped gets its age from the first rotation after the restart, so an outage of
+  more than about 21 hours can keep those lines longer than 7 days.
+- Do not add the two volumes to a backup, and do not move `CLIENT_IP_LOG_DIR` into `backend_data`:
+  `backup_db.sh` archives that volume, and backups are kept much longer than 7 days.
+- Under heavy load the Caddy files are also limited by size (400 files of up to 20 MiB before
+  compression); then the oldest go first, before the 6 days are over.
+  A backend file stops at 10 MiB per hour; further events of that hour are only on stdout, masked.
+- Not covered, because it is outside this repository: logs of the host (sshd, fail2ban, journald), the
+  proxy in front of the test environment, and copies someone made by hand.
+
+## Rotation of the container logs
+
+`logging` in the compose files, `json-file` driver, by size only:
+
+| Service | Limit |
+|---|---|
+| `caddy` (`docker-compose.prod.yml`) | `max-size: 20m`, `max-file: 5` (100 MB, both streams) |
+| all others (`x-logging` in `docker-compose.yml`) | `max-size: 10m`, `max-file: 3` (30 MB) |
 
 Estimate (not measured): a browser request makes a line of about 1 KB, about 1.4 KB inside Docker's
-`json-file` wrapper. 100 MB therefore hold about 70,000 requests. A PWA visit makes about 10 requests,
-so 1,000 visits a day plus bot traffic come to roughly 7 days.
+`json-file` wrapper. 100 MB therefore hold about 70,000 requests, roughly 7 days at the December peak and
+months in the quiet part of the year.
 
-> **Blocker for the privacy policy (#1072): the 7-day period is NOT met.** The rotation is
-> size-based, not time-based. An Advent calendar has about eleven quiet months a year. Then the same
-> 100 MB hold raw IPs for months, not 7 days
-> (decision 2026-12-08).
-> The privacy policy may only promise a period once deletion is time-based. Options: a host timer
-> that recreates the Caddy container weekly (the log is deleted with the container), or Vector (#1071)
-> taking over the raw log with a time-based period.
-
-Measure the volume after the rollout on the host. The file holds both streams:
+Measure on the host:
 
 ```bash
 sudo du -h "$(docker inspect -f '{{.LogPath}}' advent-caddy)"*
+docker exec advent-caddy du -sh /var/log/caddy
 ```
 
-Note the value after 24 h and after 7 days, then adjust `max-size`. The target is about 14 MB per day
-at the peak.
-
 Recreating a container deletes its log. That happens on every deploy that changes the service's
-config.
+config. The client IP volumes survive it.
 
 ## Reading on the host
 
 ```bash
-# Access log (stdout and stderr together, only request lines):
+# Access log with masked IPs:
 docker logs --since 1h advent-caddy 2>&1 | jq -c 'select((.logger // "") | startswith("http.log.access")) | {ts, ip: .request.client_ip, m: .request.method, uri: .request.uri, status}'
-# Error statuses per IP in the last 24 h:
-docker logs --since 24h advent-caddy 2>&1 | jq -r 'select((.logger // "") | startswith("http.log.access")) | select(.status >= 400) | .request.client_ip' | sort | uniq -c | sort -rn | head
-# Errors (stderr, also with IPs):
-docker logs --since 1h advent-caddy 2>&1 | jq -c 'select(.level == "error" and ((.logger // "") | startswith("http.log.access") | not))'
+# Full IPs, current hour, and error statuses per IP over all kept files:
+docker exec advent-caddy cat /var/log/caddy/client-ip.log | jq -c '{ts, ip: .request.client_ip, uri: .request.uri, status}'
+docker exec advent-caddy sh -c 'cd /var/log/caddy && zcat *.gz; cat client-ip.log' | jq -r 'select((.logger // "") | startswith("http.log.access")) | select(.status >= 400) | .request.client_ip' | sort | uniq -c | sort -rn | head
+# Caddy errors (e.g. 502 with the reason):
+docker exec advent-caddy cat /var/log/caddy/client-ip.log | jq -c 'select(.level == "error" and ((.logger // "") | startswith("http.log.access") | not))'
+# Backend security events with full IPs:
+docker exec advent-backend sh -c 'cat /var/log/akt/client-ip/*.jsonl' | jq -c '{timestamp, event, client_ip, user_id}'
+# Check of the deletion: no file may be older than 7 days.
+docker exec advent-caddy ls -l /var/log/caddy; docker exec advent-backend ls -l /var/log/akt/client-ip
 ```
 
 ## Privacy
 
-- Client IPs are personal data. In both streams they exist raw, bounded only by the rotation above
-  (see the blocker). Pseudonymization (HMAC, monthly key rotation) happens later in Vector (#1071),
-  not in Caddy.
+- Client IPs are personal data. Where they are and how long is in the table above. Vector (#1071) must
+  read the client IP files, not stdout, if it needs full addresses for pseudonymization (HMAC).
 - Read the log on the host only. Do not copy it off the host or attach it to issues; share aggregated
   counts instead.
 - Legal basis and the sentence for the privacy policy (purpose and retention period) come with #1072.
   The privacy policy is not changed here.
 
-## Rollout
+## Rollout and rollback
 
-- **First rollout of #1070:** the `logging` block changes the config hash of every service. The
-  deploy therefore recreates **all** containers, including db, clamav and docker-proxy, and their
-  previous logs are lost. Deploy outside the December peak. `deploy.sh migrate` waits for db to be
-  healthy (`up --wait`) before the migration starts. clamav is not awaited, because the migration
-  does not need it and its healthcheck can take minutes.
-- **Caddyfile changes:** the Caddyfile is a single-file bind mount. Compose does not recreate Caddy
-  when only the file changes, and a checkout that replaces the file leaves the container on the old
-  inode, so `caddy reload` would read the old content. `deploy.sh release` therefore compares the
-  file's SHA-256 inside the container with the checkout and recreates Caddy if they differ (a few
-  seconds without the edge).
-- **Rollback:** `deploy.sh release` probes the site through Caddy and TLS, and the rollback restores
-  the previous Caddyfile (#91, see
-  [deploy hardening](../../github-actions/deploy-gate/deploy-hardening.md#rollback)). Compose files
-  are not rolled back; by hand: check out the previous files, then
-  `docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d --force-recreate caddy`.
+See [Rollout and Rollback of the Log Configuration](../environments/access-log-rollout.md). After a rollback to a version
+before the client IP files, they must be deleted by hand.

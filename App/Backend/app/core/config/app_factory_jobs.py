@@ -1,6 +1,7 @@
 """Background-job registration, split out of app_factory_helpers.py to keep it under 200 lines."""
 
 import os
+from datetime import UTC, datetime
 
 from flask import Flask
 
@@ -10,8 +11,9 @@ def register_background_jobs(app: Flask, config_name: str | None) -> None:
 
     In-process scheduled hard-delete of soft-deleted organizations past
     their 30-day retention window, demo-org 24h expiry, the HAP-28
-    push-notification trigger, the DSGVO-17-01 PII retention purge, and
-    the DSGVO-17-02 stale export-file purge. Guarded against:
+    push-notification trigger, the DSGVO-17-01 PII retention purge,
+    the DSGVO-17-02 stale export-file purge, and the deletion of files with
+    full client IPs. Guarded against:
     - test config: pytest constructs the app many times per session; a
       real background thread per app-construction would leak threads and
       could race against test schema drops.
@@ -38,6 +40,7 @@ def register_background_jobs(app: Flask, config_name: str | None) -> None:
     with app.app_context():
         log_effective_push_hosts()  # #993: which push hosts the sender may POST to
 
+    from app.core.shared.jobs.client_ip_log_retention import run_purge_client_ip_logs
     from app.core.shared.jobs.demo_org_expiry import run_expire_demo_org
     from app.core.shared.jobs.export_cleanup import run_purge_stale_export_files
     from app.core.shared.jobs.notification_trigger import (
@@ -87,5 +90,12 @@ def register_background_jobs(app: Flask, config_name: str | None) -> None:
         "interval",
         hours=1,
         id="purge_stale_export_files",
+    )
+    scheduler.add_job(
+        lambda: run_purge_client_ip_logs(app),
+        "interval",
+        hours=1,
+        next_run_time=datetime.now(UTC),  # also right after a start, however often that is
+        id="purge_client_ip_logs",
     )
     scheduler.start()

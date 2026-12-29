@@ -32,8 +32,8 @@ services:
     image: caddy@sha256:ba5419d52b77fc3e52d78418342ed27f009d9d36dbae790d12a5dfbbde1b4ab7
     container_name: advent-caddy
     restart: unless-stopped
-    # Access log with raw client IPs (App/Caddyfile, #1070): 5 x 20 MB, about a week
-    # at the December peak. Size-based, so quiet weeks keep lines longer; see
+    # Access log with masked client IPs (App/Caddyfile, #1070): 5 x 20 MB, size-based. Full IPs are
+    # only in the caddy_client_ip_logs volume, where Caddy deletes them by age; see
     # Docs/documentation/ops/devops/docker-setup/operations/access-log.md
     logging:
       driver: json-file
@@ -53,6 +53,8 @@ services:
       - ./Caddyfile:/etc/caddy/Caddyfile:ro
       - caddy_data:/data
       - caddy_config:/config
+      # Full client IPs, at most 7 days. Never add this volume to a backup.
+      - caddy_client_ip_logs:/var/log/caddy
     depends_on:
       - backend
       - frontend
@@ -67,6 +69,7 @@ services:
 volumes:
   caddy_data:
   caddy_config:
+  caddy_client_ip_logs:
 
 networks:
   edge:

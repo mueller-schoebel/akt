@@ -10,7 +10,7 @@ State lives in ``app_settings`` (see :mod:`audit_store`).
   so a fast hash is enough.
 - **Token family**: every broker token carries ``fid`` = the current family;
   revoking writes the AT-326 family marker and starts a new family.
-- **Wrong keys**: counted per client IP, atomically, only for well-formed
+- **Wrong keys**: counted per client IP (stored only as a keyed hash), atomically, only for well-formed
   keys (a missing or malformed header cannot trip anything). At
   :data:`MAX_FAILED_KEY_ATTEMPTS` per IP all audit tokens are revoked and an
   alert is logged; the window stays as it is.
@@ -22,6 +22,8 @@ import re
 import secrets
 import uuid
 from datetime import UTC, datetime, timedelta
+
+from flask import current_app
 
 from app import db
 from app.core.shared.exceptions import ValidationError
@@ -166,13 +168,20 @@ def verify_broker_key(presented: str | None) -> bool:
     return hmac.compare_digest(stored, _digest(presented))
 
 
+def _failed_key(client_ip: str | None) -> str:
+    """Return the counter key of ``client_ip``: a keyed hash, because counters do not expire."""
+    secret = str(current_app.config["JWT_SECRET_KEY"]).encode()
+    digest = hmac.new(secret, f"audit-broker-ip:{client_ip}".encode(), hashlib.sha256).hexdigest()
+    return FAILED_PREFIX + digest
+
+
 def register_failed_attempt(client_ip: str | None) -> bool:
     """Count a well-formed wrong key for ``client_ip``; at the limit revoke all audit tokens.
 
     Counts with the window open or closed. Returns True when the IP is at or
     over the limit (lockout: the caller logs the alert).
     """
-    attempts = store.increment(FAILED_PREFIX + (client_ip or "unknown")[:60])
+    attempts = store.increment(_failed_key(client_ip))
     if attempts >= MAX_FAILED_KEY_ATTEMPTS:
         revoke_audit_tokens()
         return True

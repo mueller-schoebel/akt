@@ -6,9 +6,10 @@
 #      `edge`, Caddy's fixed edge address lies inside the edge subnet, only
 #      Caddy and the backend are on `edge`, and the backend's TRUSTED_PROXIES
 #      is exactly that subnet.
-#   3. The Caddyfile's two log redaction `fields` blocks (error log, access log) match, and every
-#      site block imports the access log (#1070).
+#   3. The Caddyfile's two log redaction `fields` blocks (stdout, client IP file) cut the URI the same
+#      way, stdout masks the IP and has no request headers, and every site imports the access log (#1070).
 #   4. `caddy validate` passes with the pinned prod Caddy image (needs Docker, pulls the image).
+#   5. A running Caddy writes full client IPs only to the client IP file, and deletes old files by age.
 set -euo pipefail
 cd "$(dirname "${BASH_SOURCE[0]}")/.."
 export SITE_ADDRESS="${SITE_ADDRESS:-adv.example.test}" DOCKER_NETWORK="${DOCKER_NETWORK:-proxy-tier}" DOCKER_GID=999
@@ -101,20 +102,30 @@ if versions != ("9.9.9", "9.9.9"):
 print("✅ docker-compose.images.yml uses the published images with the runtime version.")
 '
 
-# 3. Log redaction (#1070): the global error log and the (access_log) snippet carry the same
-#    `fields` block (a snippet cannot be imported into the global options). Both copies must match.
+# 3. Log redaction (#1070): stdout and the client IP file need the same URI rules (a snippet cannot be
+#    imported into the global options). stdout also masks the IP and drops all request headers.
 python3 -c '
 import re, sys
 text = open("Caddyfile", encoding="utf-8").read()
+STDOUT = {"request>remote_ip ip_mask 24 48", "request>client_ip ip_mask 24 48", "request>remote_port delete",
+          "request>headers delete", "resp_headers delete"}
+def uri_rules(block):
+    start = next((i for i, s in enumerate(block) if s.startswith("request>uri")), None)
+    return block[start:block.index("}", start) + 1] if start is not None else []
 blocks = [
-    "\n".join(s for s in (line.strip() for line in body.splitlines()) if s and not s.startswith("#"))
+    [s for s in (line.strip() for line in body.splitlines()) if s and not s.startswith("#")]
     for _, body in re.findall(r"\n(\t+)fields \{\n(.*?)\n\1\}", text, re.S)
 ]
-if len(blocks) != 2 or blocks[0] != blocks[1] or "request>uri" not in blocks[0]:
-    sys.exit(f"❌ Caddyfile needs exactly two identical log `fields` blocks (global log default, access_log), found {len(blocks)}")
-print("✅ Caddy log redaction is identical for the error log and the access log.")
+if len(blocks) != 2 or not uri_rules(blocks[0]) or uri_rules(blocks[0]) != uri_rules(blocks[1]):
+    sys.exit(f"❌ Caddyfile needs two log `fields` blocks (stdout, client IP file) with the same request>uri rules, found {len(blocks)}")
+if missing := sorted(STDOUT - set(blocks[0])):
+    sys.exit(f"❌ Caddyfile stdout log lacks: {missing}")
+print("✅ Caddy cuts the URI the same way in both logs; stdout masks the IP and has no request headers.")
 
 # Every site block (top-level, not the global options, not a snippet) imports the access log.
+# The snippet has the bare directive: a log with its own output would bypass the global loggers.
+if not re.search(r"(?m)^\(access_log\) \{\n(?:\t.*\n)*?\tlog\n", text):
+    sys.exit("❌ Caddyfile snippet (access_log) without a bare `log`.")
 sites = re.findall(r"(?m)^(?![\s#(]|\{\s*$)([^\n]+?)\s*\{\n(.*?)^\}", text, re.S)
 missing = [addr for addr, body in sites if not re.search(r"(?m)^\timport access_log\s*$", body)]
 if not sites:
@@ -135,3 +146,36 @@ if ! out="$(docker run --rm --network none -e SITE_ADDRESS -e LEGACY_ADDRESS=leg
   exit 1
 fi
 echo "✅ caddy validate passed ($caddy_image)."
+
+# 5. Same image and Caddyfile, really running (plain http, no network, own container): requests from
+#    127.0.0.1 must show up as 127.0.0.0 in the container log and in full only in the client IP file.
+#    One seeded file is just past the limit, one is younger.
+stamp() { python3 -c 'import sys; from datetime import UTC, datetime, timedelta; print((datetime.now(UTC) - timedelta(hours=int(sys.argv[1]))).strftime("%Y-%m-%dT%H-%M-%S.000"))' "$1"; }
+old="client-ip-$(stamp 145)-time.log.gz" young="client-ip-$(stamp 143)-time.log.gz"
+caddy_id="$(docker run -d --network none -e SITE_ADDRESS=http://adv.example.test -e LEGACY_ADDRESS=http://legacy.example.test \
+  -v "$PWD/Caddyfile:/etc/caddy/Caddyfile:ro" "$caddy_image" sh -c \
+  "mkdir -p /var/log/caddy && touch /var/log/caddy/$old /var/log/caddy/$young && exec caddy run --config /etc/caddy/Caddyfile --adapter caddyfile")"
+trap 'rm -f ${created[@]+"${created[@]}"}; docker rm -fv "$caddy_id" >/dev/null 2>&1 || true' EXIT
+request() { docker exec "$caddy_id" wget -q -T 5 -O /dev/null --header "Host: $1" \
+  --header "X-Client-Ip: 198.51.100.7" --header "X-Unknown-Probe: 198.51.100.7" -U ua-probe "http://127.0.0.1$2" 2>/dev/null || true; }
+for _ in $(seq 20); do docker exec "$caddy_id" nc -z 127.0.0.1 80 2>/dev/null && break; sleep 0.5; done
+request adv.example.test "/api/x?probe=1" # 502: there is no backend, so this also writes an error line
+request legacy.example.test /legacy-probe
+request unknown.example.test /unknown-probe
+sleep 1
+container_log="$(docker logs "$caddy_id" 2>&1)"
+# Also the files this run rotated (at the full hour); not the seeded ones, which are empty and no gzip.
+file_log="$(docker exec "$caddy_id" sh -c 'cd /var/log/caddy; cat ./*.log; for f in ./*.log.gz; do [ ! -s "$f" ] || gzip -cd "$f"; done')"
+files="$(docker exec "$caddy_id" ls /var/log/caddy)"
+fail() { echo "❌ $1"; exit 1; }
+for path in '/api/x?REDACTED' /legacy-probe /unknown-probe; do
+  grep -F "\"uri\":\"$path\"" <<<"$container_log" | grep -qF '"client_ip":"127.0.0.0"' || fail "container log has no masked access line for $path"
+  grep -F "\"uri\":\"$path\"" <<<"$file_log" | grep -qF '"client_ip":"127.0.0.1"' || fail "client IP file has no line with the full address for $path"
+done
+grep -qF '"logger":"http.log.error' <<<"$file_log" || fail "client IP file has no error line"
+! grep -qE '"(remote_ip|client_ip)":"127\.0\.0\.1"' <<<"$container_log" || fail "container log contains a full client IP"
+! grep -qF 198.51.100.7 <<<"$container_log" || fail "container log contains an address from a request header"
+[ "$(grep -cF '"user_agent":"ua-probe"' <<<"$container_log")" -ge 2 ] || fail "container log has no user agent for the two sites"
+! grep -qxF "$old" <<<"$files" || fail "client IP file past the limit was not deleted"
+grep -qxF "$young" <<<"$files" || fail "client IP file within the limit was deleted"
+echo "✅ Full client IPs are only in the client IP file, which is deleted by age."

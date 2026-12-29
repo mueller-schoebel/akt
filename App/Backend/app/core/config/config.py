@@ -141,10 +141,10 @@ class Config(settings_mixins.AuthSessionSettings, settings_mixins.AuditBrokerSet
 
     # Logging Configuration
     # LOG_LEVEL: standard Python logging level name (DEBUG/INFO/WARNING/ERROR).
-    # LOG_FORMAT: "json" (default) emits one JSON object per line for Splunk/log
-    # aggregation; "console" emits plain text, easier to read during local dev.
+    # LOG_FORMAT: "json" (default, for log aggregation) or "console" (plain text for local dev).
     LOG_LEVEL = os.getenv("LOG_LEVEL", "INFO")
     LOG_FORMAT = os.getenv("LOG_FORMAT", "json")
+    CLIENT_IP_LOG_DIR = os.getenv("CLIENT_IP_LOG_DIR", "")  # see core/shared/utils/client_ip_log.py
 
 
 class DevelopmentConfig(LocalSecretDefaults, Config):

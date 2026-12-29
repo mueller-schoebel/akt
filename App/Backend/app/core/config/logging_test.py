@@ -191,3 +191,40 @@ def test_request_context_filter_is_stable_over_several_handlers(app):
     assert plain.organization_id is None
     assert plain.user_id is None
     assert plain.path == "/api/auth/login"
+
+
+def _log_with_client_ip(tmp_path, client_ip_log_dir) -> tuple[Flask, dict]:
+    """Log one event with a client IP; return the app and the line of the main stream."""
+    app = Flask(__name__)
+    app.config.update(LOG_LEVEL="INFO", LOG_FORMAT="json", CLIENT_IP_LOG_DIR=str(client_ip_log_dir))
+    configure_logging(app, "testing")
+    stream = io.StringIO()
+    main = next(h for h in app.logger.handlers if type(h) is logging.StreamHandler)
+    main.setStream(stream)
+    app.logger.warning("failed", extra={"event": "x", "client_ip": "203.0.113.77", "user_id": "u1"})
+    return app, json.loads(stream.getvalue().splitlines()[-1])
+
+
+def test_main_stream_has_the_masked_ip_and_the_file_the_full_one(tmp_path):
+    directory = tmp_path / "ips"
+    _app, line = _log_with_client_ip(tmp_path, directory)
+
+    assert (line["client_ip"], line["user_id"]) == ("203.0.113.0", "u1")
+    [path] = directory.iterdir()
+    full = json.loads(path.read_text())
+    assert (full["client_ip"], full["user_id"]) == ("203.0.113.77", "u1")
+
+
+def test_without_directory_only_the_masked_ip_is_logged(tmp_path):
+    app, line = _log_with_client_ip(tmp_path, "")
+    assert line["client_ip"] == "203.0.113.0"
+    assert len(app.logger.handlers) == 1
+
+
+def test_unusable_directory_does_not_stop_the_app(tmp_path):
+    """The main stream must stay up, and still masked, if the volume is broken."""
+    blocker = tmp_path / "file"
+    blocker.write_text("")
+    app, line = _log_with_client_ip(tmp_path, blocker / "ips")
+    assert line["client_ip"] == "203.0.113.0"
+    assert len(app.logger.handlers) == 1
