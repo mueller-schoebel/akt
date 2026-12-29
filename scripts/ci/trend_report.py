@@ -9,7 +9,7 @@ Commands:
 
 * ``report [--eslint-json F] [--coverage-xml F] [--frontend-coverage F]
   [--a11y-report DIR] [--npm-audit F] [--pip-audit F] [--bandit-json F]
-  [--trivy-json F ...] [--previous F]
+  [--trivy-json F ...] [--job-times F] [--previous F]
   [--source NAME=TEXT ...] --out-json F --out-md F``
 * ``a11y DIR``: Markdown table of an axe report directory (job summary of the
   E2E job).
@@ -23,6 +23,7 @@ import argparse
 import datetime as dt
 import json
 import os
+import statistics
 import sys
 from pathlib import Path
 
@@ -62,6 +63,21 @@ def frontend_coverage(file: Path) -> float:
     return round(float(json.loads(file.read_text(encoding="utf-8"))["total"]["lines"]["pct"]), 2)
 
 
+def job_times(file: Path) -> dict[str, tuple[int, int]]:
+    """(median seconds, number of runs) per job name, from JSON lines of jobs-API job objects.
+
+    Only successful jobs count: a skipped or cancelled one would look like a speed-up.
+    """
+    durations: dict[str, list[float]] = {}
+    for line in file.read_text(encoding="utf-8").splitlines():
+        job = json.loads(line)
+        if job["conclusion"] != "success":
+            continue
+        started, completed = (dt.datetime.fromisoformat(job[k]) for k in ("started_at", "completed_at"))
+        durations.setdefault(job["name"], []).append((completed - started).total_seconds())
+    return {name: (round(statistics.median(values)), len(values)) for name, values in durations.items()}
+
+
 def collect(args: argparse.Namespace) -> dict[str, dict]:
     """Measure every metric whose input is available."""
     metrics: dict[str, dict] = {}
@@ -97,6 +113,9 @@ def collect(args: argparse.Namespace) -> dict[str, dict]:
     if args.trivy_json:
         total = sum(trivy_count(Path(f)) for f in args.trivy_json)
         add("trivy_vulnerabilities", total, LOWER, f"trivy HIGH/CRITICAL fixable, {len(args.trivy_json)} images")
+    if args.job_times:
+        for job, (seconds, runs) in job_times(Path(args.job_times)).items():
+            add(f"ci_seconds: {job}", seconds, LOWER, f"tests.yml on dev, median of {runs}")
     for name, entry in metrics.items():
         if name in baseline:
             entry["baseline"] = baseline[name]["value"]
@@ -151,7 +170,8 @@ def render_a11y(directory: Path) -> str:
 
 EXPECTED = {"eslint_json": "frontend eslint warnings", "coverage_xml": "backend coverage",
             "frontend_coverage": "frontend coverage", "a11y_report": "a11y", "npm_audit": "npm audit",
-            "pip_audit": "pip-audit", "bandit_json": "bandit", "trivy_json": "trivy"}
+            "pip_audit": "pip-audit", "bandit_json": "bandit", "trivy_json": "trivy",
+            "job_times": "CI job times"}
 
 
 def build_report(args: argparse.Namespace) -> dict:
@@ -175,7 +195,7 @@ def main(argv: list[str] | None = None) -> int:
     rep = sub.add_parser("report")
     rep.add_argument("--baseline", default=str(ratchet.DEFAULT_BASELINE))
     for flag in ("--eslint-json", "--coverage-xml", "--frontend-coverage", "--a11y-report",
-                 "--npm-audit", "--pip-audit", "--bandit-json", "--previous"):
+                 "--npm-audit", "--pip-audit", "--bandit-json", "--job-times", "--previous"):
         rep.add_argument(flag)
     rep.add_argument("--trivy-json", action="append", help="trivy JSON image report (repeat per image)")
     rep.add_argument("--source", action="append", help="NAME=TEXT provenance line for the summary")

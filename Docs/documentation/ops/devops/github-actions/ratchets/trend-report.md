@@ -21,13 +21,14 @@ It is **report only**: a worse value never turns it red. Gating stays with the [
 | `pip_audit_vulnerabilities` | artifact `pip-audit-scheduled-report`, else `pip-audit-report` | `security-scans.yml` schedule, else `tests.yml` |
 | `bandit_findings`, `bandit_high` | artifact `bandit-scheduled-report` (`BANDIT_REPORT=... make lint-bandit`) | `security-scans.yml` schedule (AT-351) |
 | `trivy_vulnerabilities` (HIGH/CRITICAL, fixable, after `.trivyignore.yaml`, summed over images) | artifacts `trivy-report-<service>` | `docker-checks.yml` (PR to main, `security-scans.yml` schedule; AT-351) |
+| `ci_seconds: <job name>` (median job duration in seconds) | jobs API | last 5 successful `tests.yml` dispatch runs on `dev` (nightly or manual) |
 | deltas | artifact `trend-report` | last week's run |
 
 For each name the job takes the newest non-expired artifact in the repository (any branch); the summary lists which run it came from. A missing input is shown as "not available this week", never as 0. The full suite only runs on PRs into `main` and dependabot PRs, so coverage and a11y values can be up to 30 days old (artifact retention).
 
 ## Security
 
-Top-level `permissions: contents: read`; the job adds `actions: read` to download artifacts. No secrets, no external services, checkout without persisted credentials. Artifacts are parsed as JSON/XML data only, never executed. Actions are SHA-pinned (`check_workflow_hardening.py`).
+Top-level `permissions: contents: read`; the job adds `actions: read` to download artifacts and read job times. No secrets, no external services, checkout without persisted credentials. Artifacts are parsed as JSON/XML data only, never executed. Actions are SHA-pinned (`check_workflow_hardening.py`).
 
 ## Running it
 
