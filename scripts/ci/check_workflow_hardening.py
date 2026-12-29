@@ -25,7 +25,10 @@ Stdlib only (runs before any dependency install). For every
 * a workflow calls the deploy workflow (``uses:`` of deploy.yml) without being
   listed in :data:`DEPLOY_CALLERS`, or
 * a workflow in :data:`DEPLOY_CALLERS` has any trigger other than
-  workflow_dispatch.
+  workflow_dispatch, or
+* a workflow outside :data:`PACKAGE_PUBLISHERS` may write packages, or a publisher
+  has any trigger other than a push to ``main`` (#72: the packages are public and get
+  deployed, so nothing from a PR branch may reach the registry).
 
 This is a check against *mistakes*. It runs from the PR's own checkout, so a
 malicious PR can change it; the protection against hostile PRs is GitHub-side
@@ -71,6 +74,10 @@ TRUSTED_TRIGGER_EXCEPTIONS = {"deploy.yml": frozenset({"workflow_run", "workflow
 DEPLOY_CALLERS = frozenset({"deploy-from-public.yml"})
 # Workflows that may target the `prod` runner label (deployments only).
 PROD_RUNNER_ALLOWED = frozenset({"deploy.yml"}) | DEPLOY_CALLERS
+# Workflows that may push container images, from main only.
+PACKAGE_PUBLISHERS = frozenset({"publish-images.yml"})
+PACKAGES_WRITE_RE = re.compile(r"\bpackages[\"']?\s*:\s*[\"']?write\b|\bpermissions[\"']?\s*:\s*[\"']?write-all\b")
+PUSH_MAIN_ONLY_RE = re.compile(r"^on:\n  push:\n    branches: \[main\]\n(?=\S|\Z)", re.MULTILINE)
 DEPLOY_CALL_RE = re.compile(r"\buses[\"']?\s*:.*/\.github/workflows/deploy\.ya?ml", re.IGNORECASE)
 # The only value a runner variable may have to leave the hosted runners.
 AUDIT_RUNNER_VALUE = '["self-hosted","audit"]'
@@ -206,6 +213,18 @@ def check_runners(name: str, text: str) -> list[str]:
     return problems
 
 
+def check_packages(name: str, text: str) -> list[str]:
+    """Return the problems with package (container image) write access."""
+    code = "".join(line + "\n" for line in text.splitlines() if line.strip() and not line.lstrip().startswith("#"))
+    if name in PACKAGE_PUBLISHERS:
+        if PUSH_MAIN_ONLY_RE.search(code):
+            return []
+        return [f"{name}: publishes images, so a push to main must be its only trigger"]
+    if PACKAGES_WRITE_RE.search(code):
+        return [f"{name}: may write packages; only {', '.join(sorted(PACKAGE_PUBLISHERS))} may publish"]
+    return []
+
+
 def check_text(name: str, text: str) -> list[str]:
     """Return the problems found in one workflow file's text."""
     problems = []
@@ -223,6 +242,7 @@ def check_text(name: str, text: str) -> list[str]:
     if not has_permissions:
         problems.append(f"{name}: missing top-level 'permissions:' block")
     problems.extend(check_runners(name, text))
+    problems.extend(check_packages(name, text))
     return problems
 
 

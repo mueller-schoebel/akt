@@ -25,6 +25,10 @@ docker create --name "$name" "$image" >/dev/null
 files="$(docker export "$name" | tar -t)"
 docker rm -f "$name" >/dev/null
 if grep -E '(^|/)\.env(\.[^/]*)?$' <<<"$files"; then fail "an env file is in the image"; fi
+if [ "$service" = backend ] \
+  && grep -E '^app/(.*(_tests?|_test_utils|_fixture|/conftest)\.py|scripts/testdata.*|requirements-(dev|semgrep).*)$' <<<"$files"; then
+  fail "tests, test data or developer requirements are in the image"
+fi
 case "$service" in
   backend) dir=/app ;;
   *) dir=/usr/share/nginx/html ;;
@@ -34,6 +38,23 @@ rc=0
 docker run --rm --name "$name" --network none --entrypoint grep "$image" -rlF -- "$canary" "$dir" || rc=$?
 [ "$rc" -eq 1 ] || fail "the canary is in $dir (or grep failed, exit $rc)"
 echo "✅ $service: no canary and no env file in the image."
+
+if [ "$service" = backend ]; then
+  # .dockerignore leaves test helpers out: every module that is shipped must still import.
+  docker run --rm --name "$name" --network none -e SECRET_KEY=check -e JWT_SECRET_KEY=check "$image" python -c '
+import importlib, pkgutil
+import app, scripts.seed
+bad = []
+for module in pkgutil.walk_packages(app.__path__, "app.", onerror=bad.append):
+    try:
+        importlib.import_module(module.name)
+    except ModuleNotFoundError as error:
+        bad.append(f"{module.name}: {error}")
+if bad:
+    raise SystemExit("\n".join(bad))
+' || fail "a shipped module does not import"
+  echo "✅ backend: no tests in the image, every shipped module imports."
+fi
 
 [ "$service" = frontend ] || exit 0
 

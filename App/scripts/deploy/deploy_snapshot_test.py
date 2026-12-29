@@ -22,6 +22,8 @@ import tempfile
 import unittest
 from pathlib import Path
 
+TAG = "a" * 40
+SERVICES = ("backend", "frontend", "customer-pwa")
 DEPLOY = Path(__file__).resolve().parent / "deploy.sh"
 
 FAKE_DOCKER = """#!/usr/bin/env bash
@@ -45,11 +47,17 @@ case "$1" in
       *Running*) echo true ;;
       *Labels*) cat "$f.project" ;;
       *.Image*) cat "$f.image" ;;
+      *.Config.Env*) cat "$f.env" 2>/dev/null || true ;;
       *) echo "fake docker: unexpected inspect format: $3" >&2; exit 99 ;;
     esac ;;
   image)  # docker image inspect <ref> | docker image rm <ref>
     case "$2" in
-      inspect) has_image "$3" || { echo "Error: No such image: $3" >&2; exit 1; } ;;
+      inspect)
+        has_image "${!#}" || { echo "Error: No such image: ${!#}" >&2; exit 1; }
+        case "$*" in
+          *revision*) cat "$S/revision" ;;
+          *RepoDigests*) echo "${!#}@sha256:digest" ;;
+        esac ;;
       rm)
         has_image "$3" || { echo "Error: No such image: $3" >&2; exit 1; }
         grep -vxF -- "$3" "$S/images.txt" > "$S/images.tmp"
@@ -67,13 +75,17 @@ FAKE_COMPOSE = """#!/usr/bin/env bash
 set -uo pipefail
 S="$STUB_DIR"
 echo "compose $*" >> "$S/calls.log"
-if [ "$1" = ps ]; then  # compose ps -a -q <svc>: the container id, or nothing
+# Like docker compose: global -f options come before the command.
+args=("$@")
+while [ "${args[0]:-}" = -f ]; do args=("${args[@]:2}"); done
+if [ "${args[0]:-}" = ps ]; then  # compose ps -a -q <svc>: the container id, or nothing
   svc="${!#}"
   [ -f "$S/containers/ctr-$svc.image" ] && echo "ctr-$svc"
   exit 0
 fi
 case "$*" in
   *"--force-recreate caddy") cp "$STUB_APP/Caddyfile" "$S/containers/ctr-caddy.caddyfile" ;;
+  *" pull "*) cat "$S/registry.txt" >> "$S/images.txt" ;;
   *"wget -q -O - "*) echo "page of ${3}" ;;
 esac
 prev=""
@@ -151,8 +163,10 @@ class DeployImageTest(unittest.TestCase):
         self.checkout.unlink()
         self.checkout.write_text(routes + "\n", encoding="utf-8")
 
-    def deploy(self, command, deploy_env="test"):
-        env = {k: v for k, v in os.environ.items() if k != "COMPOSE_PROJECT_NAME"}
+    def deploy(self, command, deploy_env="test", **extra):
+        unset = ("COMPOSE_PROJECT_NAME", "IMAGE_TAG", "APP_VERSION")
+        env = {k: v for k, v in os.environ.items() if k not in unset}
+        env.update(extra)
         env.update(
             PATH=f"{self.bin}{os.pathsep}{os.environ['PATH']}",
             STUB_DIR=str(self.state),
@@ -312,6 +326,128 @@ class DeployImageTest(unittest.TestCase):
         self.assertEqual(r.returncode, 0, r.stdout)
         self.assertFalse(self.saved.exists())
         self.assertNotIn("curl", self.calls.read_text(encoding="utf-8"))
+
+    def running_stack(self, version="1.0.0"):
+        """Backend and frontend run with `version` in their environment, as in pull mode."""
+        for svc, key in (("backend", "APP_VERSION"), ("frontend", "VITE_APP_VERSION")):
+            self.container(svc, f"sha256:img-{svc}")
+            self.image(f"sha256:img-{svc}")
+            (self.state / "containers" / f"ctr-{svc}.env").write_text(
+                f"OTHER=x\n{key}={version}\n", encoding="utf-8"
+            )
+
+    def registry(self, tag=TAG, revision=TAG):
+        """The registry offers the images of `tag`; their revision label says `revision`."""
+        refs = [f"ghcr.io/mueller-schoebel/akt-{s}:{tag}" for s in SERVICES]
+        (self.state / "registry.txt").write_text("\n".join(refs) + "\n", encoding="utf-8")
+        (self.state / "revision").write_text(revision + "\n", encoding="utf-8")
+
+    def test_pull_fetches_the_images_of_the_commit_and_logs_their_digests(self):
+        self.registry()
+
+        r = self.deploy("pull", IMAGE_TAG=TAG, APP_VERSION="1.2.3")
+
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        self.assertIn(
+            "compose -f docker-compose.images.yml pull backend frontend customer-pwa",
+            self.calls.read_text(encoding="utf-8"),
+        )
+        for svc in SERVICES:
+            self.assertIn(f"akt-{svc}:{TAG}@sha256:digest", r.stdout)
+
+    def test_pull_refuses_a_missing_or_moving_tag_and_a_missing_version(self):
+        self.registry()
+        for env in (
+            {"APP_VERSION": "1.2.3"},
+            {"APP_VERSION": "1.2.3", "IMAGE_TAG": "latest"},
+            {"APP_VERSION": "1.2.3", "IMAGE_TAG": TAG[:8]},
+            {"IMAGE_TAG": TAG},
+        ):
+            with self.subTest(env):
+                self.assertNotEqual(self.deploy("pull", **env).returncode, 0)
+        self.assertFalse(self.calls.exists())
+
+    def test_pull_refuses_an_image_of_another_commit(self):
+        self.registry(revision="b" * 40)
+
+        r = self.deploy("pull", IMAGE_TAG=TAG, APP_VERSION="1.2.3")
+
+        self.assertNotEqual(r.returncode, 0)
+        self.assertIn("was built from", r.stderr)
+
+    def test_release_uses_the_image_overlay_only_in_pull_mode(self):
+        self.deploy("release")
+        self.assertNotIn("docker-compose.images.yml", self.calls.read_text(encoding="utf-8"))
+        self.deploy("release", IMAGE_TAG=TAG, APP_VERSION="1.2.3")
+        self.assertIn(
+            "compose -f docker-compose.images.yml up -d backend",
+            self.calls.read_text(encoding="utf-8"),
+        )
+
+    def test_rollback_restores_the_version_of_the_previous_containers(self):
+        self.running_stack(version="1.0.0")
+        self.assertEqual(self.deploy("snapshot").returncode, 0)
+        self.running_stack(version="2.0.0")
+
+        r = self.deploy("rollback", IMAGE_TAG=TAG, APP_VERSION="2.0.0")
+
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        override = (self.state / "override.yml").read_text(encoding="utf-8")
+        self.assertIn('APP_VERSION: "1.0.0"', override)
+        self.assertIn('VITE_APP_VERSION: "1.0.0"', override)
+        self.assertNotIn("2.0.0", override)
+
+    def test_rollback_to_a_host_built_frontend_falls_back_to_its_built_in_version(self):
+        self.container("frontend", "sha256:img-frontend")  # no VITE_APP_VERSION in its environment
+        self.image("sha256:img-frontend")
+        self.assertEqual(self.deploy("snapshot").returncode, 0)
+
+        r = self.deploy("rollback", IMAGE_TAG=TAG, APP_VERSION="2.0.0")
+
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        override = (self.state / "override.yml").read_text(encoding="utf-8")
+        self.assertIn('VITE_APP_VERSION: ""', override)
+
+
+class ComposeProdImageTagTest(unittest.TestCase):
+    """compose_prod.sh in pull mode (#72): which tag and version `docker compose` finally sees."""
+
+    def run_compose_prod(self, env_prod, **shell):
+        with tempfile.TemporaryDirectory() as d:
+            app = Path(d) / "app"
+            (app / "scripts" / "ops").mkdir(parents=True)
+            script = shutil.copy(DEPLOY.parents[1] / "ops" / "compose_prod.sh", app / "scripts" / "ops")
+            for name in ("Backend", "Frontend"):
+                (app / name).mkdir()
+                (app / name / ".env").touch()
+            (app / ".env.prod").write_text("SITE_ADDRESS=adv.example.test\n" + env_prod, encoding="utf-8")
+            docker = Path(d) / "docker"
+            docker.write_text(
+                '#!/bin/sh\necho "${IMAGE_TAG:-none} ${APP_VERSION:-none} $*"\n', encoding="utf-8"
+            )
+            docker.chmod(0o755)
+            env = {k: v for k, v in os.environ.items() if k not in ("IMAGE_TAG", "APP_VERSION")}
+            env.update(PATH=f"{d}{os.pathsep}{os.environ['PATH']}", **shell)
+            r = subprocess.run(["bash", script, "ps"], env=env, capture_output=True, text=True, timeout=60)
+            return r.stdout.strip()
+
+    def test_without_a_tag_the_overlay_is_not_used(self):
+        self.assertEqual(
+            self.run_compose_prod(""),
+            "none none compose -f docker-compose.yml -f docker-compose.prod.yml ps",
+        )
+
+    def test_uses_the_tag_the_deploy_wrote(self):
+        out = self.run_compose_prod(f"IMAGE_TAG={TAG}\nAPP_VERSION=2.0.0\n")
+        self.assertTrue(out.startswith(f"{TAG} 2.0.0 compose "), out)
+        self.assertIn("-f docker-compose.images.yml ps", out)
+
+    def test_a_tag_in_the_shell_wins_so_a_rollback_by_tag_works(self):
+        old = "b" * 40
+        out = self.run_compose_prod(
+            f"IMAGE_TAG={TAG}\nAPP_VERSION=2.0.0\n", IMAGE_TAG=old, APP_VERSION="1.0.0"
+        )
+        self.assertTrue(out.startswith(f"{old} 1.0.0 compose "), out)
 
 
 if __name__ == "__main__":

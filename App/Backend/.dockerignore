@@ -21,6 +21,34 @@ instance/
 **/.env
 **/.env.*
 
+# Tests, test data and developer tooling: not needed at runtime, and the image is public (#72).
+# check_image_neutral.sh fails when they come back.
+**/*_test.py
+**/*_tests.py
+**/*_test_utils.py
+**/*_fixture.py
+**/conftest.py
+app_e2e*.py
+pytest.ini
+.coveragerc
+mypy.ini
+pyrightconfig.json
+ruff.toml
+Makefile
+run_tests.*
+security_check.sh
+requirements*.in
+requirements-dev.txt
+requirements-semgrep.txt
+scripts/check_*.py
+scripts/ensure_test_db.py
+scripts/format.py
+scripts/lint.py
+scripts/load_testdata.py
+scripts/pii_inventory_columns.py
+scripts/run_tests.py
+scripts/testdata_*.sql
+
 # Docker
 Dockerfile
 .dockerignore

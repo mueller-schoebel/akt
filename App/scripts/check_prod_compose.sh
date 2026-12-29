@@ -82,6 +82,25 @@ if errors:
 print(f"✅ Caddy ({caddy_ip}) reaches the backend only via edge alias {upstreams[0]!r}; TRUSTED_PROXIES={edge}.")
 '
 
+# Pull mode (#72): the three app services use the published images and are never built on the host.
+images_config="$(IMAGE_TAG=0000000000000000000000000000000000000000 APP_VERSION=9.9.9 docker compose \
+  -f docker-compose.yml -f docker-compose.prod.yml -f docker-compose.images.yml config --format json)"
+printf '%s' "$images_config" | python3 -c '
+import json, sys
+
+services = json.load(sys.stdin)["services"]
+for name in ("backend", "frontend", "customer-pwa"):
+    svc = services[name]
+    want = f"ghcr.io/mueller-schoebel/akt-{name}:" + "0" * 40
+    if svc.get("image") != want or svc.get("build"):
+        found, build = svc.get("image"), svc.get("build")
+        sys.exit(f"❌ {name}: expected image {want} without build, found {found!r}, build {build!r}")
+versions = services["backend"]["environment"]["APP_VERSION"], services["frontend"]["environment"]["VITE_APP_VERSION"]
+if versions != ("9.9.9", "9.9.9"):
+    sys.exit(f"❌ pull mode must set the display version at runtime, found {versions}")
+print("✅ docker-compose.images.yml uses the published images with the runtime version.")
+'
+
 # 3. Log redaction (#1070): the global error log and the (access_log) snippet carry the same
 #    `fields` block (a snippet cannot be imported into the global options). Both copies must match.
 python3 -c '
