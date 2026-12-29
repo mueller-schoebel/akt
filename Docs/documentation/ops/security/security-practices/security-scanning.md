@@ -18,7 +18,7 @@ Overview of the automated security scans, their thresholds, exceptions and open 
 | a11y smoke (axe-core, AT-304) | `tests.yml` job `e2e-tests` | as `security-checks` | yes, via ratchet `a11y_violations` | no new serious/critical rule violation; minor/moderate reported only |
 | Semgrep (tenant isolation rules, AT-351) | `pr-dev-checks.yml` job `backend` (`make lint-semgrep`) | PR to dev | yes, via ratchet `semgrep_tenant_findings` | no new finding of a `tenant-*` rule |
 
-Weekly trend report (AT-304): `trend-report.yml` collects coverage, eslint warnings, ratchet values, npm audit / pip-audit / Bandit / Trivy counts and a11y counts with deltas, see [trend report](../../devops/github-actions/ratchets/trend-report.md).
+Weekly trend report (AT-304): `trend-report.yml` collects coverage, eslint warnings, ratchet values and a11y counts with deltas, see [trend report](../../devops/github-actions/ratchets/trend-report.md).
 
 ## Semgrep tenant-isolation rules (AT-351)
 

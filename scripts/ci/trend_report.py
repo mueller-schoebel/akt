@@ -9,10 +9,12 @@ Commands:
 
 * ``report [--eslint-json F] [--coverage-xml F] [--frontend-coverage F]
   [--a11y-report DIR] [--npm-audit F] [--pip-audit F] [--bandit-json F]
-  [--trivy-json F ...] [--job-times F] [--previous F]
+  [--trivy-json F ...] [--job-times F] [--previous F] [--without-scanners]
   [--source NAME=TEXT ...] --out-json F --out-md F``
 * ``a11y DIR``: Markdown table of an axe report directory (job summary of the
   E2E job).
+
+``--without-scanners`` leaves all scanner results out of the report.
 
 This script never fails on a bad value; gating stays with ``ratchet.py``.
 """
@@ -174,7 +176,13 @@ EXPECTED = {"eslint_json": "frontend eslint warnings", "coverage_xml": "backend 
             "job_times": "CI job times"}
 
 
+SCANNER_INPUTS = ("npm_audit", "pip_audit", "bandit_json", "trivy_json")
+
+
 def build_report(args: argparse.Namespace) -> dict:
+    skipped = SCANNER_INPUTS if args.without_scanners else ()
+    for attr in skipped:
+        setattr(args, attr, None)
     metrics = collect(args)
     previous = None
     if args.previous and Path(args.previous).is_file():
@@ -184,7 +192,7 @@ def build_report(args: argparse.Namespace) -> dict:
         "generated_at": dt.datetime.now(dt.UTC).strftime("%Y-%m-%d %H:%M UTC"),
         "commit": os.environ.get("GITHUB_SHA", "local"),
         "metrics": metrics,
-        "missing": [label for attr, label in EXPECTED.items() if not getattr(args, attr)],
+        "missing": [label for attr, label in EXPECTED.items() if attr not in skipped and not getattr(args, attr)],
         "sources": dict(s.split("=", 1) for s in args.source or [] if "=" in s),
     }
 
@@ -198,6 +206,7 @@ def main(argv: list[str] | None = None) -> int:
                  "--npm-audit", "--pip-audit", "--bandit-json", "--job-times", "--previous"):
         rep.add_argument(flag)
     rep.add_argument("--trivy-json", action="append", help="trivy JSON image report (repeat per image)")
+    rep.add_argument("--without-scanners", action="store_true", help="leave scanner results out of the report")
     rep.add_argument("--source", action="append", help="NAME=TEXT provenance line for the summary")
     rep.add_argument("--out-json", required=True)
     rep.add_argument("--out-md", required=True)
