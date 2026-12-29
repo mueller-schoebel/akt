@@ -158,8 +158,7 @@ This document describes the authentication and authorization design for Adventsk
      parallel guesses bounded (#867). `PUT /profile` still counts every request on entry. `is_active` must be
      a JSON boolean (`user.invalid_is_active`). Scope / non-goals: revoking permissions and deactivating or
      deleting a non-admin need no re-authentication. Deactivating or reactivating a non-admin is still recorded as
-     `audit.admin_privileged_action` (actions `deactivate_user`, `reactivate_user`); an unchanged value is not. Deleting a non-admin through the API is
-     recorded the same way (action `delete_user`).
+     `audit.admin_privileged_action` (actions `deactivate_user`, `reactivate_user`), as is deleting one through the API (`delete_user`); an unchanged value is not.
    - Admin lockout guard (#991): an admin cannot demote or deactivate their own account (400
      `user.self_lockout`, checked before re-auth; resending unchanged values passes), and the last active admin
      of an organization can never be demoted, deactivated or deleted (400 `user.last_admin`, also for the CLI
