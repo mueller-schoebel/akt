@@ -23,13 +23,13 @@ on:
   # and get the static checks from pr-dev-checks.yml (AT-246).
   pull_request:
     branches: [main, dev]
-  workflow_dispatch: # Ermöglicht manuelles Triggern
+  workflow_dispatch: # manual trigger
 
 # AT-247: least privilege by default; jobs that need more declare it themselves.
 permissions:
   contents: read
 
-# Automatisch alte Runs canceln wenn neuer Push
+# A new push cancels the older run of the same ref
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
@@ -135,7 +135,7 @@ jobs:
           python3 scripts/ci/check_make_target_drift.py
           python3 -m unittest scripts/ci/check_make_target_drift_test.py
 
-  # Schneller Check für offensichtliche Probleme
+  # Fast check for obvious problems
   quick-checks:
     name: Quick Checks (Secret Scan)
     runs-on: ubuntu-latest
@@ -153,7 +153,7 @@ jobs:
 
           FOUND=0
 
-          # Prüfe auf hardcoded API Keys (z.B. "api_key": "sk-...")
+          # Look for hardcoded API keys (e.g. "api_key": "sk-...")
           if grep -rE "(api[_-]?key|token|secret)[\"'\s]*[:=][\"'\s]*[a-zA-Z0-9_-]{20,}" \
             --include="*.py" --include="*.ts" --include="*.tsx" --include="*.js" \
             --exclude-dir=tests --exclude-dir=__tests__ --exclude-dir=node_modules \
@@ -163,7 +163,7 @@ jobs:
             FOUND=1
           fi
 
-          # Prüfe auf hardcoded Passwörter (z.B. password = "actual_password")
+          # Look for hardcoded passwords (e.g. password = "actual_password")
           if grep -rE "(password|passwd)[\"'\s]*[:=][\"'\s]*['\"][^'\"]{8,}['\"]" \
             --include="*.py" --include="*.ts" --include="*.tsx" --include="*.js" \
             --exclude-dir=tests --exclude-dir=__tests__ --exclude-dir=node_modules \
@@ -254,36 +254,21 @@ jobs:
         with:
           fetch-depth: 0
 
-      - name: 'Validate ${{ matrix.description }}'
+      - name: Setup Python and install backend dev dependencies
         if: matrix.layer == 'backend'
-        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        uses: ./.github/actions/setup-python
         with:
           python-version: ${{ env.PYTHON_VERSION }}
-          cache: 'pip'
           cache-dependency-path: App/Backend/requirements-dev.txt
+          dev: 'true'
 
-      - name: 'Validate ${{ matrix.description }}'
+      - name: Setup Node.js and install frontend dev dependencies
         if: matrix.layer == 'frontend'
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        uses: ./.github/actions/setup-node
         with:
           node-version: ${{ env.NODE_VERSION }}
-          cache: 'npm'
-          cache-dependency-path: package-lock.json
-
-      - name: Install backend dev dependencies
-        if: matrix.layer == 'backend'
-        working-directory: App/Backend
-        run: |
-          pip install -r requirements.txt
-          pip install -q -r requirements-dev.txt
-
-      - name: Install frontend dev dependencies
-        if: matrix.layer == 'frontend'
-        working-directory: App/Frontend
-        run: |
-          npm ci --prefer-offline --no-optional
-          # Explicitly install fallow's native binary (skipped by --no-optional)
-          npm install --no-save @fallow-cli/linux-x64-gnu || true
+          working-directory: App/Frontend
+          native-packages: '@fallow-cli/linux-x64-gnu'
 
       - name: Check Python docstrings (pydocstyle)
         if: matrix.layer == 'backend'
@@ -337,23 +322,12 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: Setup Node.js
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+      - name: Setup Node.js and install dependencies
+        uses: ./.github/actions/setup-node
         with:
           node-version: ${{ env.NODE_VERSION }}
-          cache: 'npm'
-          cache-dependency-path: package-lock.json
-
-      - name: Install dependencies
-        working-directory: App/Frontend
-        run: |
-          npm ci --prefer-offline --no-optional
-          # Explicitly install Rollup native bindings
-          npm install --no-save @rollup/rollup-linux-x64-gnu || true
-          # Explicitly install Rolldown's native binding (Vite 8 uses rolldown,
-          # not classic Rollup, for its dependency scan/build — also skipped by
-          # --no-optional)
-          npm install --no-save @rolldown/binding-linux-x64-gnu || true
+          working-directory: App/Frontend
+          native-packages: '@rollup/rollup-linux-x64-gnu @rolldown/binding-linux-x64-gnu'
 
       - name: Run tests with coverage
         working-directory: App/Frontend
@@ -386,25 +360,12 @@ jobs:
         with:
           fetch-depth: 0
 
-      - name: Setup Node.js
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+      - name: Setup Node.js and install dependencies
+        uses: ./.github/actions/setup-node
         with:
           node-version: ${{ env.NODE_VERSION }}
-          cache: 'npm'
-          cache-dependency-path: package-lock.json
-
-      - name: Install dependencies
-        working-directory: App/Frontend
-        run: |
-          npm ci --prefer-offline --no-optional
-          # Explicitly install Rollup native bindings
-          npm install --no-save @rollup/rollup-linux-x64-gnu || true
-          # Explicitly install Rolldown's native binding (Vite 8 uses rolldown,
-          # not classic Rollup, for its dependency scan/build — also skipped by
-          # --no-optional)
-          npm install --no-save @rolldown/binding-linux-x64-gnu || true
-          # Explicitly install fallow's native binary (skipped by --no-optional)
-          npm install --no-save @fallow-cli/linux-x64-gnu || true
+          working-directory: App/Frontend
+          native-packages: '@rollup/rollup-linux-x64-gnu @rolldown/binding-linux-x64-gnu @fallow-cli/linux-x64-gnu'
 
       - name: Download shard reports
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
@@ -473,23 +434,12 @@ jobs:
         with:
           fetch-depth: 0
 
-      - name: Setup Node.js
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+      - name: Setup Node.js and install dependencies
+        uses: ./.github/actions/setup-node
         with:
           node-version: ${{ env.NODE_VERSION }}
-          cache: 'npm'
-          cache-dependency-path: package-lock.json
-
-      - name: Install dependencies
-        working-directory: App/CustomerPWA
-        run: |
-          npm ci --prefer-offline --no-optional
-          # Explicitly install native binaries skipped by --no-optional (vitest/vite needs rollup)
-          npm install --no-save @rollup/rollup-linux-x64-gnu || true
-          # Explicitly install Rolldown's native binding (Vite 8 uses rolldown,
-          # not classic Rollup, for its dependency scan/build — also skipped by
-          # --no-optional)
-          npm install --no-save @rolldown/binding-linux-x64-gnu || true
+          working-directory: App/CustomerPWA
+          native-packages: '@rollup/rollup-linux-x64-gnu @rolldown/binding-linux-x64-gnu'
 
       - name: Run linting
         working-directory: App/CustomerPWA
@@ -507,7 +457,7 @@ jobs:
         working-directory: App/CustomerPWA
         run: npm run build
 
-  # Backend-Tests parallel ausführen
+  # Backend tests run in parallel with the frontend jobs
   backend-tests:
     name: Backend Tests & Lint
     runs-on: ubuntu-latest
@@ -545,20 +495,15 @@ jobs:
       - name: Checkout code
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
-      - name: Setup Python
-        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+      - name: Setup Python and install dependencies
+        uses: ./.github/actions/setup-python
         with:
           python-version: ${{ env.PYTHON_VERSION }}
-          cache: 'pip'
-          cache-dependency-path: App/Backend/requirements.txt
+          dev: 'true'
+          upgrade-pip: 'true'
 
-      - name: Install dependencies
-        working-directory: App/Backend
-        run: | # KORREKTUR: Run-Block korrigiert und Upgrade pip hinzugefügt
-          pip install --upgrade pip
-          pip install -r requirements.txt
-          pip install -r requirements-dev.txt
-          pip install pytest-cov
+      - name: Install pytest-cov
+        run: pip install pytest-cov
 
       - name: Run linting
         working-directory: App/Backend
@@ -587,7 +532,7 @@ jobs:
         env:
           FLASK_APP: app.py
           FLASK_ENV: testing
-          # KORREKTUR: Dynamische Secrets für den Test-Run
+          # Per-run secrets for the test run
           SECRET_KEY: test-secret-key-${{ github.run_id }}
           JWT_SECRET_KEY: test-jwt-secret-${{ github.run_id }}
           DATABASE_URL: postgresql://tombola:ci-db-${{ github.run_id }}@localhost:5432/tombola_test
@@ -649,7 +594,7 @@ jobs:
         # long-lived process accumulating hundreds of tests' worth of
         # SQLAlchemy Engine/QueuePool churn was the original memory-growth
         # problem xdist exists to fix here).
-        run: | # KORREKTUR: Fehlendes pytest Kommando hinzugefügt
+        run: |
           export PYTHONPATH="${PYTHONPATH}:$(pwd)"
           pytest app/ -v -n auto \
             --cov=app \
@@ -735,19 +680,12 @@ jobs:
       - name: Checkout code
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
-      - name: Setup Python
-        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+      - name: Setup Python and install dependencies
+        uses: ./.github/actions/setup-python
         with:
           python-version: ${{ env.PYTHON_VERSION }}
-          cache: 'pip'
-          cache-dependency-path: App/Backend/requirements.txt
-
-      - name: Install dependencies
-        working-directory: App/Backend
-        run: |
-          pip install --upgrade pip
-          pip install -r requirements.txt
-          pip install -r requirements-dev.txt
+          dev: 'true'
+          upgrade-pip: 'true'
 
       - name: Provision super_admin_app Postgres role
         working-directory: App/Backend
@@ -787,23 +725,12 @@ jobs:
           fetch-depth: 2 # the PR merge commit and its base, for --changed
           persist-credentials: false
 
-      - name: Setup Node.js
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+      - name: Setup Node.js and install dependencies
+        uses: ./.github/actions/setup-node
         with:
           node-version: ${{ env.NODE_VERSION }}
-          cache: 'npm'
-          cache-dependency-path: package-lock.json
-
-      - name: Install dependencies
-        working-directory: App/Frontend
-        run: |
-          npm ci --prefer-offline --no-optional
-          # Explicitly install Rollup native bindings
-          npm install --no-save @rollup/rollup-linux-x64-gnu || true
-          # Explicitly install Rolldown's native binding (Vite 8 uses rolldown,
-          # not classic Rollup, for its dependency scan/build — also skipped by
-          # --no-optional)
-          npm install --no-save @rolldown/binding-linux-x64-gnu || true
+          working-directory: App/Frontend
+          native-packages: '@rollup/rollup-linux-x64-gnu @rolldown/binding-linux-x64-gnu'
 
       - name: Run tests that import a changed file
         working-directory: App/Frontend
@@ -811,7 +738,7 @@ jobs:
           VITEST_MAX_FORKS: 2
         run: npm run test:run -- --changed HEAD^1
 
-  # Security-Checks früh ausführen für schnelle Rejection (bevor Unit-Tests)
+  # Security checks run early for a fast rejection (before E2E)
   security-checks:
     name: Security Audit
     runs-on: ubuntu-latest
@@ -823,29 +750,20 @@ jobs:
       - name: Checkout code
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
-      - name: Setup Node.js
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+      - name: Setup Node.js and install dependencies
+        uses: ./.github/actions/setup-node
         with:
           node-version: ${{ env.NODE_VERSION }}
-          cache: 'npm'
-          cache-dependency-path: package-lock.json
+          working-directory: App/Frontend
 
-      - name: Setup Python
-        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+      - name: Setup Python and install dependencies
+        uses: ./.github/actions/setup-python
         with:
           python-version: ${{ env.PYTHON_VERSION }}
-          cache: 'pip'
-          cache-dependency-path: App/Backend/requirements.txt
 
-      - name: Install frontend dependencies
-        working-directory: App/Frontend
-        run: npm ci --prefer-offline --no-optional
-
-      - name: Install backend audit tools (reuse cache from test job)
+      - name: Install backend audit tools
         working-directory: App/Backend
-        run: |
-          pip install -r requirements.txt
-          pip install pip-audit bandit
+        run: pip install pip-audit bandit
 
       - name: Frontend security audit (npm)
         working-directory: App/Frontend
@@ -856,14 +774,12 @@ jobs:
       - name: Backend security audit (pip-audit)
         working-directory: App/Backend
         run: |
-          # pip-audit bricht automatisch mit Exit-Code 1 bei Findings
-          # Keine --ignore-vuln ohne Ablaufdatum + Ticket (AT-249): jede neue
-          # Ausnahme als `--ignore-vuln CVE-… # expires YYYY-MM-DD, AT-xxx`
-          # dokumentieren und in Docs/…/ci-gates.md eintragen.
-          # (CVE-2026-4539 / Pygments entfernt: nicht in requirements.txt,
-          # pip-audit meldet auch ohne Ignore nichts.)
-          # Pillow CVE-2026-137940: kein Fix verfügbar, nicht erreichbar (ImageMath ungenutzt).
-          # Gleiche Ausnahme in security-scans.yml (backend-audit).
+          # pip-audit exits with code 1 on findings.
+          # No --ignore-vuln without expiry date and ticket (AT-249): document each new
+          # exception as `--ignore-vuln CVE-… # expires YYYY-MM-DD, AT-xxx`
+          # and add it to Docs/…/ci-gates.md.
+          # Pillow CVE-2026-137940: no fix available, not reachable (ImageMath unused).
+          # Same exception in security-scans.yml (backend-audit).
           pip-audit -r requirements.txt -f json -o pip-audit-report.json \
             --ignore-vuln CVE-2026-137940 # expires 2027-01-31, Ticket #1162
         continue-on-error: false
@@ -927,37 +843,23 @@ jobs:
       - name: Checkout code
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
-      - name: Setup Node.js
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
-        with:
-          node-version: ${{ env.NODE_VERSION }}
-          cache: 'npm'
-          cache-dependency-path: package-lock.json
-
-      - name: Setup Python
-        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+      - name: Setup Python and install backend dependencies
+        uses: ./.github/actions/setup-python
         with:
           python-version: ${{ env.PYTHON_VERSION }}
-          cache: 'pip'
-          cache-dependency-path: App/Backend/requirements.txt
-
-      - name: Install backend dependencies
-        working-directory: App/Backend
-        run: |
-          pip install -r requirements.txt
-          pip install -r requirements-dev.txt
+          dev: 'true'
 
       - name: Initialize database
         working-directory: App/Backend
-        run: | # KORREKTUR: run block hinzugefügt
+        run: |
           export PYTHONPATH="${PYTHONPATH}:$(pwd)"
           flask db upgrade default@head
           flask migrate-org-schemas
         env:
           FLASK_APP: app.py
           FLASK_ENV: integration
-          SECRET_KEY: integration-test-secret-${{ github.run_id }} # KORREKTUR: Dynamische Secrets
-          JWT_SECRET_KEY: integration-test-jwt-secret-${{ github.run_id }} # KORREKTUR: Dynamische Secrets
+          SECRET_KEY: integration-test-secret-${{ github.run_id }}
+          JWT_SECRET_KEY: integration-test-jwt-secret-${{ github.run_id }}
           DATABASE_URL: postgresql://tombola:ci-db-${{ github.run_id }}@localhost:5432/tombola_test
           CORS_ORIGINS: http://localhost:5173,http://127.0.0.1:5173
 
@@ -975,28 +877,24 @@ jobs:
 
       - name: Start backend server in background
         working-directory: App/Backend
-        run: | # KORREKTUR: Start des Servers mit '&' und nohup für Hintergrundbetrieb
+        run: |
           nohup flask run --host=0.0.0.0 --port=5000 &
           echo "Backend started in background (PID $!)."
-          sleep 5 # Kurze Wartezeit, um sicherzustellen, dass Flask gestartet ist
+          sleep 5 # give Flask time to start
         env:
           FLASK_APP: app.py
-          FLASK_ENV: integration # KORREKTUR: ENV muss mit DB-Initialisierung übereinstimmen
+          FLASK_ENV: integration # must match the database initialisation
           SECRET_KEY: integration-test-secret-${{ github.run_id }}
           JWT_SECRET_KEY: integration-test-jwt-secret-${{ github.run_id }}
           DATABASE_URL: postgresql://tombola:ci-db-${{ github.run_id }}@localhost:5432/tombola_test
           CORS_ORIGINS: http://localhost:5173,http://127.0.0.1:5173
 
-      - name: Install frontend dependencies
-        working-directory: App/Frontend
-        run: |
-          npm ci --prefer-offline --no-optional
-          # Explicitly install Rollup native bindings (required for vite build on Linux x64)
-          npm install --no-save @rollup/rollup-linux-x64-gnu || true
-          # Explicitly install Rolldown's native binding (Vite 8 uses rolldown,
-          # not classic Rollup, for its dependency scan/build — also skipped by
-          # --no-optional)
-          npm install --no-save @rolldown/binding-linux-x64-gnu || true
+      - name: Setup Node.js and install frontend dependencies
+        uses: ./.github/actions/setup-node
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          working-directory: App/Frontend
+          native-packages: '@rollup/rollup-linux-x64-gnu @rolldown/binding-linux-x64-gnu'
 
       - name: Build frontend
         working-directory: App/Frontend
@@ -1074,47 +972,20 @@ jobs:
       - name: Checkout code
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
-      - name: Setup Node.js
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
-        with:
-          node-version: ${{ env.NODE_VERSION }}
-          cache: 'npm'
-          cache-dependency-path: package-lock.json
-
-      - name: Setup Python
-        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+      - name: Setup Python and install backend dependencies
+        uses: ./.github/actions/setup-python
         with:
           python-version: ${{ env.PYTHON_VERSION }}
-          cache: 'pip'
-          cache-dependency-path: App/Backend/requirements.txt
 
-      - name: Install backend dependencies
-        working-directory: App/Backend
-        run: pip install -r requirements.txt
-
-      # Root-caused (after two failed attempts — see git history for the
-      # abandoned "combined cd script" and "separate working-directory
-      # steps" theories, plus the temporary debug steps that found it):
-      # this is an npm workspaces monorepo, and `npm ci` — no matter which
-      # workspace member's directory it's invoked from — always
-      # reconciles the *entire* workspace tree against the lockfile, not
-      # just the invoking member. Calling it twice in one job (once cd'd
-      # into App/Frontend, once into App/CustomerPWA) made the second call
-      # re-prune the tree and silently drop App/Frontend's own non-hoisted
-      # packages (verified locally: App/Frontend/node_modules had 5
-      # entries after the first npm ci, 0 after the second one ran).
-      # A single `npm ci` from the repo root installs every workspace
-      # member correctly in one pass — verified locally to resolve `antd`
-      # cleanly afterward. Every other job in this file only ever installs
-      # one app per job, which is why none of them hit this.
-      - name: Install npm workspace dependencies (Frontend + CustomerPWA)
-        run: |
-          npm ci --prefer-offline --no-optional
-          # Explicitly install native binaries skipped by --no-optional:
-          # classic Rollup (vite dev server) and Rolldown (Vite 8's actual
-          # bundler/dependency scanner) native bindings.
-          npm install --no-save @rollup/rollup-linux-x64-gnu || true
-          npm install --no-save @rolldown/binding-linux-x64-gnu || true
+      # npm workspaces monorepo: `npm ci` reconciles the whole workspace tree, whichever
+      # member it is called from. A second call (App/Frontend, then App/CustomerPWA) prunes
+      # the first one's non-hoisted packages, so this job installs once from the repo root.
+      - name: Setup Node.js and install npm workspace dependencies (Frontend + CustomerPWA)
+        uses: ./.github/actions/setup-node
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          working-directory: .
+          native-packages: '@rollup/rollup-linux-x64-gnu @rolldown/binding-linux-x64-gnu'
 
       - name: Install Playwright browsers
         working-directory: App/Frontend
@@ -1169,7 +1040,6 @@ jobs:
           path: App/CustomerPWA/playwright-report/
           retention-days: 7
 
-  # Summary Job
   # AT-245: Dockerfile lint (hadolint), compose config validation, image build
   # and Trivy scan - see docker-checks.yml.
   docker-checks:
@@ -1180,10 +1050,10 @@ jobs:
       contents: read
     uses: ./.github/workflows/docker-checks.yml
 
+  # Summary job
   ci-status:
     name: CI Status Check
     runs-on: ubuntu-latest
-    # KORREKTUR: Integration & E2E Tests zur needs Liste hinzugefügt
     needs:
       [
         gate,

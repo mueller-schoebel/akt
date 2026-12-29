@@ -1,0 +1,40 @@
+# Shared Python setup of tests.yml (#29): setup-python with the pip cache, then the backend
+# requirements. A local action needs a checkout first, so every job keeps its own checkout step.
+name: Setup Python and install backend requirements
+description: Python with pip cache, then App/Backend/requirements(-dev).txt.
+
+inputs:
+  python-version:
+    description: Python version
+    required: true
+  cache-dependency-path:
+    description: File that keys the pip cache
+    default: App/Backend/requirements.txt
+  dev:
+    description: "'true' also installs requirements-dev.txt"
+    default: 'false'
+  upgrade-pip:
+    description: "'true' upgrades pip first"
+    default: 'false'
+
+runs:
+  using: composite
+  steps:
+    - name: Setup Python
+      uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+      with:
+        python-version: ${{ inputs.python-version }}
+        cache: 'pip'
+        cache-dependency-path: ${{ inputs.cache-dependency-path }}
+
+    - name: Install backend requirements
+      shell: bash
+      working-directory: App/Backend
+      env:
+        DEV: ${{ inputs.dev }}
+        UPGRADE_PIP: ${{ inputs.upgrade-pip }}
+      # Separate calls: the requirement files are hash-locked.
+      run: |
+        if [[ "$UPGRADE_PIP" == "true" ]]; then pip install --upgrade pip; fi
+        pip install -r requirements.txt
+        if [[ "$DEV" == "true" ]]; then pip install -r requirements-dev.txt; fi

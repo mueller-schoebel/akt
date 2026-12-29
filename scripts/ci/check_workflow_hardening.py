@@ -30,6 +30,9 @@ Stdlib only (runs before any dependency install). For every
   has any trigger other than a push to ``main`` (#72: the packages are public and get
   deployed, so nothing from a PR branch may reach the registry).
 
+Composite actions (``.github/actions/**/action.yml``, next to the workflow
+directory) get the SHA-pin check too (#29).
+
 This is a check against *mistakes*. It runs from the PR's own checkout, so a
 malicious PR can change it; the protection against hostile PRs is GitHub-side
 configuration (the private operations documentation).
@@ -225,13 +228,10 @@ def check_packages(name: str, text: str) -> list[str]:
     return []
 
 
-def check_text(name: str, text: str) -> list[str]:
-    """Return the problems found in one workflow file's text."""
+def check_pins(name: str, text: str) -> list[str]:
+    """Return the ``uses:`` references in ``text`` that are not pinned."""
     problems = []
-    has_permissions = False
     for number, line in enumerate(text.splitlines(), start=1):
-        if TOP_PERMISSIONS_RE.match(line):
-            has_permissions = True
         match = USES_RE.match(line)
         if not match:
             continue
@@ -239,7 +239,13 @@ def check_text(name: str, text: str) -> list[str]:
         if ref.startswith("./") or DOCKER_DIGEST_RE.match(ref) or SHA_RE.search(ref):
             continue
         problems.append(f"{name}:{number}: '{ref}' is not pinned to a 40-hex commit SHA")
-    if not has_permissions:
+    return problems
+
+
+def check_text(name: str, text: str) -> list[str]:
+    """Return the problems found in one workflow file's text."""
+    problems = check_pins(name, text)
+    if not any(TOP_PERMISSIONS_RE.match(line) for line in text.splitlines()):
         problems.append(f"{name}: missing top-level 'permissions:' block")
     problems.extend(check_runners(name, text))
     problems.extend(check_packages(name, text))
@@ -254,6 +260,10 @@ def check_dir(workflow_dir: Path) -> list[str]:
     problems: list[str] = []
     for path in files:
         problems.extend(check_text(path.name, path.read_text(encoding="utf-8")))
+    actions_dir = workflow_dir.parent / "actions"
+    for path in sorted([*actions_dir.rglob("action.yml"), *actions_dir.rglob("action.yaml")]):
+        name = path.relative_to(workflow_dir.parent).as_posix()
+        problems.extend(check_pins(name, path.read_text(encoding="utf-8")))
     return problems
 
 

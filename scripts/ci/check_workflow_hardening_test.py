@@ -230,6 +230,20 @@ class CheckDirTest(unittest.TestCase):
             (Path(d) / "a.yml").write_text(OK)
             self.assertEqual(g.check_dir(Path(d)), [])
 
+    def test_composite_actions_need_pins_but_no_permissions(self):
+        with tempfile.TemporaryDirectory() as d:
+            workflows = Path(d) / "workflows"
+            action = Path(d) / "actions" / "setup" / "action.yml"
+            workflows.mkdir()
+            action.parent.mkdir(parents=True)
+            (workflows / "a.yml").write_text(OK)
+            action.write_text(f"runs:\n  steps:\n    - uses: a/b@{SHA} # v1\n")
+            self.assertEqual(g.check_dir(workflows), [])
+            action.write_text("runs:\n  steps:\n    - uses: a/b@v1\n")
+            self.assertEqual(
+                g.check_dir(workflows), ["actions/setup/action.yml:3: 'a/b@v1' is not pinned to a 40-hex commit SHA"]
+            )
+
     def test_repo_workflows_are_hardened(self):
         root = Path(__file__).resolve().parents[2] / ".github" / "workflows"
         self.assertEqual(g.check_dir(root), [])
