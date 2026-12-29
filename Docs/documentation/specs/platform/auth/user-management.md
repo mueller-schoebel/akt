@@ -117,6 +117,8 @@ _Admin updates an existing user's details._
 
 _Admin permanently deletes a user account._
 
+Only deleting an **admin** needs the acting admin's current password. Every deletion is written to the audit log with ids only (`audit.admin_privileged_action`, see [Authentication](authentication.md)).
+
 - **Response (200)**: Success message.
 
 ### 5. `POST /users/<int:user_id>/reset-password`

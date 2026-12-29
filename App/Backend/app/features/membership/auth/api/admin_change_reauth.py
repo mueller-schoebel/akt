@@ -18,6 +18,7 @@ from app.features.membership.auth.domain.admin_lockout_guard import (
 from app.features.membership.auth.domain.admin_reauth import (
     ACTION_CREATE_ADMIN,
     ACTION_DELETE_ADMIN,
+    ACTION_DELETE_USER,
     ADMIN_ROLE,
     update_reauth_actions,
     user_status_actions,
@@ -81,7 +82,8 @@ def authorize_delete(caller: User, target: User) -> list[str]:
         target: The user to delete.
 
     Returns:
-        ``[ACTION_DELETE_ADMIN]`` for an admin target, otherwise empty.
+        The action to audit: ``[ACTION_DELETE_ADMIN]`` (re-auth-protected) for an
+        admin target, otherwise ``[ACTION_DELETE_USER]``.
     """
 
     def _actions() -> list[str]:
@@ -92,4 +94,4 @@ def authorize_delete(caller: User, target: User) -> list[str]:
     lock_target_for_change(target, deleting=True, actor_id=caller.id)
     actions = _actions()
     require_admin_reauth(caller, actions=actions, target_id=target_id)
-    return actions
+    return actions or [ACTION_DELETE_USER]
