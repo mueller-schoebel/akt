@@ -46,7 +46,7 @@ AdventskalenderTombola uses **workflow orchestration gates** to ensure code qual
 | File          | Trigger                       | Purpose                | Depends On |
 | ------------- | ----------------------------- | ---------------------- | ---------- |
 | `tests.yml`   | Push to `main`, `dev`         | Run all checks         | (none)     |
-| `nightly-full.yml` | weekly Sun 01:23 UTC (`main`, temporarily, #946), manual | Dispatch `tests.yml` on dev; red/green tracking issue (#903) | `tests.yml` |
+| `nightly-full.yml` | daily 01:23 UTC (`main`), manual | Dispatch `tests.yml` on dev; red/green tracking issue (#903) | `tests.yml` |
 | `pr-dev-checks.yml` | PR into `dev` | Fast static checks (AT-246) | (none) |
 | `release.yml` | `workflow_run` from tests.yml | Create releases & tags | CI success |
 | `project-status.yml` | PR into `dev`; `workflow_run` of Release (semantic); manual | Project board status (AT-276) | `PROJECT_TOKEN` |

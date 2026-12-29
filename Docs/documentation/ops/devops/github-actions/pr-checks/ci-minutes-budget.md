@@ -88,15 +88,8 @@ for its own hosted job, which polls until the suite is done.
    a required check on `dev`. pip-audit, Bandit, npm audit (dev) and Trivy run on schedule and
    dispatch. The production npm and pip audits and the Docker/Trivy checks also run in the full
    suite of every release PR.
-4. `nightly-full.yml`: weekly (Sundays 01:23 UTC) instead of daily, for now. `nightly-full` in
-   `.github/audit-register.yml` has `max_age_days` and `gate_max_age_days` of 8 instead of 2. Go
-   back to daily once the audit runner (`AUDIT_RUNNER`, #933) carries the polling job or the
-   repository is public.
-
-   **Tracking note:** when the schedule goes back to daily, set `nightly-full` in
-   `.github/audit-register.yml` back from 8 to 2 days (`max_age_days` and `gate_max_age_days`) in
-   the same PR, and the expectation in `scripts/ci/audit_watchdog_test.py`. Otherwise the watchdog
-   and the release audit gate accept a nightly that is a week old.
+4. `nightly-full.yml`: was weekly to save minutes; daily again since the repository is public.
+   `nightly-full` in `.github/audit-register.yml` accepts results up to 2 days old.
 5. Smaller items: draft PRs skip the three PR Checks (dev) jobs, and `PR Fast Check` fails with
    "draft, not checked" so a draft never shows green (`ready_for_review` re-runs everything).
    Lighthouse cancels superseded runs.

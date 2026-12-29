@@ -239,7 +239,7 @@ class ValidateRegisterTest(unittest.TestCase):
             ["security-scans", "trend-report", "token-expiry", "nightly-full", "tech-debt-routine"],
         )
         by_name = {a["name"]: a for a in audits}
-        self.assertEqual(by_name["nightly-full"]["max_age_days"], 8)  # weekly since #946
+        self.assertEqual(by_name["nightly-full"]["max_age_days"], 2)  # daily
         self.assertEqual(by_name["tech-debt-routine"]["author"], "MaxNize")
 
 
