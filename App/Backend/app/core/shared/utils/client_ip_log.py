@@ -27,6 +27,10 @@ from pathlib import Path
 # hour a file spans, the interval of the job and a restart of the container.
 CLIENT_IP_LOG_KEEP = timedelta(days=6)
 
+# Limit per hourly file, about 1.5 GB in total: some of the events need no login,
+# so a client could otherwise fill the disk. stdout still gets the masked line.
+MAX_FILE_BYTES = 10 * 1024 * 1024
+
 _FILE_FORMAT = "client-ip-%Y-%m-%dT%H.jsonl"
 _IPV4_PREFIX = 24
 _IPV6_PREFIX = 48
@@ -81,8 +85,9 @@ class MaskClientIpFilter(logging.Filter):
 class ClientIpFileHandler(logging.Handler):
     """Append every record that carries a ``client_ip`` to the file of the current UTC hour.
 
-    Opens the file per record: such events are rare, and several gunicorn workers
-    can append to the same file without a rollover they would have to agree on.
+    Opens the file per record, so several gunicorn workers can append to the same
+    file without a rollover they would have to agree on. A file that has reached
+    ``MAX_FILE_BYTES`` gets no further lines.
     """
 
     def __init__(self, directory: Path, now: Callable[[], datetime] = _utc_now) -> None:
@@ -115,7 +120,8 @@ class ClientIpFileHandler(logging.Handler):
             line = (self.format(record) + "\n").encode()
             descriptor = os.open(path, os.O_WRONLY | os.O_APPEND | os.O_CREAT, 0o600)
             try:
-                os.write(descriptor, line)
+                if os.fstat(descriptor).st_size < MAX_FILE_BYTES:
+                    os.write(descriptor, line)
             finally:
                 os.close(descriptor)
         except (OSError, TypeError, ValueError):  # disk full, value that cannot be serialized

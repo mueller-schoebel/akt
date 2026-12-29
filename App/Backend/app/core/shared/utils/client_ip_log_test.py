@@ -7,6 +7,7 @@ from datetime import UTC, datetime, timedelta
 
 import pytest
 
+from app.core.shared.utils import client_ip_log
 from app.core.shared.utils.client_ip_log import (
     CLIENT_IP_LOG_KEEP,
     ClientIpFileHandler,
@@ -68,6 +69,17 @@ def test_file_handler_writes_only_records_with_client_ip(tmp_path):
     assert path.name == "client-ip-2026-12-29T13.jsonl"
     assert path.read_text() == "with\n"
     assert stat.S_IMODE(path.stat().st_mode) == 0o600
+
+
+def test_file_handler_stops_at_the_size_limit(tmp_path, monkeypatch):
+    """Anyone can trigger these events without a login, so the volume must not fill the disk."""
+    monkeypatch.setattr(client_ip_log, "MAX_FILE_BYTES", 5)
+    handler = ClientIpFileHandler(tmp_path, now=lambda: NOW)
+    handler.setFormatter(logging.Formatter("%(message)s"))
+    for _ in range(3):
+        handler.emit(_record(client_ip="203.0.113.77"))
+    [path] = tmp_path.iterdir()
+    assert path.read_text() == "msg\nmsg\n"
 
 
 def test_purge_deletes_by_the_hour_in_the_name_and_keeps_other_files(tmp_path):

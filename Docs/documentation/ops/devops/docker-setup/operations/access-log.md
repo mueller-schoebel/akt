@@ -102,7 +102,7 @@ deletion, only the masked line is left.
 | Caddy `client-ip.log`, volume `caddy_client_ip_logs`: access lines, plus the error lines of `http.log.error`, `http.handlers` and `http.stdlib` | **full** | a new file every hour, deleted 6 days after it was closed; a line lives at most about 6 days and 2 hours |
 | Backend stdout (`auth.*`, `jwt.*`, `customer_claim.*`, `demo.*`, exports and other events with `client_ip`) | masked | by size, 30 MB |
 | Backend `client-ip-<hour>.jsonl`, volume `client_ip_logs` (`CLIENT_IP_LOG_DIR`): the same events | **full** | 6 days after the start of the hour, by an hourly job in the backend that also runs at each start |
-| Database, failed keys of the audit broker (test environment only) | keyed hash | when the audit window is opened or the key changes |
+| Database, failed keys of the audit broker (test environment only) | keyed hash | when the audit window is opened or the key changes. Rows from before this change hold the full address until then |
 | Rate limiter | full, in memory only | with the process |
 
 Caddy's error lines (for example a 502 while the backend restarts) can name the client address in free
@@ -119,6 +119,7 @@ request with its status.
   `backup_db.sh` archives that volume, and backups are kept much longer than 7 days.
 - Under heavy load the Caddy files are also limited by size (400 files of up to 20 MiB before
   compression); then the oldest go first, before the 6 days are over.
+  A backend file stops at 10 MiB per hour; further events of that hour are only on stdout, masked.
 - A client can put an address into a header that the filter does not know. Such a header stays in the
   masked line.
 - Not covered, because it is outside this repository: logs of the host (sshd, fail2ban, journald), the
