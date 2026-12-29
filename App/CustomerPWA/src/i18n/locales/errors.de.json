@@ -20,6 +20,7 @@
     },
     "customer_account": {
       "busy": "Dein Konto wird gerade an anderer Stelle bearbeitet. Bitte versuche es gleich noch einmal.",
+      "deletion_pending": "Dein Konto konnte noch nicht gelöscht werden, weil nicht alle Veranstaltungen geprüft werden konnten. Bitte versuche es später noch einmal.",
       "release_pending": "Deine Daten in dieser Veranstaltung wurden gelöscht oder anonymisiert, dein Konto konnte aber noch nicht abschließend geprüft werden. Bitte wiederhole die Löschung später.",
       "email_exists": "Diese E-Mail-Adresse ist bereits registriert.",
       "invalid_credentials": "E-Mail-Adresse oder Passwort ist falsch.",

@@ -35,6 +35,7 @@ class CustomerAccountDeletion(Resource):
 
     @customer_account_ns.doc("delete_customer_account", security="jwt")
     @customer_account_ns.response(204, "Account deleted")
+    @customer_account_ns.response(409, "Not deleted yet, or busy: repeat", error_model)
     @customer_account_required
     def delete(self):
         """Hard-delete the calling CustomerAccount.

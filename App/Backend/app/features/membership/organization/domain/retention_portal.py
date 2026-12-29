@@ -69,7 +69,7 @@ def ensure_released(release: PortalRelease) -> None:
         )
 
 
-def _accounts_in_schema(
+def accounts_in_schema(
     organization_id: uuid.UUID, account_ids: list[uuid.UUID], ignore: list[int]
 ) -> set[uuid.UUID] | None:
     """Accounts that customers of one organization point to; None if not checkable."""
@@ -97,7 +97,7 @@ def _referenced_in_other_schemas(
     complete = True
     others = db.session.query(Organization.id).filter(Organization.id != organization_id)
     for (other_id,) in others.all():
-        accounts = _accounts_in_schema(other_id, account_ids, [])
+        accounts = accounts_in_schema(other_id, account_ids, [])
         if accounts is None:
             complete = False
         else:
@@ -140,7 +140,7 @@ def release_portal_accounts(
     if execute:
         accounts = accounts.with_for_update()
     existing = [row[0] for row in accounts.order_by(CustomerAccount.id)]
-    used_here = _accounts_in_schema(organization_id, existing, list(released_customer_ids))
+    used_here = accounts_in_schema(organization_id, existing, list(released_customer_ids))
     if used_here is None:
         result.unverifiable_account_ids = existing
         return result

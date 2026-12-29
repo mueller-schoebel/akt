@@ -1,11 +1,16 @@
-"""Portal step of the customer's self-deletion in one organization (#84)."""
+"""Portal steps of the customer's self-deletion: one organization (#84), all of them (#159)."""
 
 import logging
 import uuid
 
 from app import db
+from app.core.shared.db.org_engine import get_org_session
+from app.core.shared.exceptions import RetryLaterError
+from app.features.membership.customer.domain.models import Customer
 from app.features.membership.customer_account.domain.models import CustomerAccount
+from app.features.membership.organization.domain.organization_model import Organization
 from app.features.membership.organization.domain.retention_portal import (
+    accounts_in_schema,
     ensure_released,
     release_portal_accounts,
 )
@@ -59,3 +64,40 @@ def release_after_self_deletion(
         },
     )
     return gone
+
+
+def unlink_in_all_organizations(customer_account_id: uuid.UUID) -> None:
+    """Clear the account's ``portal_account_id`` in every organization's schema (#159).
+
+    Asks the schemas themselves, not ``CustomerAccountOrgLink``: contact
+    self-service creates customers without a link row. Soft-deleted
+    organizations count too, they can be restored. All schemas are read
+    before the first change. The caller holds the account lock
+    (``lock_account``), so no customer is added meanwhile.
+
+    Args:
+        customer_account_id: The account about to be deleted.
+
+    Raises:
+        RetryLaterError: If a schema could not be read; nothing was changed
+            (``error_code="customer_account.deletion_pending"``).
+    """
+    used_in = []
+    for (organization_id,) in db.session.query(Organization.id).all():
+        found = accounts_in_schema(organization_id, [customer_account_id], [])
+        if found is None:
+            raise RetryLaterError(
+                "Account not deleted: an organization could not be checked",
+                error_code="customer_account.deletion_pending",
+            )
+        if found:
+            used_in.append(organization_id)
+    for organization_id in used_in:
+        session = get_org_session(organization_id)
+        try:
+            session.query(Customer).filter_by(portal_account_id=customer_account_id).update(
+                {"portal_account_id": None}, synchronize_session=False
+            )
+            session.commit()
+        finally:
+            session.close()

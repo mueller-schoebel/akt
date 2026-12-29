@@ -165,7 +165,7 @@ class CustomerDetail(Resource):
 
         return customer.to_dict(include_winning_numbers=True), 200
 
-    @customer_ns.doc("delete_customer", security="jwt")
+    @customer_ns.doc("delete_customer", security="jwt", responses={409: ("Busy: repeat", error_model)})
     @customer_ns.response(204, "Customer deleted or anonymized")
     @customer_ns.response(404, "Customer not found", error_model)
     @customer_ns.response(401, "Unauthorized", error_model)
