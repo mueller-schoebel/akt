@@ -67,7 +67,7 @@ Jede Organisation hat ein eigenes Schema `org_<uuid>` mit identischer Struktur (
 | org_* | draw_assignments | id | INTEGER | nein | TECH | KEEP | Technischer Schlüssel, kein Personenbezug allein; Verknüpfungen bleiben erhalten (D3) |
 | org_* | draw_assignments | item_id | INTEGER | nein | TECH | KEEP | Technischer Schlüssel, kein Personenbezug allein; Verknüpfungen bleiben erhalten (D3) |
 | org_* | draw_assignments | notes | TEXT | ja | FREETEXT | DUMMY_TEXT(len) | Freitext kann PII enthalten (D6/D13); nicht-NULL wird durch Platzhaltertext gleicher Längenklasse ersetzt, NULL bleibt NULL |
-| org_* | draw_assignments | pending_change_request | JSON | ja | DIRECT | JSON_MAP | JSON-Schlüssel street/city/postal_code wie oben, delivery_method und requested_at KEEP |
+| org_* | draw_assignments | pending_change_request | JSON | ja | DIRECT | JSON_MAP | JSON-Schlüssel street/city/postal_code wie oben, delivery_method und requested_at KEEP; `purge_stale_pii` leert das Feld 180 Tage nach requested_at |
 | org_* | draw_assignments | quantity | INTEGER | nein | BIZ | KEEP |  |
 | org_* | draw_assignments | status | VARCHAR(20) | nein | BIZ | KEEP | offen/verteilt/... |
 | org_* | draw_assignments | winning_number | INTEGER | ja | BIZ | KEEP | Losnummer; Verknüpfung zum Kunden nur über winning_number |

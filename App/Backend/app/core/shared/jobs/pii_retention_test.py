@@ -14,6 +14,7 @@ def _totals(orgs_failed: int) -> dict[str, int]:
     return {
         "address_snapshots_cleared": 0,
         "pending_contact_changes_cleared": 0,
+        "pending_change_requests_cleared": 0,
         "orgs_failed": orgs_failed,
     }
 
