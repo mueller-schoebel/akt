@@ -13,9 +13,12 @@ from app.core.shared.exceptions import (
 )
 from app.core.shared.utils.claim_secret_crypto import hash_claim_secret
 from app.features.membership.customer.domain.models import Customer, WinningNumber
+from app.features.membership.customer_account.domain.account_lock import (
+    account_in_use,
+    ensure_org_link,
+)
 from app.features.membership.customer_account.domain.models import (
     CustomerAccount,
-    CustomerAccountOrgLink,
 )
 from app.features.membership.organization.domain.organization_model import (
     Organization,
@@ -56,7 +59,8 @@ class WinningNumberClaimService:
             NotFoundError: If `org_slug` doesn't resolve to an organization
                 (`error_code="organization.not_found"`), or no WinningNumber
                 has this `claim_secret` in that org
-                (`error_code="winning_number.claim_secret_not_found"`).
+                (`error_code="winning_number.claim_secret_not_found"`), or the
+                account is gone (`error_code="customer_account.not_found"`).
             ValidationError: If `expected_number` doesn't match the
                 WinningNumber this `claim_secret` resolves to
                 (`error_code="winning_number.claim_number_mismatch"`).
@@ -67,6 +71,19 @@ class WinningNumberClaimService:
                 idempotent success, not an error (confirmed usability
                 decision — re-scanning the same ticket on a second device).
         """
+        with account_in_use(customer_account_id):
+            return WinningNumberClaimService._claim(
+                customer_account_id, org_slug, claim_secret, expected_number
+            )
+
+    @staticmethod
+    def _claim(
+        customer_account_id: uuid.UUID,
+        org_slug: str,
+        claim_secret: str,
+        expected_number: int,
+    ) -> WinningNumber:
+        """Body of ``claim_winning_number``; the caller holds the account lock."""
         session = get_public_org_session(org_slug)
         try:
             # with_for_update() locks this row for the transaction: without
@@ -187,24 +204,5 @@ class WinningNumberClaimService:
             # resolved this same slug. Nothing to link if it somehow did.
             return
 
-        existing = CustomerAccountOrgLink.query.filter_by(
-            customer_account_id=customer_account_id,
-            organization_id=organization.id,
-        ).first()
-        if existing is not None:
-            return
-
-        link = CustomerAccountOrgLink(
-            customer_account_id=customer_account_id,
-            organization_id=organization.id,
-        )
-        try:
-            with db.session.begin_nested():
-                db.session.add(link)
-                db.session.flush()
-        except IntegrityError:
-            # Lost the race: another concurrent claim already inserted this
-            # account/org link — nothing left to do.
-            db.session.rollback()
-        else:
-            db.session.commit()
+        ensure_org_link(customer_account_id, organization.id)
+        db.session.commit()

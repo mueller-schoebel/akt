@@ -13,6 +13,10 @@ from app.core.shared.db.org_engine import (
     get_org_session,
 )
 from app.core.shared.db.org_migrations import apply_org_migrations
+from app.core.shared.exceptions import RetryLaterError
+from app.features.membership.customer.domain.customer_deletion import (
+    delete_or_anonymize_customer,
+)
 from app.features.membership.customer.domain.models import Customer, WinningNumber
 from app.features.membership.customer_account.domain.customer_account_deletion_service import (
     CustomerAccountDeletionService,
@@ -28,10 +32,17 @@ from app.features.membership.customer_account.domain.services import (
     CustomerAccountService,
 )
 from app.features.membership.organization.domain.organization_model import Organization
+from app.features.membership.organization.domain.retention_portal import (
+    release_portal_accounts,
+)
 from app.features.tombola.draw.domain.draw_model import DrawResult
 
 DRAWN = 2024
 EMAIL = "orphan84@example.com"
+RELEASE = (
+    "app.features.membership.customer_account.domain."
+    "portal_account_release.release_portal_accounts"
+)
 
 
 @pytest.fixture
@@ -197,3 +208,112 @@ def test_audit_entry_has_no_personal_data(app, test_organization, caplog, drawn)
     logged = " ".join(str(vars(r)) for r in records)
     for personal in (EMAIL, "Erika", "Muster"):
         assert personal not in logged
+
+
+@pytest.fixture
+def unreadable_org(app, test_organization):
+    """An organization whose schema does not exist (yet); returns its id."""
+    with app.app_context():
+        org = Organization(name="Ohne Schema", slug="ohne-schema-84")
+        db.session.add(org)
+        db.session.commit()
+        yield org.id
+        dispose_org_engine(org.id)
+
+
+def _links(account_id) -> int:
+    return CustomerAccountOrgLink.query.filter_by(customer_account_id=account_id).count()
+
+
+def _portal_id(org, customer_id):
+    session = get_org_session(org["id"])
+    try:
+        customer = session.get(Customer, customer_id)
+        return customer and customer.portal_account_id
+    finally:
+        session.close()
+
+
+@pytest.mark.parametrize("link", [True, False], ids=["link", "no-link"])
+@pytest.mark.parametrize("drawn", [False, True], ids=["deleted", "anonymized"])
+def test_unreadable_schema_is_retryable(app, test_organization, unreadable_org, drawn, link):
+    """Schema not checkable: retryable error, link kept; the retry deletes the login."""
+    slug = test_organization["slug"]
+    account_id = _register()
+    customer_id = _join(test_organization, account_id, drawn=drawn, link=link)
+
+    with pytest.raises(RetryLaterError) as exc_info:
+        CustomerAccountDeletionService.delete_org_data(account_id, slug)
+
+    assert exc_info.value.error_code == "customer_account.release_pending"
+    assert _exists(account_id)
+    assert _links(account_id) == 1
+    assert _portal_id(test_organization, customer_id) == (account_id if drawn else None)
+
+    apply_org_migrations(unreadable_org)
+    try:
+        result = CustomerAccountDeletionService.delete_org_data(account_id, slug)
+    finally:
+        with get_org_engine(unreadable_org).connect() as conn:
+            schema = f"org_{str(unreadable_org).replace('-', '_')}"
+            conn.execute(text(f"DROP SCHEMA IF EXISTS {schema} CASCADE"))
+            conn.commit()
+
+    assert result["account_deleted"] is True
+    assert not _exists(account_id)
+    assert _portal_id(test_organization, customer_id) is None
+
+
+def test_admin_anonymization_keeps_the_link_if_unverifiable(
+    app, test_organization, unreadable_org
+):
+    """The admin path shares the rule: error, link and portal id stay for a retry."""
+    account_id = _register()
+    customer_id = _join(test_organization, account_id, drawn=True)
+    session = get_org_session(test_organization["id"])
+    try:
+        with pytest.raises(RetryLaterError):
+            delete_or_anonymize_customer(session, test_organization["id"], customer_id)
+    finally:
+        session.close()
+
+    assert _exists(account_id)
+    assert _links(account_id) == 1
+    assert _portal_id(test_organization, customer_id) == account_id
+
+
+def test_new_customer_in_the_same_org_keeps_login_and_link(app, test_organization):
+    """A customer created here after the erasure still needs the login (own schema check)."""
+    with app.app_context():
+        account_id = _register()
+        _join(test_organization, account_id)
+
+        released = release_portal_accounts(test_organization["id"], [account_id])
+        db.session.commit()
+
+        assert (released.links_removed, released.deleted_account_ids) == (0, [])
+        assert _exists(account_id)
+        assert _links(account_id) == 1
+
+
+def test_release_runs_before_the_portal_id_is_cleared(app, test_organization, mocker):
+    """Anonymize branch: a failed release leaves ``portal_account_id`` as retry anchor."""
+    with app.app_context():
+        account_id = _register()
+        customer_id = _join(test_organization, account_id, drawn=True)
+        mocker.patch(RELEASE, side_effect=RuntimeError("down"))
+
+        with pytest.raises(RuntimeError):
+            CustomerAccountDeletionService.delete_org_data(account_id, test_organization["slug"])
+
+        assert _portal_id(test_organization, customer_id) == account_id
+
+
+def test_already_deleted_account_is_reported_as_deleted(app, test_organization):
+    """``account_deleted`` states whether the login still exists, not who deleted it."""
+    with app.app_context():
+        result = CustomerAccountDeletionService.delete_org_data(
+            uuid.uuid4(), test_organization["slug"]
+        )
+
+        assert result == {"deleted": False, "anonymized": False, "account_deleted": True}

@@ -122,6 +122,15 @@ class TestDeleteOrgData:
         with app.app_context():
             assert db.session.get(CustomerAccount, account_id) is not None
 
+    def test_is_rate_limited(self, client, test_organization):
+        """Each call scans every organization's schema: 10 per minute."""
+        headers, _ = _register_and_get_headers(client, email="limit84@example.com")
+        url = f"/api/public/customer-portal/account/account/org-data/{test_organization['slug']}"
+
+        codes = [client.delete(url, headers=headers).status_code for _ in range(11)]
+
+        assert codes == [200] * 10 + [429]
+
     def test_unknown_org_slug_returns_404(self, client):
         """An unknown org slug returns 404 organization.not_found."""
         headers, _ = _register_and_get_headers(client, email="orgdatanf@example.com")

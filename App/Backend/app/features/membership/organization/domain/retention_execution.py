@@ -78,7 +78,7 @@ def preview_retention(
         session, anonymized_with_portal_link(session) + found.customer_ids
     )
     released = release_portal_accounts(
-        organization_id, accounts.values(), execute=False
+        organization_id, accounts.values(), False, accounts.keys()
     )
     return RetentionResult(
         organization_id,
@@ -145,7 +145,9 @@ def execute_retention(
     _commit(session, "1-org-scrub", organization_id)
     accounts = portal_links(session, to_unlink)
     try:
-        released = release_portal_accounts(organization_id, accounts.values())
+        released = release_portal_accounts(
+            organization_id, accounts.values(), released_customer_ids=accounts.keys()
+        )
     except Exception:
         db.session.rollback()
         audit_logger.exception(
@@ -155,7 +157,9 @@ def execute_retention(
         raise
     _commit(db.session, "2-portal", organization_id)
     removed_logos, failed_logos = remove_logo_files(organization_id, logos)
-    unlink_portal_accounts(session, accounts.keys())
+    # Unverifiable accounts keep their link and portal id: the next run retries (#84).
+    pending = set(released.unverifiable_account_ids)
+    unlink_portal_accounts(session, [c for c, a in accounts.items() if a not in pending])
     clear_logo_paths(session, removed_logos)
     _commit(session, "3-unlink", organization_id)
     audit_logger.info(
@@ -168,6 +172,7 @@ def execute_retention(
             "donor_months": donor_months,
             "portal_links_removed": released.links_removed,
             "deleted_account_ids": [str(a) for a in released.deleted_account_ids],
+            "unverifiable_account_ids": [str(a) for a in released.unverifiable_account_ids],
             "logo_files_failed_donator_ids": failed_logos,
         },
     )

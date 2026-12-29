@@ -129,6 +129,21 @@ export const pushSubscriptionService = {
       // Best-effort — logout must never be blocked by push cleanup.
     }
   },
+
+  /**
+   * Best-effort removal of only the browser's own subscription, for an account
+   * that was just deleted: its backend rows went with it and its token is dead (#84).
+   * @returns Resolves once done; never rejects.
+   */
+  removeFromBrowser: async (): Promise<void> => {
+    try {
+      const registration = await navigator.serviceWorker?.getRegistration()
+      const subscription = await registration?.pushManager.getSubscription()
+      await subscription?.unsubscribe()
+    } catch {
+      // Best-effort — the account is already gone.
+    }
+  },
 }
 
 export default pushSubscriptionService

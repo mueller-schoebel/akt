@@ -521,7 +521,7 @@ class TestDeleteOrgDataScopeAndRetry:
             CustomerAccountDeletionService.delete_org_data(account_id, slug)
             result = CustomerAccountDeletionService.delete_org_data(account_id, slug)
 
-            assert result == {"deleted": False, "anonymized": False, "account_deleted": False}
+            assert result == {"deleted": False, "anonymized": False, "account_deleted": True}
             with _org_session(org_id) as session:
                 assert session.get(Customer, customer_id).first_name == ANONYMIZED_PLACEHOLDER
                 assert session.query(WinningNumber).filter_by(customer_id=customer_id).count() == 1
@@ -552,6 +552,6 @@ class TestDeleteOrgDataScopeAndRetry:
 
             result = CustomerAccountDeletionService.delete_org_data(account_id, slug)
 
-            assert result == {"deleted": False, "anonymized": False, "account_deleted": True}
+            assert result == {"deleted": False, "anonymized": True, "account_deleted": True}
             assert CustomerAccountOrgLink.query.filter_by(customer_account_id=account_id).count() == 0
             assert db.session.get(CustomerAccount, account_id) is None

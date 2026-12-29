@@ -1,9 +1,7 @@
 """Delete a customer, or anonymize it if a drawn year depends on it (#985).
 
 Winning numbers of a year that already has a draw are part of that draw's
-record (#965 locks them). Deleting such a customer used to cascade-delete
-those numbers, so the link between winner and customer was lost after the
-draw. Instead the customer is anonymized exactly like the retention run
+record (#965 locks them) and must not be cascade-deleted. So the customer is anonymized exactly like the retention run
 does (``retention_anonymizer``, #861): personal columns are cleared, claim
 secrets replaced, the prize assignments' address data cleared and the portal
 account released. The row, its id and the drawn-year numbers stay.
@@ -15,10 +13,10 @@ prize to it.
 Customers without any drawn-year number are deleted as before.
 
 The customer's own erasure request in the portal
-(``CustomerAccountDeletionService.delete_org_data``) uses
-``lock_drawn_years`` and ``anonymize_keeping_drawn_years`` too (#987), so
-both paths keep the same numbers and leave the same marker. Both also delete
-a login no other organization uses (#84). ``lock_drawn_years`` serializes the decision with a
+(``CustomerAccountDeletionService.delete_org_data``) shares this logic (#987),
+so both paths keep the same numbers and marker. Both release the portal login
+of an anonymized customer (#84); of a deleted one, only the self-deletion does:
+the admin delete leaves link and login behind (bug #156). ``lock_drawn_years`` serializes the decision with a
 concurrent draw (#1043).
 """
 
@@ -144,7 +142,7 @@ def _anonymize(
     (1) org schema: drop undrawn-year numbers, scrub the customer;
     (2) shared schema: release the portal account; (3) org schema: clear
     ``portal_account_id``. If step 2 or 3 fails, the customer is already
-    anonymized but keeps its portal link, which the next
+    anonymized but keeps its portal link, which a repeated delete or the next
     ``flask apply-retention --execute`` run finishes.
     """
     # Imported here: the organization domain imports the customer models.
@@ -153,6 +151,7 @@ def _anonymize(
         unlink_portal_accounts,
     )
     from app.features.membership.organization.domain.retention_portal import (
+        ensure_released,
         release_portal_accounts,
     )
 
@@ -160,7 +159,8 @@ def _anonymize(
     session.commit()
     accounts = portal_links(session, [customer_id])
     try:
-        released = release_portal_accounts(organization_id, accounts.values())
+        released = release_portal_accounts(organization_id, accounts.values(), True, accounts.keys())
+        ensure_released(released)
         db.session.commit()
     except Exception:
         db.session.rollback()

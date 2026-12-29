@@ -19,7 +19,15 @@ import { useTranslation } from 'react-i18next'
 import { useAuthToken } from '../../hooks/useAuthToken'
 import { useContactForm } from '../../hooks/useContactForm'
 import { LoginScreen } from '../LoginScreen'
-import { PageContainer, ScreenTitle, Button, Section, LoadingAnimation } from '../../components'
+import { pushSubscriptionService } from '../../services/pushSubscriptionService'
+import {
+  PageContainer,
+  ScreenTitle,
+  Button,
+  Section,
+  LoadingAnimation,
+  type AccountDeletedOutcome,
+} from '../../components'
 import { NotificationSettings } from './components/NotificationSettings'
 import { ProfileCard } from './components/ProfileCard'
 import { ContactForm } from './components/ContactForm'
@@ -76,11 +84,14 @@ export function KontoScreen() {
    * Clears the in-memory session and returns to the org's calendar after the
    * account itself was just deleted, directly or with its last org's data.
    * No logout call: the deletion's response already deleted the session cookies, and the CustomerAccount
-   * this token belongs to no longer exists.
+   * this token belongs to no longer exists. Its backend push rows are gone
+   * too, so only the browser's own subscription is left to remove.
+   * @param outcome - What happened to the org's data, if the account went with it.
    */
-  const handleAccountDeleted = () => {
+  const handleAccountDeleted = (outcome?: AccountDeletedOutcome) => {
+    void pushSubscriptionService.removeFromBrowser()
     clearToken()
-    navigate(`/kunde/${orgSlug}`)
+    navigate(`/kunde/${orgSlug}`, outcome && { state: { accountDeleted: outcome } })
   }
 
   return (

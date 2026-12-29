@@ -60,7 +60,7 @@ describe('DangerZone', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Endgültig löschen' }))
 
     await waitFor(() => {
-      expect(onAccountDeleted).toHaveBeenCalledTimes(1)
+      expect(onAccountDeleted).toHaveBeenCalledExactlyOnceWith('deleted')
     })
   })
 

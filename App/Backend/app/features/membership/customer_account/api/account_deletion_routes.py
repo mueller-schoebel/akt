@@ -10,6 +10,7 @@ import uuid
 from flask import make_response
 from flask_restx import Resource, marshal
 
+from app import limiter
 from app.core.shared.common_models import error_model
 from app.core.shared.utils.auth import (
     customer_account_required,
@@ -59,7 +60,10 @@ class CustomerAccountOrgDataDeletion(Resource):
     @customer_account_ns.response(200, "Success", org_data_deletion_response)
     @customer_account_ns.response(404, "Organization not found", error_model)
     @customer_account_ns.response(403, "PWA disabled for this organization", error_model)
+    @customer_account_ns.response(409, "Login not released yet, or busy: repeat", error_model)
+    @customer_account_ns.response(429, "Too many requests")
     @customer_account_required
+    @limiter.limit("10 per minute")
     def delete(self, org_slug: str):
         """Delete (or anonymize) this org's Customer/WinningNumber data for the calling account.
 

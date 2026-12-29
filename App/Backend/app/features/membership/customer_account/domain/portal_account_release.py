@@ -4,7 +4,9 @@ import logging
 import uuid
 
 from app import db
+from app.features.membership.customer_account.domain.models import CustomerAccount
 from app.features.membership.organization.domain.retention_portal import (
+    ensure_released,
     release_portal_accounts,
 )
 
@@ -25,11 +27,21 @@ def release_after_self_deletion(
             a retry that finds only the link).
 
     Returns:
-        Whether the account was deleted.
+        Whether the account no longer exists (also if it was gone before).
+
+    Raises:
+        RetryLaterError: If another organization's schema could not be
+            checked; link and account stay for a repeated call.
     """
     audit = {"organization_id": str(organization_id), "customer_id": customer_id}
     try:
-        released = release_portal_accounts(organization_id, [customer_account_id])
+        released = release_portal_accounts(
+            organization_id,
+            [customer_account_id],
+            released_customer_ids=[] if customer_id is None else [customer_id],
+        )
+        ensure_released(released)
+        gone = not CustomerAccount.query.filter_by(id=customer_account_id).count()
         db.session.commit()
     except Exception:
         db.session.rollback()
@@ -46,4 +58,4 @@ def release_after_self_deletion(
             "deleted_account_ids": [str(a) for a in released.deleted_account_ids],
         },
     )
-    return bool(released.deleted_account_ids)
+    return gone

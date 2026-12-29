@@ -15,14 +15,14 @@ import {
   accountDeletionService,
   AccountDeletionApiError,
 } from '../../../../services/accountDeletionService'
-import { Button, Modal } from '../../../../components'
+import { Button, Modal, type AccountDeletedOutcome } from '../../../../components'
 import * as styles from './DangerZone.styles'
 
 /** Props for {@link DangerZone}. */
 export interface DangerZoneProps {
   orgSlug: string
   accessToken: string
-  onAccountDeleted: () => void
+  onAccountDeleted: (outcome?: AccountDeletedOutcome) => void
 }
 
 type ConfirmTarget = 'orgData' | 'account' | null
@@ -32,7 +32,8 @@ type ConfirmTarget = 'orgData' | 'account' | null
  * @param props - Component props.
  * @param props.orgSlug - The current organization's public slug.
  * @param props.accessToken - The authenticated account's JWT access token.
- * @param props.onAccountDeleted - Called once the account is gone, by either action.
+ * @param props.onAccountDeleted - Called once the account is gone, by either action;
+ * with the outcome for the org's data if it went with that.
  * @returns The danger-zone section markup.
  */
 export function DangerZone({ orgSlug, accessToken, onAccountDeleted }: DangerZoneProps) {
@@ -60,7 +61,7 @@ export function DangerZone({ orgSlug, accessToken, onAccountDeleted }: DangerZon
     try {
       const result = await accountDeletionService.deleteOrgData(orgSlug, accessToken)
       if (result.accountDeleted) {
-        onAccountDeleted()
+        onAccountDeleted(result.anonymized ? 'anonymized' : 'deleted')
         return
       }
       setOrgDataMessage(
