@@ -96,7 +96,8 @@ to another: logout and org switch need no cache purge. Offline editing is out of
   Any changed asset changes its hashed file name, hence the worker's bytes, so the browser installs a new worker.
 - Caches are named `admin-shell-<version>`; `activate` deletes older `admin-shell-*` caches.
 - A new worker **waits**. The app shows a small notice "Neue Version verfügbar – Neu laden". Only the click
-  sends `SKIP_WAITING`; the page reloads on `controllerchange`. A running draw is never interrupted;
+  sends `SKIP_WAITING` (the worker accepts messages from its own origin only); the page reloads on
+  `controllerchange`. A running draw is never interrupted;
   closing the notice keeps the old version until all tabs are closed.
 - Open tabs check for a new `sw.js` hourly; nginx serves it with `no-cache`.
 - Disabled in `vite dev` and vitest (`import.meta.env.PROD`); E2E uses `serviceWorkers: 'block'`.
