@@ -17,10 +17,6 @@ It is **report only**: a worse value never turns it red. Gating stays with the [
 | `backend_coverage` | artifact `backend-coverage-xml` | `tests.yml` backend job (full suite) |
 | `frontend_coverage` (lines) | artifact `frontend-coverage-summary` | `tests.yml` frontend job (full suite) |
 | `a11y_violations`, `a11y_minor_moderate` | artifact `a11y-report` | `tests.yml` E2E job (full suite) |
-| `npm_audit_dev_<severity>` | artifact `npm-audit-dev-report` | `security-scans.yml` schedule |
-| `pip_audit_vulnerabilities` | artifact `pip-audit-scheduled-report`, else `pip-audit-report` | `security-scans.yml` schedule, else `tests.yml` |
-| `bandit_findings`, `bandit_high` | artifact `bandit-scheduled-report` (`BANDIT_REPORT=... make lint-bandit`) | `security-scans.yml` schedule (AT-351) |
-| `trivy_vulnerabilities` (HIGH/CRITICAL, fixable, after `.trivyignore.yaml`, summed over images) | artifacts `trivy-report-<service>` | `docker-checks.yml` (PR to main, `security-scans.yml` schedule; AT-351) |
 | `ci_seconds: <job name>` (median job duration in seconds) | jobs API | last 5 successful `tests.yml` dispatch runs on `dev` (nightly or manual) |
 | deltas | artifact `trend-report` | last week's run |
 
@@ -40,4 +36,4 @@ python3 scripts/ci/trend_report.py report --eslint-json App/Frontend/eslint-repo
 python3 scripts/ci/trend_report.py a11y App/Frontend/a11y-report   # table of axe findings
 ```
 
-The Trivy metric's source names how many image reports were found; fewer than 3 means an image was not scanned that week, not that it got cleaner. Semgrep tenant findings are gated per PR by the ratchet `semgrep_tenant_findings` and are not part of the weekly report.
+The workflow runs the script with `--without-scanners`: scanner results are not part of this report.

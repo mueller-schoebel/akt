@@ -129,6 +129,40 @@ class TrendReportTest(unittest.TestCase):
         self.assertEqual(code, 2)
         self.assertIn("ERROR", out)
 
+    def test_without_scanners_leaves_scanner_counts_out_of_every_output(self):
+        a11y = self.tmp / "a11y"
+        a11y.mkdir()
+        (a11y / "x.json").write_text(json.dumps({"screen": "x", "theme": "dark", "violations": []}))
+        previous = self.write("prev.json", {"metrics": {"bandit_findings": {"value": 1}, "allow": {"value": 3}}})
+        code, out = self.run_report(
+            "--without-scanners",
+            "--npm-audit", self.write("npm.json", {"metadata": {"vulnerabilities": {"high": 2}}}),
+            "--pip-audit", self.write("pip.json", {"dependencies": [{"vulns": [{}]}]}),
+            "--bandit-json", self.write("bandit.json", {"results": [{"issue_severity": "HIGH"}]}),
+            "--trivy-json", self.write("trivy.json", {"Results": []}),
+            "--coverage-xml", self.write("c.xml", '<coverage line-rate="0.9"/>'),
+            "--eslint-json", self.write("es.json", [{"warningCount": 4}]),
+            "--a11y-report", str(a11y), "--previous", previous)
+        self.assertEqual(code, 0, out)
+        report = json.loads(self.out_json.read_text())
+        self.assertLessEqual({"allow", "backend_coverage", "frontend_eslint_warnings", "a11y_violations"},
+                             set(report["metrics"]))
+        for text in (out, self.out_md.read_text(), self.out_json.read_text()):
+            for scanner in ("npm", "pip_audit", "pip-audit", "bandit", "trivy_vulnerabilities"):
+                self.assertNotIn(scanner, text)
+        self.assertEqual(report["missing"], ["frontend coverage", "CI job times"])
+
+    def test_public_workflow_publishes_no_scanner_counts(self):
+        root = Path(__file__).resolve().parents[2]
+        workflow = (root / ".github/workflows/trend-report.yml").read_text(encoding="utf-8")
+        self.assertIn("--without-scanners", workflow)
+        for scanner in ("npm-audit", "pip-audit", "bandit", "trivy"):
+            self.assertNotIn(scanner, workflow)
+        installs = [line for line in workflow.splitlines() if "npm ci" in line]
+        self.assertTrue(installs)
+        for line in installs:  # npm ci prints an audit summary into the log by default
+            self.assertIn("--no-audit", line)
+
     def test_a11y_markdown(self):
         a11y = self.tmp / "a11y"
         a11y.mkdir()
