@@ -13,7 +13,7 @@ admin's current password, like ``PUT /api/auth/profile`` for the own account:
 
 Revoking permissions and deactivating or deleting a non-admin need no password.
 
-Every such action, and every status change of a non-admin, is written to the audit log with ids only (actor, target,
+Every such action, and every status change or deletion of a non-admin, is written to the audit log with ids only (actor, target,
 organization, action; never an email or a username): ``audit.admin_privileged_action``
 on success, ``audit.admin_reauth_missing`` / ``audit.admin_reauth_failed`` for a
 refusal; a breach of the shared rate limit logs ``audit.reauth_rate_limited``.
@@ -47,9 +47,10 @@ ACTION_DEACTIVATE_ADMIN = "deactivate_admin"
 ACTION_DELETE_ADMIN = "delete_admin"
 ACTION_REACTIVATE_ADMIN = "reactivate_admin"
 ACTION_GRANT_PERMISSIONS = "grant_permissions"
-# Audited only, no re-authentication (see ``user_status_actions``).
+# Audited only, no re-authentication (see ``user_status_actions`` and ``authorize_delete``).
 ACTION_DEACTIVATE_USER = "deactivate_user"
 ACTION_REACTIVATE_USER = "reactivate_user"
+ACTION_DELETE_USER = "delete_user"
 
 
 def update_reauth_actions(
