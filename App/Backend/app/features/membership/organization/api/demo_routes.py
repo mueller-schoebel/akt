@@ -11,7 +11,8 @@ Hardening (AT-152, see the demo-org spec's security notes):
   to an explicit allowlist (``app/core/shared/utils/demo_access.py``).
 - The access token is short-lived (capped at the demo org's remaining lifetime)
   and no refresh token is issued.
-- Two rate limits, both configurable: per client IP and one global bucket.
+- Two rate limits, both configurable: per client (IPv4 address or IPv6 /64) and
+  one global bucket, which counts successful starts only.
   Client IPs come from the socket peer, or from ``X-Forwarded-For`` only when
   the peer is in ``TRUSTED_PROXIES``.
 - Every start, rejection and rate-limit hit is logged with client IP, org and outcome.
@@ -30,6 +31,7 @@ from app.core.config.constants import (
 from app.core.shared.common_models import error_model
 from app.core.shared.exceptions import PermissionError
 from app.core.shared.jobs.demo_org_expiry import DEFAULT_DEMO_ORG_LIFETIME_MINUTES
+from app.core.shared.utils.client_rate_limit_key import client_rate_limit_key
 from app.features.membership.auth.api.user_api_models import user_model
 from app.features.membership.auth.domain.demo_token import mint_demo_access_token
 from app.features.membership.organization.domain.app_setting_model import AppSetting
@@ -100,10 +102,14 @@ class StartDemo(Resource):
     @demo_ns.response(200, "Demo session started", demo_start_response)
     @demo_ns.response(403, "Demo feature disabled", error_model)
     @demo_ns.response(429, "Rate limit exceeded", error_model)
-    @limiter.limit(lambda: current_app.config["DEMO_START_RATE_PER_IP"])
+    @limiter.limit(
+        lambda: current_app.config["DEMO_START_RATE_PER_IP"],
+        key_func=client_rate_limit_key,
+    )
     @limiter.limit(
         lambda: current_app.config["DEMO_START_RATE_GLOBAL"],
         key_func=lambda: "demo-start-global",
+        deduct_when=lambda response: response.status_code == 200,
     )
     def post(self):
         """Get or create the singleton demo org and log the caller in as its demo user.
