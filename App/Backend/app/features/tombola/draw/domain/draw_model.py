@@ -15,7 +15,8 @@ class DrawResult(Base):
     """Model for storing draw/raffle results.
 
     A DrawResult represents the outcome of a single tombola draw for a specific year.
-    Multiple draws can exist per year, but typically only the latest is relevant.
+    Multiple draws can exist per year; a re-draw keeps the older ones as history and
+    marks them as superseded (see ``draw_supersession``).
     Individual assignments are stored in the related DrawAssignment table.
 
     Attributes:
@@ -26,6 +27,8 @@ class DrawResult(Base):
         total_assigned (int): Number of successfully assigned items
         created_at (datetime): Record creation timestamp
         updated_at (datetime): Record last update timestamp
+        superseded_at (datetime | None): When a newer draw of the year replaced
+            this one (UTC, naive); None for the year's current draw
         assignments: Relationship to DrawAssignment (individual prize assignments)
     """
 
@@ -66,6 +69,12 @@ class DrawResult(Base):
         default=lambda: datetime.now(UTC),
         onupdate=lambda: datetime.now(UTC),
         comment="Record last update timestamp",
+    )
+
+    superseded_at = db.Column(
+        db.DateTime,
+        nullable=True,
+        comment="When a newer draw of the year replaced this one; NULL = current",
     )
 
     # Relationships
@@ -115,6 +124,9 @@ class DrawResult(Base):
             "year": self.year,
             "draw_at": self.draw_at.isoformat() if self.draw_at else None,
             "results": results,
+            "superseded_at": self.superseded_at.isoformat()
+            if self.superseded_at
+            else None,
             "created_at": self.created_at.isoformat() if self.created_at else None,
             "updated_at": self.updated_at.isoformat() if self.updated_at else None,
         }

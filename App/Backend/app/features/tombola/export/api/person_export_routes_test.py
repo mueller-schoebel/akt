@@ -20,6 +20,7 @@ from app.features.membership.customer_account.domain.push_subscription_model imp
 from app.features.membership.donator.domain.models import Donator
 from app.features.tombola.draw.domain.draw_assignment_model import DrawAssignment
 from app.features.tombola.draw.domain.draw_model import DrawResult
+from app.features.tombola.draw.domain.draw_supersession import mark_superseded
 from app.features.tombola.export.domain import export_audit
 from app.features.tombola.item.domain.item_model import Item
 
@@ -382,3 +383,21 @@ def test_export_is_rate_limited(client, admin_auth_headers, seeded):
     codes = [client.get(url, headers=admin_auth_headers).status_code for _ in range(12)]
     assert codes[:10] == [200] * 10
     assert 429 in codes[10:]
+
+
+def test_customer_export_labels_assignments_of_superseded_draws(
+    app, client, admin_auth_headers, seeded, test_organization
+):
+    """The export stays complete; a superseded prize is recognizable as such."""
+    url = f"/api/exports/persons/customers/{seeded['customer']}"
+    before = client.get(url, headers=admin_auth_headers).get_json()["draw_assignments"]
+    with app.app_context():
+        session = get_org_session(test_organization["id"])
+        mark_superseded(session, 2025)
+        session.commit()
+        session.close()
+    after = client.get(url, headers=admin_auth_headers).get_json()["draw_assignments"]
+
+    assert [a["superseded"] for a in before] == [False]
+    assert [a["superseded"] for a in after] == [True]
+    assert after[0]["address_snapshot"] == before[0]["address_snapshot"]

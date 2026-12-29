@@ -23,7 +23,7 @@ def load_owned_assignment(
 
     Raises:
         NotFoundError: If either doesn't exist or the assignment isn't
-            linked to that customer (`error_code="draw_assignment.not_found"`)
+            linked to that customer or its draw is superseded (`error_code="draw_assignment.not_found"`)
             — deliberately indistinguishable, so ids of other customers'
             assignments aren't probeable.
     """
@@ -38,7 +38,7 @@ def load_owned_assignment(
 
 
 def _belongs_to(session, assignment: DrawAssignment, customer: Customer) -> bool:
-    if assignment.winning_number is None:
+    if assignment.winning_number is None or assignment.draw_result.superseded_at is not None:
         return False
     wn = (
         session.query(WinningNumber)

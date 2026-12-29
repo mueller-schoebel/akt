@@ -126,6 +126,8 @@ class PersonExportService:
             for row in rows:
                 entry = serialize_row(DRAW_ASSIGNMENT, row)
                 entry["item_name"] = row.item.name if row.item else None
+                # Kept for completeness, but recognizable as no longer valid.
+                entry["superseded"] = row.draw_result.superseded_at is not None
                 assignments.append(entry)
         return {
             "export": _envelope("customer", customer.id),

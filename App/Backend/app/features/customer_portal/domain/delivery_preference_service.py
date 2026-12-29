@@ -13,6 +13,7 @@ from app.features.customer_portal.domain.portal_assignment_change_validator impo
 )
 from app.features.membership.customer.domain.models import Customer, WinningNumber
 from app.features.tombola.draw.domain.draw_assignment_model import DrawAssignment
+from app.features.tombola.draw.domain.draw_supersession import current_draw_ids
 from app.features.tombola.year.domain.delivery_method_model import DeliveryMethod
 
 
@@ -145,6 +146,7 @@ class DeliveryPreferenceService:
                     DrawAssignment.winning_number == wn.number,
                     DrawAssignment.draw_date.between(date(wn.year, 1, 1), date(wn.year, 12, 31)),
                     DrawAssignment.status == "offen",
+                    DrawAssignment.draw_result_id.in_(current_draw_ids()),
                 )
                 .all()
             )

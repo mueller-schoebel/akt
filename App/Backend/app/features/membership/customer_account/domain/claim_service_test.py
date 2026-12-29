@@ -25,6 +25,7 @@ from app.features.membership.customer_account.domain.services import (
 from app.features.membership.donator.domain.models import Donator
 from app.features.tombola.draw.domain.draw_assignment_model import DrawAssignment
 from app.features.tombola.draw.domain.draw_model import DrawResult
+from app.features.tombola.draw.domain.draw_supersession import mark_superseded
 from app.features.tombola.item.domain.item_model import Item
 
 
@@ -354,6 +355,28 @@ class TestClaimWinningNumber:
             customer_ids = [future.result() for future in futures]
 
         assert customer_ids[0] == customer_ids[1]
+
+    def test_claim_does_not_freeze_an_address_on_a_superseded_draw(
+        self, app, test_organization
+    ):
+        """Superseded assignments get no address snapshot from a later claim."""
+        with app.app_context():
+            account = CustomerAccountService.register(
+                email="buyer@example.com", password="SecurePass123!"
+            )
+            secret = self._seed_blank_winning_number(test_organization["id"], number=7)
+            assignment_id = self._seed_assignment_for_number(test_organization["id"], 7)
+            session = get_org_session(test_organization["id"])
+            mark_superseded(session, 2026)
+            session.commit()
+
+            WinningNumberClaimService.claim_winning_number(
+                account.id, test_organization["slug"], secret, 7
+            )
+
+            session.expire_all()
+            assert session.get(DrawAssignment, assignment_id).address_snapshot is None
+            session.close()
 
 
 class TestCustomerAccountOrgLink:

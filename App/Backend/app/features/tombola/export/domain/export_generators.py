@@ -15,6 +15,7 @@ from app.core.shared.db.org_context import get_current_org_session
 from app.features.membership.customer.domain.models import WinningNumber
 from app.features.tombola.draw.domain.draw_assignment_model import DrawAssignment
 from app.features.tombola.draw.domain.draw_model import DrawResult
+from app.features.tombola.draw.domain.draw_supersession import current_draw_ids
 from app.features.tombola.export.domain.claim_url import build_claim_url
 from app.features.tombola.export.domain.export_file import ExportFile
 from app.features.tombola.export.domain.export_generators_currency import (
@@ -84,7 +85,11 @@ def export_ordnungsamt_vorher(year: int, currency: str = "EUR") -> ExportFile:
         drawn_dates_stmt = (
             select(DrawAssignment.draw_date)
             .join(DrawResult)
-            .where(DrawAssignment.item_id == item.id, DrawResult.year == year)
+            .where(
+                DrawAssignment.item_id == item.id,
+                DrawResult.year == year,
+                DrawResult.id.in_(current_draw_ids()),
+            )
             .distinct()
         )
         drawn_dates: Sequence[date] = session.execute(drawn_dates_stmt).scalars().all()

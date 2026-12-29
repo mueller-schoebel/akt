@@ -14,6 +14,7 @@ from app.features.membership.organization.domain.retention_policy import (
 )
 from app.features.tombola.draw.domain.draw_assignment_model import DrawAssignment
 from app.features.tombola.draw.domain.draw_model import DrawResult
+from app.features.tombola.draw.domain.draw_supersession import current_draw_ids
 from app.features.tombola.item.domain.item_model import Item
 
 ANONYMIZED_PLACEHOLDER = "[anonymisiert]"
@@ -48,7 +49,7 @@ def _last_activity(season_year: int | None, updated_at: datetime | None) -> date
 
 
 def _customer_ids_with_open_prize(session: Session) -> set[int]:
-    """Customers owning an assignment that is still open or in dispute."""
+    """Customers owning an open or disputed assignment in a year's current draw."""
     rows = (
         session.query(WinningNumber.customer_id)
         .join(
@@ -63,6 +64,7 @@ def _customer_ids_with_open_prize(session: Session) -> set[int]:
         .filter(
             WinningNumber.customer_id.isnot(None),
             DrawAssignment.status.in_(OPEN_ASSIGNMENT_STATUSES),
+            DrawResult.id.in_(current_draw_ids()),
         )
         .distinct()
     )

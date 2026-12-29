@@ -16,6 +16,7 @@ from app.features.customer_portal.domain.public_calendar_service import (
 from app.features.membership.donator.domain.models import Donator
 from app.features.tombola.draw.domain.draw_assignment_model import DrawAssignment
 from app.features.tombola.draw.domain.draw_model import DrawResult
+from app.features.tombola.draw.domain.draw_supersession import mark_superseded
 from app.features.tombola.item.domain.item_model import Item
 from app.features.tombola.year.domain.year_metadata_model import YearMetadata
 
@@ -355,3 +356,34 @@ class TestPublicCalendarServiceGetCalendar:
 
             assert doors[9]["locked"] is False  # day 10
             assert doors[10]["locked"] is True  # day 11
+
+    @patch("app.features.customer_portal.domain.public_calendar_service.CalendarClock")
+    def test_superseded_draw_is_never_shown(self, mock_clock, app, test_organization):
+        """The marker decides, not the timestamps of the draws."""
+        with app.app_context():
+            year = 2026
+            session = get_org_session(test_organization["id"])
+            session.add(YearMetadata(year=year, highest_ticket_number=999))
+            session.flush()
+            item = _make_item(session, year, name="Preis", donator_name="Sponsor")
+            same_time = datetime(2026, 11, 1)
+            for number in (99, 100):
+                mark_superseded(session, year)
+                draw = DrawResult(year=year, draw_at=same_time)
+                session.add(draw)
+                session.flush()
+                session.add(
+                    DrawAssignment(
+                        draw_result_id=draw.id,
+                        item_id=item.id,
+                        draw_date=date(year, 12, 7),
+                        winning_number=number,
+                    )
+                )
+            session.commit()
+            session.close()
+            mock_clock.get_open_door_count.return_value = 24
+
+            doors = PublicCalendarService.get_calendar(test_organization["slug"], year)
+
+            assert [p["winning_number"] for p in doors[6]["prizes"]] == [100]
