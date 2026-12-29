@@ -16,7 +16,7 @@ Workflow: `.github/workflows/publish-images.yml`, one job per image.
   (vulnerabilities and secrets) on it, then tag the same digest. A failed check leaves no tag, so the
   image cannot be deployed. Its untagged digest stays in the registry.
 - **Content:** no environment values, no `.env`, no tests, test data or developer requirements
-  (`App/Backend/.dockerignore`). A package is public, so never add a secret to a build.
+  (`App/Backend/.dockerignore`), no [development-only dependency](image-scanning.md#development-only-dependencies). A package is public, so never add a secret to a build.
 
 **Once, by a human:** GitHub creates a new package as private. After the first run, open each of the three
 packages (organization page, *Packages*, *Package settings*, *Change visibility*) and set it to

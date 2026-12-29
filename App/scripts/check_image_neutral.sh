@@ -1,8 +1,12 @@
 #!/usr/bin/env bash
-# Checks that a built image carries no environment-specific value (#72). The images are meant for a
-# public registry, so everything that differs between test and production must be runtime config.
+# Checks that a built image carries no environment-specific value (#72) and no development-only
+# dependency (#179). The images are meant for a public registry, so everything that differs between
+# test and production must be runtime config.
 #
-#   check_image_neutral.sh <service> <image> <canary>
+#   check_image_neutral.sh <service> <image> <canary> [<build stage image>]
+#
+# The build stage image (docker build --target build, same arguments) is required for the frontend and
+# the customer PWA: the bundle is rebuilt there with source maps, which name the npm packages in it.
 #
 # Build the image with <canary> in the shell environment and in every App/*/.env first (see
 # docker-checks.yml): any copy that reaches the image is a leak. For the frontend it also starts the
@@ -11,9 +15,13 @@
 set -euo pipefail
 
 service="${1:?service}" image="${2:?image}" canary="${3:?canary}"
+build_image="${4:-}"
 name="tombola-neutral-$$-${RANDOM}"
-trap 'docker rm -f "$name" >/dev/null 2>&1 || true' EXIT
+tmp="$(mktemp -d)"
+trap 'docker rm -f "$name" >/dev/null 2>&1 || true; rm -rf "$tmp"' EXIT
 fail() { echo "❌ $service: $*" >&2; exit 1; }
+dev_dependencies="$(dirname "${BASH_SOURCE[0]}")/../../scripts/ci/check_dev_dependencies.py"
+if [ "$service" != backend ] && [ -z "$build_image" ]; then fail "the build stage image is missing"; fi
 
 # 1. Config and history: ENV, labels, build args.
 if { docker image inspect "$image"; docker history --no-trunc "$image"; } | grep -F -- "$canary"; then
@@ -23,11 +31,22 @@ fi
 # 2. File system of the final image.
 docker create --name "$name" "$image" >/dev/null
 files="$(docker export "$name" | tar -t)"
+if [ "$service" != backend ]; then docker cp -q "$name:/usr/share/nginx/html" "$tmp/html"; fi
 docker rm -f "$name" >/dev/null
 if grep -E '(^|/)\.env(\.[^/]*)?$' <<<"$files"; then fail "an env file is in the image"; fi
 if [ "$service" = backend ] \
   && grep -E '^app/(.*(_tests?|_test_utils|_fixture|/conftest)\.py|scripts/testdata.*|requirements-(dev|semgrep).*)$' <<<"$files"; then
   fail "tests, test data or developer requirements are in the image"
+fi
+python3 "$dev_dependencies" image "$service" <<<"$files" || fail "a development-only dependency is in the image"
+if [ "$service" != backend ]; then
+  docker run --name "$name" --network none "$build_image" \
+    npx --no-install vite build --sourcemap hidden --outDir /tmp/maps --emptyOutDir >"$tmp/build.log" 2>&1 \
+    || { cat "$tmp/build.log" >&2; fail "the rebuild with source maps failed"; }
+  docker cp -q "$name:/tmp/maps" "$tmp/maps"
+  docker rm -f "$name" >/dev/null
+  python3 "$dev_dependencies" bundle "$service" "$tmp/html" "$tmp/maps" \
+    || fail "a development-only dependency is in the bundle"
 fi
 case "$service" in
   backend) dir=/app ;;

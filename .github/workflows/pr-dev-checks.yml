@@ -194,6 +194,12 @@ jobs:
       - name: Test backend dependency locks
         run: python3 -m unittest scripts/ci/dependency_lock_test.py
 
+      # #179: no development-only dependency in requirements.txt or in the npm production set.
+      - name: Check production dependency sets
+        run: |
+          python3 scripts/ci/check_dev_dependencies.py static
+          python3 -m unittest scripts/ci/check_dev_dependencies_test.py
+
       # merge-dev gate (scripts/merge_dev_pr.sh, `make merge-dev`): fake-gh tests
       # only, no GitHub calls.
       - name: Test merge-dev gate

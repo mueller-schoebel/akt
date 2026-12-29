@@ -78,6 +78,7 @@ jobs:
         env:
           CONTEXT: ${{ matrix.context }}
           DOCKERFILE: ${{ matrix.dockerfile }}
+          SERVICE: ${{ matrix.service }}
         run: |
           for f in Backend Frontend CustomerPWA; do
             printf 'VITE_CANARY=%s\n' "$CANARY" > "App/$f/.env"
@@ -98,13 +99,21 @@ jobs:
           digest="$(jq -er '."containerimage.digest"' "$RUNNER_TEMP/build.json")"
           docker pull "$IMAGE@$digest"
           echo "digest=$digest" >> "$GITHUB_OUTPUT"
+          # #179: only for the bundle check below, never pushed. Same builder and arguments, so it is cached.
+          if [ "$SERVICE" != backend ]; then
+            docker buildx build "${args[@]}" \
+              --builder publish --platform linux/amd64 --provenance=false \
+              --target build --load --tag build-stage:check \
+              --file "$DOCKERFILE" "$CONTEXT"
+          fi
 
-      - name: Check that the pushed image is environment-neutral
+      - name: Check that the pushed image is environment-neutral and has no development-only dependency
         if: steps.existing.outputs.found == 'false'
         env:
           SERVICE: ${{ matrix.service }}
           DIGEST: ${{ steps.build.outputs.digest }}
-        run: bash App/scripts/check_image_neutral.sh "$SERVICE" "$IMAGE@$DIGEST" "$CANARY"
+          BUILD_STAGE: ${{ matrix.service != 'backend' && 'build-stage:check' || '' }}
+        run: bash App/scripts/check_image_neutral.sh "$SERVICE" "$IMAGE@$DIGEST" "$CANARY" "$BUILD_STAGE"
 
       - name: Scan the pushed image with Trivy
         if: steps.existing.outputs.found == 'false'

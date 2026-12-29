@@ -147,6 +147,12 @@ jobs:
       - name: Checkout code
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
+      # #179: no development-only dependency in requirements.txt or in the npm production set.
+      - name: Check production dependency sets
+        run: |
+          python3 scripts/ci/check_dev_dependencies.py static
+          python3 -m unittest scripts/ci/check_dev_dependencies_test.py
+
       - name: Check for hardcoded secrets
         run: |
           echo "🔍 Checking for hardcoded secrets..."
