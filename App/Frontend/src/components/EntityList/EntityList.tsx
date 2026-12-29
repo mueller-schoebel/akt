@@ -1,4 +1,3 @@
-import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { App, Card, FloatButton } from 'antd'
 import { PlusOutlined } from '@ant-design/icons'
@@ -33,6 +32,7 @@ export function EntityList<TEntity extends { id: number | string }>(
     entitiesKey,
     columns: baseColumns,
     searchPlaceholder,
+    shareSearch = false,
     FormComponent,
     formEntityPropName = 'entity',
     modalWidth = 520,
@@ -59,13 +59,13 @@ export function EntityList<TEntity extends { id: number | string }>(
   const { isMobile } = useIsMobile()
   // Mobile card/FAB mode requires renderMobileCard, else the create button would vanish with no FAB.
   const isMobileCardMode = isMobile && !!renderMobileCard
-  const [searchText, setSearchText] = useState('')
 
-  const { entities, total, page, setPage, loading, loadEntities, sortBy, sortOrder, setSort } =
+  const { searchText, setSearchText, entities, total, page, setPage, ...list } =
     useEntityListData<TEntity>({
       service,
       defaultPageSize,
-      searchText,
+      shareSearch,
+      columns: baseColumns,
       useYearFilter,
       currentYear,
       entitiesKey,
@@ -74,6 +74,7 @@ export function EntityList<TEntity extends { id: number | string }>(
       refreshKey: props.refreshKey,
       t,
     })
+  const { loading, loadEntities, sortBy, sortOrder, setSort } = list
   const tracking = useEntityListTracking(entitiesKey, setPage, setSort)
   const handleSearch = function (val: string) {
     tracking.trackSearch(val)
@@ -145,6 +146,7 @@ export function EntityList<TEntity extends { id: number | string }>(
         currentYear={currentYear}
         handleCreate={handleCreate}
         handleSearch={handleSearch}
+        initialSearch={searchText}
         isMobileCardMode={isMobileCardMode}
         t={t}
       />

@@ -1,4 +1,6 @@
 import React, { useEffect, useState, type ReactNode } from 'react'
+import { YEAR_QUERY_PARAM } from '@shared/constants/app'
+import { readUrlParam, writeUrlParam } from '@shared/utils/urlState'
 import { YearContext } from './yearContext'
 
 const YEAR_STORAGE_KEY = 'tombola_current_year'
@@ -22,7 +24,7 @@ function parseValidYear(value: string | null): number | null {
  * @returns The year to initialize the provider's state with.
  */
 function resolveInitialYear(): number {
-  const urlYear = parseValidYear(new URLSearchParams(window.location.search).get('aktuelles_jahr'))
+  const urlYear = parseValidYear(readUrlParam(YEAR_QUERY_PARAM))
   if (urlYear) return urlYear
   return parseValidYear(localStorage.getItem(YEAR_STORAGE_KEY)) ?? new Date().getFullYear()
 }
@@ -36,7 +38,7 @@ interface YearProviderProps {
  *
  * Manages the current tombola year selection as pure client/session state
  * (AT-142): the URL's `aktuelles_jahr` param takes precedence on first
- * load, then localStorage persists the choice across page loads — there is
+ * load and then mirrors the selection (#181), localStorage persists the choice across page loads — there is
  * no backend-persisted "current year" shared across users/tabs anymore.
  * @param props - Provider props
  * @param props.children - React child elements to wrap with year context
@@ -45,15 +47,10 @@ interface YearProviderProps {
 export const YearProvider: React.FC<YearProviderProps> = ({ children }) => {
   const [currentYear, setCurrentYear] = useState<number>(resolveInitialYear)
 
-  // Strip the URL param after it has been consumed, so it doesn't linger
-  // in the address bar / get shared in links pointing at a stale year.
+  // The year is part of every view, so the address always names it (#181).
   useEffect(() => {
-    const urlParams = new URLSearchParams(window.location.search)
-    if (!urlParams.has('aktuelles_jahr')) return
-    urlParams.delete('aktuelles_jahr')
-    const newUrl = `${window.location.pathname}${urlParams.toString() ? '?' + urlParams.toString() : ''}`
-    window.history.replaceState({}, '', newUrl)
-  }, [])
+    writeUrlParam(YEAR_QUERY_PARAM, String(currentYear))
+  }, [currentYear])
 
   /**
    * Sets the current year in the application.

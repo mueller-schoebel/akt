@@ -81,6 +81,11 @@
     "blocks": "Blöcke",
     "home": "Home"
   },
+  "share": {
+    "copy_link": "Link zu dieser Ansicht kopieren",
+    "link_copied": "Link kopiert",
+    "copy_failed": "Der Link konnte nicht kopiert werden. Bitte kopiere die Adresse aus der Adresszeile."
+  },
   "navigation": {
     "customers": "Kunden",
     "donors": "Spender",

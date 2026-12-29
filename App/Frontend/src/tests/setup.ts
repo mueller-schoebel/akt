@@ -223,5 +223,7 @@ afterEach(() => {
   cleanup()
   resetSession()
   localStorageMock.clear()
+  // Lists and tabs keep their state in the query string (#181); jsdom keeps it between tests.
+  window.history.replaceState({}, '', '/')
   server.resetHandlers()
 })

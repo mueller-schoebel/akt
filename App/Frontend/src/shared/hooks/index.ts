@@ -14,6 +14,7 @@ export { useIsMobile } from './useIsMobile'
 export { useCoarsePointer } from './useCoarsePointer'
 export { usePageViewTracking } from './usePageViewTracking'
 export { useFormTracking } from './useFormTracking'
+export { useUrlState } from './useUrlState'
 export { useInstallPrompt } from './useInstallPrompt'
 
 /**

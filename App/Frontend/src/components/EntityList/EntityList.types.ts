@@ -57,6 +57,11 @@ export interface EntityListProps<TEntity extends { id: number | string }> {
   entitiesKey: string
   columns: ColumnsType<TEntity>
   searchPlaceholder?: string
+  /**
+   * Puts the search term into the address, so a shared link carries it (#181). Off by
+   * default: enable it only where a search term can never contain personal data.
+   */
+  shareSearch?: boolean
   FormComponent?: React.ComponentType<FormComponentProps>
   formEntityPropName?: string
   modalWidth?: number

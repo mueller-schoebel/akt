@@ -1,13 +1,17 @@
 /* eslint-disable jsdoc/require-jsdoc */
 import { useState, useEffect, useCallback, useRef } from 'react'
 import { App } from 'antd'
+import type { ColumnsType } from 'antd/es/table'
+import { useUrlState } from '@shared/hooks/useUrlState'
 import { translateApiError } from '@shared/utils'
+import { oneOf } from '@shared/utils/urlState'
 import type { EntityListService, SortOrder } from '../../EntityList.types'
 
 export interface UseEntityListDataParams<TEntity extends { id: number | string }> {
   service: EntityListService<TEntity>
   defaultPageSize: number
-  searchText: string
+  shareSearch: boolean
+  columns: ColumnsType<TEntity>
   useYearFilter: boolean
   currentYear?: number
   entitiesKey: string
@@ -17,10 +21,18 @@ export interface UseEntityListDataParams<TEntity extends { id: number | string }
   t: (key: string, options?: Record<string, string>) => string
 }
 
+/**
+ * Validates a page parameter.
+ * @param raw - Raw query value.
+ * @returns A positive page number, or `null`.
+ */
+const parsePage = (raw: string): number | null => (/^[1-9]\d{0,5}$/.test(raw) ? Number(raw) : null)
+
 export function useEntityListData<TEntity extends { id: number | string }>({
   service,
   defaultPageSize,
-  searchText,
+  shareSearch,
+  columns,
   useYearFilter,
   currentYear,
   entitiesKey,
@@ -32,10 +44,28 @@ export function useEntityListData<TEntity extends { id: number | string }>({
   const { message } = App.useApp()
   const [entities, setEntities] = useState<TEntity[]>([])
   const [total, setTotal] = useState(0)
-  const [page, setPage] = useState(1)
+  const [searchText, setSearchText] = useUrlState<string>(
+    shareSearch ? `${entitiesKey}.q` : null,
+    '',
+    (raw) => raw
+  )
+  // Search, page and sorting live in the address (#181). The page of an unshared search is left
+  // out: without the term it would point somewhere else for the recipient.
+  const [page, setPage] = useUrlState(`${entitiesKey}.page`, 1, parsePage, {
+    hidden: !!searchText && !shareSearch,
+  })
   const [loading, setLoading] = useState(false)
-  const [sortBy, setSortBy] = useState<string | undefined>(undefined)
-  const [sortOrder, setSortOrder] = useState<SortOrder | undefined>(undefined)
+  const [sortByValue, setSortBy] = useUrlState<string>(`${entitiesKey}.sort`, '', (raw) =>
+    columns.some((c) => c.sorter && c.key === raw) ? raw : null
+  )
+  const [sortOrderValue, setSortOrder] = useUrlState<SortOrder | ''>(
+    `${entitiesKey}.order`,
+    '',
+    oneOf<SortOrder>('asc', 'desc'),
+    { hidden: !sortByValue }
+  )
+  const sortBy = sortByValue || undefined
+  const sortOrder = (sortBy && sortOrderValue) || undefined
 
   // message/t/service have no bearing on *when* a fetch should happen — only
   // on how a result is reported once it lands, or how it's fetched. Reading
@@ -68,8 +98,13 @@ export function useEntityListData<TEntity extends { id: number | string }>({
           sortOrder
         )
         if (response && response[entitiesKey]) {
-          setEntities(response[entitiesKey] as TEntity[])
+          const rows = response[entitiesKey] as TEntity[]
+          setEntities(rows)
           setTotal(response.total || 0)
+          // A linked or remembered page can lie past the end of the list: show the last one.
+          if (rows.length === 0 && response.total > 0 && page > 1) {
+            setPage(Math.ceil(response.total / defaultPageSize))
+          }
         } else {
           messageRef.current.error(tRef.current('entity_list.invalid_response'))
           setEntities([])
@@ -97,6 +132,7 @@ export function useEntityListData<TEntity extends { id: number | string }>({
       sortOrder,
       entitiesKey,
       entityNamePlural,
+      setPage,
     ]
   )
 
@@ -127,13 +163,18 @@ export function useEntityListData<TEntity extends { id: number | string }>({
     [loading, onLoadComplete]
   )
 
-  const setSort = useCallback(function (newSortBy?: string, newSortOrder?: SortOrder) {
-    setSortBy(newSortBy)
-    setSortOrder(newSortOrder)
-    setPage(1)
-  }, [])
+  const setSort = useCallback(
+    function (newSortBy?: string, newSortOrder?: SortOrder) {
+      setSortBy(newSortBy ?? '')
+      setSortOrder(newSortOrder ?? '')
+      setPage(1)
+    },
+    [setSortBy, setSortOrder, setPage]
+  )
 
   return {
+    searchText,
+    setSearchText,
     entities,
     total,
     page,

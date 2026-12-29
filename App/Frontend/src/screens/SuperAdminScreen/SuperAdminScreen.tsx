@@ -1,5 +1,7 @@
 import { Tabs } from 'antd'
 import { useTranslation } from 'react-i18next'
+import { useUrlState } from '@shared/hooks'
+import { oneOf } from '@shared/utils/urlState'
 import { ClamavStatusPanel } from './components/ClamavStatusPanel'
 import { MetricsPage } from './components/MetricsPage'
 import { OrganizationList } from './components/OrganizationList'
@@ -21,6 +23,12 @@ import { UsageStatsPanel } from './components/UsageStatsPanel'
 export function SuperAdminScreen() {
   const { t } = useTranslation('shared')
 
+  const [activeTab, setActiveTab] = useUrlState<string>(
+    'platform.tab',
+    'overview',
+    oneOf('overview', 'metrics')
+  )
+
   const tabItems = [
     {
       key: 'overview',
@@ -41,7 +49,7 @@ export function SuperAdminScreen() {
     },
   ]
 
-  return <Tabs defaultActiveKey="overview" items={tabItems} />
+  return <Tabs activeKey={activeTab} onChange={setActiveTab} items={tabItems} />
 }
 
 export default SuperAdminScreen
