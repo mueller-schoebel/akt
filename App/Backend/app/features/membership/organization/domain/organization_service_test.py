@@ -687,6 +687,56 @@ class TestHardDeleteOrganization:
             assert db.session.get(Organization, org_id) is None
             assert not self._schema_exists(org_id, schema_name)
 
+    @staticmethod
+    def _org_with_logo(app, monkeypatch, tmp_path, slug):
+        """Create an organization with one stored logo; return (org, logo folder)."""
+        monkeypatch.setattr(app, "instance_path", str(tmp_path))
+        org, _ = OrganizationService.create_organization(
+            name="Test Org",
+            slug=slug,
+            admin_username="admin",
+            admin_email="admin@test.de",
+            admin_password="AdminPass123!",
+        )
+        folder = tmp_path / "uploads" / "donator_logos" / f"org_{org.id}"
+        folder.mkdir(parents=True)
+        (folder / "1.png").write_bytes(b"\x89PNG")
+        return org, folder
+
+    def test_removes_logo_folder(self, app, monkeypatch, tmp_path):
+        """The organization's logo folder is removed with it."""
+        with app.app_context():
+            org, folder = self._org_with_logo(app, monkeypatch, tmp_path, "test-delete-logos")
+
+            OrganizationDeletionService.hard_delete_organization(org.id)
+
+            assert not folder.exists()
+
+    def test_failed_logo_removal_keeps_organization_and_second_run_completes(
+        self, app, monkeypatch, tmp_path
+    ):
+        """If the files cannot be removed, organization and schema stay for the next run."""
+        with app.app_context():
+            org, folder = self._org_with_logo(app, monkeypatch, tmp_path, "test-logos-fail")
+            org_id, schema_name = org.id, org.schema_name
+
+            with (
+                patch(
+                    "app.features.membership.donator.domain.logo_cleanup.shutil.rmtree",
+                    side_effect=PermissionError("read-only disk"),
+                ),
+                pytest.raises(PermissionError),
+            ):
+                OrganizationDeletionService.hard_delete_organization(org_id)
+
+            assert db.session.get(Organization, org_id) is not None
+            assert self._schema_exists(org_id, schema_name)
+
+            OrganizationDeletionService.hard_delete_organization(org_id)
+
+            assert db.session.get(Organization, org_id) is None
+            assert not folder.exists()
+
     def test_is_idempotent_if_already_hard_deleted(self, app):
         """Test that calling hard_delete twice is a silent no-op."""
         with app.app_context():

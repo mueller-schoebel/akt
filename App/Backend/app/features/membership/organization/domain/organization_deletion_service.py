@@ -18,6 +18,7 @@ from app.core.shared.exceptions import NotFoundError, ValidationError
 from app.features.membership.auth.domain.token_blacklist_model import TokenBlacklist
 from app.features.membership.auth.domain.token_version import revoke_org_user_tokens
 from app.features.membership.auth.domain.user_model import User
+from app.features.membership.donator.domain.logo_cleanup import remove_org_logos
 from app.features.membership.organization.domain.app_setting_model import AppSetting
 from app.features.membership.organization.domain.organization_model import (
     Organization,
@@ -131,15 +132,13 @@ class OrganizationDeletionService:
 
     @staticmethod
     def hard_delete_organization(organization_id: uuid.UUID) -> None:
-        """Permanently delete an organization: its users, schema and rows.
+        """Permanently delete an organization: its users, logo files, schema and rows.
 
         Ordered so a failure at any step leaves the organization row in place
         and the call safe to repeat (the expiry/retention jobs retry it):
-        (1) delete users and their revoked tokens, commit; (2) drop the schema
-        (``IF EXISTS``); (3) delete the organization row, commit. Dropping the
-        schema first left a schema-less shell when the user delete failed
-        (reused by ``/api/demo/start``); deleting the row first would orphan
-        the schema.
+        (1) users and their revoked tokens, commit; (2) logo folder; (3) schema
+        (``IF EXISTS``); (4) organization row, commit. A schema dropped earlier
+        leaves a schema-less shell on failure (reused by ``/api/demo/start``).
 
         Idempotent: if another gunicorn worker's scheduler already deleted the
         organization this is a silent no-op, not coordinated via a lock.
@@ -163,6 +162,7 @@ class OrganizationDeletionService:
             )
             User.query.filter_by(organization_id=organization_id).delete()
             db.session.commit()
+            remove_org_logos(organization_id)
             try:
                 with get_org_engine(organization_id).connect() as conn:
                     conn.execute(text(f"DROP SCHEMA IF EXISTS {schema_name} CASCADE"))
