@@ -40,6 +40,10 @@ begründet. Neu prüfen, wenn F11 zwei Kriterien bestätigt.
    `business`, heute `not_collected`). Inhalt: Wochenzählwerte aus `usage_events` und, nach F5,
    Exporte. Keine Org-Schema-Abfragen im metrics-Endpunkt, damit er ohne Org-Zeilenzugriff
    auskommt.
+   **Stand:** `GET /api/admin/metrics/organizations` liefert Wochenzählwerte aus `usage_events` für
+   die Super-Admin-Seite „Kennzahlen“. Weitere Kennzahlen kommen als eigener Endpunkt unter
+   `/api/admin/metrics` und eigener Abschnitt der Seite dazu. Offen: Exporte (F5) und der Zugriff
+   für Sammler (Token-Konzept); bis dahin nur mit Super-Admin-Anmeldung.
 5. **Option D zurückstellen** (siehe Kriterien).
 
 ## 5. Ticketvorschläge

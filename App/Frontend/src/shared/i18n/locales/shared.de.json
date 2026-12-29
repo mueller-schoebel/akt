@@ -1102,6 +1102,25 @@
       "total": "Summe"
     }
   },
+  "platform_metrics": {
+    "tab_overview": "Übersicht",
+    "tab_metrics": "Kennzahlen",
+    "organizations": {
+      "title": "Aktivität je Organisation",
+      "singular": "Organisation",
+      "plural": "Organisationen",
+      "description": "Letzte 12 Wochen, ohne Demo-Organisationen. Kleine Kundenzahlen und genaue Anmeldezahlen werden zum Schutz einzelner Personen nicht gezeigt.",
+      "search_placeholder": "Organisation suchen...",
+      "name": "Organisation",
+      "last_action": "Letzte Aktion (Woche ab)",
+      "logins": "Anmeldungen (30 Tage)",
+      "no_action": "Keine",
+      "at_least": "mind. {{count}}",
+      "below": "< {{limit}}",
+      "week_from": "Woche ab",
+      "current_week": "{{week}} (laufend)"
+    }
+  },
   "organizations": {
     "title": "Organisationsverwaltung",
     "singular": "Organisation",

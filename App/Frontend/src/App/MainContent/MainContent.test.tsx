@@ -120,7 +120,11 @@ describe('MainContent', () => {
     await waitFor(() => {
       expect(document.querySelector('.ant-spin-spinning')).not.toBeInTheDocument()
     })
-    expect(screen.queryByRole('tablist')).not.toBeInTheDocument()
+    // Only the shell's own tabs, none of the org-scoped navigation.
+    expect(screen.getAllByRole('tab').map((tab) => tab.textContent)).toEqual([
+      'Übersicht',
+      'Kennzahlen',
+    ])
   })
 
   it('renders the existing tab layout for a regular org User principal', async () => {
