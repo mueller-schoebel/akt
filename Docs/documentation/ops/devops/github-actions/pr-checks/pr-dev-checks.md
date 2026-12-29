@@ -7,7 +7,7 @@ Workflow: `.github/workflows/pr-dev-checks.yml` (name `PR Checks (dev)`), introd
 - **AT-203** removed the full suite from regular feature to `dev` PRs because it was too slow and expensive per PR. The `dev` to `main` release PR still runs everything.
 - **AT-219** re-enabled the full suite only for Dependabot PRs into `dev` (the `gate` job in `tests.yml`). Since #946 they get a scoped suite chosen from the changed manifests instead (see [ci-minutes-budget.md](ci-minutes-budget.md)).
 - That left feature to `dev` PRs protected only by the husky pre-push hook, which can be bypassed (`--no-verify`, other clients).
-- **AT-246** adds a separate, cheap workflow with the same static checks as the pre-push hook plus the structure and translation gates. It does not bring back the AT-203 costs: no unit tests, no Postgres, no build, no E2E, no Lighthouse.
+- **AT-246** adds a separate, cheap workflow with the same static checks as the pre-push hook plus the structure and translation gates. It does not bring back the AT-203 costs: no unit tests, no Postgres, no build, no E2E, no Lighthouse (see [lighthouse-gate.md](lighthouse-gate.md)).
 - **#73** adds the unit tests of the changed modules, in `tests.yml` (see [Unit tests of the changed modules](#unit-tests-of-the-changed-modules)).
 
 Dependabot PRs are skipped here because they get their (scoped) suite from `tests.yml`. Draft PRs skip the check jobs and get a failing `PR Fast Check` ("draft, not checked", #946); `ready_for_review` re-runs them.

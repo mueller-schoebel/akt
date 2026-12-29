@@ -1,14 +1,8 @@
 name: Lighthouse CI
 
-# AT-217: real merge gate. AT-197 introduced this report-only (assertions
-# on "warn", continue-on-error: true) to collect a baseline before setting
-# real budgets. Two weeks of PR runs consistently showed performance stuck
-# at 0.46-0.51 (with the placeholder minScore already 0.6) because of a
-# ~1.86MB main JS bundle; AT-217 fixed that by route-level code-splitting
-# the org-scoped screens and SuperAdminScreen out of the main chunk
-# (App/Frontend/src/App/tabItems.tsx, MainContent.tsx), which brought
-# performance to a consistent ~0.67-0.69 locally. See .lighthouserc.json
-# for the resulting thresholds.
+# AT-217: real merge gate on the release PR. Thresholds, run count and median
+# aggregation live in App/Frontend/.lighthouserc.json. Measured spread and the
+# gate decision: Docs/documentation/ops/devops/github-actions/pr-checks/lighthouse-gate.md
 on:
   pull_request:
     branches: [main]
@@ -68,3 +62,29 @@ jobs:
       - name: Run Lighthouse CI
         working-directory: App/Frontend
         run: npx --no-install lhci autorun
+
+      # #28: passing runs print no scores, so record every run, also when the gate fails.
+      - name: Summarise scores
+        if: ${{ !cancelled() }}
+        working-directory: App/Frontend
+        run: |
+          test -f lighthouse-report/manifest.json || exit 0
+          node -e '
+            const runs = require("./lighthouse-report/manifest.json")
+            const keys = ["performance", "accessibility", "best-practices"]
+            const median = (v) => [...v].sort((a, b) => a - b)[Math.floor(v.length / 2)]
+            console.log("| Category | Median | Min | Max | Runs |\n|---|---:|---:|---:|---|")
+            for (const k of keys) {
+              const v = runs.map((r) => r.summary[k])
+              console.log(`| ${k} | ${median(v)} | ${Math.min(...v)} | ${Math.max(...v)} | ${v.join(", ")} |`)
+            }
+          ' | tee -a "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload Lighthouse reports
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: lighthouse-report
+          path: App/Frontend/lighthouse-report
+          if-no-files-found: ignore
+          retention-days: 30

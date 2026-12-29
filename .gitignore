@@ -48,6 +48,10 @@ App/CustomerPWA/dist/
 App/CustomerPWA/dist-ssr/
 *.local
 
+# Lighthouse CI output (make/CI local runs)
+.lighthouseci/
+App/Frontend/lighthouse-report/
+
 # Coverage reports
 coverage/
 # vitest blob reports (sharded CI runs)
