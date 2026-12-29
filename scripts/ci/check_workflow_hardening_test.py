@@ -223,6 +223,65 @@ class PackageWriteTest(unittest.TestCase):
         self.assertEqual(g.check_packages("other.yml", "on: push\npermissions:\n  packages: read\n"), [])
 
 
+class NeedsChainTest(unittest.TestCase):
+    """#172: the implicit success() looks at the whole needs chain, not only at the direct needs."""
+
+    TESTS_YML = Path(__file__).resolve().parents[2] / ".github" / "workflows" / "tests.yml"
+
+    def chain(self, needs="needs: [summary]", condition="", summary_if="if: always()"):
+        text = (
+            "jobs:\n"
+            "  optional:\n    if: github.event_name == 'push'\n    steps: []\n"
+            f"  summary:\n    needs:\n      [\n        optional, # comment\n      ]\n    {summary_if}\n    steps: []\n"
+            f"  proof:\n    {needs}\n    {condition}\n    steps:\n      - run: x\n        if: always()\n"
+        )
+        return g.check_needs_chain("w.yml", text)
+
+    def test_dependent_of_always_job_without_status_function_rejected(self):
+        for condition in ("", "if: needs.summary.result == 'success'", "if: success()", "# if: always()"):
+            with self.subTest(condition=condition):
+                problems = self.chain(condition=condition)
+                self.assertEqual(len(problems), 1)
+                self.assertIn("'proof' needs 'summary'", problems[0])
+
+    def test_every_needs_form_is_read(self):
+        for needs in ("needs: summary", "needs: [optional, summary]", "needs:\n      - summary", "needs:\n    - summary"):
+            with self.subTest(needs=needs):
+                self.assertEqual(len(self.chain(needs=needs)), 1)
+
+    def test_status_function_accepted(self):
+        for condition in ("if: ${{ !cancelled() && true }}", "if: always()", "if: >-\n      !cancelled() &&\n      true"):
+            with self.subTest(condition=condition):
+                self.assertEqual(self.chain(condition=condition), [])
+
+    def test_plain_chain_accepted(self):
+        self.assertEqual(self.chain(summary_if="if: github.event_name == 'push'"), [])
+
+    def test_indirect_dependent_rejected(self):
+        text = (
+            "jobs:\n  a:\n    if: always()\n  b:\n    needs: a\n    if: ${{ !cancelled() }}\n"
+            "  c:\n    needs: d\n  d:\n    needs: b\n"
+        )
+        self.assertEqual(len(g.check_needs_chain("w.yml", text)), 2)
+
+    def test_real_workflow_without_the_status_function_is_rejected(self):
+        text = self.TESTS_YML.read_text(encoding="utf-8")
+        self.assertEqual(g.check_needs_chain("tests.yml", text), [])
+        self.assertEqual(text.count("!cancelled() &&"), 1)
+        problems = g.check_needs_chain("tests.yml", text.replace("!cancelled() &&", ""))
+        self.assertEqual(len(problems), 1)
+        self.assertIn("'full-suite-verified' needs 'ci-status'", problems[0])
+
+    def test_release_proof_keeps_every_condition(self):
+        # !cancelled() switches off the implicit success(), so each condition must be stated.
+        condition = g._jobs(self.TESTS_YML.read_text(encoding="utf-8"))["full-suite-verified"]["if"]
+        self.assertEqual(
+            " ".join(condition.split()),
+            ">- !cancelled() && github.event_name == 'pull_request' && github.base_ref == 'main'"
+            " && needs.gate.outputs.run-full-suite == 'true' && needs.ci-status.result == 'success'",
+        )
+
+
 class CheckDirTest(unittest.TestCase):
     def test_dir_and_repo_workflows(self):
         with tempfile.TemporaryDirectory() as d:

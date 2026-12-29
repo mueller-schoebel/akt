@@ -1131,11 +1131,22 @@ jobs:
   # AT-242: positive proof for release.yml. Only runs (and is only `success`)
   # when the full suite ran and CI Status Check passed; a gate-skipped run
   # leaves it `skipped`, which release.yml's verify job treats as "untested".
+  # #172: without a status function GitHub adds success(), which looks at the
+  # whole needs chain. The pr-*-tests jobs are always skipped in a full run,
+  # so this job was skipped too, although ci-status had passed. ci-status still
+  # fails on every failed, cancelled or unexpectedly skipped job.
+  # Only a release PR gives the proof: a manual or nightly run skips the
+  # changelog check and must not outweigh a red release PR run on the same commit.
   full-suite-verified:
     name: Full Suite Verified
     runs-on: ubuntu-latest
     needs: [gate, ci-status]
-    if: needs.gate.outputs.run-full-suite == 'true' && needs.ci-status.result == 'success'
+    if: >-
+      !cancelled() &&
+      github.event_name == 'pull_request' &&
+      github.base_ref == 'main' &&
+      needs.gate.outputs.run-full-suite == 'true' &&
+      needs.ci-status.result == 'success'
     timeout-minutes: 2
     steps:
       - env:
