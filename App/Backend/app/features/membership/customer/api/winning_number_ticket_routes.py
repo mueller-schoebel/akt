@@ -56,7 +56,7 @@ QR_FORMATS = {"png": "image/png", "svg": "image/svg+xml"}
 
 
 def serialize_ticket(winning_number: WinningNumber, base_url: str, org_slug: str) -> dict:
-    """Serialize a ticket for the admin list, adding its claim URL and customer name.
+    """Serialize a ticket for the admin list, adding its claim URL and customer details.
 
     Args:
         winning_number: The ticket.
@@ -64,7 +64,7 @@ def serialize_ticket(winning_number: WinningNumber, base_url: str, org_slug: str
         org_slug: The current organization's slug.
 
     Returns:
-        The ticket's `to_dict()` plus `claim_url` and `customer_name`.
+        The ticket's `to_dict()` plus `claim_url`, `customer_name` and `customer_data_origin`.
     """
     data: dict = winning_number.to_dict()
     data["claim_url"] = build_claim_url(
@@ -72,6 +72,7 @@ def serialize_ticket(winning_number: WinningNumber, base_url: str, org_slug: str
     )
     customer = winning_number.customer
     data["customer_name"] = f"{customer.first_name} {customer.last_name}" if customer else None
+    data["customer_data_origin"] = customer.data_origin if customer else None
     return data
 
 

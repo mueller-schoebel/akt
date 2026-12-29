@@ -10,6 +10,7 @@ Jede Organisation hat ein eigenes Schema `org_<uuid>` mit identischer Struktur (
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | org_* | customer | city | VARCHAR(100) | ja | QUASI | DUMMY_CITY | Ortsname aus Wörterbuch, deterministisch via K (D4) |
 | org_* | customer | created_at | TIMESTAMP | nein | TECH | KEEP | Zeitstempel; Sekundengenauigkeit siehe D5 |
+| org_* | customer | data_origin | VARCHAR(20) | ja | TECH | KEEP | Wer den Kunden angelegt hat (#176): `organizer` oder `customer` (Kunden-App); NULL = unbekannt |
 | org_* | customer | email | VARCHAR(255) | ja | DIRECT | PSEUDO(K,email) | `c-<hex12>@example.invalid`; gleiche Eingabe liefert gleiche Ausgabe über alle Tabellen (Konsistenz-Regel G2) |
 | org_* | customer | first_name | VARCHAR(100) | nein | DIRECT | DUMMY_NAME(len) | Vorname; aus Wörterbuch, deterministisch via K, Längenklasse ±1 erhalten; NULL/leer bleibt |
 | org_* | customer | id | INTEGER | nein | TECH | KEEP | Technischer Schlüssel, kein Personenbezug allein; Verknüpfungen bleiben erhalten (D3) |

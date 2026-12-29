@@ -8,6 +8,7 @@ export { AddressRenderer } from './ListRenderers/AddressRenderer'
 export { PricesRenderer } from './ListRenderers/PricesRenderer'
 export { WinningNumbersRenderer } from './ListRenderers/WinningNumbersRenderer'
 export { BlocksRenderer } from './ListRenderers/BlocksRenderer'
+export { CustomerOriginTag } from './CustomerOriginTag'
 export { LateClaimTag } from './LateClaimTag'
 
 // Re-authentication

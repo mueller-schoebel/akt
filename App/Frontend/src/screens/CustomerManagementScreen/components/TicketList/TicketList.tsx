@@ -13,6 +13,7 @@ import { HelpTooltip } from '@components/HelpTooltip'
 import EntityList from '@components/EntityList/EntityList'
 import ticketService from '@shared/services/customer/ticketService'
 import { useYear } from '@shared/context'
+import { CustomerOriginTag } from '@shared/components/CustomerOriginTag'
 import { LateClaimTag } from '@shared/components/LateClaimTag'
 import type { WinningNumberListItem, WinningNumberStatus } from '@shared/types'
 import { translateApiError } from '@shared/utils'
@@ -89,6 +90,7 @@ export function TicketList() {
           <Space size={4} wrap>
             <Tag color="green">{t('tickets.status.assigned')}</Tag>
             <Text>{record.customer_name}</Text>
+            <CustomerOriginTag origin={record.customer_data_origin} />
             <LateClaimTag claimedAt={record.late_claimed_at} />
           </Space>
         ) : (

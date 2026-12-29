@@ -10,6 +10,7 @@ ORG_RULES: TableRules = {
     "customer": {
         "city": ("QUASI", "DUMMY_CITY"),
         "created_at": ("TECH", "KEEP"),
+        "data_origin": ("TECH", "KEEP"),
         "email": ("DIRECT", "PSEUDO(K,email)"),
         "first_name": ("DIRECT", "DUMMY_NAME(len)"),
         "id": ("TECH", "KEEP"),

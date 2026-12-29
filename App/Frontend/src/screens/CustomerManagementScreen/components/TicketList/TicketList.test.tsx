@@ -80,6 +80,7 @@ const blankTicket: WinningNumberListItem = {
   claim_url:
     'https://tombola.example.org/kunde/test-org/claim/aaaaaaaa-0000-0000-0000-000000000001?number=1',
   customer_name: null,
+  customer_data_origin: null,
   late_claimed_at: null,
 }
 
@@ -91,6 +92,7 @@ const assignedTicket: WinningNumberListItem = {
   claim_url:
     'https://tombola.example.org/kunde/test-org/claim/bbbbbbbb-0000-0000-0000-000000000002?number=2',
   customer_name: 'Ada Lovelace',
+  customer_data_origin: 'organizer',
 }
 
 /** Waits until EntityList's loading spinner is gone. */
@@ -197,6 +199,20 @@ describe('TicketList', () => {
     const marker = screen.getByText(/Nach der Ziehung eingelöst: .*2025/)
     expect(marker.closest(isMobile ? '.ant-card' : 'tr')).toHaveTextContent('Grace Hopper')
   })
+
+  it.each([false, true])(
+    'shows the origin of the customer data, but none for a blank ticket (mobile: %s)',
+    async (isMobile) => {
+      mockUseIsMobile.mockReturnValue({ isMobile, isTablet: false })
+      render(<TicketList />, { wrapper: wrapperFor(baseUser) })
+      await screen.findByText('Ada Lovelace')
+      await waitForSpinner()
+
+      const tag = screen.getByText('Daten vom Veranstalter')
+      expect(tag.closest(isMobile ? '.ant-card' : 'tr')).toHaveTextContent('Ada Lovelace')
+      expect(screen.queryByText('Herkunft der Daten unbekannt')).not.toBeInTheDocument()
+    }
+  )
 
   it('sends the status filter to the backend', async () => {
     render(<TicketList />, { wrapper: wrapperFor(baseUser) })

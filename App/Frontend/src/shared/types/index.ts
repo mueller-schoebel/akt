@@ -72,6 +72,7 @@ export type {
   WinningNumberFormData,
   CustomerListResponse,
   WinningNumberStatus,
+  CustomerDataOrigin,
   QrCodeFormat,
   WinningNumberListItem,
   WinningNumberListResponse,

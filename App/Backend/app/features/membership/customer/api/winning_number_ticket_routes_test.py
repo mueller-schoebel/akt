@@ -98,6 +98,26 @@ class TestTicketList:
         assert listed[0]["late_claimed_at"] is None
         assert customer["winning_numbers"][0]["late_claimed_at"] == expected
 
+    @pytest.mark.parametrize("origin", ["organizer", "customer", None])
+    def test_tickets_carry_the_origin_of_their_customers_data(
+        self, client, auth_headers, test_organization, tickets, origin
+    ):
+        """An unknown origin (existing records) is null, as is a blank ticket's (#176)."""
+        from app.features.membership.customer.domain.models import WinningNumber
+
+        with client.application.app_context():
+            session = get_org_session(test_organization["id"])
+            session.get(WinningNumber, tickets[3][0]).customer.data_origin = origin
+            session.commit()
+            session.close()
+
+        listed = client.get(
+            f"/api/customers/winning-numbers?year={YEAR}", headers=auth_headers
+        ).get_json()["winning_numbers"]
+
+        assert listed[2]["customer_data_origin"] == origin
+        assert listed[0]["customer_data_origin"] is None
+
     @pytest.mark.parametrize(
         ("status", "expected_total"), [("assigned", 1), ("unassigned", 11), ("all", 12)]
     )

@@ -54,6 +54,7 @@ CUSTOMER = PersonExportTable(
         "notes",
         "pending_contact_change",
         "preferred_delivery_method",
+        "data_origin",
         "created_at",
         "updated_at",
     ),
