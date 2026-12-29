@@ -118,10 +118,20 @@ jobs:
           SERVICE: ${{ matrix.service }}
         run: docker compose build "$SERVICE"
 
-      - name: Check that the image is environment-neutral
+      # #179: the bundle check rebuilds with source maps in the build stage (cached layers of the build above).
+      - name: Build the build stage (static images)
+        if: matrix.service != 'backend'
+        env:
+          DOCKERFILE: ${{ matrix.service == 'frontend' && 'App/Frontend/Dockerfile' || 'App/CustomerPWA/Dockerfile' }}
+        run: docker build --target build --tag "$COMPOSE_PROJECT_NAME-build-stage" --file "$DOCKERFILE" .
+
+      - name: Check that the image is environment-neutral and has no development-only dependency
         env:
           SERVICE: ${{ matrix.service }}
-        run: bash App/scripts/check_image_neutral.sh "$SERVICE" "${COMPOSE_PROJECT_NAME}-${SERVICE}" image-canary.example.test
+          BUILD_STAGE: ${{ matrix.service != 'backend' && format('{0}-build-stage', env.COMPOSE_PROJECT_NAME) || '' }}
+        run: |
+          bash App/scripts/check_image_neutral.sh \
+            "$SERVICE" "${COMPOSE_PROJECT_NAME}-${SERVICE}" image-canary.example.test "$BUILD_STAGE"
 
       - name: Scan image with Trivy
         # Fails on fixable HIGH/CRITICAL findings. Accepted exceptions live in
