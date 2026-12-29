@@ -3,11 +3,16 @@
 #
 #   deploy.sh snapshot   tag the running images as rollback targets (tombola-rollback/<project>-<service>:previous)
 #                        and save the running Caddyfile (.deploy-rollback/Caddyfile, #91)
+#   deploy.sh pull       (pull mode, #72) fetch the published images of commit IMAGE_TAG instead of building
 #   deploy.sh backup     pg_dump (+globals, uploads) via ../backup_db.sh before any migration
 #   deploy.sh migrate    run the DB migrations in a one-off container; the old backend keeps serving
 #   deploy.sh release    start the new backend/frontend/customer-pwa(/caddy) and health-check them
 #   deploy.sh rollback   recreate the services from the snapshot images and restore the saved
 #                        Caddyfile (NOT the database, NOT the compose files)
+#
+# Pull mode is on when IMAGE_TAG (full commit SHA) is set, for every command of the deploy. It adds
+# docker-compose.images.yml to COMPOSE and needs APP_VERSION, because one image serves every
+# environment and cannot know its display version. Unset IMAGE_TAG = images built on the host.
 #
 # Environment: COMPOSE (compose command incl. -f files, default "docker compose"), DEPLOY_ENV
 # (production|test), DEPLOY_BACKUP_DIR, DEPLOY_BACKUP_RETENTION_DAYS (default 7), HEALTH_TIMEOUT
@@ -22,6 +27,12 @@ APP_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 cd "$APP_DIR"
 
 read -r -a COMPOSE_CMD <<< "${COMPOSE:-docker compose}"
+IMAGE_TAG="${IMAGE_TAG:-}"
+if [ -n "$IMAGE_TAG" ]; then
+  # An explicit -f disables the default file, so name it when COMPOSE is not set.
+  [ -n "${COMPOSE:-}" ] || COMPOSE_CMD+=(-f docker-compose.yml)
+  COMPOSE_CMD+=(-f docker-compose.images.yml)
+fi
 DEPLOY_ENV="${DEPLOY_ENV:-test}"
 SERVICES=(backend frontend customer-pwa)
 HEALTH_TIMEOUT="${HEALTH_TIMEOUT:-120}"
@@ -30,6 +41,8 @@ BACKUP_SCRIPT="${BACKUP_SCRIPT:-$APP_DIR/scripts/backup_db.sh}"
 # Inside the checkout (gitignored). With the deploy's umask 077 only the deploy user and root can
 # read it.
 CADDYFILE_SNAPSHOT="$APP_DIR/.deploy-rollback/Caddyfile"
+# <service>.version: display version of the running container, saved by snapshot (#72).
+VERSION_SNAPSHOT_DIR="$APP_DIR/.deploy-rollback"
 
 compose() { "${COMPOSE_CMD[@]}" "$@"; }
 log() { echo "[deploy] $*"; }
@@ -38,6 +51,13 @@ log() { echo "[deploy] $*"; }
 cid() { compose ps -a -q "$1" 2>/dev/null | head -n1 || true; }
 running() { [ "$(docker inspect -f '{{.State.Running}}' "$1" 2>/dev/null || echo false)" = true ]; }
 label() { docker inspect -f "{{ index .Config.Labels \"$2\" }}" "$1"; }
+# Environment variable that carries the display version of a service, empty if it shows none.
+version_key() {
+  case "$1" in
+    backend) echo APP_VERSION ;;
+    frontend) echo VITE_APP_VERSION ;;
+  esac
+}
 rollback_tag() { echo "tombola-rollback/$1-$2:previous"; }
 file_sha() { sha256sum "$1" 2>/dev/null | cut -d' ' -f1; }
 # Hash of the Caddyfile the container sees, empty if it cannot be read.
@@ -61,6 +81,15 @@ snapshot_caddyfile() {
   fi
 }
 
+# Save the display version of a running container. The checkout's env files already hold the new one.
+snapshot_version() { # <service> <container id>
+  local key
+  key="$(version_key "$1")"
+  [ -n "$key" ] || return 0
+  docker inspect -f '{{range .Config.Env}}{{println .}}{{end}}' "$2" \
+    | sed -n "s/^$key=\([A-Za-z0-9.+_-]*\)\$/\1/p" > "$VERSION_SNAPSHOT_DIR/$1.version"
+}
+
 cmd_snapshot() {
   local svc id project image n=0
   # The production health check needs curl on the host; fail before anything changes.
@@ -70,6 +99,7 @@ cmd_snapshot() {
   fi
   snapshot_caddyfile
   for svc in "${SERVICES[@]}"; do
+    rm -f "$VERSION_SNAPSHOT_DIR/$svc.version"
     id="$(cid "$svc")"
     [ -n "$id" ] || continue
     project="$(label "$id" com.docker.compose.project)"
@@ -83,9 +113,36 @@ cmd_snapshot() {
       continue
     fi
     docker tag "$image" "$(rollback_tag "$project" "$svc")"
+    snapshot_version "$svc" "$id"
     n=$((n + 1))
   done
   log "snapshot: tagged $n running image(s) as rollback targets."
+}
+
+# Fetch the images the pipeline built, checked and published for this commit (publish-images.yml).
+cmd_pull() {
+  local svc ref revision
+  if ! [[ "$IMAGE_TAG" =~ ^[0-9a-f]{40}$ ]]; then
+    log "pull: ERROR IMAGE_TAG must be the full commit SHA (40 hex characters), got '$IMAGE_TAG'." >&2
+    return 1
+  fi
+  if [ -z "${APP_VERSION:-}" ]; then
+    log "pull: ERROR APP_VERSION is required, the images do not know their display version." >&2
+    return 1
+  fi
+  if ! compose pull "${SERVICES[@]}"; then
+    log "pull: ERROR no images for $IMAGE_TAG (not published yet, not public, or registry down). Nothing was changed." >&2
+    return 1
+  fi
+  for svc in "${SERVICES[@]}"; do
+    ref="${IMAGE_REGISTRY:-ghcr.io/mueller-schoebel}/akt-$svc:$IMAGE_TAG"
+    revision="$(docker image inspect -f '{{index .Config.Labels "org.opencontainers.image.revision"}}' "$ref")"
+    if [ "$revision" != "$IMAGE_TAG" ]; then
+      log "pull: ERROR $ref was built from '$revision', not from $IMAGE_TAG." >&2
+      return 1
+    fi
+    log "pull: $(docker image inspect -f '{{join .RepoDigests " "}}' "$ref")"
+  done
 }
 
 # Warn (GitHub annotation) if the nightly backup unit installed on this host is not the fail-closed
@@ -295,7 +352,7 @@ restore_caddyfile() {
 }
 
 cmd_rollback() {
-  local svc id project tag tmp args=() have=() rc=0 edge=0
+  local svc id project tag tmp saved args=() have=() rc=0 edge=0
   tmp="$(mktemp)"
   trap 'rm -f "$tmp"' RETURN
   echo "services:" > "$tmp"
@@ -307,6 +364,11 @@ cmd_rollback() {
     tag="$(rollback_tag "$project" "$svc")"
     if docker image inspect "$tag" >/dev/null 2>&1; then
       printf '  %s:\n    image: %s\n    pull_policy: never\n' "$svc" "$tag" >> "$tmp"
+      saved="$VERSION_SNAPSHOT_DIR/$svc.version"
+      # Empty = the old container had no version variable: its image falls back to the built-in one.
+      if [ -r "$saved" ]; then
+        printf '    environment:\n      %s: "%s"\n' "$(version_key "$svc")" "$(cat "$saved")" >> "$tmp"
+      fi
       have+=("$svc")
     else
       log "rollback: no rollback image for $svc, left as is"
@@ -334,10 +396,11 @@ cmd_rollback() {
 
 case "${1:-}" in
   snapshot) cmd_snapshot ;;
+  pull) cmd_pull ;;
   backup) cmd_backup ;;
   migrate) cmd_migrate ;;
   healthcheck) cmd_healthcheck ;;
   release) cmd_release ;;
   rollback) cmd_rollback ;;
-  *) echo "Usage: $0 snapshot|backup|migrate|release|healthcheck|rollback" >&2; exit 2 ;;
+  *) echo "Usage: $0 snapshot|pull|backup|migrate|release|healthcheck|rollback" >&2; exit 2 ;;
 esac

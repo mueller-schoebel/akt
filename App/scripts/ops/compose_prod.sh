@@ -24,7 +24,11 @@ load() {
     export "$k=${v//\$\$/\$}"
   done < "$1"
 }
+# A tag from the shell wins over the deployed one, so a rollback by tag gets the images it names (#72).
+shell_tag="${IMAGE_TAG:-}" shell_version="${APP_VERSION:-}"
 load .env.prod
+[ -z "$shell_tag" ] || export IMAGE_TAG="$shell_tag"
+[ -z "$shell_version" ] || export APP_VERSION="$shell_version"
 while IFS='=' read -r k v; do
   case "$k" in POSTGRES_USER | POSTGRES_PASSWORD | POSTGRES_DB) export "$k=${v//\$\$/\$}" ;; esac
 done < Backend/.env
@@ -39,4 +43,8 @@ export DOCKER_NETWORK="${DOCKER_NETWORK:-proxy-tier}"
 DOCKER_GID="$(getent group docker | cut -d: -f3)"
 export DOCKER_GID
 
-exec docker compose -f docker-compose.yml -f docker-compose.prod.yml "$@"
+# Pull mode (#72): the deploy wrote IMAGE_TAG and APP_VERSION to .env.prod.
+files=(-f docker-compose.yml -f docker-compose.prod.yml)
+[ -z "${IMAGE_TAG:-}" ] || files+=(-f docker-compose.images.yml)
+
+exec docker compose "${files[@]}" "$@"

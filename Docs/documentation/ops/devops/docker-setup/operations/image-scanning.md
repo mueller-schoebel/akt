@@ -14,6 +14,8 @@ The weekly scan of the registry images that production runs (`db`, `clamav`, `do
 
 The jobs create `Backend/.env`, `Frontend/.env` and `CustomerPWA/.env` files because the compose file marks them `required: true`; no secrets are used. In `build-scan` they hold a canary value: `check_image_neutral.sh` fails if it, or any env file, ends up in an image (#72), and starts the frontend image with two different configurations.
 
+The published images are checked again after the push: see [Published Images](published-images.md).
+
 ## Trivy severity threshold
 
 - Fails on `HIGH` and `CRITICAL` findings that have a fix available (`ignore-unfixed: true`). Unfixed findings are not actionable and would keep CI permanently red; they are still visible by running Trivy without that flag.

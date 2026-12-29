@@ -14,7 +14,7 @@ runner differ.
    `WARNING` on stderr and its old `:previous` tag is removed; the deploy continues.
    It also saves the Caddyfile of the running `caddy` container to
    `App/.deploy-rollback/Caddyfile` (if it cannot be read: `WARNING`, no saved copy).
-2. `docker compose build`.
+2. `docker compose build`, or `pull` with `IMAGE_TAG` set (opt-in, [published images](../../docker-setup/operations/published-images.md)).
 3. `backup`: `App/scripts/backup_db.sh` (pg_dump, roles, uploads; age-encrypted, see
    backup-encryption). Skipped on a first deploy (no db yet);
    a failing backup aborts the deploy before anything is changed.

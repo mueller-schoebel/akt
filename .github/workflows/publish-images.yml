@@ -1,0 +1,134 @@
+name: Publish Images
+
+# #72: build the three app images once per commit on main, check exactly the pushed bytes and publish
+# them to GHCR with the full commit SHA as tag. The deploy can pull them (deploy.sh pull) instead of
+# building on the host. Docs: Docs/documentation/ops/devops/docker-setup/operations/published-images.md
+#
+# Only a push to main publishes. No pull_request, workflow_run or workflow_dispatch trigger, so nothing
+# from another branch gets into the registry; scripts/ci/check_workflow_hardening.py enforces it.
+on:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: publish-images-${{ github.sha }}
+  cancel-in-progress: false
+
+env:
+  # Must not end up in an image, see check_image_neutral.sh.
+  CANARY: image-canary.example.test
+  # v0.35.2; bump tag and digest together.
+  BUILDKIT_IMAGE: moby/buildkit:v0.35.2@sha256:806a47f64ca083ba5729962932a9a5221cce2caf09948e20e671161835091f0c
+
+jobs:
+  publish:
+    name: Publish (${{ matrix.service }})
+    # The repository check keeps forks and mirrors of this repository from publishing.
+    if: github.repository == 'mueller-schoebel/akt' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      packages: write # push to ghcr.io/mueller-schoebel/akt-*
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - service: backend
+            context: App/Backend
+            dockerfile: App/Backend/Dockerfile
+          - service: frontend
+            context: .
+            dockerfile: App/Frontend/Dockerfile
+          - service: customer-pwa
+            context: .
+            dockerfile: App/CustomerPWA/Dockerfile
+    env:
+      IMAGE: ghcr.io/mueller-schoebel/akt-${{ matrix.service }}
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Log in to GHCR
+        env:
+          TOKEN: ${{ github.token }}
+        run: printf '%s' "$TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+
+      # A re-run must not replace an image that may already be deployed.
+      - name: Skip if this commit is already published
+        id: existing
+        run: |
+          if out="$(docker buildx imagetools inspect "$IMAGE:$GITHUB_SHA" 2>&1)"; then
+            echo "::notice::$IMAGE:$GITHUB_SHA is already published, nothing to do."
+            echo "found=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "Not published yet: $out"
+            echo "found=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      # The digest has no tag yet: a deploy cannot pull it before the checks below passed.
+      - name: Build and push without a tag
+        id: build
+        if: steps.existing.outputs.found == 'false'
+        env:
+          CONTEXT: ${{ matrix.context }}
+          DOCKERFILE: ${{ matrix.dockerfile }}
+        run: |
+          for f in Backend Frontend CustomerPWA; do
+            printf 'VITE_CANARY=%s\n' "$CANARY" > "App/$f/.env"
+          done
+          docker buildx create --name publish --driver docker-container --driver-opt "image=$BUILDKIT_IMAGE"
+          args=()
+          # Only a fallback: the deploy sets the display version at runtime.
+          if [ "$DOCKERFILE" = App/Frontend/Dockerfile ]; then
+            args+=(--build-arg "VITE_APP_VERSION=0.0.0-${GITHUB_SHA::7}")
+          fi
+          docker buildx build "${args[@]}" \
+            --builder publish --pull --platform linux/amd64 --provenance=false \
+            --label "org.opencontainers.image.source=$GITHUB_SERVER_URL/$GITHUB_REPOSITORY" \
+            --label "org.opencontainers.image.revision=$GITHUB_SHA" \
+            --output "type=image,name=$IMAGE,push-by-digest=true,name-canonical=true,push=true" \
+            --metadata-file "$RUNNER_TEMP/build.json" \
+            --file "$DOCKERFILE" "$CONTEXT"
+          digest="$(jq -er '."containerimage.digest"' "$RUNNER_TEMP/build.json")"
+          docker pull "$IMAGE@$digest"
+          echo "digest=$digest" >> "$GITHUB_OUTPUT"
+
+      - name: Check that the pushed image is environment-neutral
+        if: steps.existing.outputs.found == 'false'
+        env:
+          SERVICE: ${{ matrix.service }}
+          DIGEST: ${{ steps.build.outputs.digest }}
+        run: bash App/scripts/check_image_neutral.sh "$SERVICE" "$IMAGE@$DIGEST" "$CANARY"
+
+      - name: Scan the pushed image with Trivy
+        if: steps.existing.outputs.found == 'false'
+        # Same gate as docker-checks.yml, plus secrets because the image is public.
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          image-ref: ${{ env.IMAGE }}@${{ steps.build.outputs.digest }}
+          scanners: vuln,secret
+          severity: HIGH,CRITICAL
+          ignore-unfixed: true
+          exit-code: '1'
+          trivyignores: .trivyignore.yaml
+          format: table
+
+      - name: Tag the checked digest with the commit SHA
+        if: steps.existing.outputs.found == 'false'
+        env:
+          DIGEST: ${{ steps.build.outputs.digest }}
+        run: |
+          # --prefer-index=false copies the manifest as is, so the tag has the digest checked above.
+          docker buildx imagetools create --prefer-index=false --tag "$IMAGE:$GITHUB_SHA" "$IMAGE@$DIGEST"
+          tagged="$(docker buildx imagetools inspect "$IMAGE:$GITHUB_SHA" --format '{{json .Manifest}}' | jq -er .digest)"
+          if [ "$tagged" != "$DIGEST" ]; then
+            echo "::error::$IMAGE:$GITHUB_SHA is $tagged, but $DIGEST was checked."
+            exit 1
+          fi
+          echo "Published \`$IMAGE:$GITHUB_SHA\` (\`$DIGEST\`)" >> "$GITHUB_STEP_SUMMARY"

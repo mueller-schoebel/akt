@@ -196,6 +196,33 @@ class RunnerRulesTest(unittest.TestCase):
         self.assertEqual(workflow(self.SCHEDULE, "production-box"), [])
 
 
+class PackageWriteTest(unittest.TestCase):
+    BODY = "permissions:\n  contents: read\njobs:\n  a:\n    permissions:\n      packages: write # push\n"
+
+    def check(self, on, name="publish-images.yml"):
+        return g.check_packages(name, f"on:\n{on}\n{self.BODY}")
+
+    def test_publisher_may_only_run_on_push_to_main(self):
+        push_main = "  push:\n    branches: [main]\n"
+        self.assertEqual(self.check("  # why\n" + push_main), [])
+        for on in (
+            push_main + "  workflow_dispatch:\n",
+            push_main + "  pull_request:\n",
+            push_main + "    tags: ['v*']\n",
+            "  push:\n    branches: [main, dev]\n",
+            "  push:\n",
+            "  workflow_run:\n    workflows: [CI Pipeline]\n",
+        ):
+            with self.subTest(on):
+                self.assertEqual(len(self.check(on)), 1)
+
+    def test_no_other_workflow_may_write_packages(self):
+        push_main = "  push:\n    branches: [main]\n"
+        self.assertEqual(len(self.check(push_main, "other.yml")), 1)
+        self.assertEqual(len(g.check_packages("other.yml", "on: push\npermissions: write-all\n")), 1)
+        self.assertEqual(g.check_packages("other.yml", "on: push\npermissions:\n  packages: read\n"), [])
+
+
 class CheckDirTest(unittest.TestCase):
     def test_dir_and_repo_workflows(self):
         with tempfile.TemporaryDirectory() as d:

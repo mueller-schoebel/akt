@@ -1,19 +1,7 @@
 # Testing in Docker
 
-## 🧪 Testing in Docker
+The images contain only the running application: no tests, no pytest and no Node.js. Run the tests
+from the checkout instead, for example `make test`, or `make agent-run TARGET=test-backend`.
 
-### Backend Tests
-
-```bash
-# Terminal 1: Start services
-docker compose up -d
-
-# Terminal 2: Run tests in container
-docker exec advent-backend python -m pytest tests/ -v
-```
-
-### Frontend Tests
-
-```bash
-docker exec advent-frontend npm test
-```
+For checks of the images themselves, see [Docker Image CI Checks and Scanning](image-scanning.md) and
+[Published Images](published-images.md).
