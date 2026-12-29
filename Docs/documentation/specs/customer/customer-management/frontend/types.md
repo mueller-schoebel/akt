@@ -28,6 +28,7 @@ export interface WinningNumber {
   number: number
   year: number
   created_at: string
+  late_claimed_at: string | null // claimed in the PWA after the year's draw (#85)
 }
 ```
 

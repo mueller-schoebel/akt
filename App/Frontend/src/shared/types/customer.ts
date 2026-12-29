@@ -14,6 +14,8 @@ export interface WinningNumber {
   number: number
   year: number
   created_at: string
+  /** When the ticket was claimed after its year's draw (UTC with offset), else null. */
+  late_claimed_at: string | null
 }
 
 /** Ticket assignment status filter for the admin ticket list. */

@@ -44,6 +44,7 @@ ORG_RULES: TableRules = {
         "created_at": ("TECH", "KEEP"),
         "customer_id": ("TECH", "KEEP"),
         "id": ("TECH", "KEEP"),
+        "late_claimed_at": ("TECH", "KEEP"),
         "number": ("BIZ", "KEEP"),
         "year": ("BIZ", "KEEP"),
     },

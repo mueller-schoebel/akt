@@ -85,7 +85,7 @@ DONATOR = PersonExportTable(
 
 WINNING_NUMBER = PersonExportTable(
     model=WinningNumber,
-    exported=("id", "number", "year", "created_at"),
+    exported=("id", "number", "year", "created_at", "late_claimed_at"),
     excluded={
         "customer_id": "parent reference, implied by the export subject",
         "claim_secret_encrypted": "secret, never exported",  # nosec B105 - column name, not a credential

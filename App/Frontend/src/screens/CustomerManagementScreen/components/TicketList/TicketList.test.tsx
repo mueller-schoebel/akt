@@ -80,6 +80,7 @@ const blankTicket: WinningNumberListItem = {
   claim_url:
     'https://tombola.example.org/kunde/test-org/claim/aaaaaaaa-0000-0000-0000-000000000001?number=1',
   customer_name: null,
+  late_claimed_at: null,
 }
 
 const assignedTicket: WinningNumberListItem = {
@@ -165,6 +166,36 @@ describe('TicketList', () => {
     expect(
       within(screen.getByText('Ada Lovelace').closest('tr')!).getByText('Zugewiesen')
     ).toBeInTheDocument()
+  })
+
+  it.each([false, true])('marks a ticket claimed after the draw (mobile: %s)', async (isMobile) => {
+    mockUseIsMobile.mockReturnValue({ isMobile, isTablet: false })
+    server.use(
+      http.get('*/api/customers/winning-numbers', () =>
+        HttpResponse.json({
+          winning_numbers: [
+            assignedTicket,
+            {
+              ...assignedTicket,
+              id: 13,
+              number: 3,
+              customer_name: 'Grace Hopper',
+              late_claimed_at: '2025-12-20T12:00:00+00:00',
+            },
+          ],
+          total: 2,
+          page: 1,
+          per_page: 50,
+          total_pages: 1,
+        })
+      )
+    )
+    render(<TicketList />, { wrapper: wrapperFor(baseUser) })
+    await screen.findByText('Grace Hopper')
+    await waitForSpinner()
+
+    const marker = screen.getByText(/Nach der Ziehung eingelöst: .*2025/)
+    expect(marker.closest(isMobile ? '.ant-card' : 'tr')).toHaveTextContent('Grace Hopper')
   })
 
   it('sends the status filter to the backend', async () => {

@@ -54,6 +54,9 @@ winning_number_response = customer_ns.model(
         "number": fields.Integer(description="Winning number"),
         "year": fields.Integer(description="Year"),
         "created_at": fields.DateTime(description="Creation timestamp"),
+        "late_claimed_at": fields.DateTime(
+            description="When the ticket was claimed after its year's draw, else null"
+        ),
     },
 )
 
