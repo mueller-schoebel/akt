@@ -575,6 +575,7 @@
   },
   "customers": {
     "title": "Kundenverwaltung",
+    "data_origin": "Herkunft der Daten",
     "entity_name_singular": "Kunde",
     "entity_name_plural": "Kunden",
     "description": "Verwalten Sie Kundendaten und Gewinnzahlen für das Jahr {{year}}",
@@ -950,6 +951,11 @@
       "remove_confirm_title": "Gewinnzahl entfernen?",
       "remove_confirm_desc": "Möchten Sie die Gewinnzahl {{number}} ({{year}}) wirklich entfernen?",
       "late_claim": "Nach der Ziehung eingelöst: {{date}}"
+    },
+    "customer_origin": {
+      "organizer": "Daten vom Veranstalter",
+      "customer": "Daten vom Kunden (App)",
+      "unknown": "Herkunft der Daten unbekannt"
     }
   },
   "entity_list": {
@@ -1322,6 +1328,7 @@
       "info_label": "Hilfe"
     },
     "customers": {
+      "dataOrigin": "Wer den Kunden angelegt hat: der Veranstalter hier in der Verwaltung oder der Kunde selbst über die App. Spätere Änderungen ändern diese Angabe nicht. „Unbekannt“: Der Eintrag ist älter als diese Anzeige.",
       "winningNumbers": "Losnummern dieses Kunden im gewählten Jahr. Auf eine Nummer klicken, um sie zu entfernen (mit Rückfrage); „Hinzufügen“ ordnet eine weitere Nummer zu. „Nach der Ziehung eingelöst“: Der Kunde hat das Los erst in der App eingelöst, als es für das Jahr schon eine Ziehung gab.",
       "winningNumberYear": "Jahr, für das die Losnummer gilt. Jede Nummer kann pro Jahr nur einem Kunden gehören.",
       "notes": "Nur intern sichtbar. Keine sensiblen personenbezogenen Daten eintragen – Notizen sind Teil der Datenauskunft für diese Person."
@@ -1371,7 +1378,7 @@
     "tickets": {
       "showQr": "QR-Code dieses Loses in der Vorschau anzeigen – genau so wird er gedruckt.",
       "downloadPng": "QR-Code dieses Loses als PNG-Datei herunterladen.",
-      "status": "„Frei“: Los existiert, ist aber noch keinem Kunden zugeordnet. „Zugewiesen“: Los gehört einem Kunden. „Nach der Ziehung eingelöst“: Der Kunde hat das Los erst in der App eingelöst, als es für das Jahr schon eine Ziehung gab.",
+      "status": "„Frei“: Los existiert, ist aber noch keinem Kunden zugeordnet. „Zugewiesen“: Los gehört einem Kunden. „Daten vom …“: Wer den Kunden angelegt hat, der Veranstalter oder der Kunde selbst über die App; spätere Änderungen ändern diese Angabe nicht. „Nach der Ziehung eingelöst“: Der Kunde hat das Los erst in der App eingelöst, als es für das Jahr schon eine Ziehung gab.",
       "claimUrl": "Persönlicher Link mit geheimem Schlüssel. Über ihn (bzw. den QR-Code) ruft der Kunde sein Los in der App ab. Nicht öffentlich teilen.",
       "bulkCount": "Legt die Lose 1 bis zur angegebenen Anzahl an. Nur einmal pro Jahr möglich und nicht rückgängig zu machen – Anzahl vorher mit der Druckerei abstimmen."
     },

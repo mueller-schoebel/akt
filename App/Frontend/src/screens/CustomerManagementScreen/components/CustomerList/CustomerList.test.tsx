@@ -55,6 +55,7 @@ describe('CustomerList', () => {
     postal_code: '10115',
     notes: null,
     winning_numbers: [],
+    data_origin: 'customer',
     created_at: '2025-11-23T18:00:00Z',
     updated_at: '2025-11-23T18:00:00Z',
     pending_contact_change: {
@@ -78,6 +79,7 @@ describe('CustomerList', () => {
     postal_code: '80331',
     notes: null,
     winning_numbers: [],
+    data_origin: null,
     created_at: '2025-11-23T18:00:00Z',
     updated_at: '2025-11-23T18:00:00Z',
     pending_contact_change: null,
@@ -131,6 +133,25 @@ describe('CustomerList', () => {
     expect(
       within(graceRow!).queryByRole('button', { name: 'Kontaktänderung ablehnen' })
     ).not.toBeInTheDocument()
+  })
+
+  it.each([false, true])('shows who entered the customer data (mobile: %s)', async (isMobile) => {
+    mockUseIsMobile.mockReturnValue({ isMobile, isTablet: false })
+    setupDefaultHandlers()
+
+    render(<CustomerList />, { wrapper: TestWrapper })
+    await screen.findByText('Ada Lovelace')
+    await waitFor(() => {
+      expect(document.querySelector('.ant-spin-spinning')).toBeNull()
+    })
+
+    const container = isMobile ? '.ant-card' : 'tr'
+    expect(screen.getByText('Daten vom Kunden (App)').closest(container)).toHaveTextContent(
+      'Ada Lovelace'
+    )
+    expect(screen.getByText('Herkunft der Daten unbekannt').closest(container)).toHaveTextContent(
+      'Grace Hopper'
+    )
   })
 
   it('shows the proposed contact values in a tooltip on the accept action', async () => {

@@ -146,6 +146,10 @@ customer_response = customer_ns.model(
         "pending_contact_change": fields.Raw(
             description="Unresolved self-service contact change, or null"
         ),
+        "data_origin": fields.String(
+            description="Who created the customer, null if unknown",
+            enum=["organizer", "customer"],
+        ),
         "created_at": fields.DateTime(description="Creation timestamp"),
         "updated_at": fields.DateTime(description="Last update timestamp"),
         "winning_numbers": fields.List(

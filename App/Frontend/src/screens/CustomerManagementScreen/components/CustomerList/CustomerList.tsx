@@ -7,26 +7,17 @@
 
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Space, Typography, App } from 'antd'
-import { UserOutlined } from '@ant-design/icons'
-import type { ColumnsType } from 'antd/lib/table'
+import { Space, App } from 'antd'
 import customerService from '@shared/services/customer/customerService'
-import {
-  ContactRenderer,
-  AddressRenderer,
-  WinningNumbersRenderer,
-} from '@shared/components/ListRenderers'
 import type { Customer } from '@shared/types'
 import { useYear } from '@shared/context'
 import { usePermission } from '@shared/hooks'
 import { eventBus, EVENTS, translateApiError } from '@shared/utils'
 import CustomerForm from '../CustomerForm/CustomerForm'
 import EntityList from '@components/EntityList/EntityList'
-import { HelpTooltip } from '@components/HelpTooltip'
 import { PersonExportAction } from '@components/PersonExportAction'
+import { getCustomerColumns } from './columns'
 import { PendingContactChangeActions, renderCustomerMobileCard } from './components'
-
-const { Text } = Typography
 
 export default function CustomerList() {
   const { t } = useTranslation('shared')
@@ -80,72 +71,11 @@ export default function CustomerList() {
     }
   }
 
-  const columns: ColumnsType<Customer> = [
-    {
-      title: t('common.name'),
-      key: 'name',
-      width: 200,
-      render: (_, record) => (
-        <Space>
-          <UserOutlined />
-          <Text strong>{`${record.first_name} ${record.last_name}`}</Text>
-        </Space>
-      ),
-      // Sorted server-side (AT-148) — matches CUSTOMER_SORTABLE_FIELDS['name'] on the backend.
-      sorter: true,
-    },
-    {
-      title: t('common.contact'),
-      key: 'email',
-      width: 200,
-      render: (_, record) => <ContactRenderer email={record.email} phone={record.phone} />,
-      // Sorted server-side (AT-148 follow-up) by email — matches
-      // CUSTOMER_SORTABLE_FIELDS['email'] on the backend.
-      sorter: true,
-    },
-    {
-      title: t('common.address'),
-      key: 'city',
-      width: 220,
-      render: (_, record) => (
-        <AddressRenderer
-          street={record.street}
-          city={record.city}
-          postalCode={record.postal_code}
-        />
-      ),
-      // Sorted server-side (AT-148 follow-up) by city — matches
-      // CUSTOMER_SORTABLE_FIELDS['city'] on the backend.
-      sorter: true,
-    },
-    {
-      title: (
-        <>
-          {t('common.winning_numbers')} <HelpTooltip helpKey="help.customers.winningNumbers" />
-        </>
-      ),
-      key: 'winning_numbers',
-      width: 250,
-      render: (_, record) => (
-        <WinningNumbersRenderer
-          winningNumbers={record.winning_numbers}
-          onRemove={canWrite ? handleRemoveWinningNumber : undefined}
-          onAdd={canWrite ? (number) => handleAddWinningNumber(record, number) : undefined}
-        />
-      ),
-    },
-    {
-      title: t('common.notes'),
-      dataIndex: 'notes',
-      key: 'notes',
-      width: 200,
-      ellipsis: true,
-      render: (notes) => notes || <Text type="secondary">-</Text>,
-      // Sorted server-side (AT-148 follow-up) — matches
-      // CUSTOMER_SORTABLE_FIELDS['notes'] on the backend (Task 1).
-      sorter: true,
-    },
-  ]
+  const columns = getCustomerColumns({
+    t,
+    onAddWinningNumber: canWrite ? handleAddWinningNumber : undefined,
+    onRemoveWinningNumber: canWrite ? handleRemoveWinningNumber : undefined,
+  })
 
   const renderMobileCard = (record: Customer) =>
     renderCustomerMobileCard(

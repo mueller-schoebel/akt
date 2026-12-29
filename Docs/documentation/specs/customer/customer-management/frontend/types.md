@@ -13,6 +13,7 @@ export interface Customer {
   city: string | null
   postal_code: string | null
   notes: string | null
+  data_origin: 'organizer' | 'customer' | null // who created the customer (#176); null = unknown
   created_at: string
   updated_at: string
   winning_numbers: WinningNumber[]
