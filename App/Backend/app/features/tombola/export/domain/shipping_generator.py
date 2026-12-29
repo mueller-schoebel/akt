@@ -5,15 +5,19 @@ from collections import defaultdict
 from flask_babel import gettext
 from openpyxl import Workbook
 
-from app.core.shared.db.org_context import get_current_org_session
+from app.features.tombola.draw.domain.draw_assignment_display import (
+    resolve_customer_and_address,
+)
 from app.features.tombola.export.domain.export_file import ExportFile
 from app.features.tombola.export.domain.export_generators import auto_width
 
 
 def export_shipping_list(assignments: list, year: int) -> ExportFile:
-    """Generate the 'Versandliste' Excel file with localized sheets and data."""
-    from app.features.membership.customer.domain.models import WinningNumber
+    """Generate the 'Versandliste' Excel file with localized sheets and data.
 
+    Winner and address come from the same resolver as the admin view, so the
+    file and the screen always match.
+    """
     # Group assignments by delivery method name
     by_delivery = defaultdict(list)
     for a in assignments:
@@ -68,20 +72,8 @@ def export_shipping_list(assignments: list, year: int) -> ExportFile:
             sorted_assignments = sorted(
                 by_delivery[method], key=lambda x: x.winning_number or 0
             )
-            session = get_current_org_session()
             for a in sorted_assignments:
-                winner_name = ""
-                winner_address = ""
-                winning_num_obj = session.query(WinningNumber).filter_by(
-                    number=a.winning_number
-                ).first()
-                if winning_num_obj and winning_num_obj.customer:
-                    cust = winning_num_obj.customer
-                    winner_name = cust.full_name
-                    if cust.street or cust.postal_code or cust.city:
-                        winner_address = (
-                            f"{cust.street or ''}, {cust.postal_code or ''} {cust.city or ''}"
-                        ).strip(", ")
+                _, winner_name, winner_address = resolve_customer_and_address(a)
 
                 item_name = a.item.name if a.item else ""
                 if a.quantity and a.quantity != 1:
@@ -105,8 +97,8 @@ def export_shipping_list(assignments: list, year: int) -> ExportFile:
                         item_name,
                         donator_name,
                         a.winning_number,
-                        winner_name,
-                        winner_address,
+                        winner_name or "",
+                        winner_address or "",
                         status_label,
                         a.notes or "",
                     ]
