@@ -19,7 +19,7 @@ CREATE TABLE draw_result (
 CREATE INDEX ix_draw_result_year ON draw_result(year);
 ```
 
-**Note on `superseded_at`:** A re-draw (`force=true`) does not delete the year's earlier draw. It stores a new `draw_result` row and sets `superseded_at` on the older ones in the same transaction. Customer-facing reads, notifications, sheets, dashboards and the open-prize check of the retention run use only the current draw (helpers in `draw_supersession.py`). Superseded draws stay available as history (`GET /api/draws/<year>/all`, `GET /api/draws/id/<id>`), and privacy clean-ups and year locks still cover them. New queries on `draw_assignments` must restrict to the current draw unless they need the history.
+**Note on `superseded_at`:** A re-draw (`force=true`) does not delete the year's earlier draw. It stores a new `draw_result` row and sets `superseded_at` on the older ones in the same transaction. Customer-facing reads, notifications, sheets, dashboards and the open-prize check of the retention run use only the current draw: the newest unmarked draw of the year (helpers in `draw_supersession.py`; do not check `superseded_at` directly). Superseded draws stay available as history (`GET /api/draws/<year>/all`, `GET /api/draws/id/<id>`), and privacy clean-ups and year locks still cover them. New queries on `draw_assignments` must restrict to the current draw unless they need the history.
 
 ## DrawAssignment Table
 

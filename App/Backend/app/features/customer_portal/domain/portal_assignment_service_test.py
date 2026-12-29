@@ -402,9 +402,12 @@ class TestProposeChange:
 class TestSupersededDraws:
     """Assignments of a superseded draw are not part of the portal."""
 
-    @pytest.fixture
-    def seeded(self, app, test_organization):
-        """An account with one superseded (number 7) and one current (8) assignment."""
+    @pytest.fixture(params=[True, False], ids=["marked", "unmarked"])
+    def seeded(self, request, app, test_organization):
+        """An account with one replaced (number 7) and one current (8) assignment.
+
+        The replaced draw may lack its marker (stored by an older app version).
+        """
         with app.app_context():
             org_id = test_organization["id"]
             account = CustomerAccountService.register(
@@ -420,7 +423,8 @@ class TestSupersededDraws:
             session.get(DrawAssignment, old_id).pending_change_request = {
                 "delivery_method": "Abholung"
             }
-            mark_superseded(session, 2026)
+            if request.param:
+                mark_superseded(session, 2026)
             session.commit()
             new_id, _ = _seed_assignment(org_id, number=8, customer=customer)
             session.close()
