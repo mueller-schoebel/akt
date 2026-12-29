@@ -70,7 +70,7 @@ describe('DeliveryByDayChart', () => {
     expect(await screen.findByText('Auslieferungen je Türchen-Tag')).toBeInTheDocument()
     expect(years).toEqual(['2026'])
     expect(
-      screen.getByRole('img', {
+      await screen.findByRole('img', {
         name: 'Gestapeltes Balkendiagramm der Stück mit Gewinner je Türchen-Tag 1 bis 24 nach Status. Insgesamt 4 offen, 7 verteilt, 1 mit Problem.',
       })
     ).toBeInTheDocument()

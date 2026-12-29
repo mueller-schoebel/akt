@@ -6,7 +6,7 @@ import { getAccessToken, setAccessToken } from '@shared/services/auth/tokenStore
 import { getRefreshCsrfToken } from '@shared/services/auth/csrfTokenService'
 import { isSessionDead, refreshAccessToken } from './tokenRefresh'
 
-const BASE = 'http://localhost'
+const BASE = window.location.origin
 
 /**
  * Settles a refresh while fake time runs, so the up-to-1 s cookie wait costs no real time.

@@ -31,7 +31,7 @@ describe('KontoScreen', () => {
     // Every logged-in test also renders the NotificationSettings section,
     // which fires its own GET on mount — a default handler here keeps the
     // existing contact-details tests (which don't care about this section)
-    // from failing MSW's onUnhandledRequest: 'error'. Tests that do care
+    // from failing MSW's onUnhandledFrame: 'error'. Tests that do care
     // override this with their own server.use(...).
     server.use(
       http.get(

@@ -29,6 +29,11 @@ The MSW lifecycle is managed globally in [setup.ts](../../../App/Frontend/src/te
 - `server.resetHandlers()` clears runtime overrides after each test.
 - `server.close()` stops MSW after all tests.
 
+MSW 3 intercepts at socket level, so jsdom behaves as it would against a real server:
+
+- The Frontend test page runs on the API origin (`TEST_API_ORIGIN` in `vite.config.ts`). Build test URLs from `window.location.origin`; another origin triggers a CORS preflight that no handler matches.
+- Responses take several ticks. Wait for the state you assert or click on (`findByRole`, `toBeEnabled()`), not for something that renders before the data arrives.
+
 ### 2. Mocking HTTP Requests inside Tests
 
 Use `server.use` inside `describe` or `it` blocks to declare temporary request handlers for the test case:
