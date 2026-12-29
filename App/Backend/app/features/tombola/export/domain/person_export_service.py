@@ -15,6 +15,7 @@ from app.features.membership.customer_account.domain.push_subscription_model imp
 )
 from app.features.membership.donator.domain.models import Donator
 from app.features.tombola.draw.domain.draw_assignment_model import DrawAssignment
+from app.features.tombola.draw.domain.draw_supersession import is_current_draw
 from app.features.tombola.export.domain.person_export_schema import (
     CUSTOMER,
     CUSTOMER_ACCOUNT,
@@ -126,6 +127,8 @@ class PersonExportService:
             for row in rows:
                 entry = serialize_row(DRAW_ASSIGNMENT, row)
                 entry["item_name"] = row.item.name if row.item else None
+                # Kept for completeness, but recognizable as no longer valid.
+                entry["superseded"] = not is_current_draw(session, row.draw_result_id)
                 assignments.append(entry)
         return {
             "export": _envelope("customer", customer.id),

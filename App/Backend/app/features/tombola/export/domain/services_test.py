@@ -7,7 +7,7 @@ data formatting, and error validation.
 
 import contextlib
 import os
-from datetime import date
+from datetime import date, datetime
 
 import pytest
 from flask import g
@@ -22,10 +22,12 @@ from app.features.membership.customer.domain.winning_number_bulk_generation_serv
 from app.features.membership.donator.domain.models import Donator
 from app.features.tombola.draw.domain.draw_assignment_model import DrawAssignment
 from app.features.tombola.draw.domain.draw_model import DrawResult
+from app.features.tombola.draw.domain.draw_supersession import mark_superseded
 from app.features.tombola.export.domain.export_file import ExportFile
 from app.features.tombola.export.domain.services import (
     export_draws_to_excel,
     export_print_shop_to_excel,
+    export_single_draw_to_excel,
     get_output_dir,
     purge_stale_export_files,
     write_export_files,
@@ -335,3 +337,39 @@ def test_export_print_shop_to_excel_rejects_empty_base_url_outside_dev(
             app.config["TESTING"] = original_testing
             app.config["DEBUG"] = original_debug
             app.config["PUBLIC_APP_BASE_URL"] = original_base_url
+
+
+@pytest.mark.parametrize(
+    ("sheet", "column", "expected"),
+    [("ordnungsamt_vorher", 6, "2024-12-02"), ("tuerchen", 3, 8)],
+)
+def test_sheets_use_only_the_current_draw(app, test_organization, sheet, column, expected):
+    """Draw days and winners of a superseded draw are in no sheet."""
+    with app.app_context(), app.test_request_context("/"):
+        session = g.org_session = get_org_session(test_organization["id"])
+        donator = Donator(name="Test Spender")
+        session.add(donator)
+        session.flush()
+        item = Item(
+            name="Test Prize", unit_price=5, quantity=1, year=2024, donator_id=donator.id
+        )
+        session.add(item)
+        for number, day in ((7, 1), (8, 2)):
+            mark_superseded(session, 2024)
+            draw = DrawResult(year=2024, draw_at=datetime(2024, 11, 1))
+            session.add(draw)
+            session.flush()
+            session.add(
+                DrawAssignment(
+                    draw_result_id=draw.id,
+                    item_id=item.id,
+                    winning_number=number,
+                    draw_date=date(2024, 12, day),
+                )
+            )
+        session.commit()
+
+        sheet_rows = load_workbook(export_single_draw_to_excel(2024, sheet).stream()).active
+
+        assert sheet_rows.cell(row=2, column=column).value == expected
+        session.close()

@@ -97,6 +97,7 @@ ORG_RULES: TableRules = {
         "created_at": ("TECH", "KEEP"),
         "draw_at": ("TECH", "KEEP"),
         "id": ("TECH", "KEEP"),
+        "superseded_at": ("TECH", "KEEP"),
         "total_assigned": ("BIZ", "KEEP"),
         "total_items": ("BIZ", "KEEP"),
         "updated_at": ("TECH", "KEEP"),

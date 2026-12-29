@@ -16,7 +16,7 @@ from sqlalchemy import ColumnElement, case, func, select
 from sqlalchemy.orm import Session
 
 from app.features.tombola.draw.domain.draw_assignment_model import DrawAssignment
-from app.features.tombola.draw.domain.draw_model import DrawResult
+from app.features.tombola.draw.domain.draw_supersession import current_draw
 from app.features.tombola.item.domain.item_model import Item
 
 DELIVERED_STATUS = "verteilt"
@@ -70,18 +70,13 @@ class OrgProgressService:
 
 
 def latest_draw_result_id(session: Session, year: int) -> int | None:
-    """Return the id of the year's newest ``DrawResult``, or ``None`` without a draw.
+    """Return the id of the year's current ``DrawResult``, or ``None`` without a draw.
 
     A forced re-draw keeps the earlier result and its assignments, so dashboard
-    figures must read only the newest one (``draw_at DESC``, then ``id DESC``
-    for draws with the same timestamp).
+    figures must read only the one that is not superseded.
     """
-    return session.execute(
-        select(DrawResult.id)
-        .where(DrawResult.year == year)
-        .order_by(DrawResult.draw_at.desc(), DrawResult.id.desc())
-        .limit(1)
-    ).scalar()
+    draw = current_draw(session, year)
+    return draw.id if draw else None
 
 
 def _assignment_sums(session: Session, draw_result_id: int) -> tuple[int, int, int]:

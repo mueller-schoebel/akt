@@ -34,9 +34,9 @@ Das Skript wird weder von Lint noch von CI aufgerufen; die Dokumente sind statis
 | Bereich | Tabellen | Spalten |
 | --- | --- | --- |
 | `public` (aktiv) | 10 | 61 |
-| `org_*` (je Organisation) | 12 | 98 |
+| `org_*` (je Organisation) | 12 | 99 |
 | `public` (Altlast) | 11 | 82 |
-| Summe | 33 | 241 |
+| Summe | 33 | 242 |
 
 Nicht erfasst sind `alembic_version` und `alembic_version_org` (Migrationsstand, bleiben unverändert).
 

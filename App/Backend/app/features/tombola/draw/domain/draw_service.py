@@ -2,7 +2,7 @@
 
 import time
 from datetime import UTC, datetime
-from typing import Any, cast
+from typing import Any
 
 from sqlalchemy import select
 from sqlalchemy.orm import Session
@@ -21,6 +21,10 @@ from app.features.tombola.draw.domain.draw_assignment_builder import (
 )
 from app.features.tombola.draw.domain.draw_model import DrawResult
 from app.features.tombola.draw.domain.draw_queries import DrawQueries
+from app.features.tombola.draw.domain.draw_supersession import (
+    current_draw,
+    mark_superseded,
+)
 from app.features.tombola.year.domain.year_metadata_model import YearMetadata
 
 
@@ -60,6 +64,7 @@ def execute_and_persist_draw(
         total_items=len(items),
         total_assigned=len(assignments),
     )
+    mark_superseded(session, year)  # older draws stay as history
     session.add(draw_result)
     session.flush()
 
@@ -155,22 +160,9 @@ class DrawService:
         return draw_result.to_dict(include_assignments=True)
 
     def get_latest_draw(self, year: int) -> dict[str, Any] | None:
-        """Get the most recent draw result for the specified year."""
-        draw_result = cast(
-            DrawResult | None,
-            get_current_org_session()
-            .execute(
-                select(DrawResult)
-                .filter_by(year=year)
-                .order_by(DrawResult.draw_at.desc())
-            )
-            .scalars()
-            .first(),
-        )
-
-        if draw_result:
-            return draw_result.to_dict()
-        return None
+        """Get the current (not superseded) draw result for the specified year."""
+        draw_result = current_draw(get_current_org_session(), year)
+        return draw_result.to_dict() if draw_result else None
 
     def get_all_draws(self, year: int) -> list[dict[str, Any]]:
         """Get all draw results for the specified year."""
