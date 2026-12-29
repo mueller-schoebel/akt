@@ -23,10 +23,12 @@
 6. Winning number is saved
 7. Customer list updates automatically
 
-### Scenario 3: URL Parameter
+### Scenario 3: Shared link
 
-1. User opens `https://app.com/?aktuelles_jahr=2023`
-2. `YearContext` reads URL parameter
-3. `PUT /api/year` with year 2023
-4. URL parameter is removed
-5. Customer list shows data for 2023
+1. User copies the address (address bar or the link button in the header), e.g. `https://app.com/?view=customers&aktuelles_jahr=2023&customers.page=2`
+2. The recipient signs in if necessary; the address stays unchanged
+3. The app opens that tab if the recipient has the permission, otherwise Home
+4. `YearContext` takes the year from the address (it wins over the stored year) and keeps it there
+5. Customer list shows page 2 of 2023
+
+The address carries only view names, the year, page, sorting and filters. Search terms stay out of it, because they can be names (exception: block names, `shareSearch` on `<EntityList />`). Dialogs and expanded rows are not part of a link. A manual sign-out clears the address.

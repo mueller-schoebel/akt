@@ -1,6 +1,7 @@
 import { Alert, Tabs } from 'antd'
 import { useTranslation } from 'react-i18next'
-import { useAuth, useIsMobile, usePermission } from '@shared/hooks'
+import { useAuth, useIsMobile, usePermission, useUrlState } from '@shared/hooks'
+import { oneOf } from '@shared/utils/urlState'
 import { CustomerList, TicketList } from './components'
 
 /**
@@ -26,6 +27,12 @@ export function CustomerManagementScreen() {
     ticketsContent = <Alert type="info" showIcon message={t('tickets.write_permission_note')} />
   }
 
+  const [activeTab, setActiveTab] = useUrlState<string>(
+    'customers.tab',
+    'customers',
+    oneOf('customers', 'tickets')
+  )
+
   const tabItems = [
     {
       key: 'customers',
@@ -41,7 +48,8 @@ export function CustomerManagementScreen() {
 
   return (
     <Tabs
-      defaultActiveKey="customers"
+      activeKey={activeTab}
+      onChange={setActiveTab}
       items={tabItems}
       style={{ padding: isMobile ? 0 : '0 24px 24px 24px' }}
     />

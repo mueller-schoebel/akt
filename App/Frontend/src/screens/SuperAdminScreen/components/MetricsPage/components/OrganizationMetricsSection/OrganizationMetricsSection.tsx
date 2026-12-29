@@ -69,6 +69,8 @@ export function OrganizationMetricsSection() {
       icon={<LineChartOutlined />}
       service={entityService}
       entitiesKey="organizations"
+      // Its own address parameters: OrganizationList is also "organizations"
+      urlKey="organization_metrics"
       columns={columns}
       searchPlaceholder={t('platform_metrics.organizations.search_placeholder')}
       hideCreateButton

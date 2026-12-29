@@ -94,6 +94,8 @@ export function BlockList() {
         entitiesKey="blocks"
         columns={columns}
         searchPlaceholder={t('items.blocks_management.search_placeholder')}
+        // Block names only, no personal data
+        shareSearch
         hideCreateButton={locksManagement}
         hideEditAction={locksManagement}
         hideDeleteAction={locksManagement}

@@ -13,6 +13,8 @@ import { HelpTooltip } from '@components/HelpTooltip'
 import EntityList from '@components/EntityList/EntityList'
 import ticketService from '@shared/services/customer/ticketService'
 import { useYear } from '@shared/context'
+import { useUrlState } from '@shared/hooks'
+import { oneOf } from '@shared/utils/urlState'
 import { CustomerOriginTag } from '@shared/components/CustomerOriginTag'
 import { LateClaimTag } from '@shared/components/LateClaimTag'
 import type { WinningNumberListItem, WinningNumberStatus } from '@shared/types'
@@ -39,7 +41,11 @@ export function TicketList() {
   const { t, i18n } = useTranslation('shared')
   const { message } = App.useApp()
   const { currentYear } = useYear()
-  const [status, setStatus] = useState<WinningNumberStatus>('all')
+  const [status, setStatus] = useUrlState<WinningNumberStatus>(
+    'winning_numbers.status',
+    'all',
+    oneOf<WinningNumberStatus>('assigned', 'unassigned')
+  )
   const [reloadCount, setReloadCount] = useState(0)
   const [qrTicket, setQrTicket] = useState<WinningNumberListItem | null>(null)
   const [bulkOpen, setBulkOpen] = useState(false)

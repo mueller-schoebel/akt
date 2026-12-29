@@ -3,10 +3,11 @@ import { App, Layout, Spin, Button, Space, theme, Tabs } from 'antd'
 import { MenuOutlined } from '@ant-design/icons'
 import { useTranslation } from 'react-i18next'
 import { YearProvider } from '@shared/context'
-import { useAuth, useIsMobile, usePageViewTracking } from '@shared/hooks'
+import { useAuth, useIsMobile, usePageViewTracking, useUrlState } from '@shared/hooks'
 import { isSuperAdmin } from '@shared/types/auth'
 import { theme as designTheme } from '@shared/styles'
 import { eventBus, EVENTS } from '@shared/utils'
+import { clearUrlParams } from '@shared/utils/urlState'
 // Per-module imports, not the `../../components` barrel: the barrel re-exports every
 // screen's components and would pull them all into one chunk.
 import { LegalFooter } from '../../components/LegalFooter'
@@ -17,6 +18,7 @@ import { DemoBanner } from '../DemoBanner'
 import { HeaderMenu } from '../HeaderMenu'
 import { DrawerPreferences } from '../DrawerPreferences'
 import { AppHeader } from '../AppHeader'
+import { CopyLinkButton } from '../CopyLinkButton'
 import { getTabItems } from '../utils/tabItems'
 import { SuperAdminScreen } from '../utils/lazyScreens'
 import * as styles from '../App.styles'
@@ -35,7 +37,12 @@ export function AuthenticatedShell() {
   // Hook-based modal (not the static `Modal.confirm`) so the dialog gets the active theme (#866).
   const { modal } = App.useApp()
   const { isMobile } = useIsMobile()
-  const [activeTab, setActiveTab] = useState('home')
+  // The open tab is part of the address, so a shared link opens it (#181).
+  const [requestedTab, setActiveTab] = useUrlState<string>('view', 'home', (raw) => raw)
+  // A linked tab the recipient may not see falls back to home.
+  const tabItems =
+    user && !isSuperAdmin(user) ? getTabItems(t, user.role, user.is_demo_org, user.permissions) : []
+  const activeTab = tabItems.some((item) => item.key === requestedTab) ? requestedTab : 'home'
   const [drawerOpen, setDrawerOpen] = useState(false)
   const [profileOpen, setProfileOpen] = useState(false)
   const isDemoOrg = !!user && !isSuperAdmin(user) && !!user.is_demo_org
@@ -44,8 +51,15 @@ export function AuthenticatedShell() {
   // not in the shared demo org, where a password change would sign out every demo visitor.
   const openProfile = isDemoOrg ? undefined : () => setProfileOpen(true)
 
+  useEffect(() => {
+    if (activeTab !== requestedTab) setActiveTab(activeTab)
+  }, [activeTab, requestedTab, setActiveTab])
+
   // The dashboard's pending-requests card (HAP-44) switches to the draw tab.
-  useEffect(() => eventBus.on(EVENTS.SHOW_PENDING_CHANGE_REQUESTS, () => setActiveTab('draw')), [])
+  useEffect(
+    () => eventBus.on(EVENTS.SHOW_PENDING_CHANGE_REQUESTS, () => setActiveTab('draw')),
+    [setActiveTab]
+  )
 
   // Close the drawer once the viewport is no longer mobile.
   useEffect(() => {
@@ -64,7 +78,8 @@ export function AuthenticatedShell() {
       cancelText: t('common.no'),
       okButtonProps: { danger: true },
       onOk() {
-        logout()
+        // Drop the view (#181): whoever signs in next starts at home. An expired session keeps it.
+        void logout().then(clearUrlParams)
       },
     })
   }
@@ -77,7 +92,10 @@ export function AuthenticatedShell() {
     return (
       <Layout style={styles.mainLayout}>
         <AppHeader isMobile={isMobile}>
-          <HeaderMenu username={user.username} onLogout={handleLogoutClick} />
+          <Space size="large">
+            <CopyLinkButton />
+            <HeaderMenu username={user.username} onLogout={handleLogoutClick} />
+          </Space>
         </AppHeader>
 
         <Content style={{ padding: `${designTheme.spacing.md}px` }}>
@@ -103,6 +121,7 @@ export function AuthenticatedShell() {
       <Layout style={styles.mainLayout}>
         <AppHeader isMobile={isMobile}>
           <Space size="large">
+            <CopyLinkButton />
             {isMobile ? (
               <Button
                 type="text"
@@ -129,7 +148,7 @@ export function AuthenticatedShell() {
         <MobileNavDrawer
           open={drawerOpen}
           onClose={() => setDrawerOpen(false)}
-          items={getTabItems(t, user?.role, user?.is_demo_org, user?.permissions)}
+          items={tabItems}
           activeKey={activeTab}
           onSelect={setActiveTab}
           username={user?.username}
@@ -158,7 +177,7 @@ export function AuthenticatedShell() {
               onChange={setActiveTab}
               size="large"
               tabBarStyle={isMobile ? { display: 'none' } : undefined}
-              items={getTabItems(t, user?.role, user?.is_demo_org, user?.permissions)}
+              items={tabItems}
             />
           </div>
         </Content>
