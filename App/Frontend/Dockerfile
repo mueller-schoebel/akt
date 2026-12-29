@@ -18,30 +18,11 @@ COPY App/Frontend/ ./App/Frontend/
 # Work inside the frontend workspace from here on
 WORKDIR /app/App/Frontend
 
-# Build-time Vite variables (provided via docker compose build args).
-# VITE_API_BASE_URL has no default: a production image must bake in the real
-# API URL. The compose file and the deploy workflow always pass it; the RUN
-# check below fails the build if it is empty (localhost is dev-only).
-ARG VITE_API_BASE_URL
-ARG VITE_API_TIMEOUT=10000
-ARG VITE_APP_NAME=AdventskalenderTombola
+# No environment-specific build variables (#72): API URL, analytics etc. come from the container
+# environment at start (nginx/40-runtime-config.sh), so one image runs on test and production.
+# The version is only a default; a VITE_APP_VERSION in the container environment overrides it.
 ARG VITE_APP_VERSION=1.0.0
-ARG VITE_PRODUCTION_URL=
-# Usability tracking (AT-267): off unless all three are set and ENABLED=true
-ARG VITE_ANALYTICS_ENABLED=false
-ARG VITE_ANALYTICS_WEBSITE_ID=
-ARG VITE_ANALYTICS_SCRIPT_URL=
-
-RUN test -n "$VITE_API_BASE_URL" || { echo "VITE_API_BASE_URL build arg is required" >&2; exit 1; }
-
-ENV VITE_API_BASE_URL=${VITE_API_BASE_URL}
-ENV VITE_API_TIMEOUT=${VITE_API_TIMEOUT}
-ENV VITE_APP_NAME=${VITE_APP_NAME}
 ENV VITE_APP_VERSION=${VITE_APP_VERSION}
-ENV VITE_PRODUCTION_URL=${VITE_PRODUCTION_URL}
-ENV VITE_ANALYTICS_ENABLED=${VITE_ANALYTICS_ENABLED}
-ENV VITE_ANALYTICS_WEBSITE_ID=${VITE_ANALYTICS_WEBSITE_ID}
-ENV VITE_ANALYTICS_SCRIPT_URL=${VITE_ANALYTICS_SCRIPT_URL}
 
 RUN npm run build
 
@@ -53,6 +34,7 @@ RUN apk upgrade --no-cache
 
 COPY App/Frontend/nginx.conf /etc/nginx/conf.d/default.conf
 COPY App/Frontend/nginx/security-headers.conf /etc/nginx/snippets/security-headers.conf
+COPY App/Frontend/nginx/40-runtime-config.sh /docker-entrypoint.d/40-runtime-config.sh
 COPY --from=build /app/App/Frontend/dist /usr/share/nginx/html
 
 EXPOSE 80

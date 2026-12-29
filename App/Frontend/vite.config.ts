@@ -53,14 +53,6 @@ const TEST_API_ORIGIN = 'http://localhost:5000'
 export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, __dirname, '')
 
-  // A production build must know its API URL. Without this, a missing value
-  // would silently fall back to a localhost address in the shipped bundle.
-  if (mode === 'production' && !env.VITE_API_BASE_URL) {
-    throw new Error(
-      'VITE_API_BASE_URL must be set for production builds (no localhost fallback outside dev).'
-    )
-  }
-
   const serverPort = Number(env.VITE_DEV_SERVER_PORT || '5173')
   const serverHost = env.VITE_DEV_SERVER_HOST || '0.0.0.0'
   const allowedHosts = (env.VITE_DEV_ALLOWED_HOSTS || '')

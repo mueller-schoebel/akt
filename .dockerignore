@@ -6,12 +6,14 @@
 .gitignore
 
 # Node modules (Docker installs these fresh via npm ci)
-node_modules
-App/Frontend/node_modules
-App/Backend/node_modules
+**/node_modules
 
 # Python / Backend
 App/Backend/
+
+# Local env files: Vite would inline their VITE_* values into the public bundle (#72)
+**/.env
+**/.env.*
 
 # CI/CD and tooling
 .github/
@@ -21,6 +23,7 @@ App/Backend/
 # Build artifacts
 App/Frontend/dist
 App/Frontend/dist-ssr
+App/CustomerPWA/dist
 
 # Docs and examples
 Docs/
@@ -29,5 +32,5 @@ api_examples.json
 
 # Misc
 *.log
-*.local
+**/*.local
 .DS_Store

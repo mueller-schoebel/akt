@@ -18,7 +18,8 @@ test_results.txt
 
 # Local databases and state
 instance/
-.env
+**/.env
+**/.env.*
 
 # Docker
 Dockerfile

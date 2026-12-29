@@ -104,9 +104,10 @@ to another: logout and org switch need no cache purge. Offline editing is out of
 
 ### Kill switch
 
-If a broken worker ships: build and deploy with `VITE_SW_KILL_SWITCH=true`. The build then emits a `sw.js`
-that deletes all `admin-shell-*` caches, unregisters itself and reloads open tabs, and the app stops
-registering. Browsers pick it up on the next navigation (at the latest after 24 h, the browser's update cap).
+If a broken worker ships: set `VITE_SW_KILL_SWITCH=true` in `App/Frontend/.env` on the host and recreate the
+frontend container (no rebuild, #72). At start the container replaces `sw.js` with the shipped `sw-kill.js`,
+which deletes all `admin-shell-*` caches, unregisters itself and reloads open tabs, and the app stops
+registering. The next deploy rewrites `Frontend/.env`, so add the variable to the deploy workflow as well. Browsers pick it up on the next navigation (at the latest after 24 h, the browser's update cap).
 Keep the switch on for at least one release cycle, then remove the variable to re-enable the worker.
 
 ### Manual checklist (Chrome DevTools, production build over HTTPS or `vite preview`)
@@ -115,7 +116,7 @@ Keep the switch on for at least one release cycle, then remove the variable to r
 - [ ] Network: `/api/*` requests show no "(ServiceWorker)" source; nothing from `/api` in Cache storage.
 - [ ] Offline (DevTools "Offline"), reload: offline page appears; back online, reload: app works.
 - [ ] Deploy a new build, keep the tab open: notice appears, the draw screen keeps working; "Neu laden" switches to the new version.
-- [ ] Kill-switch build: worker disappears from DevTools, caches are empty, app still works.
+- [ ] Kill switch on: worker disappears from DevTools, caches are empty, app still works.
 
 ## Remaining
 

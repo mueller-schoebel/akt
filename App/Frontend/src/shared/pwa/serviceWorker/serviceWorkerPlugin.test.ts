@@ -18,7 +18,9 @@ const run = (killSwitch: boolean) => {
   }
   const plugin = serviceWorkerPlugin({ publicDir, killSwitch })
   const hook = plugin.generateBundle as (this: unknown, o: unknown, b: unknown) => void
-  hook.call({ error: vi.fn() }, {}, bundle)
+  const emitFile = vi.fn()
+  hook.call({ error: vi.fn(), emitFile }, {}, bundle)
+  expect(emitFile).toHaveBeenCalledWith({ type: 'asset', fileName: 'sw-kill.js', source: KILL_SWITCH_SW })
   return sw.code
 }
 

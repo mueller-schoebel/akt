@@ -10,9 +10,9 @@ The weekly scan of the registry images that production runs (`db`, `clamav`, `do
 | ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `hadolint`       | Lints `App/Backend`, `App/Frontend` and `App/CustomerPWA` Dockerfiles with `.hadolint.yaml` (fails at `warning`).                                                                                             |
 | `compose-config` | Requires Docker Compose >= 2.24 (`depends_on.required` needs 2.20, `!reset` in the prod override needs 2.24), validates `docker-compose.yml` and the prod override, runs `App/scripts/check_prod_compose.sh`. |
-| `build-scan`     | `docker compose build` per service (backend, frontend, customer-pwa), then a Trivy vulnerability scan of the built image.                                                                                     |
+| `build-scan`     | `docker compose build` per service (backend, frontend, customer-pwa), `App/scripts/check_image_neutral.sh`, then a Trivy scan.                                                                                  |
 
-The jobs create empty `Backend/.env`, `Frontend/.env` and `CustomerPWA/.env` files because the compose file marks them `required: true`; no secrets are used.
+The jobs create `Backend/.env`, `Frontend/.env` and `CustomerPWA/.env` files because the compose file marks them `required: true`; no secrets are used. In `build-scan` they hold a canary value: `check_image_neutral.sh` fails if it, or any env file, ends up in an image (#72), and starts the frontend image with two different configurations.
 
 ## Trivy severity threshold
 

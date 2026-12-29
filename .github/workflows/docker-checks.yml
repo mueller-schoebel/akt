@@ -24,7 +24,8 @@ env:
   SITE_ADDRESS: ci.example.test
   DOCKER_GID: '999'
   POSTGRES_PASSWORD: ci-dummy-password
-  VITE_API_BASE_URL: https://ci.example.test
+  # Also the canary of check_image_neutral.sh (#72): it must not end up in any image.
+  VITE_API_BASE_URL: https://image-canary.example.test
 
 jobs:
   hadolint:
@@ -102,11 +103,12 @@ jobs:
       - name: Checkout code
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
-      - name: Create empty env files (required by env_file)
+      - name: Create env files with a canary (required by env_file)
+        # #72: Vite inlines VITE_* values of a .env in the build context, so a leak becomes visible.
         working-directory: App
         run: |
           for f in Backend/.env Frontend/.env CustomerPWA/.env; do
-            [ -e "$f" ] || : > "$f"
+            printf 'VITE_CANARY=%s\n' "$VITE_API_BASE_URL" > "$f"
           done
 
       - name: Build image (docker compose build)
@@ -115,6 +117,11 @@ jobs:
         env:
           SERVICE: ${{ matrix.service }}
         run: docker compose build "$SERVICE"
+
+      - name: Check that the image is environment-neutral
+        env:
+          SERVICE: ${{ matrix.service }}
+        run: bash App/scripts/check_image_neutral.sh "$SERVICE" "${COMPOSE_PROJECT_NAME}-${SERVICE}" image-canary.example.test
 
       - name: Scan image with Trivy
         # Fails on fixable HIGH/CRITICAL findings. Accepted exceptions live in

@@ -1,9 +1,10 @@
 import { useCallback, useEffect, useState } from 'react'
+import { getRuntimeEnv } from '@shared/utils/runtimeEnv'
 
 /** How often a long-running tab asks the server for a new /sw.js (1 h). */
 export const SW_UPDATE_CHECK_INTERVAL_MS = 60 * 60 * 1000
 
-/** Options of {@link useServiceWorkerUpdate} (defaults come from the Vite env). */
+/** Options of {@link useServiceWorkerUpdate} (defaults come from the Vite and runtime env). */
 export interface ServiceWorkerUpdateOptions {
   /** Register at all (default: production builds only). */
   enabled?: boolean
@@ -31,7 +32,7 @@ export function useServiceWorkerUpdate(
   options: ServiceWorkerUpdateOptions = {}
 ): ServiceWorkerUpdateResult {
   const enabled = options.enabled ?? import.meta.env.PROD
-  const killSwitch = options.killSwitch ?? import.meta.env.VITE_SW_KILL_SWITCH === 'true'
+  const killSwitch = options.killSwitch ?? getRuntimeEnv().VITE_SW_KILL_SWITCH === 'true'
   const [waiting, setWaiting] = useState<ServiceWorker | null>(null)
 
   useEffect(() => {
