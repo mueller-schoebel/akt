@@ -8,4 +8,5 @@ export const METRIC_LABELS: { eventType: string; labelKey: string }[] = [
   { eventType: 'item.created', labelKey: 'usage_stats.items_created' },
   { eventType: 'donator.created', labelKey: 'usage_stats.donators_created' },
   { eventType: 'customer.created', labelKey: 'usage_stats.customers_created' },
+  { eventType: 'export.created', labelKey: 'platform_metrics.organizations.exports' },
 ]

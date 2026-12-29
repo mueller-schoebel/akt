@@ -28,7 +28,7 @@ organization_metrics_row_model = api.model(
             example="2026-12-28",
         ),
         "login_class": fields.String(
-            description="Logins within 'login_window_days' as a class, never as a number",
+            description="Logins within 'login_window_days' as a class; this response holds no exact number",
             enum=["0", "1-5", "6-20", ">20"],
         ),
         "metrics": fields.Raw(
@@ -47,7 +47,7 @@ organization_metrics_response = api.model(
             example=["2026-12-14", "2026-12-21", "2026-12-28"],
         ),
         "min_group_size": fields.Integer(
-            description="Customer counts from 1 up to one below this are withheld", example=5
+            description="Customer counts from 1 up to one below this are withheld in this response", example=5
         ),
         "login_window_days": fields.Integer(description="Window of 'login_class'", example=30),
         "organizations": fields.List(fields.Nested(organization_metrics_row_model)),

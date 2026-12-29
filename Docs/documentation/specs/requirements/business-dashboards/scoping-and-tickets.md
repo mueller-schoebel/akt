@@ -42,7 +42,7 @@ begründet. Neu prüfen, wenn F11 zwei Kriterien bestätigt.
    auskommt.
    **Stand:** `GET /api/admin/metrics/organizations` liefert Wochenzählwerte aus `usage_events` für
    die Super-Admin-Seite „Kennzahlen“. Weitere Kennzahlen kommen als eigener Endpunkt unter
-   `/api/admin/metrics` und eigener Abschnitt der Seite dazu. Offen: Exporte (F5) und der Zugriff
+   `/api/admin/metrics` und eigener Abschnitt der Seite dazu. Exporte sind enthalten (F5). Offen: der Zugriff
    für Sammler (Token-Konzept); bis dahin nur mit Super-Admin-Anmeldung.
 5. **Option D zurückstellen** (siehe Kriterien).
 
@@ -68,7 +68,7 @@ Noch nicht angelegt. Reihenfolge = Vorschlag zur Priorität.
    Spender neu/wiederkehrend und Gewinnnummern-Zuordnung. Darstellung nach F7 (EntityList oder
    dokumentierte Ausnahme).
 7. **Usage-Event `export.created` für Business-Zählwerte (P7).** Neben der Logzeile ein
-   personenfreies `usage_events`-Ereignis (Typ, Org, Jahr). Nur nach F5; ändert keine Tabelle.
+   personenfreies `usage_events`-Ereignis (Org, Jahr). Umgesetzt nach F5; ändert keine Tabelle.
 8. **Präzisierung #1083: Inhalt des metrics-Endpunkts.** Kennzahlenliste aus Abschnitt 4
    Empfehlung 4 als Vertrag festlegen. Kein neues Ticket, sondern Kommentar oder Akzeptanzkriterium
    an #1083.
@@ -84,7 +84,7 @@ Noch nicht angelegt. Reihenfolge = Vorschlag zur Priorität.
 | F2 | Was ist mit „Steuerberichten“ gemeint: die Ordnungsamt-Listen vorher/nachher, ein künftiger Steuer-Export oder Spendenbescheinigungen? | O10 |
 | F3 | Gibt es feste Fristen je Jahr (Ordnungsamt, Auslieferung, Abholung), die erfasst werden sollen? Heute gibt es kein Termin-Modell. | O5, Ticket 9 |
 | F4 | Auslieferungsquote nach Zeilen oder nach Stück (`quantity`); Zuteilungen ohne Gewinner im Nenner? | O3, Ticket 1 |
-| F5 | Exportzählwerte per zusätzlichem Usage-Event (klein) oder nur über die Logpipeline (#935)? | P7, Ticket 7 |
+| F5 (entschieden 2026-12-29: Usage-Event) | Exportzählwerte per zusätzlichem Usage-Event (klein) oder nur über die Logpipeline (#935)? | P7, Ticket 7 |
 | F6 (Schwelle 5 entschieden 2026-12-09; Org-Liste bleibt exakt; Nenner-Schwelle 20 weiter offen) | Mindestgruppengröße für kundenbezogene Zählwerte je Org im Super-Admin-Bereich: 5 als Vorschlag ok? Gilt sie auch für die vorhandene Spalte `customer_count` der Org-Liste? Nenner-Schwelle 20 für `cross_org_customer_rate` ok? | P5, P6 |
 | F7 | Read-only Aggregat-Tabellen (Jahresvergleich): als `EntityList` oder als dokumentierte Ausnahme in AGENTS.md §2? | O8, Ticket 6 |
 | F8 | Spender-Ranglisten mit Namen: gar nicht, nur im Export oder im Dashboard? | O6 |

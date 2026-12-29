@@ -8,6 +8,7 @@ from unittest import mock
 import pytest
 from flask import g
 
+from app import db
 from app.core.config.constants import LOG_EVENT_EXPORT_CREATED
 from app.core.shared.db.org_engine import get_org_session
 from app.features.membership.customer.domain.models import Customer, WinningNumber
@@ -15,6 +16,10 @@ from app.features.membership.customer.domain.winning_number_bulk_generation_serv
     WinningNumberBulkGenerationService,
 )
 from app.features.membership.donator.domain.models import Donator
+from app.features.membership.organization.domain.usage_event_model import UsageEvent
+from app.features.membership.organization.domain.usage_event_service import (
+    EVENT_EXPORT_CREATED,
+)
 from app.features.tombola.draw.domain.draw_assignment_model import DrawAssignment
 from app.features.tombola.draw.domain.draw_model import DrawResult
 from app.features.tombola.export.domain import export_audit
@@ -27,6 +32,13 @@ QR_YEAR = 2043
 
 def _events(caplog):
     return [r for r in caplog.records if getattr(r, "event", None) == LOG_EVENT_EXPORT_CREATED]
+
+
+def _usage_years(client):
+    """The years of all stored export usage events."""
+    with client.application.app_context():
+        rows = db.session.query(UsageEvent).filter_by(event_type=EVENT_EXPORT_CREATED).all()
+        return [row.year for row in rows]
 
 
 def _assert_ids_only(record, test_user, test_organization, export_type):
@@ -144,6 +156,7 @@ def test_print_shop_exports_emit_event_without_secrets(
     _assert_ids_only(record, test_user, test_organization, export_type)
     assert (record.record_count, record.row_count) == (3, rows)
     assert record.year == QR_YEAR
+    assert _usage_years(client) == [QR_YEAR]
     for secret in tickets:
         assert secret not in str(record.__dict__)
 
@@ -168,6 +181,7 @@ def test_failed_export_emits_no_event(client, auth_headers, caplog, url):
 
     assert response.status_code == 404
     assert _events(caplog) == []
+    assert _usage_years(client) == []
 
 
 @pytest.mark.parametrize(
@@ -182,6 +196,7 @@ def test_forbidden_export_emits_no_event(client, auth_headers, caplog, url):
 
     assert response.status_code == 403
     assert _events(caplog) == []
+    assert _usage_years(client) == []
 
 
 @pytest.mark.grant_permissions("reports", "customers:write")

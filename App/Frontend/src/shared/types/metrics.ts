@@ -3,7 +3,7 @@
  * was withheld by the backend because it is too small to be shown.
  */
 
-/** Login count of an organization as a class; the exact number is never sent. */
+/** Login count of an organization as a class; this response never holds the exact number. */
 export type LoginClass = '0' | '1-5' | '6-20' | '>20'
 
 /** One event type's counts, aligned with {@link OrganizationMetricsResponse.weeks}. */

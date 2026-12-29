@@ -1,7 +1,7 @@
 """UsageEventService — logging and aggregation for AT-154's usage analytics.
 
 First slice of the ticket's grobkonzept: a fixed, small set of event types
-(draw started, item/donor/customer created, login) rather than a
+(draw started, item/donor/customer created, export, login) rather than a
 configurable event taxonomy — expand `EVENT_TYPES` as more are needed.
 """
 
@@ -32,6 +32,7 @@ EVENT_ITEM_CREATED = "item.created"
 EVENT_DONATOR_CREATED = "donator.created"
 EVENT_CUSTOMER_CREATED = "customer.created"
 EVENT_LOGIN = "auth.login"
+EVENT_EXPORT_CREATED = "export.created"
 
 
 class UsageEventService:

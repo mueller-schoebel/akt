@@ -22,7 +22,7 @@ class UsageEvent(Base):
         id: Unique identifier.
         event_type: Dot-namespaced event name (e.g. ``"draw.started"``,
             ``"item.created"``, ``"donor.created"``, ``"customer.created"``,
-            ``"auth.login"``).
+            ``"auth.login"``, ``"export.created"``).
         org_id: The organization the event happened in.
         year: The tombola year the event relates to, if applicable
             (``None`` for year-independent events like login).

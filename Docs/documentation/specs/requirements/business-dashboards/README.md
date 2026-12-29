@@ -44,8 +44,10 @@ Gelten für alle Fragen; Abweichungen stehen in der jeweiligen Zeile.
      (Schwelle 5 bestätigt am 2026-12-09, siehe Frage F6; gilt für neue Auswertungen und alles,
      was nach außen gehen kann, die vorhandene Org-Liste bleibt exakt). Plattformweite Quoten mit kleinem Nenner
      (z. B. `cross_org_customer_rate`) erst ab Nenner ≥ 20 zeigen, sonst „zu wenig Daten“
-     (Vorschlag, unbestätigt, F6). Heute gilt keine dieser Regeln: die Org-Liste zeigt
-     `customer_count` je Org exakt (siehe [current-state.md](current-state.md) §2).
+     (Vorschlag, unbestätigt, F6). Umgesetzt ist die Schwelle nur auf der Seite „Kennzahlen“ und
+     sie gilt auch nur dort: andere Super-Admin-Ansichten zeigen weiter exakte Zahlen
+     (bestätigt am 2026-12-29). UI-Texte dürfen deshalb keinen weitergehenden Schutz versprechen.
+     Eine 0 darf als 0 erscheinen (bestätigt am 2026-12-29).
    - *metrics-Endpunkt / Grafana*: gleiche Regeln wie Super-Admin, zusätzlich nur Wochen-Buckets
      und keine IDs außer `org_id` (#1083).
 3. **Nutzungsereignisse bleiben personenfrei.** `usage_events` speichert nur `event_type`,

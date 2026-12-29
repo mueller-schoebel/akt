@@ -5,11 +5,13 @@ from unittest import mock
 import pytest
 from flask import g
 
+from app import db
 from app.core.config.constants import LOG_EVENT_EXPORT_CREATED
 from app.core.shared.db.org_engine import get_org_session
 from app.features.membership.customer.domain.winning_number_bulk_generation_service import (
     WinningNumberBulkGenerationService,
 )
+from app.features.membership.organization.domain.usage_event_model import UsageEvent
 from app.features.tombola.export.domain import export_audit
 
 YEAR = 2045
@@ -32,10 +34,11 @@ def _events(caplog):
 
 @pytest.mark.grant_permissions("customers")
 @pytest.mark.parametrize(
-    ("query", "export_type"), [("", "ticket_qr"), ("?format=svg&download=0", "ticket_qr_preview")]
+    ("query", "export_type", "usage_events"),
+    [("", "ticket_qr", 1), ("?format=svg&download=0", "ticket_qr_preview", 0)],
 )
 def test_qr_emits_event_without_secret_or_number(
-    client, auth_headers, test_user, test_organization, ticket, caplog, query, export_type
+    client, auth_headers, test_user, test_organization, ticket, caplog, query, export_type, usage_events
 ):
     ticket_id, claim_secret = ticket
     with caplog.at_level("INFO"):
@@ -54,6 +57,8 @@ def test_qr_emits_event_without_secret_or_number(
     dumped = str(record.__dict__)
     assert claim_secret not in dumped
     assert f"los_{YEAR}_1" not in dumped
+    with client.application.app_context():
+        assert db.session.query(UsageEvent).filter_by(event_type="export.created").count() == usage_events
 
 
 @pytest.mark.grant_permissions("customers")
