@@ -364,7 +364,7 @@
     },
     "push": {
       "endpoint_not_allowed": "Dieser Browser nutzt einen Benachrichtigungsdienst, der nicht unterstützt wird. Bitte versuche es mit einem anderen Browser.",
-      "not_configured": "Benachrichtigungen sind derzeit nicht verfügbar. Bitte versuche es später erneut."
+      "not_configured": "Benachrichtigungen sind derzeit nicht verfügbar. Bitte versuchen Sie es später erneut."
     },
     "push_subscription": {
       "invalid": "Benachrichtigungen konnten auf diesem Gerät nicht aktiviert werden.",
@@ -431,7 +431,8 @@
     },
     "retention": {
       "customer_months_invalid": "Die Aufbewahrungsfrist für Kunden muss 0 (unbegrenzt) oder zwischen 12 und 120 Monaten liegen.",
-      "donor_months_invalid": "Die Aufbewahrungsfrist für Spender muss 0 (unbegrenzt) oder zwischen 12 und 120 Monaten liegen."
+      "donor_months_invalid": "Die Aufbewahrungsfrist für Spender muss 0 (unbegrenzt) oder zwischen 12 und 120 Monaten liegen.",
+      "rows_busy": "Gerade werden Daten dieser Personen bearbeitet. Bitte versuchen Sie es später erneut."
     },
     "request": {
       "too_large": "Die Datei oder Anfrage ist zu groß. Bitte wählen Sie eine kleinere Datei."
