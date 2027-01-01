@@ -15,22 +15,13 @@ def cleanup_expired_tokens():
         int: Number of tokens deleted.
     """
     try:
-        # Find all tokens that have expired
-        expired_tokens = TokenBlacklist.query.filter(
-            TokenBlacklist.expires_at < datetime.now(UTC)
-        ).all()
-
-        count = len(expired_tokens)
-
-        if count > 0:
-            # Delete expired tokens
-            TokenBlacklist.query.filter(
-                TokenBlacklist.expires_at < datetime.now(UTC).replace(tzinfo=None)
-            ).delete()
-            db.session.commit()
-            print(f"Deleted {count} expired token(s) from blacklist")
-        else:
-            print("No expired tokens to clean up")
+        # Timezone-aware like the stored values: Postgres converts both with the
+        # time zone of the session, so they match whatever that zone is.
+        count = TokenBlacklist.query.filter(TokenBlacklist.expires_at < datetime.now(UTC)).delete(
+            synchronize_session=False
+        )
+        db.session.commit()
+        print(f"Deleted {count} expired token(s) from blacklist")
     except Exception as e:
         db.session.rollback()
         print(f"Error during token cleanup: {log_text(e)}")

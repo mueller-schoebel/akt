@@ -146,7 +146,7 @@ def test_daily_jobs_are_checked_hourly_and_soon_after_start(app):
     """Soon, but not at once: CLI commands such as migrations build the app too."""
     jobs = _registered_jobs(app)
 
-    assert set(daily_jobs()) == {"purge_expired_usage_events", "purge_stale_pii"}
+    assert set(daily_jobs()) == {"purge_expired_tokens", "purge_expired_usage_events", "purge_stale_pii"}
     for job_id in daily_jobs():
         kwargs = jobs[job_id].kwargs
         assert kwargs["hours"] == 1
