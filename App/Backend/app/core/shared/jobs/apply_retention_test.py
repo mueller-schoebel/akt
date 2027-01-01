@@ -10,6 +10,7 @@ from sqlalchemy import text
 
 from app import db
 from app.core.config.app_factory_jobs import daily_jobs
+from app.core.config.config import TestingConfig
 from app.core.config.constants import RETENTION_AUDIT_LOGGER
 from app.core.config.retention_settings import retention_execute_enabled
 from app.core.shared.db.org_engine import get_org_session
@@ -103,10 +104,11 @@ def _org_lines(records) -> dict[object, logging.LogRecord]:
     return {r.organization_id: r for r in records if r.getMessage() == "Retention run"}
 
 
-def test_default_only_counts(app, org_id, account_id, records, tmp_path):
-    """Nothing is changed by deploying: the shipped configuration is a dry run."""
-    assert app.config[SWITCH] is False
+def test_tests_never_run_with_the_switch_of_a_local_env_file():
+    assert vars(TestingConfig)[SWITCH] is False
 
+
+def test_switched_off_only_counts(org_id, account_id, records, tmp_path):
     _run()
 
     assert _names(org_id) == ("Erika", "Bäckerei Muster")
@@ -144,6 +146,22 @@ def test_switched_on_anonymizes_and_writes_the_audit_event(app, org_id, account_
     line = _org_lines(records)[str(org_id)]
     assert (line.mode, line.customers, line.donators) == ("execute", 1, 1)
     assert _success_recorded()
+
+
+def test_unfinished_cleanup_is_a_warning(app, org_id, account_id, records, monkeypatch, tmp_path):
+    """An organization that cannot be checked keeps the account, a directory cannot be deleted as a file."""
+    monkeypatch.setitem(app.config, SWITCH, True)
+    logo = tmp_path / f"org_{org_id}/logo.png"
+    logo.unlink()
+    logo.mkdir()
+    db.session.add(Organization(name="Ohne Schema", slug="ohne-schema", is_demo=True))
+    db.session.commit()
+
+    _run()
+
+    line = _org_lines(records)[str(org_id)]
+    assert (line.levelno, line.portal_accounts_unchecked, line.logo_files_failed) == (logging.WARNING, 1, 1)
+    assert db.session.get(CustomerAccount, account_id) is not None
 
 
 @pytest.mark.parametrize("execute", [False, True])

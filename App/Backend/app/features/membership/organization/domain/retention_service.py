@@ -16,6 +16,9 @@ from app.features.membership.organization.domain.retention_execution import (
     execute_retention,
     preview_retention,
 )
+from app.features.membership.organization.domain.retention_lock import (
+    lock_candidates,
+)
 from app.features.membership.organization.domain.retention_policy import (
     effective_months,
 )
@@ -60,6 +63,7 @@ class RetentionService:
         try:
             found = find_candidates(session, customer_months, donor_months, today)
             if execute:
+                found = lock_candidates(session, found, customer_months, donor_months, today)
                 return execute_retention(
                     session, organization_id, found, customer_months, donor_months
                 )

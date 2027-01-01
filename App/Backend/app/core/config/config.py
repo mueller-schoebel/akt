@@ -208,4 +208,5 @@ class TestingConfig(LocalSecretDefaults, Config):
     JWT_COOKIE_SECURE = False
     JWT_DECODE_LEEWAY = 5  # tests only (#96): the host clock may step backwards; production has none
     AUDIT_BROKER_ENABLED = True  # routes still answer 404 without the DB marker
+    RETENTION_EXECUTE = False  # a local .env must not make the tests anonymize
     SWAGGER_ENABLED = False

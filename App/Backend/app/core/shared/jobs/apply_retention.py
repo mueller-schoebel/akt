@@ -20,7 +20,8 @@ logger = logging.getLogger(__name__)
 def run_apply_retention(app: Flask) -> bool:
     """Count or anonymize the expired customers and donors of every organization.
 
-    Logs one line per organization with counts only. A real run also writes the
+    Logs one line per organization with counts only, as a warning if accounts
+    could not be checked or logo files could not be deleted. A real run also writes the
     ``retention.audit`` events of the CLI command.
 
     Args:
@@ -35,7 +36,9 @@ def run_apply_retention(app: Flask) -> bool:
         mode = "execute" if execute else "dry-run"
         failed: list[uuid.UUID] = []
         for result in RetentionService.run_all(execute=execute, failed=failed):
-            logger.info(
+            unfinished = result.portal_accounts_unchecked or result.logo_files_failed
+            logger.log(
+                logging.WARNING if unfinished else logging.INFO,
                 "Retention run",
                 extra={
                     "mode": mode,
@@ -45,6 +48,8 @@ def run_apply_retention(app: Flask) -> bool:
                     "customers_blocked_open_prize": result.customers_blocked_open_prize,
                     "portal_links_removed": result.portal_links_removed,
                     "portal_accounts_deleted": result.portal_accounts_deleted,
+                    "portal_accounts_unchecked": result.portal_accounts_unchecked,
+                    "logo_files_failed": result.logo_files_failed,
                 },
             )
         if failed:
