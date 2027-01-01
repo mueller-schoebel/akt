@@ -7,7 +7,11 @@ from pathlib import Path
 from dotenv import load_dotenv
 
 from app.core.config import auth_session_settings as settings_mixins
-from app.core.config.constants import DB_POOL_PRE_PING, DB_POOL_RECYCLE_SECONDS
+from app.core.config.constants import (
+    DB_HIDE_PARAMETERS,
+    DB_POOL_PRE_PING,
+    DB_POOL_RECYCLE_SECONDS,
+)
 from app.core.config.db_lock_settings import DbLockSettings
 from app.core.config.demo_settings import DemoSettings
 from app.core.config.error_response_settings import ErrorResponseSettings
@@ -72,6 +76,7 @@ class Config(settings_mixins.AuthSessionSettings, settings_mixins.AuditBrokerSet
     SQLALCHEMY_ENGINE_OPTIONS = {
         "pool_pre_ping": DB_POOL_PRE_PING,
         "pool_recycle": DB_POOL_RECYCLE_SECONDS,
+        "hide_parameters": DB_HIDE_PARAMETERS,
     }
     SQLALCHEMY_BINDS = {"org": {"url": SQLALCHEMY_DATABASE_URI, **SQLALCHEMY_ENGINE_OPTIONS}}
 
@@ -197,13 +202,7 @@ class TestingConfig(LocalSecretDefaults, Config):
     SQLALCHEMY_DATABASE_URI = os.getenv(
         "DATABASE_URL", "postgresql://tombola@localhost:5432/tombola_test"
     )
-    SQLALCHEMY_BINDS = {
-        "org": {
-            "url": SQLALCHEMY_DATABASE_URI,
-            "pool_pre_ping": DB_POOL_PRE_PING,
-            "pool_recycle": DB_POOL_RECYCLE_SECONDS,
-        }
-    }
+    SQLALCHEMY_BINDS = {"org": {"url": SQLALCHEMY_DATABASE_URI, **Config.SQLALCHEMY_ENGINE_OPTIONS}}
     JWT_ACCESS_TOKEN_EXPIRES = timedelta(minutes=5)
     JWT_COOKIE_SECURE = False
     JWT_DECODE_LEEWAY = 5  # tests only (#96): the host clock may step backwards; production has none

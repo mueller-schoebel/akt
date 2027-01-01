@@ -275,7 +275,7 @@ def run(args: argparse.Namespace) -> int:
             "DATABASE_URL is not set (point it at a database migrated to head)"
         )
     try:
-        engine = create_engine(url)
+        engine = create_engine(url, hide_parameters=True)
         try:
             gaps = scan(engine)
         finally:

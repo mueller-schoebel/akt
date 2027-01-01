@@ -3,6 +3,7 @@
 from datetime import UTC, datetime, timedelta
 
 from app import db
+from app.core.shared.utils.db_error_log import log_text
 from app.features.membership.auth.domain.token_blacklist_model import TokenBlacklist
 from app.features.membership.auth.domain.user_model import User
 
@@ -32,7 +33,7 @@ def cleanup_expired_tokens():
             print("No expired tokens to clean up")
     except Exception as e:
         db.session.rollback()
-        print(f"Error during token cleanup: {e}")
+        print(f"Error during token cleanup: {log_text(e)}")
         raise
     else:
         return count
@@ -70,7 +71,7 @@ def cleanup_old_users(days_old=365):
             print("No old users to clean up")
     except Exception as e:
         db.session.rollback()
-        print(f"Error during user cleanup: {e}")
+        print(f"Error during user cleanup: {log_text(e)}")
         raise
     else:
         return count
@@ -106,7 +107,7 @@ def cleanup_database(token_days=None, user_days=365):
         print(f"Database cleanup completed: {results}")
     except Exception as e:
         db.session.rollback()
-        print(f"Error during database cleanup: {e}")
+        print(f"Error during database cleanup: {log_text(e)}")
         raise
     else:
         return results

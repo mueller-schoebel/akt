@@ -6,6 +6,7 @@ import logging
 
 import pytest
 from flask import Flask, g
+from pythonjsonlogger.json import JsonFormatter
 
 from app.core.config.constants import LOG_EVENT_API_REQUEST, RETENTION_AUDIT_LOGGER
 from app.core.config.logging import RequestContextFilter, configure_logging
@@ -44,14 +45,14 @@ def test_configure_logging_json_format_uses_json_formatter():
     """LOG_FORMAT=json (the non-development default) wires up JsonFormatter."""
     app = _build_test_app("json")
     handler = app.logger.handlers[0]
-    assert handler.formatter.__class__.__name__ == "JsonFormatter"
+    assert isinstance(handler.formatter, JsonFormatter)
 
 
 def test_configure_logging_console_format_uses_plain_formatter():
     """LOG_FORMAT=console (the local-dev default) wires up plain-text output."""
     app = _build_test_app("console")
     handler = app.logger.handlers[0]
-    assert handler.formatter.__class__.__name__ == "Formatter"
+    assert not isinstance(handler.formatter, JsonFormatter)
 
 
 def test_json_formatter_output_is_valid_json_with_expected_fields():

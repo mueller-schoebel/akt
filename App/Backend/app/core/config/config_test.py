@@ -126,6 +126,16 @@ class TestConnectionPoolHealth:
         assert org_bind["pool_pre_ping"] is True
         assert org_bind["pool_recycle"] == Config.SQLALCHEMY_ENGINE_OPTIONS["pool_recycle"]
 
+    @pytest.mark.parametrize("config_name", ["Config", "DevelopmentConfig", "TestingConfig", "ProductionConfig"])
+    def test_every_bind_hides_parameters(self, config_name):
+        """Both binds carry the shared ``hide_parameters`` option."""
+        from app.core.config import config
+
+        config_class = getattr(config, config_name)
+
+        assert config_class.SQLALCHEMY_ENGINE_OPTIONS["hide_parameters"] is True
+        assert config_class.SQLALCHEMY_BINDS["org"]["hide_parameters"] is True
+
 
 class TestAuthCookieConfig:
     """Refresh-token cookie hardening and token lifetimes (AT-285)."""

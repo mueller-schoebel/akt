@@ -14,6 +14,7 @@ sys.path.append(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 from sqlalchemy import MetaData, Table, create_engine, inspect, text
 from app import create_app, db
+from app.core.shared.utils.db_error_log import log_text
 
 # Setup Flask Application context
 app = create_app()
@@ -49,10 +50,10 @@ def migrate():
             return
 
         try:
-            sqlite_engine = create_engine(sqlite_url)
+            sqlite_engine = create_engine(sqlite_url, hide_parameters=True)
             print("Connected to source SQLite database.")
         except Exception as e:
-            print(f"ERROR: Could not connect to source SQLite database: {e}")
+            print(f"ERROR: Could not connect to source SQLite database: {log_text(e)}")
             sys.exit(1)
 
         # The legacy SQLite file is a frozen snapshot and may predate schema changes
@@ -88,7 +89,7 @@ def migrate():
                     result = conn.execute(sqlite_table.select().with_only_columns(*common_columns))
                     rows = [dict(row._mapping) for row in result]
             except Exception as e:
-                print(f"ERROR: Failed to read from SQLite table '{table_name}': {e}")
+                print(f"ERROR: Failed to read from SQLite table '{table_name}': {log_text(e)}")
                 sys.exit(1)
 
             if not rows:
@@ -107,7 +108,7 @@ def migrate():
                 print(f"  -> Successfully migrated '{table_name}'.")
             except Exception as e:
                 db.session.rollback()
-                print(f"ERROR: Failed to write to PostgreSQL table '{table_name}': {e}")
+                print(f"ERROR: Failed to write to PostgreSQL table '{table_name}': {log_text(e)}")
                 sys.exit(1)
 
         # 3. Update PostgreSQL auto-increment sequences
@@ -122,7 +123,7 @@ def migrate():
                 except Exception as e:
                     db.session.rollback()
                     # Some tables might not have standard serial sequences
-                    print(f"  -> WARNING: Could not reset sequence for '{table.name}': {e}")
+                    print(f"  -> WARNING: Could not reset sequence for '{table.name}': {log_text(e)}")
 
         print("Database migration completed successfully!")
 
