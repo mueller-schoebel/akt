@@ -22,6 +22,8 @@ from app.features.membership.organization.domain.org_feature_flag import (
 )
 from app.features.membership.organization.domain.organization_model import Organization
 
+ENABLED_INVALID = "'enabled' must be a boolean or null"
+
 org_feature_flag_ns = Namespace(
     "organization-feature-flags", description="Super-Admin feature flags per organization"
 )
@@ -50,10 +52,7 @@ class OrganizationXlsxImport(Resource):
         """
         data = org_feature_flag_ns.payload or {}
         if "enabled" not in data or not isinstance(data["enabled"], bool | None):
-            raise ValidationError(  # noqa: TRY003
-                "'enabled' must be a boolean or null",
-                error_code="organization.xlsx_import_override_invalid",
-            )
+            raise ValidationError(ENABLED_INVALID, error_code="organization.xlsx_import_override_invalid")
         if db.session.get(Organization, organization_id) is None:
             raise NotFoundError("Organization not found", error_code="organization.not_found")
         enabled = data["enabled"]
