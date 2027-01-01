@@ -33,9 +33,9 @@ class Organization(Base):
         pwa_enabled: Whether the customer-facing PWA (``App/CustomerPWA``) is
             reachable for this organization (HAP-49). Defaults to False
             (opt-in rollout) — set by a Super-Admin per org. Enforced in
-            ``resolve_public_org``, the single choke point every slug-
-            addressed, unauthenticated PWA/customer-portal endpoint resolves
-            its organization through.
+            ``resolve_public_org``, through which every slug-addressed
+            PWA/customer-portal endpoint resolves its organization, except
+            a customer's deletion of their own data.
         currency: ISO 4217 currency code used to label this organization's
             monetary amounts (AT-200). Defaults to "EUR". No conversion is
             ever performed — this only changes display/label, never a
