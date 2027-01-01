@@ -1,13 +1,13 @@
 import { test, expect, type Page } from '@playwright/test'
 
 /**
- * App/Backend/app_e2e.py seeds the E2E org with `seed_demo_data(…, 2026)`, which
- * ends with a completed draw for 2026. Since #965 a year with a draw rejects new
- * winning numbers, so the happy path pins a year the seed never touches instead
- * of relying on the calendar year (which happens to be the seeded one in 2026).
+ * App/Backend/app_e2e.py seeds the E2E org for the current calendar year and
+ * ends with a completed draw for it. Since #965 a year with a draw rejects new
+ * winning numbers, so the happy path pins the following year, which the seed
+ * never touches.
  */
-const SEEDED_DRAW_YEAR = 2026
-const DRAW_FREE_YEAR = 2027
+const SEEDED_DRAW_YEAR = new Date().getFullYear()
+const DRAW_FREE_YEAR = SEEDED_DRAW_YEAR + 1
 const YEAR_STORAGE_KEY = 'tombola_current_year'
 
 /**

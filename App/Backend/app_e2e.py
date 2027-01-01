@@ -7,6 +7,7 @@ org-scoped requests. Seeding into the shared ``db.session`` (public schema)
 would leave the per-org schema empty and every org-scoped read would 404.
 """
 import os
+from datetime import date
 
 from app import create_app, db, limiter
 from app.core.shared.db.org_engine import get_org_session
@@ -53,12 +54,13 @@ with app.app_context():
     db.session.commit()
 
     # Provision the org's dedicated Postgres schema (org_<uuid>) and seed the
-    # full tombola dataset for 2026 into it through an org-scoped session —
+    # full tombola dataset for the current year (the
+    # year the app selects by default) into it through an org-scoped session —
     # same sequence as DemoOrgService/`seed_demo_data`.
     apply_org_migrations(default_org.id)
     org_session = get_org_session(default_org.id)
     try:
-        seed_demo_data(org_session, 2026)
+        seed_demo_data(org_session, date.today().year)
     finally:
         org_session.close()
     print("E2E database seeded successfully with full dataset.")
