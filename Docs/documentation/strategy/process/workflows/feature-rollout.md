@@ -12,16 +12,20 @@ Values marked **(proposal)** are to be confirmed by the maintainer.
 | Excel import of donors and prizes | `app_settings` row `xlsx_import_enabled:<organization id>` (on/off, no row = follow the global switch) | `app_settings` row `xlsx_import_enabled` | off | `donator_import/api/routes.py` |
 | Demo organization | none: the switch decides whether a demo organization may exist at all | `demo_feature_enabled` and `DEMO_ENABLED` | see [Demo Org](../../../specs/platform/demo-org.md) | `demo_feature.py` |
 
-Super Admins change all of them in the organization list: the columns "PWA" and "Excel import" per organization, the settings bar above the list for the global switches. The backend enforces them; hiding a button in the frontend is only convenience. Every change per organization is logged as `audit.super_admin_org_action` with the old and the new value. Changes of a global switch are not audited.
+Super Admins change all of them in the organization list: the columns "PWA" and "Excel import" per organization, the settings bar above the list for the global switches. The backend enforces them; hiding a button in the frontend is only convenience. Every change per organization is logged as `audit.super_admin_org_action` with the old and the new value. Changes of a global switch write no such audit event.
 
 The value for an organization is its own setting if there is one, otherwise the global value. So during a pilot the global switch stays off and the pilot organizations are set to "On".
+
+## Starting point of the customer PWA
+
+The migration that introduced `pwa_enabled` switched the PWA **on** for every organization that existed then, because all of them could already use it. Only organizations created later start with "off". So before the pilot starts, check the "PWA" column in the organization list. The maintainer decides which organizations stay on as pilots and whether the others are switched off. A deploy never changes this.
 
 ## Stages
 
 | Stage | Who has the feature | Exit criteria |
 | --- | --- | --- |
-| 1. Trial | Demo organization, or an internal test organization | The feature's test protocol passed completely; no open P0 or P1 bug |
-| 2. Pilot | 2 to 3 organizations that agreed to take part **(proposal)** | Minimum number of successful uses reached (below); at least 14 days in use **(proposal)**; no open P0 or P1 bug; each pilot organization was asked for feedback |
+| 1. Trial | Demo organization, or an internal test organization | The feature's test protocol passed completely; no open P0 or P1 bug **(proposal)** |
+| 2. Pilot | 2 to 3 organizations that agreed to take part **(proposal)** | Minimum number of successful uses reached (below); at least 14 days in use; no open P0 or P1 bug; each pilot organization was asked for feedback **(proposal for all three)** |
 | 3. All | Every organization | One full season without a rollback **(proposal)**; then the flag is removed |
 
 **Trial in the demo or in a test organization?** The demo organization works for the customer PWA. It does not work for the Excel import, because imports are not on the demo allowlist; use an internal test organization there. The demo organization is deleted after about an hour together with its usage data, so this stage is judged by the test protocol and not by counting uses.
@@ -30,12 +34,12 @@ The value for an organization is its own setting if there is one, otherwise the 
 
 | Feature | What counts as a successful use | Minimum | Where to read it |
 | --- | --- | --- | --- |
-| Customer PWA | A customer account that claimed a winning number of the pilot organization | 30 in total, at least 10 per pilot organization **(proposal)** | Rows in `customer_account_org_link` per `organization_id`. An account counts once per organization; deleted accounts drop out |
+| Customer PWA | A customer account that claimed a winning number of the pilot organization | 30 in total, at least 10 per pilot organization **(proposal)** | Rows in `customer_account_org_link` per `organization_id` with `first_claimed_at` since the start of the pilot. An account counts once per organization; deleted accounts drop out |
 | Excel import | A completed import (`POST /api/donators/import/commit` answered 200) | 3 in total, from at least 2 organizations **(proposal)** | Not stored yet: ask the pilot organizations. A usage event would close this gap |
 
 A new feature defines its own line in this table before the pilot starts.
 
-**Who decides:** the maintainer decides each step to the next stage, based on the criteria, and notes the decision in the feature's issue. Meeting the criteria never switches anything on by itself. Any Super Admin may roll back at once without asking first.
+**Who decides:** the maintainer decides each step to the next stage, based on the criteria, and notes the decision in the feature's issue. Meeting the criteria never switches anything on by itself. Any Super Admin may roll back at once without asking first **(proposal)**.
 
 ## Moving to "all"
 
@@ -44,7 +48,7 @@ A new feature defines its own line in this table before the pilot starts.
 
 ## Rollback and data
 
-1. Turn the feature off: for one organization in its row; for everybody with the global switch **and** for each organization set to "On". It takes effect with the next request, no deploy is needed.
+1. Turn the feature off: for one organization in its row; for everybody with the global switch **and** for each organization set to "On". It takes effect with the next request to the backend, no deploy is needed.
 2. Note the reason in the feature's issue and tell the affected organizations.
 3. The feature goes back to the stage before. The count of successful uses starts again after the fix **(proposal)**.
 
