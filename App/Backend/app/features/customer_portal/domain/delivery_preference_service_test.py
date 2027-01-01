@@ -15,6 +15,7 @@ from app.features.membership.customer_account.domain.services import (
 from app.features.membership.donator.domain.models import Donator
 from app.features.tombola.draw.domain.draw_assignment_model import DrawAssignment
 from app.features.tombola.draw.domain.draw_model import DrawResult
+from app.features.tombola.draw.domain.draw_supersession import mark_superseded
 from app.features.tombola.item.domain.item_model import Item
 from app.features.tombola.year.domain.delivery_method_model import DeliveryMethod
 
@@ -152,3 +153,22 @@ class TestSetPreference:
             assert result["preferred_delivery_method"] == "Abholung"
             assert org_session.query(DeliveryMethod).count() == 0  # nothing persisted
 
+    def test_leaves_superseded_assignments_untouched(
+        self, app, test_organization, org_session
+    ):
+        """Open assignments of a superseded draw keep their method."""
+        with app.app_context():
+            account = CustomerAccountService.register(
+                email="pref@example.com", password="SecurePass123!"
+            )
+            (old_id,) = _seed(org_session, account.id, statuses=("offen",))
+            mark_superseded(org_session, 2026)
+            org_session.commit()
+
+            result = DeliveryPreferenceService.set_preference(
+                account.id, test_organization["slug"], "Abholung"
+            )
+
+            assert result["applied_count"] == 0
+            org_session.expire_all()
+            assert org_session.get(DrawAssignment, old_id).delivery_method == "Versand"

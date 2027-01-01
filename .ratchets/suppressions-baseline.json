@@ -1,0 +1,426 @@
+{
+  "files": {
+    ".claude/hooks/gate_reminder.py": {
+      "noqa:BLE001": 1
+    },
+    ".claude/hooks/pretooluse_guard.py": {
+      "noqa:BLE001": 4,
+      "noqa:S110": 1
+    },
+    "App/Backend/app/conftest.py": {
+      "file-noqa:E402": 1,
+      "noqa:F401": 12
+    },
+    "App/Backend/app/core/anonymize/anonymity_proof.py": {
+      "nosec:B608": 2
+    },
+    "App/Backend/app/core/anonymize/config.py": {
+      "noqa:S105": 1,
+      "nosec:B105": 1
+    },
+    "App/Backend/app/core/anonymize/id_remap.py": {
+      "nosec:B608": 3
+    },
+    "App/Backend/app/core/anonymize/population_fixture.py": {
+      "nosec:B608": 2
+    },
+    "App/Backend/app/core/anonymize/rule_spec.py": {
+      "noqa:S105": 1,
+      "nosec:B105": 1
+    },
+    "App/Backend/app/core/anonymize/runner.py": {
+      "nosec:B608": 1
+    },
+    "App/Backend/app/core/anonymize/template_db_fixture.py": {
+      "noqa:S603": 1,
+      "nosec:B105": 1,
+      "nosec:B404": 1,
+      "nosec:B603": 1
+    },
+    "App/Backend/app/core/anonymize/timestamp_shift.py": {
+      "nosec:B608": 3
+    },
+    "App/Backend/app/core/config/app_factory_helpers.py": {
+      "noqa:F401": 6,
+      "type-ignore:method-assign": 1
+    },
+    "App/Backend/app/core/shared/db/default_bind_migration_cli_test.py": {
+      "noqa:S608": 2
+    },
+    "App/Backend/app/core/shared/db/org_context.py": {
+      "noqa:BLE001": 1
+    },
+    "App/Backend/app/core/shared/db/org_engine.py": {
+      "noqa:BLE001": 1
+    },
+    "App/Backend/app/core/shared/main_routes.py": {
+      "noqa:BLE001": 1
+    },
+    "App/Backend/app/core/shared/utils/app_init_helpers.py": {
+      "noqa:BLE001": 1
+    },
+    "App/Backend/app/core/shared/utils/cleanup.py": {
+      "nosec:*": 1,
+      "nosec:B106": 2
+    },
+    "App/Backend/app/core/shared/utils/customer_account_required_test.py": {
+      "noqa:B017": 1
+    },
+    "App/Backend/app/core/shared/utils/demo_access.py": {
+      "noqa:BLE001": 1
+    },
+    "App/Backend/app/core/shared/utils/errors.py": {
+      "noqa:BLE001": 1,
+      "noqa:C901": 1
+    },
+    "App/Backend/app/core/shared/utils/validation.py": {
+      "noqa:F401": 6
+    },
+    "App/Backend/app/features/audit_broker/api/audit_token_guard.py": {
+      "noqa:BLE001": 1
+    },
+    "App/Backend/app/features/audit_broker/api/routes.py": {
+      "nosec:B105": 1
+    },
+    "App/Backend/app/features/customer_portal/domain/demo_calendar_clock_service_test.py": {
+      "noqa:BLE001": 1
+    },
+    "App/Backend/app/features/membership/auth/api/routes.py": {
+      "file-noqa:E402": 1,
+      "noqa:F401": 4
+    },
+    "App/Backend/app/features/membership/auth/domain/admin_reauth.py": {
+      "nosec:B105": 2
+    },
+    "App/Backend/app/features/membership/auth/domain/security_log_fields.py": {
+      "noqa:BLE001": 1
+    },
+    "App/Backend/app/features/membership/auth/domain/user_permission_service_test.py": {
+      "type-ignore:call-arg": 1
+    },
+    "App/Backend/app/features/membership/customer/api/routes.py": {
+      "file-noqa:E402": 1,
+      "noqa:F401": 2
+    },
+    "App/Backend/app/features/membership/customer/api/winning_number_ticket_routes.py": {
+      "type-ignore:arg-type": 1
+    },
+    "App/Backend/app/features/membership/customer/domain/customer_deletion_draw_race_test.py": {
+      "noqa:BLE001": 1
+    },
+    "App/Backend/app/features/membership/customer/domain/services.py": {
+      "noqa:ARG004": 1
+    },
+    "App/Backend/app/features/membership/customer_account/api/routes.py": {
+      "file-noqa:E402": 1,
+      "noqa:E402": 1,
+      "noqa:F401": 9
+    },
+    "App/Backend/app/features/membership/customer_account/domain/models_test.py": {
+      "noqa:B017": 1
+    },
+    "App/Backend/app/features/membership/donator/api/routes.py": {
+      "noqa:E402": 1,
+      "noqa:F401": 1
+    },
+    "App/Backend/app/features/membership/donator/domain/logo_validation.py": {
+      "noqa:N812": 1,
+      "nosec:B405": 2
+    },
+    "App/Backend/app/features/membership/organization/api/org_retention_routes.py": {
+      "noqa:TRY003": 2
+    },
+    "App/Backend/app/features/membership/organization/api/routes.py": {
+      "noqa:TRY003": 1
+    },
+    "App/Backend/app/features/membership/organization/api/self_service_routes.py": {
+      "noqa:TRY003": 1
+    },
+    "App/Backend/app/features/membership/organization/api/settings_routes.py": {
+      "noqa:TRY003": 4
+    },
+    "App/Backend/app/features/membership/organization/domain/demo_seed_data.py": {
+      "type-ignore:assignment": 1,
+      "type-ignore:attr-defined": 1
+    },
+    "App/Backend/app/features/membership/organization/domain/organization_service.py": {
+      "noqa:TRY003": 1
+    },
+    "App/Backend/app/features/membership/organization/domain/retention_policy.py": {
+      "noqa:TRY003": 1
+    },
+    "App/Backend/app/features/tombola/donator_import/api/routes.py": {
+      "noqa:TRY003": 7
+    },
+    "App/Backend/app/features/tombola/donator_import/domain/import_service.py": {
+      "noqa:TRY003": 3
+    },
+    "App/Backend/app/features/tombola/donator_import/domain/import_service_test.py": {
+      "noqa:TRY003": 1
+    },
+    "App/Backend/app/features/tombola/draw/api/draw_double_submit_race_test.py": {
+      "noqa:BLE001": 1
+    },
+    "App/Backend/app/features/tombola/draw/api/year_guard_draw_race_test.py": {
+      "noqa:BLE001": 1
+    },
+    "App/Backend/app/features/tombola/draw/domain/draw_algorithm.py": {
+      "nosec:B311": 2
+    },
+    "App/Backend/app/features/tombola/draw/domain/draw_algorithm_helpers.py": {
+      "noqa:C901": 1
+    },
+    "App/Backend/app/features/tombola/draw/domain/push_send_guard.py": {
+      "type-ignore:override": 1
+    },
+    "App/Backend/app/features/tombola/export/api/routes.py": {
+      "noqa:E402": 1,
+      "noqa:F401": 1
+    },
+    "App/Backend/app/features/tombola/export/domain/person_export_schema.py": {
+      "nosec:B105": 3
+    },
+    "App/Backend/app/features/tombola/item/api/item_routes.py": {
+      "file-noqa:E402": 1,
+      "noqa:F401": 1
+    },
+    "App/Backend/scripts/check_migration_db.py": {
+      "noqa:E402": 1
+    },
+    "App/Backend/scripts/create_super_admin_db_role.py": {
+      "noqa:S608": 5,
+      "nosec:B105": 1
+    },
+    "App/Backend/scripts/pii_inventory_columns.py": {
+      "noqa:E731": 1
+    },
+    "App/Backend/scripts/seed.py": {
+      "noqa:TRY003": 1
+    },
+    "App/Frontend/src/App/AppHeaderBrand/AppHeaderBrand.tsx": {
+      "eslint-disable-next-line:i18next/no-literal-string": 1
+    },
+    "App/Frontend/src/App/HeaderMenu/HeaderMenu.tsx": {
+      "eslint-disable:jsdoc/require-jsdoc": 1
+    },
+    "App/Frontend/src/components/EntityList/EntityListActions/EntityListActions.tsx": {
+      "eslint-disable:jsdoc/require-jsdoc": 1
+    },
+    "App/Frontend/src/components/EntityList/EntityListFormModal/EntityListFormModal.tsx": {
+      "eslint-disable-next-line:@typescript-eslint/no-explicit-any": 1,
+      "eslint-disable:jsdoc/require-jsdoc": 1
+    },
+    "App/Frontend/src/components/EntityList/EntityListHeader/EntityListHeader.tsx": {
+      "eslint-disable-next-line:react-hooks/exhaustive-deps": 1
+    },
+    "App/Frontend/src/components/EntityList/hooks/useEntityColumns/useEntityColumns.tsx": {
+      "eslint-disable:jsdoc/require-jsdoc": 1
+    },
+    "App/Frontend/src/components/EntityList/hooks/useEntityDelete/useEntityDelete.ts": {
+      "eslint-disable:jsdoc/require-jsdoc": 1
+    },
+    "App/Frontend/src/components/EntityList/hooks/useEntityFormModal/useEntityFormModal.ts": {
+      "eslint-disable:jsdoc/require-jsdoc": 1
+    },
+    "App/Frontend/src/components/EntityList/hooks/useEntityListData/useEntityListData.ts": {
+      "eslint-disable:jsdoc/require-jsdoc": 1
+    },
+    "App/Frontend/src/components/EntityList/hooks/useEntityTableSort/useEntityTableSort.ts": {
+      "eslint-disable:jsdoc/require-jsdoc": 1
+    },
+    "App/Frontend/src/screens/AuthScreen/components/AuthLayout/AuthLayout.tsx": {
+      "eslint-disable-next-line:i18next/no-literal-string": 1
+    },
+    "App/Frontend/src/screens/AuthScreen/components/RegisterForm/RegisterForm.rules.tsx": {
+      "eslint-disable:jsdoc/require-jsdoc": 1
+    },
+    "App/Frontend/src/screens/CustomerManagementScreen/components/CustomerList/CustomerList.tsx": {
+      "eslint-disable:jsdoc/require-jsdoc": 1
+    },
+    "App/Frontend/src/screens/CustomerManagementScreen/components/TicketList/TicketList.tsx": {
+      "eslint-disable:jsdoc/require-jsdoc": 1
+    },
+    "App/Frontend/src/screens/DashboardScreen/DashboardScreen.tsx": {
+      "eslint-disable-next-line:react-hooks/exhaustive-deps": 1
+    },
+    "App/Frontend/src/screens/DemoCalendarClockScreen/DemoCalendarClockScreen.tsx": {
+      "eslint-disable-next-line:react-hooks/exhaustive-deps": 1
+    },
+    "App/Frontend/src/screens/DonatorManagementScreen/components/ImportDonatorsModal/ImportDonatorsModal.tsx": {
+      "eslint-disable:jsdoc/require-jsdoc": 1,
+      "eslint-disable:max-lines": 1
+    },
+    "App/Frontend/src/screens/DrawScreen/components/DrawResults/DrawResults.tsx": {
+      "eslint-disable:jsdoc/require-jsdoc": 1
+    },
+    "App/Frontend/src/screens/DrawScreen/components/DrawResults/utils/getDrawAssignmentService.ts": {
+      "eslint-disable:jsdoc/require-jsdoc": 1
+    },
+    "App/Frontend/src/screens/ItemManagementScreen/components/BlockList/BlockItemsTable/BlockItemsTable.tsx": {
+      "eslint-disable:jsdoc/require-jsdoc": 1
+    },
+    "App/Frontend/src/screens/ItemManagementScreen/components/BlockList/BlockList.tsx": {
+      "eslint-disable:jsdoc/require-jsdoc": 1
+    },
+    "App/Frontend/src/screens/ItemManagementScreen/components/BlockList/hooks/useBlockList/useBlockList.ts": {
+      "eslint-disable:jsdoc/require-jsdoc": 1
+    },
+    "App/Frontend/src/screens/ItemManagementScreen/components/ItemForm/BlockAssignmentTable/BlockAssignmentTable.tsx": {
+      "eslint-disable:jsdoc/require-jsdoc": 1
+    },
+    "App/Frontend/src/screens/ItemManagementScreen/components/ItemForm/BlockCreationModal/BlockCreationModal.tsx": {
+      "eslint-disable:jsdoc/require-param": 1,
+      "eslint-disable:jsdoc/require-returns": 1
+    },
+    "App/Frontend/src/screens/ItemManagementScreen/components/ItemForm/DonatorCreationModal/DonatorCreationModal.tsx": {
+      "eslint-disable:jsdoc/require-param": 1,
+      "eslint-disable:jsdoc/require-returns": 1
+    },
+    "App/Frontend/src/screens/ItemManagementScreen/components/ItemForm/hooks/useBlockAssignmentRows/useBlockAssignmentRows.ts": {
+      "eslint-disable:jsdoc/require-jsdoc": 1
+    },
+    "App/Frontend/src/screens/ItemManagementScreen/components/ItemForm/hooks/useItemForm/useItemForm.ts": {
+      "eslint-disable-next-line:react-hooks/exhaustive-deps": 1,
+      "eslint-disable:jsdoc/require-jsdoc": 1
+    },
+    "App/Frontend/src/screens/OrganizationSettingsScreen/components/RetentionSettingsCard/RetentionSettingsCard.tsx": {
+      "eslint-disable-next-line:react-hooks/exhaustive-deps": 1
+    },
+    "App/Frontend/src/screens/SuperAdminScreen/components/CreateOrganizationModal/CreateOrganizationModal.tsx": {
+      "eslint-disable:jsdoc/require-jsdoc": 1
+    },
+    "App/Frontend/src/screens/SuperAdminScreen/components/OrganizationList/OrganizationList.tsx": {
+      "eslint-disable:jsdoc/require-jsdoc": 1
+    },
+    "App/Frontend/src/screens/SuperAdminScreen/components/OrganizationList/RetentionDefaultsSetting/RetentionDefaultsSetting.tsx": {
+      "eslint-disable-next-line:react-hooks/exhaustive-deps": 1
+    },
+    "App/Frontend/src/screens/SuperAdminScreen/components/OrganizationList/hooks/useDemoFeatureToggle/useDemoFeatureToggle.ts": {
+      "eslint-disable-next-line:react-hooks/exhaustive-deps": 1
+    },
+    "App/Frontend/src/screens/SuperAdminScreen/components/OrganizationList/hooks/useDemoOrgLifetimeSetting/useDemoOrgLifetimeSetting.ts": {
+      "eslint-disable-next-line:react-hooks/exhaustive-deps": 1
+    },
+    "App/Frontend/src/screens/SuperAdminScreen/components/OrganizationList/hooks/useDemoOrgPwaDefaultToggle/useDemoOrgPwaDefaultToggle.ts": {
+      "eslint-disable-next-line:react-hooks/exhaustive-deps": 1
+    },
+    "App/Frontend/src/screens/SuperAdminScreen/components/OrganizationList/hooks/useOrgRetentionDaysSetting/useOrgRetentionDaysSetting.tsx": {
+      "eslint-disable-line:jsdoc/require-jsdoc": 2,
+      "eslint-disable-next-line:react-hooks/exhaustive-deps": 1
+    },
+    "App/Frontend/src/screens/SuperAdminScreen/components/OrganizationList/hooks/useOrganizationTableColumns/useOrganizationTableColumns.tsx": {
+      "eslint-disable:jsdoc/require-jsdoc": 1
+    },
+    "App/Frontend/src/screens/SuperAdminScreen/components/OrganizationList/hooks/useXlsxImportFeatureToggle/useXlsxImportFeatureToggle.ts": {
+      "eslint-disable-next-line:react-hooks/exhaustive-deps": 1
+    },
+    "App/Frontend/src/screens/SuperAdminScreen/components/PlatformStatsPanel/PlatformStatsPanel.tsx": {
+      "eslint-disable-next-line:react-hooks/exhaustive-deps": 1
+    },
+    "App/Frontend/src/screens/UserManagementScreen/UserManagementScreen.tsx": {
+      "eslint-disable:jsdoc/require-jsdoc": 1
+    },
+    "App/Frontend/src/screens/UserManagementScreen/components/CreateUserModal/CreateUserModal.tsx": {
+      "eslint-disable:jsdoc/require-jsdoc": 1
+    },
+    "App/Frontend/src/screens/UserManagementScreen/components/EditUserModal/EditUserModal.tsx": {
+      "eslint-disable:jsdoc/require-jsdoc": 1
+    },
+    "App/Frontend/src/screens/UserManagementScreen/components/PermissionsModal/PermissionsModal.tsx": {
+      "eslint-disable:jsdoc/require-jsdoc": 1
+    },
+    "App/Frontend/src/screens/UserManagementScreen/components/ResetPasswordModal/ResetPasswordModal.tsx": {
+      "eslint-disable:jsdoc/require-jsdoc": 1
+    },
+    "App/Frontend/src/screens/UserManagementScreen/hooks/useUserEntityService/useUserEntityService.ts": {
+      "eslint-disable:jsdoc/require-jsdoc": 1
+    },
+    "App/Frontend/src/screens/UserManagementScreen/hooks/useUserManagementActions/useUserManagementActions.ts": {
+      "eslint-disable:jsdoc/require-jsdoc": 1
+    },
+    "App/Frontend/src/screens/UserManagementScreen/hooks/useUserTableColumns/useUserTableColumns.tsx": {
+      "eslint-disable:jsdoc/require-jsdoc": 1
+    },
+    "App/Frontend/src/screens/YearMetadataScreen/components/YearMetadataManager/YearMetadataInfo/YearMetadataInfo.tsx": {
+      "eslint-disable:jsdoc/require-jsdoc": 1
+    },
+    "App/Frontend/src/screens/YearMetadataScreen/components/YearMetadataManager/YearMetadataStats/YearMetadataStats.tsx": {
+      "eslint-disable:jsdoc/require-jsdoc": 1
+    },
+    "App/Frontend/src/shared/hooks/useCoarsePointer/useCoarsePointer.test.tsx": {
+      "ts-expect-error:*": 1
+    },
+    "App/Frontend/src/shared/hooks/useServiceWorkerUpdate/useServiceWorkerUpdate.test.tsx": {
+      "ts-expect-error:*": 1
+    },
+    "App/Frontend/src/shared/services/item/itemService/itemService.ts": {
+      "eslint-disable-next-line:jsdoc/require-jsdoc": 1
+    },
+    "App/Frontend/src/shared/types/block.ts": {
+      "eslint-disable-next-line:@typescript-eslint/no-explicit-any": 1
+    },
+    "App/Frontend/src/tests/vitest.d.ts": {
+      "eslint-disable-next-line:@typescript-eslint/no-empty-object-type": 1,
+      "eslint-disable-next-line:@typescript-eslint/no-explicit-any": 1
+    },
+    "App/Frontend/src/vitest.d.ts": {
+      "eslint-disable-next-line:@typescript-eslint/no-empty-object-type": 1,
+      "eslint-disable-next-line:@typescript-eslint/no-explicit-any": 1
+    },
+    "scripts/agent_run.py": {
+      "noqa:S603": 2,
+      "noqa:S607": 1
+    },
+    "scripts/agent_run_test.py": {
+      "noqa:E402": 1
+    },
+    "scripts/ci/check_rulesets.py": {
+      "noqa:S603": 1,
+      "noqa:S607": 1
+    },
+    "scripts/ci/check_rulesets_test.py": {
+      "noqa:E402": 1
+    },
+    "scripts/ci/check_skills.py": {
+      "noqa:E402": 2
+    },
+    "scripts/ci/check_skills_test.py": {
+      "noqa:E402": 1
+    },
+    "scripts/ci/ci_minutes_report_test.py": {
+      "noqa:E402": 1
+    },
+    "scripts/ci/ci_scope.py": {
+      "noqa:E402": 1,
+      "type-ignore:return-value": 1
+    },
+    "scripts/ci/ci_scope_test.py": {
+      "noqa:E402": 1
+    },
+    "scripts/ci/pr_tests_test.py": {
+      "noqa:E402": 1
+    },
+    "scripts/ci/ratchet_test.py": {
+      "noqa:E402": 1
+    },
+    "scripts/ci/token_expiry_test.py": {
+      "noqa:E402": 1,
+      "noqa:PLC0415": 1
+    },
+    "scripts/ci/trend_report.py": {
+      "noqa:E402": 1
+    },
+    "scripts/ci/trend_report_test.py": {
+      "noqa:E402": 1
+    },
+    "scripts/licenses/check_licenses_test.py": {
+      "noqa:E402": 1
+    },
+    "scripts/sync_skills_test.py": {
+      "noqa:E402": 1
+    },
+    "scripts/workflow/workflow.py": {
+      "noqa:E402": 1
+    }
+  }
+}

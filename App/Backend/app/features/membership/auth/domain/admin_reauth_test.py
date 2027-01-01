@@ -1,14 +1,17 @@
-"""Tests for ``update_reauth_actions``: re-auth only on an actual protected change (#868, #991)."""
+"""Tests for ``update_reauth_actions`` and ``user_status_actions``: only an actual change counts (#868, #991)."""
 
 import pytest
 
 from app.features.membership.auth.domain.admin_reauth import (
     ACTION_CHANGE_ADMIN_EMAIL,
     ACTION_DEACTIVATE_ADMIN,
+    ACTION_DEACTIVATE_USER,
     ACTION_DEMOTE_ADMIN,
     ACTION_PROMOTE_TO_ADMIN,
     ACTION_REACTIVATE_ADMIN,
+    ACTION_REACTIVATE_USER,
     update_reauth_actions,
+    user_status_actions,
 )
 from app.features.membership.auth.domain.user_model import User
 
@@ -50,3 +53,22 @@ def test_deactivating_an_active_admin_needs_reauth(role, is_active, new_is_activ
     target.is_active = is_active
 
     assert update_reauth_actions(target, None, None, new_is_active) == expected
+
+
+@pytest.mark.parametrize(
+    ("role", "is_active", "new_is_active", "expected"),
+    [
+        ("user", True, False, [ACTION_DEACTIVATE_USER]),
+        ("user", False, True, [ACTION_REACTIVATE_USER]),
+        ("user", True, True, []),
+        ("user", False, False, []),
+        ("user", True, None, []),
+        ("admin", True, False, []),
+        ("admin", False, True, []),
+    ],
+)
+def test_user_status_actions_cover_only_non_admins(role, is_active, new_is_active, expected):
+    target = _target(role)
+    target.is_active = is_active
+
+    assert user_status_actions(target, new_is_active) == expected

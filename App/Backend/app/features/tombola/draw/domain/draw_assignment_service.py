@@ -5,6 +5,7 @@ from typing import Any, cast
 from app.core.shared.exceptions import NotFoundError, ValidationError
 from app.features.membership.customer.domain.models import WinningNumber
 from app.features.tombola.draw.domain.draw_assignment_model import DrawAssignment
+from app.features.tombola.draw.domain.draw_supersession import current_draw_ids
 
 #: Every status an assignment can have (``DrawAssignment.status``), in workflow order.
 ASSIGNMENT_STATUSES = ("offen", "verteilt", "problem")
@@ -161,8 +162,7 @@ class DrawAssignmentService:
 
         Args:
             session: The org-scoped session `winning_number` was loaded on.
-            winning_number: The just-claimed WinningNumber, with `.customer`
-                already resolvable (i.e. `customer_id` has just been set).
+            winning_number: The just-claimed WinningNumber, `.customer` resolvable.
         """
         customer = winning_number.customer
         if customer is None:
@@ -173,6 +173,7 @@ class DrawAssignmentService:
                 DrawAssignment.winning_number == winning_number.number,
                 DrawAssignment.status != "offen",
                 DrawAssignment.address_snapshot.is_(None),
+                DrawAssignment.draw_result_id.in_(current_draw_ids()),
             )
             .all()
         )

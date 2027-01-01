@@ -279,14 +279,44 @@ class TestOtherAdminCredentials:
             "reset_admin_password",
         )
 
-    def test_reset_of_a_plain_user_needs_no_password(self, client, test_user, admin_auth_headers):
+    @pytest.mark.parametrize(
+        ("extra", "status", "error_code"),
+        [
+            ({}, 400, "auth.reauth_required"),
+            ({"current_password": "WrongPass123!"}, 403, "auth.reauth_invalid"),
+        ],
+    )
+    def test_reset_of_a_plain_user_needs_the_current_password(
+        self, client, test_user, admin_auth_headers, extra, status, error_code
+    ):
         resp = client.post(
             f"{USERS_URL}/{test_user['id']}/reset-password",
-            json={"password": NEW_PASSWORD},
+            json={"password": NEW_PASSWORD, **extra},
             headers=admin_auth_headers,
         )
 
+        assert resp.status_code == status, resp.get_json()
+        assert resp.get_json()["error_code"] == error_code
+        assert not _user(test_user["id"]).check_password(NEW_PASSWORD)
+
+    def test_reset_of_a_plain_user_with_current_password_is_audited(
+        self, client, admin_user, test_user, admin_auth_headers, caplog
+    ):
+        with caplog.at_level("INFO"):
+            resp = client.post(
+                f"{USERS_URL}/{test_user['id']}/reset-password",
+                json={"password": NEW_PASSWORD, "current_password": ADMIN_PASSWORD},
+                headers=admin_auth_headers,
+            )
+
         assert resp.status_code == 200, resp.get_json()
+        assert _user(test_user["id"]).check_password(NEW_PASSWORD)
+        [record] = _audit_records(caplog, PRIVILEGED_EVENT)
+        assert (record.actor_id, record.target_id, record.action) == (
+            admin_user["id"],
+            test_user["id"],
+            "reset_user_password",
+        )
 
 
 class TestReauthRateLimit:

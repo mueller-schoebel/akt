@@ -691,3 +691,43 @@ def test_draw_applies_default_method_preference_without_configured_methods(
     }
     assert methods == {"Abholung"}
 
+
+def _superseded_flags():
+    db.session.expire_all()
+    rows = db.session.execute(select(DrawResult).order_by(DrawResult.id)).scalars()
+    return [row.superseded_at is not None for row in rows]
+
+
+def test_forced_rerun_supersedes_only_older_draws_of_the_year(
+    app, year_context, items, customers, winning_numbers, draw_service
+):
+    """The new draw is current; older ones are marked, kept and reported as such."""
+    db.session.add(DrawResult(year=year_context - 1))
+    db.session.commit()
+    draw_service.run_draw(year=year_context)
+    draw_service.run_draw(year=year_context, force=True)
+    draw_service.run_draw(year=year_context, force=True)
+
+    assert _superseded_flags() == [False, True, True, False]
+    history = draw_service.get_all_draws(year=year_context)
+    assert [d["superseded_at"] is not None for d in history] == [False, True, True]
+
+
+def test_failed_rerun_supersedes_nothing(
+    app, year_context, items, customers, winning_numbers, draw_service, monkeypatch
+):
+    """The current draw stays current if the re-draw does not complete."""
+    draw_service.run_draw(year=year_context)
+    with pytest.raises(ValueError, match="already exists"):
+        draw_service.run_draw(year=year_context)
+
+    def fail(*_args, **_kwargs):
+        raise RuntimeError("no result")
+
+    module = "app.features.tombola.draw.domain.draw_service"
+    monkeypatch.setattr(f"{module}.build_draw_assignments", fail)
+    with pytest.raises(RuntimeError):
+        draw_service.run_draw(year=year_context, force=True)
+    db.session.rollback()
+
+    assert _superseded_flags() == [False]

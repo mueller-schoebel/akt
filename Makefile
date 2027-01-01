@@ -19,10 +19,14 @@
 #   make lint           - Run all code quality checks
 #   make agent-setup    - Worktree helper: link node_modules + backend venv from the main checkout
 #   make merge-dev      - Merge one green PR into dev (PR=<number>); never main
+#   make claim          - Claim an issue before working on it (ISSUE=<n>): branch, assignee, board, draft PR
+#   make board          - Who works on which open item of the project board
+#   make status-check   - Compare the board with issues and PRs; fails on drift
+#   make pr             - Push the current branch and mark its PR into dev ready (PR=<n> optional)
 #   make ci-minutes     - Hosted CI minutes of one month per workflow/source (MONTH=YYYY-MM)
 # =====================================================
 
-.PHONY: help start stop restart build rebuild logs ps dev-backend dev-frontend dev-pwa dev setup-pwa test test-e2e test-e2e-pwa lint fallow-audit fallow-health format agent-run agent-setup ci-minutes merge-dev clean-ports version ci
+.PHONY: help start stop restart build rebuild logs ps dev-backend dev-frontend dev-pwa dev setup-pwa test test-e2e test-e2e-pwa lint fallow-audit fallow-health format agent-run agent-setup ci-minutes merge-dev claim board status-check pr clean-ports version ci
 
 # Local stack: base compose + dev ports (127.0.0.1 only), plus a personal
 # gitignored docker-compose.override.yml if one exists. Deploys never use this.
@@ -77,6 +81,10 @@ help:
 	@echo "  agent-setup   - In a git worktree: link node_modules + backend venv of the main checkout (make agent-setup; ARGS=--remove undoes it)"
 	@echo "  ci-minutes    - Read-only (gh api): hosted CI minutes of one month per workflow and source: make ci-minutes MONTH=YYYY-MM [ARGS=--json]"
 	@echo "  merge-dev     - Merge one green PR into dev: make merge-dev PR=<n> (never main)"
+	@echo "  claim         - Claim an issue before working on it: make claim ISSUE=<n> (refuses duplicate and human-only work; DRY_RUN=1, WORKED_BY=human, FOLLOW_UP=1)"
+	@echo "  board         - Read-only: who works on which open item of the project board (flags STALE, DOUBLE, NO-PR)"
+	@echo "  status-check  - Read-only: compare the board with issues and PRs; fails on drift, priorities are hints"
+	@echo "  pr            - Push the current branch and mark its draft PR into dev ready: make pr [PR=<n>]"
 	@echo "  clean-ports   - Kill processes holding ports 5173 (frontend) and 5000 (backend)"
 	@echo "  version       - Synchronize git tag version with project files"
 	@echo "  ci            - Run the CI pipeline locally (lint, type check, DB setup, tests)"
@@ -169,13 +177,13 @@ agent-run:
 	@if [ "$(TARGET)" = "list" ]; then $(PYTHON3) scripts/agent_run.py --list; \
 	else $(PYTHON3) scripts/agent_run.py $(TARGET) $(ARGS); fi
 
-# Link node_modules + backend venv of the main checkout into a worktree (scripts/agent_setup.sh).
 # CI minutes budget (issue #946): read-only report, see Docs/documentation/ops/devops/github-actions/pr-checks/ci-minutes-budget.md.
 ci-minutes:
 	@test -n "$(MONTH)" || { echo "Usage: make ci-minutes MONTH=YYYY-MM [ARGS=--json]"; exit 2; }
 	$(PYTHON3) scripts/ci/ci_minutes_report.py --month "$(MONTH)" $(ARGS)
 
-# Remove them again with: make agent-setup ARGS=--remove
+# Link node_modules + backend venv of the main checkout into a worktree and install the git hooks
+# (scripts/agent_setup.sh). Remove the links again with: make agent-setup ARGS=--remove
 agent-setup:
 	@bash scripts/agent_setup.sh $(ARGS)
 
@@ -189,6 +197,21 @@ merge-dev:
 	@$(if $(filter-out Makefile,$(MAKEFILE_LIST)),$(error merge-dev must run from the repo Makefile, not $(MAKEFILE_LIST)))
 	@$(foreach v,$(.VARIABLES),$(if $(filter command line,$(origin $(v))),$(if $(filter PR,$(v)),,$(error merge-dev accepts only PR=<number> on the command line, not $(v)))))
 	@MERGE_DEV_PYTHON="$(PYTHON3)" bash scripts/merge_dev_pr.sh "$$PR"
+
+# Workflow tooling (#35, scripts/workflow/workflow.py). ISSUE and PR reach the script as
+# environment values, never spliced into the command.
+claim:
+	@test -n "$$ISSUE" || { echo "Usage: make claim ISSUE=<n> [DRY_RUN=1]"; exit 2; }
+	@$(PYTHON3) scripts/workflow/workflow.py claim "$$ISSUE" $(if $(DRY_RUN),--dry-run)
+
+board:
+	@$(PYTHON3) scripts/workflow/workflow.py board
+
+status-check:
+	@$(PYTHON3) scripts/workflow/workflow.py status-check
+
+pr:
+	@$(PYTHON3) scripts/workflow/workflow.py pr "$$PR"
 
 clean-ports:
 	@echo "Releasing ports 5173 and 5000..."

@@ -6,8 +6,9 @@ from flask_restx import Resource
 from app import limiter
 from app.core.shared.common_models import error_model
 from app.core.shared.exceptions import (
-    AuthenticationError,
+    InvalidTypeError,
     NotFoundError,
+    PermissionError,
     ValidationError,
 )
 from app.core.shared.utils.validation import validate_password_strength
@@ -22,6 +23,7 @@ from app.features.membership.auth.api.reauth_rate_limit import (
     REAUTH_RATE_LIMIT_SCOPE,
     log_reauth_rate_limited,
     reauth_rate_limit_key,
+    submitted_current_password,
 )
 from app.features.membership.auth.api.routes import auth_ns
 from app.features.membership.auth.domain.auth_service import AuthService
@@ -66,6 +68,22 @@ def _validate_new_password(password: str) -> None:
         raise ValidationError(str(exc), error_code="user.password_too_weak") from exc
 
 
+def _submitted_current_password() -> str:
+    """Return the submitted ``current_password``; ``update_own_credentials`` compares it.
+
+    Raises:
+        ValidationError: ``auth.reauth_required`` if no password was sent.
+        PermissionError: ``auth.reauth_invalid`` if it is not a string.
+    """
+    try:
+        current_password = submitted_current_password()
+    except InvalidTypeError as exc:
+        raise PermissionError("Current password is incorrect", error_code="auth.reauth_invalid") from exc
+    if current_password is None:
+        raise ValidationError("This action requires your current password", error_code="auth.reauth_required")
+    return current_password
+
+
 @auth_ns.route("/profile")
 class Profile(Resource):
     """Handle user profile requests."""
@@ -92,9 +110,9 @@ class Profile(Resource):
     @auth_ns.doc("update_profile", security="jwt")
     @auth_ns.expect(update_profile_model)
     @auth_ns.response(200, "Profile updated successfully", update_profile_response)
-    @auth_ns.response(400, "Validation error", error_model)
-    @auth_ns.response(401, "Current password missing or wrong", error_model)
-    @auth_ns.response(403, "Shared demo organization", error_model)
+    @auth_ns.response(400, "Validation error or current password missing", error_model)
+    @auth_ns.response(403, "Current password wrong or shared demo organization", error_model)
+    @auth_ns.response(409, "Email address already exists or user busy", error_model)
     @auth_ns.response(429, "Rate limit exceeded", error_model)
     @jwt_required()
     # Same budget as /login, per principal, shared with the re-auth-protected
@@ -118,6 +136,8 @@ class Profile(Resource):
         from app.core.shared.utils.auth import get_current_principal
 
         principal = get_current_principal()
+        if principal is None:  # customer account token, see get_current_principal
+            raise ValidationError("Customer account profiles cannot be updated here", error_code="auth.customer_profile_unsupported")
         if not isinstance(principal, User):
             raise ValidationError("Super admin profile updates are not supported here", error_code="auth.super_admin_profile_unsupported")
 
@@ -133,9 +153,7 @@ class Profile(Resource):
         data = auth_ns.payload or {}
         if not data or ("email" not in data and "password" not in data):
             raise ValidationError("No change data provided", error_code="user.no_change_data")
-        current_password = data.get("current_password")
-        if not isinstance(current_password, str) or not user.check_password(current_password):
-            raise AuthenticationError("Current password is missing or incorrect", error_code="auth.invalid_credentials")
+        current_password = _submitted_current_password()
 
         for field in ("email", "password"):
             if field in data and not isinstance(data[field], str):
@@ -148,6 +166,7 @@ class Profile(Resource):
         # One transaction for both changes (#867): a failing step leaves neither applied.
         user = update_own_credentials(
             current_user_id,
+            current_password=current_password,
             email=data["email"].strip() if "email" in data else None,
             password=data.get("password"),
         )

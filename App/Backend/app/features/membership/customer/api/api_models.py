@@ -54,6 +54,9 @@ winning_number_response = customer_ns.model(
         "number": fields.Integer(description="Winning number"),
         "year": fields.Integer(description="Year"),
         "created_at": fields.DateTime(description="Creation timestamp"),
+        "late_claimed_at": fields.DateTime(
+            description="When the ticket was claimed after its year's draw, else null"
+        ),
     },
 )
 
@@ -142,6 +145,10 @@ customer_response = customer_ns.model(
         "notes": fields.String(description="Additional notes"),
         "pending_contact_change": fields.Raw(
             description="Unresolved self-service contact change, or null"
+        ),
+        "data_origin": fields.String(
+            description="Who created the customer, null if unknown",
+            enum=["organizer", "customer"],
         ),
         "created_at": fields.DateTime(description="Creation timestamp"),
         "updated_at": fields.DateTime(description="Last update timestamp"),

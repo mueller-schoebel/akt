@@ -1,11 +1,11 @@
 {
   "venvPath": ".",
   "venv": "venv",
-  "extraPaths": ["venv/lib/python3.12/site-packages"],
+  "extraPaths": ["venv/lib/python3.13/site-packages"],
   "include": ["app"],
   "exclude": ["**/node_modules", "**/__pycache__", "**/.*", "build", "dist", ".venv"],
   "typeCheckingMode": "basic",
-  "pythonVersion": "3.11",
+  "pythonVersion": "3.13",
   "pythonPlatform": "Linux",
   "reportGeneralTypeIssues": "error",
   "reportUnusedImport": "warning",

@@ -120,6 +120,7 @@ LOG_EVENT_JWT_CSRF_INVALID: str = "jwt.csrf_invalid"
 LOG_EVENT_JWT_REFRESH_REUSE: str = "jwt.refresh_reuse"
 LOG_EVENT_JWT_REFRESH_REUSE_BLOCKED: str = "jwt.refresh_reuse_blocked"
 LOG_EVENT_JWT_REFRESH_RACE: str = "jwt.refresh_race"
+LOG_EVENT_JWT_REFRESH_RATE_LIMITED: str = "jwt.refresh_rate_limited"
 LOG_EVENT_JWT_SESSION_EXPIRED: str = "jwt.session_expired"
 LOG_EVENT_JWT_CUSTOMER_REFRESH_REJECTED: str = "jwt.customer_refresh_rejected"
 LOG_EVENT_ADMIN_SEED_SKIPPED: str = "admin.seed_skipped"
@@ -157,6 +158,9 @@ LOG_EVENT_AUDIT_SUPER_ADMIN_ORG_ACTION: str = "audit.super_admin_org_action"
 # #1076 (SD-02) refused winning-number claim: error_code, client IP, slug, UA family;
 # never the claim secret or the winning number.
 LOG_EVENT_CUSTOMER_CLAIM_FAILED: str = "customer_claim.failed"
+# #85 accepted claim of a blank ticket whose year already has a draw: org slug, year and
+# winning number; no account or customer id, email, client IP or claim secret.
+LOG_EVENT_CUSTOMER_CLAIM_LATE: str = "customer_claim.late"
 LOG_EVENT_TRUSTED_PROXIES_UNSET: str = "config.trusted_proxies_unset"
 # #1084 (SD-08) every successful export/download of tombola or person data: export type,
 # record_count and ids only (actor, principal type, organization, client IP); never contents.

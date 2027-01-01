@@ -27,6 +27,22 @@ steht auf stderr.
 | `CI Status Check` | fehlt oder ist nicht `SUCCESS` (`SKIPPED` reicht nicht)                                                                   |
 | Head-Commit       | keine gültige 40-stellige Commit-ID                                                                                       |
 
+Lief ein Check auf dem Head-Commit mehrfach, ersetzt nur ein **neuerer erfolgreicher** Lauf
+(`SUCCESS`) ein älteres, abgeschlossenes Ergebnis. Beispiel: Eine als Draft geöffnete PR behält
+den absichtlich roten Lauf von `PR Fast Check`; nach „Ready for review“ zählt der neue Lauf.
+Dafür muss alles zutreffen:
+
+- Beide Läufe gehören zur selben Workflow-**Datei** und zum selben Check. Gleiche Anzeigenamen
+  reichen nicht, denn eine PR kann einen eigenen Workflow mit denselben Namen mitbringen.
+- Beide Läufe wurden durch `pull_request` auf dem Branch dieser PR ausgelöst.
+- Der neue Lauf hat die höhere Run-ID **und** die spätere Startzeit.
+- Der Branch gehört nur zu dieser einen PR, und ihre Basis wurde nie geändert. Sonst könnte ein
+  Lauf für `main` ein Ergebnis für `dev` ersetzen, denn ein Lauf nennt seine PR nicht.
+
+Diese Angaben kommen aus einer GraphQL-Abfrage. Schlägt sie fehl oder ist sie unvollständig,
+zählt jedes Ergebnis. Ein neuerer Lauf, der fehlschlug, abgebrochen wurde, noch aussteht oder
+übersprungen wurde, ersetzt nichts.
+
 `CI Status Check` (`tests.yml`) läuft auch bei PRs nach `dev`. Dort überspringt
 das Gate nur die Full Suite; der Check ist grün, wenn alles Erwartete gelaufen ist.
 
@@ -58,6 +74,12 @@ Die Regel gilt nur für dieses Target. Push nach `dev` oder `main` bleibt durch
 
 ## Bekannte Grenzen
 
+- Startet der Push fast gleichzeitig mit „Ready for review“ (z. B. bei `make pr`), entstehen zwei
+  Läufe, und einer bricht den anderen ab. Ist der Draft-Lauf der neuere, bleibt `PR Fast Check`
+  rot. Den älteren Lauf erneut zu starten hilft nicht, weil er die niedrigere Run-ID behält.
+  Abhilfe: neuer Commit. Vermeiden: die PR vor dem letzten Push auf „Ready“ setzen.
+- Manuell gestartete Läufe (`workflow_dispatch`) stehen nicht im `statusCheckRollup` der PR. Sie
+  blockieren den Merge nicht und ersetzen auch kein rotes Ergebnis.
 - `make -C <verzeichnis>` wird nicht abgefangen; dann läuft das Makefile des
   anderen Verzeichnisses.
 - Umgebungs-Präfixe wie `GH=/pfad make merge-dev PR=5` sind nicht gesperrt. Ob die

@@ -12,6 +12,7 @@ import {
   AddressRenderer,
   WinningNumbersRenderer,
 } from '@shared/components/ListRenderers'
+import { CustomerOriginTag } from '@shared/components/CustomerOriginTag'
 import type { EntityCardRenderResult } from '@components/EntityList/EntityCardList'
 import type { Customer } from '@shared/types'
 
@@ -52,6 +53,9 @@ export function renderCustomerMobileCard(
           <Text type="secondary" style={{ fontSize: '0.85em' }}>
             {record.email}
           </Text>
+          <div>
+            <CustomerOriginTag origin={record.data_origin} />
+          </div>
         </div>
       </Space>
     ),

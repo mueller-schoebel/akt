@@ -6,7 +6,7 @@ bound, a hanging draw blocked those requests (and their Gunicorn workers)
 indefinitely, and the other way round. ``lock_rows`` runs just the lock
 statement under a transaction-local Postgres ``lock_timeout`` and turns the
 resulting ``LockNotAvailable`` (SQLSTATE 55P03) into a ``LockTimeoutError``
-(409).
+(409). The user management and the profile use it for their user row locks.
 """
 
 from collections.abc import Sequence

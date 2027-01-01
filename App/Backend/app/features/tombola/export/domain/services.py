@@ -13,6 +13,7 @@ from app.core.shared.db.org_context import get_current_org_session
 from app.features.membership.customer.domain.models import WinningNumber
 from app.features.tombola.draw.domain.draw_assignment_model import DrawAssignment
 from app.features.tombola.draw.domain.draw_model import DrawResult
+from app.features.tombola.draw.domain.draw_supersession import current_draw
 from app.features.tombola.export.domain.claim_url import require_public_base_url
 from app.features.tombola.export.domain.export_file import ExportFile
 from app.features.tombola.export.domain.export_generators import (
@@ -28,15 +29,8 @@ from app.features.tombola.export.domain.shipping_generator import export_shippin
 
 
 def get_assignments_for_year(year: int) -> list[DrawAssignment]:
-    """Helper to retrieve all draw assignments for a specific year context."""
-    draw = cast(
-        DrawResult,
-        get_current_org_session()
-        .query(DrawResult)
-        .filter_by(year=year)
-        .order_by(DrawResult.draw_at.desc())
-        .first(),
-    )
+    """Helper to retrieve the assignments of the year's current draw."""
+    draw = current_draw(get_current_org_session(), year)
     if not draw:
         raise ValueError(f"No draw result found for year {year}. Cannot export.")
 

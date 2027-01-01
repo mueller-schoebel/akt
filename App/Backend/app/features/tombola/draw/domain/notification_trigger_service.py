@@ -21,6 +21,7 @@ from app.features.membership.customer_account.domain.models import (
 )
 from app.features.membership.organization.domain.demo_feature import is_demo_org
 from app.features.tombola.draw.domain.draw_assignment_model import DrawAssignment
+from app.features.tombola.draw.domain.draw_supersession import current_draw_ids
 from app.features.tombola.draw.domain.notification_log_model import (
     NOTIFICATION_TYPE_DOOR_OPEN,
     NOTIFICATION_TYPE_WIN,
@@ -51,8 +52,8 @@ class NotificationTriggerService:
         tick catches up later that day. "Today" is CalendarClock's resolved
         date (simulated override if set, otherwise the local date) — never a
         separate wall-clock check, so a demo's date slider (HAP-26) drives
-        this the same way a real December day would. Days without any draw
-        assignment have no door and send nothing.
+        this the same way a real December day would. Days without an assignment
+        in the year's current draw have no door and send nothing.
 
         Winners get the "you won" push. Every other account linked to the
         org that opted into `notify_on_door_open` gets the "new door open"
@@ -91,7 +92,7 @@ class NotificationTriggerService:
 
             has_door = (
                 session.query(DrawAssignment.id)
-                .filter(DrawAssignment.draw_date == today)
+                .filter(DrawAssignment.draw_date == today, DrawAssignment.draw_result_id.in_(current_draw_ids()))
                 .first()
                 is not None
             )
@@ -127,6 +128,7 @@ class NotificationTriggerService:
             for (number,) in session.query(DrawAssignment.winning_number).filter(
                 DrawAssignment.draw_date == today,
                 DrawAssignment.winning_number.isnot(None),
+                DrawAssignment.draw_result_id.in_(current_draw_ids()),
             )
         }
         if not winning_numbers:

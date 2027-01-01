@@ -48,9 +48,23 @@ describe('ResetPasswordModal', () => {
 
     const exact = `Aa1!${'x'.repeat(68)}`
     fireEvent.change(screen.getByLabelText('Neues Passwort'), { target: { value: exact } })
+    fireEvent.change(screen.getByLabelText('Ihr aktuelles Passwort'), { target: { value: 'AdminPass123!' } })
     fireEvent.click(screen.getByRole('button', { name: /OK/ }))
 
-    await waitFor(() => expect(onReset).toHaveBeenCalledWith(expect.objectContaining({ password: exact })))
+    await waitFor(() => expect(onReset).toHaveBeenCalledWith({ password: exact, current_password: 'AdminPass123!' }))
     expect(screen.queryByText(TOO_LONG)).not.toBeInTheDocument()
+  })
+
+  it.each(['user', 'admin'] as const)('asks for the own current password when resetting a %s', async (role) => {
+    const other = { ...adminTestUser, id: 99, username: 'other', role }
+    const onReset = vi.fn()
+    render(<ResetPasswordModal open user={other} currentUser={adminTestUser} onCancel={vi.fn()} onReset={onReset} t={t} />)
+
+    expect(screen.getByText('Bestätigen Sie das Zurücksetzen mit Ihrem eigenen Passwort.')).toBeInTheDocument()
+    fireEvent.change(screen.getByLabelText('Neues Passwort'), { target: { value: 'NewPassword123!' } })
+    fireEvent.click(screen.getByRole('button', { name: /OK/ }))
+
+    expect(await screen.findByText('Bitte geben Sie Ihr aktuelles Passwort ein.')).toBeInTheDocument()
+    expect(onReset).not.toHaveBeenCalled()
   })
 })

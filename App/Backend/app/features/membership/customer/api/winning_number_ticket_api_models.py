@@ -17,6 +17,10 @@ winning_number_list_item = customer_ns.clone(
         "customer_name": fields.String(
             description="Linked customer's full name, null for a blank ticket"
         ),
+        "customer_data_origin": fields.String(
+            description="Who created the linked customer, null if unknown or a blank ticket",
+            enum=["organizer", "customer"],
+        ),
     },
 )
 

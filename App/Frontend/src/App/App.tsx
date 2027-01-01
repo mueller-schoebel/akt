@@ -2,7 +2,7 @@ import { App as AntApp } from 'antd'
 import { AppProvider } from '@shared/context/AppContext'
 import { AuthProvider } from '@shared/context'
 import { ErrorBoundary } from '@shared/components/ErrorBoundary'
-import MainContent from './MainContent'
+import { MainContent } from './MainContent'
 import { EnvironmentBanner } from './EnvironmentBanner'
 import { UpdatePrompt } from '@shared/components/UpdatePrompt'
 

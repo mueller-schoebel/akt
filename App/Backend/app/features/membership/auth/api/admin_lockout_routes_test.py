@@ -6,6 +6,7 @@ need the caller's ``current_password`` (same mechanism, budget and audit log as
 """
 
 import pytest
+from sqlalchemy.exc import IntegrityError
 
 from app import db
 from app.features.membership.auth.domain.user_model import User
@@ -234,6 +235,106 @@ class TestReactivatingAnAdminNeedsReauth:
 
         assert resp.status_code == 200, resp.get_json()
         assert _audit_actions(caplog, PRIVILEGED_EVENT) == [(dormant_admin["id"], "reactivate_admin")]
+
+
+class TestStatusChangesOfPlainUsersAreAudited:
+    """Deactivating or reactivating a non-admin is recorded like for an admin, without a password."""
+
+    def _set_stored_status(self, app, user_id, is_active):
+        with app.app_context():
+            db.session.get(User, user_id).is_active = is_active
+            db.session.commit()
+
+    @pytest.mark.parametrize(
+        ("before", "after", "action"), [(True, False, "deactivate_user"), (False, True, "reactivate_user")]
+    )
+    def test_status_change_is_applied_and_audited_with_ids_only(
+        self, app, client, test_user, admin_user, admin_auth_headers, caplog, before, after, action
+    ):
+        self._set_stored_status(app, test_user["id"], before)
+
+        with caplog.at_level("INFO"):
+            resp = client.put(f"{USERS_URL}/{test_user['id']}", json={"is_active": after}, headers=admin_auth_headers)
+
+        assert resp.status_code == 200, resp.get_json()
+        assert _user(test_user["id"]).is_active is after
+        [record] = [r for r in caplog.records if getattr(r, "event", None) == PRIVILEGED_EVENT]
+        assert (record.actor_id, record.target_id, record.action) == (admin_user["id"], test_user["id"], action)
+        assert record.organization_id == str(admin_user["organization_id"])
+        assert test_user["username"] not in str(record.__dict__)
+
+    @pytest.mark.parametrize("is_active", [True, False])
+    def test_resending_the_unchanged_status_is_not_audited(
+        self, app, client, test_user, admin_auth_headers, caplog, is_active
+    ):
+        self._set_stored_status(app, test_user["id"], is_active)
+
+        with caplog.at_level("INFO"):
+            resp = client.put(
+                f"{USERS_URL}/{test_user['id']}", json={"is_active": is_active}, headers=admin_auth_headers
+            )
+
+        assert resp.status_code == 200, resp.get_json()
+        assert _audit_actions(caplog, PRIVILEGED_EVENT) == []
+
+    def test_refused_update_is_not_audited(self, client, test_user, admin_auth_headers, caplog):
+        with caplog.at_level("INFO"):
+            resp = client.put(
+                f"{USERS_URL}/{test_user['id']}",
+                json={"is_active": False, "email": "admin@example.com"},
+                headers=admin_auth_headers,
+            )
+
+        assert resp.status_code == 409, resp.get_json()
+        assert _audit_actions(caplog, PRIVILEGED_EVENT) == []
+
+    def test_promotion_with_reactivation_audits_both_and_still_needs_the_password(
+        self, app, client, test_user, admin_auth_headers, caplog
+    ):
+        self._set_stored_status(app, test_user["id"], False)
+        url, body = f"{USERS_URL}/{test_user['id']}", {"role": "admin", "is_active": True}
+
+        with caplog.at_level("INFO"):
+            refused = client.put(url, json=body, headers=admin_auth_headers)
+            assert _audit_actions(caplog, PRIVILEGED_EVENT) == []
+            applied = client.put(url, json={**body, "current_password": ADMIN_PASSWORD}, headers=admin_auth_headers)
+
+        assert refused.status_code == 400, refused.get_json()
+        assert _audit_actions(caplog, MISSING_EVENT) == [(test_user["id"], "promote_to_admin")]
+        assert applied.status_code == 200, applied.get_json()
+        assert _audit_actions(caplog, PRIVILEGED_EVENT) == [
+            (test_user["id"], "promote_to_admin"),
+            (test_user["id"], "reactivate_user"),
+        ]
+
+
+class TestDeletionsOfPlainUsersAreAudited:
+    """Deleting a non-admin is recorded like deleting an admin, without a password."""
+
+    def test_delete_is_applied_and_audited_with_ids_only(
+        self, client, test_user, admin_user, admin_auth_headers, caplog
+    ):
+        with caplog.at_level("INFO"):
+            resp = client.delete(f"{USERS_URL}/{test_user['id']}", headers=admin_auth_headers)
+
+        assert resp.status_code == 200, resp.get_json()
+        assert _user(test_user["id"]) is None
+        [record] = [r for r in caplog.records if getattr(r, "event", None) == PRIVILEGED_EVENT]
+        assert (record.actor_id, record.target_id, record.action) == (admin_user["id"], test_user["id"], "delete_user")
+        assert record.organization_id == str(admin_user["organization_id"])
+        assert test_user["username"] not in str(record.__dict__)
+
+    def test_failed_delete_is_not_audited(self, client, test_user, admin_auth_headers, caplog, monkeypatch):
+        def _fail():
+            raise IntegrityError("DELETE", {}, Exception("boom"))
+
+        with caplog.at_level("INFO"), monkeypatch.context() as patch:
+            patch.setattr(db.session, "commit", _fail)
+            resp = client.delete(f"{USERS_URL}/{test_user['id']}", headers=admin_auth_headers)
+
+        assert resp.status_code >= 400, resp.get_json()
+        assert _user(test_user["id"]) is not None
+        assert _audit_actions(caplog, PRIVILEGED_EVENT) == []
 
 
 class TestIsActiveMustBeBoolean:

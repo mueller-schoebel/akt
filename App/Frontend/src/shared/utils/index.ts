@@ -1,18 +1,20 @@
 import { ApiError } from '@shared/types'
 import type { EnvConfig } from '@shared/types'
+import { getRuntimeEnv } from './runtimeEnv'
 
 /**
  * Lädt Umgebungsvariablen und gibt eine typisierte Konfiguration zurück
  * @returns Object containing API base URL, timeout, app name, and version from environment variables
  */
 export const getEnvConfig = (): EnvConfig => {
+  const env = getRuntimeEnv()
   return {
-    // localhost is a development default only; production builds require VITE_API_BASE_URL (vite.config.ts).
-    apiBaseUrl: import.meta.env.VITE_API_BASE_URL || (import.meta.env.DEV ? 'http://localhost:5000' : ''),
-    apiTimeout: Number(import.meta.env.VITE_API_TIMEOUT) || 10000,
-    appName: import.meta.env.VITE_APP_NAME || 'App',
-    appVersion: import.meta.env.VITE_APP_VERSION || '1.0.0',
-    productionUrl: import.meta.env.VITE_PRODUCTION_URL || '',
+    // localhost is a development default only; elsewhere an unset URL means the same origin.
+    apiBaseUrl: env.VITE_API_BASE_URL || (import.meta.env.DEV ? 'http://localhost:5000' : ''),
+    apiTimeout: Number(env.VITE_API_TIMEOUT) || 10000,
+    appName: env.VITE_APP_NAME || 'App',
+    appVersion: env.VITE_APP_VERSION || '1.0.0',
+    productionUrl: env.VITE_PRODUCTION_URL || '',
   }
 }
 

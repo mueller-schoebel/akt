@@ -61,6 +61,28 @@ class TestAdminEndpointsRejectOwnAccount:
         assert resp.get_json()["error_code"] == "user.self_credentials_via_profile"
         assert _user(admin_user["id"]).email == admin_user["email"]
 
+    @pytest.mark.parametrize("target", ["admin_user", "test_user"])
+    def test_invalid_new_email_is_an_email_error(self, client, request, admin_auth_headers, target):
+        """The format is checked first, for the own account and for others (#68)."""
+        user = request.getfixturevalue(target)
+        resp = client.put(
+            f"/api/auth/users/{user['id']}", json={"email": "invalid-email"}, headers=admin_auth_headers
+        )
+
+        assert resp.status_code == 400, resp.get_json()
+        assert resp.get_json()["error_code"] == "user.email_invalid"
+        assert _user(user["id"]).email == user["email"]
+
+    def test_taken_email_of_another_user_is_a_conflict(self, client, admin_user, test_user, admin_auth_headers):
+        resp = client.put(
+            f"/api/auth/users/{test_user['id']}",
+            json={"email": admin_user["email"]},
+            headers=admin_auth_headers,
+        )
+
+        assert resp.status_code == 409, resp.get_json()
+        assert resp.get_json()["error_code"] == "user.email_exists"
+
     def test_own_unchanged_email_is_still_accepted(self, client, admin_user, admin_auth_headers):
         """The edit modal always sends the email; an unchanged one is not a credential change."""
         resp = client.put(
@@ -91,7 +113,7 @@ class TestAdminEndpointsRejectOwnAccount:
     def test_other_users_are_unaffected(self, client, test_user, admin_auth_headers):
         reset = client.post(
             f"/api/auth/users/{test_user['id']}/reset-password",
-            json={"password": "ResetPass123!"},
+            json={"password": "ResetPass123!", "current_password": ADMIN_PASSWORD},
             headers=admin_auth_headers,
         )
         update = client.put(
@@ -110,7 +132,7 @@ class TestProfileUpdateRateLimit:
         body = {"password": "NewSecurePass123!", "current_password": "WrongPass123!"}
         statuses = [client.put(PROFILE_URL, json=body, headers=auth_headers).status_code for _ in range(6)]
 
-        assert statuses == [401] * 5 + [429]
+        assert statuses == [403] * 5 + [429]
 
     def test_limit_is_per_user_not_only_per_ip(self, client, test_user, admin_user, auth_headers, admin_auth_headers):
         body = {"email": "x@example.com", "current_password": "WrongPass123!"}
@@ -119,8 +141,7 @@ class TestProfileUpdateRateLimit:
 
         other = client.put(PROFILE_URL, json=body, headers=admin_auth_headers)
 
-        assert other.status_code == 401
-
+        assert other.status_code == 403
 
     def test_successful_changes_count_too(self, client, test_user, auth_headers):
         """Every request is counted on entry, so N parallel guesses cannot all pass the pre-check (#867)."""
@@ -147,7 +168,7 @@ class TestProfileUpdateRateLimit:
         ok = client.put(PROFILE_URL, json={"email": "ok@example.com", "current_password": USER_PASSWORD}, headers=auth_headers)
         sixth = client.put(PROFILE_URL, json=wrong, headers=auth_headers)
 
-        assert first == [401] * 4
+        assert first == [403] * 4
         assert ok.status_code == 200, ok.get_json()
         assert sixth.status_code == 429
 
@@ -213,6 +234,28 @@ class TestProfileUpdateRateLimit:
 
         assert self._wrong_password_put(client, other).status_code != 429
 
+    def test_each_unsupported_principal_has_its_own_code(self, app, client, colliding_tokens):
+        """PUT /profile serves org users only; customers and super admins get their own code (#68)."""
+        from app.features.membership.customer_account.domain.models import (
+            CustomerAccount,
+        )
+
+        with app.app_context():
+            account = CustomerAccount(email="buyer@example.com")
+            account.set_password("SecurePass123!")
+            db.session.add(account)
+            db.session.commit()
+            customer_token = AuthService.generate_tokens(account)["access_token"]
+
+        customer = self._wrong_password_put(client, customer_token)
+        super_admin = self._wrong_password_put(client, colliding_tokens["super_admin"])
+
+        assert (customer.status_code, customer.get_json()["error_code"]) == (400, "auth.customer_profile_unsupported")
+        assert (super_admin.status_code, super_admin.get_json()["error_code"]) == (
+            400,
+            "auth.super_admin_profile_unsupported",
+        )
+
     @pytest.mark.parametrize(
         ("claims_a", "claims_b"),
         [
@@ -235,8 +278,11 @@ class TestProfileUpdateRateLimit:
 class TestPasswordAndEmailChangeIsAtomic:
     """A failing email change must not leave a half-applied password change behind."""
 
-    @pytest.mark.parametrize("email", ["invalid-email", "other@example.com"])
-    def test_bad_email_keeps_old_password_and_session(self, client, test_user, auth_headers, email):
+    @pytest.mark.parametrize(
+        ("email", "status", "error_code"),
+        [("invalid-email", 400, "user.email_invalid"), ("other@example.com", 409, "user.email_exists")],
+    )
+    def test_bad_email_keeps_old_password_and_session(self, client, test_user, auth_headers, email, status, error_code):
         from app.features.membership.auth.domain.user_service import UserService
 
         UserService.create_user(
@@ -253,7 +299,8 @@ class TestPasswordAndEmailChangeIsAtomic:
             headers=auth_headers,
         )
 
-        assert resp.status_code == 400, resp.get_json()
+        assert resp.status_code == status, resp.get_json()
+        assert resp.get_json()["error_code"] == error_code
         user = _user(test_user["id"])
         assert user.check_password(USER_PASSWORD)
         assert user.token_version == version_before
@@ -325,7 +372,7 @@ class TestProfileUpdateFieldTypes:
         user = _user(test_user["id"])
         assert user.email == test_user["email"] and user.check_password(USER_PASSWORD)
 
-    @pytest.mark.parametrize("current_password", [12345678, ["TestPass123!"], None, {"a": 1}])
+    @pytest.mark.parametrize("current_password", [12345678, ["TestPass123!"], {"a": 1}])
     def test_non_string_current_password_is_rejected(self, client, test_user, auth_headers, current_password):
         resp = client.put(
             PROFILE_URL,
@@ -333,8 +380,16 @@ class TestProfileUpdateFieldTypes:
             headers=auth_headers,
         )
 
-        assert resp.status_code == 401, resp.get_data(as_text=True)
-        assert resp.get_json()["error_code"] == "auth.invalid_credentials"
+        assert resp.status_code == 403, resp.get_data(as_text=True)
+        assert resp.get_json()["error_code"] == "auth.reauth_invalid"
+        assert _user(test_user["id"]).email == test_user["email"]
+
+    @pytest.mark.parametrize("extra", [{}, {"current_password": None}, {"current_password": ""}])
+    def test_missing_current_password_is_asked_for(self, client, test_user, auth_headers, extra):
+        resp = client.put(PROFILE_URL, json={"email": "x@example.com", **extra}, headers=auth_headers)
+
+        assert resp.status_code == 400, resp.get_json()
+        assert resp.get_json()["error_code"] == "auth.reauth_required"
         assert _user(test_user["id"]).email == test_user["email"]
 
 
@@ -425,8 +480,8 @@ class TestProfileValidationErrorCodes:
             headers=auth_headers,
         )
 
-        assert resp.status_code == 401
-        assert resp.get_json()["error_code"] == "auth.invalid_credentials"
+        assert resp.status_code == 403
+        assert resp.get_json()["error_code"] == "auth.reauth_invalid"
 
     def test_invalid_email_with_valid_password_is_an_email_error(self, client, test_user, auth_headers):
         version_before = _user(test_user["id"]).token_version

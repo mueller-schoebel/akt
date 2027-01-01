@@ -25,6 +25,12 @@ file or payload was built, so a refused or failed export logs nothing new
 (it stays visible as ``api.error``/``api.request``). Counting, building
 and writing the event all run inside ``emit_safely`` (the counts come in
 as a callable): a logging failure never changes the response.
+
+Independently of the log line, the export is counted as one person-free
+usage event (organization, year, time) for the Super-Admin metrics page. The
+export type and the exported person are deliberately not stored there. Not
+counted: the QR preview (shown on screen, not exported) and exports by super
+admins and customer accounts, which belong to no organization.
 """
 
 from collections.abc import Callable, Sequence
@@ -40,6 +46,10 @@ from app.features.membership.auth.domain.security_log_fields import (
     client_ip,
     emit_safely,
     principal_type_of,
+)
+from app.features.membership.organization.domain.usage_event_service import (
+    EVENT_EXPORT_CREATED,
+    UsageEventService,
 )
 from app.features.tombola.export.domain.services import DRAW_SHEET_TYPES
 
@@ -114,7 +124,7 @@ def log_export_created(
     subject_type: str | None = None,
     subject_id: int | str | UUID | None = None,
 ) -> None:
-    """Write one ``export.created`` event for the calling principal; never raises.
+    """Log and count one export of the calling principal; never raises.
 
     Must run inside a request whose JWT the route's auth decorator verified,
     after the export was built.
@@ -131,6 +141,15 @@ def log_export_created(
         lambda: _write(export_type, size(), year, variant, subject_type, subject_id),
         LOG_EVENT_EXPORT_CREATED,
     )
+    if export_type != EXPORT_TICKET_QR_PREVIEW:
+        emit_safely(lambda: _count(year), "usage_event")
+
+
+def _count(year: int | None) -> None:
+    """Store the usage event if the caller belongs to an organization."""
+    organization_id = get_jwt().get("organization_id")
+    if organization_id is not None:
+        UsageEventService.log(EVENT_EXPORT_CREATED, UUID(str(organization_id)), year=year)
 
 
 def _write(

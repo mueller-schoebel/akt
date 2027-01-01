@@ -42,6 +42,9 @@ class WinningNumber(Base):
             caller-submitted secret — `claim_secret_encrypted` can't be
             used for that since Fernet ciphertext is randomized per call.
         created_at: Timestamp when winning number was created
+        late_claimed_at: When the ticket was claimed in the portal although
+            its year already had a draw (naive UTC, #85); NULL otherwise.
+            Display only, no prize logic depends on it.
         customer: Relationship to Customer (None until claimed)
     """
 
@@ -61,6 +64,7 @@ class WinningNumber(Base):
     created_at = db.Column(
         db.DateTime, nullable=False, default=lambda: datetime.now(UTC)
     )
+    late_claimed_at = db.Column(db.DateTime, nullable=True)
 
     # Relationship to customer
     customer: Mapped["Customer | None"] = relationship(back_populates="winning_numbers")
@@ -118,6 +122,9 @@ class WinningNumber(Base):
             "number": self.number,
             "year": self.year,
             "created_at": self.created_at.isoformat() if self.created_at else None,
+            "late_claimed_at": self.late_claimed_at.replace(tzinfo=UTC).isoformat()
+            if self.late_claimed_at
+            else None,
         }
 
         if include_customer and self.customer:

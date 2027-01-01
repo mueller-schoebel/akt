@@ -68,7 +68,7 @@ describe('initSession', () => {
   })
 
   it('sends no request and does not restore without the CSRF cookie', async () => {
-    // onUnhandledRequest: 'error' fails the test on any request.
+    // onUnhandledFrame: 'error' fails the test on any request.
     const done = initSession()
     expect(getAuthSession().restoring).toBe(false)
     await done

@@ -15,6 +15,15 @@ from app.features.membership.customer.domain.winning_number_model import (
 
 __all__ = ["Customer", "WinningNumber"]
 
+DATA_ORIGIN_ORGANIZER = "organizer"
+DATA_ORIGIN_CUSTOMER = "customer"
+
+
+def _origin_of_new_customer(context) -> str:
+    """Who creates this customer: only the customer app inserts one with a login."""
+    linked = context.get_current_parameters().get("portal_account_id") is not None
+    return DATA_ORIGIN_CUSTOMER if linked else DATA_ORIGIN_ORGANIZER
+
 
 class Customer(Base):
     """Customer model representing a buyer in the Adventskalender Tombola.
@@ -51,6 +60,10 @@ class Customer(Base):
             this org (HAP-44), chosen at claim time or on the Konto screen.
             Applied to newly drawn assignments and to this customer's
             still-"offen" ones; NULL means the column default ("Versand").
+        data_origin: Who created this customer (#176): "organizer", or
+            "customer" for one created through the Customer PWA. NULL means
+            unknown (records from before the column existed). Set once on
+            insert; later changes by either side leave it as it is.
         winning_numbers: Relationship to WinningNumber entries
     """
 
@@ -69,6 +82,12 @@ class Customer(Base):
     portal_account_id = db.Column(Uuid, nullable=True, unique=True, index=True)
     pending_contact_change = db.Column(db.JSON, nullable=True)
     preferred_delivery_method = db.Column(db.String(100), nullable=True)
+    data_origin = db.Column(
+        db.String(20),
+        nullable=True,
+        default=_origin_of_new_customer,
+        comment="Who created the customer: 'organizer' or 'customer'; NULL = unknown",
+    )
     created_at = db.Column(
         db.DateTime, nullable=False, default=lambda: datetime.now(UTC)
     )
@@ -110,6 +129,7 @@ class Customer(Base):
             "notes": self.notes,
             "pending_contact_change": self.pending_contact_change,
             "preferred_delivery_method": self.preferred_delivery_method,
+            "data_origin": self.data_origin,
             "created_at": self.created_at.isoformat() if self.created_at else None,
             "updated_at": self.updated_at.isoformat() if self.updated_at else None,
         }

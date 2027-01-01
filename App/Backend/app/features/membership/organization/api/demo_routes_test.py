@@ -11,9 +11,11 @@ from datetime import UTC, datetime, timedelta
 
 import pytest
 from flask_jwt_extended import decode_token
+from limits import parse_many
 from sqlalchemy import text
 
 from app import db, limiter
+from app.core.config.demo_settings import DemoSettings
 from app.core.shared.db.org_engine import dispose_org_engine, get_org_engine
 from app.core.shared.utils.trusted_proxy import parse_trusted_proxies
 from app.features.membership.auth.domain.user_model import User
@@ -381,3 +383,55 @@ class TestStartDemo:
             assert statuses == [200, 200, 200, 429]
         finally:
             _cleanup_demo_org(app)
+
+    def test_client_budget_is_independent_of_the_shared_budget(self, client, app, monkeypatch):
+        """Only successful starts count globally, so a client over its own budget leaves the rest to others."""
+        monkeypatch.setitem(app.config, "DEMO_START_RATE_PER_IP", "1000 per minute;3 per hour")
+        monkeypatch.setitem(app.config, "DEMO_START_RATE_GLOBAL", "5 per hour")
+        monkeypatch.setattr(app.wsgi_app, "networks", parse_trusted_proxies("127.0.0.1"))
+        try:
+            first_client = [
+                client.post("/api/demo/start", headers={"X-Forwarded-For": "198.51.100.1"}).status_code
+                for _ in range(20)
+            ]
+            assert first_client == [200] * 3 + [429] * 17
+            other = client.post("/api/demo/start", headers={"X-Forwarded-For": "198.51.100.2"})
+            assert other.status_code == 200
+        finally:
+            _cleanup_demo_org(app)
+
+    def test_rejected_starts_do_not_use_the_shared_budget(self, client, app, monkeypatch):
+        """Starts refused while the feature is off do not count against the global limit."""
+        monkeypatch.setitem(app.config, "DEMO_START_RATE_PER_IP", "1000 per minute")
+        monkeypatch.setitem(app.config, "DEMO_START_RATE_GLOBAL", "2 per hour")
+        try:
+            monkeypatch.setitem(app.config, "DEMO_ENABLED", False)
+            assert [client.post("/api/demo/start").status_code for _ in range(4)] == [403] * 4
+            monkeypatch.setitem(app.config, "DEMO_ENABLED", True)
+            assert client.post("/api/demo/start").status_code == 200
+        finally:
+            _cleanup_demo_org(app)
+
+    def test_ipv6_clients_are_limited_per_network(self, client, app, monkeypatch):
+        """Addresses of one IPv6 /64 share a client budget."""
+        monkeypatch.setitem(app.config, "DEMO_START_RATE_PER_IP", "2 per hour")
+        monkeypatch.setattr(app.wsgi_app, "networks", parse_trusted_proxies("127.0.0.1"))
+        try:
+            statuses = [
+                client.post("/api/demo/start", headers={"X-Forwarded-For": f"2001:db8:1:2::{i}"}).status_code
+                for i in range(1, 4)
+            ]
+            assert statuses == [200, 200, 429]
+        finally:
+            _cleanup_demo_org(app)
+
+    def test_default_client_budget_is_a_small_share_of_the_shared_budget(self):
+        """The default hourly limit per client is at most a tenth of the default global limit."""
+
+        def hourly(value):
+            return [limit.amount for limit in parse_many(value) if limit.get_expiry() == 3600]
+
+        per_client = hourly(DemoSettings.DEMO_START_RATE_PER_IP)
+        shared = hourly(DemoSettings.DEMO_START_RATE_GLOBAL)
+        assert per_client and shared
+        assert min(per_client) * 10 <= min(shared)

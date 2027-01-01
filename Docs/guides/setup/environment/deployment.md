@@ -65,8 +65,8 @@ npm run build
 
 **Deployment Notes:**
 
-- Frontend variables are embedded at build time
-- Rebuild when changing environment configuration
+- Docker image: variables are read at container start; recreate the container after a change
+- Plain `npm run build`: variables are embedded at build time, so rebuild after a change
 - API_BASE_URL must point to production backend
 
 ## Environment-Specific Configuration

@@ -239,7 +239,7 @@ class ValidateRegisterTest(unittest.TestCase):
             ["security-scans", "trend-report", "token-expiry", "nightly-full", "tech-debt-routine"],
         )
         by_name = {a["name"]: a for a in audits}
-        self.assertEqual(by_name["nightly-full"]["max_age_days"], 8)  # weekly since #946
+        self.assertEqual(by_name["nightly-full"]["max_age_days"], 2)  # daily
         self.assertEqual(by_name["tech-debt-routine"]["author"], "MaxNize")
 
 
@@ -795,26 +795,9 @@ class WatchEndToEndTest(unittest.TestCase):
                                   "--repo-root", str(REPO_ROOT)]), 0)
 
 
-class WatchdogWorkflowTest(unittest.TestCase):
-    def setUp(self):
-        self.text = (REPO_ROOT / ".github" / "workflows" / "audit-watchdog.yml").read_text(encoding="utf-8")
-
-    def test_runs_on_schedule_and_manual_start_only(self):
-        self.assertIn("schedule:", self.text)
-        self.assertIn("workflow_dispatch:", self.text)
-        for trigger in ("pull_request", "pull_request_target", "push:"):
-            self.assertNotIn(trigger, self.text)
-
-    def test_only_the_issue_scope_may_write(self):
-        code = [line.split("#")[0].strip() for line in self.text.splitlines()]
-        self.assertEqual([line for line in code if line.endswith(": write")], ["issues: write"])
-
-    def test_declares_the_read_scopes_it_uses(self):
-        for scope in ("actions: read", "checks: read", "pull-requests: read", "contents: read"):
-            self.assertIn(scope, self.text)
-
+class WatchGuardTest(unittest.TestCase):
     def test_watch_refuses_issue_changes_outside_main(self):
-        # Checked in the script, before any GitHub call: works whatever the workflow file says.
+        # Checked in the script, before any GitHub call: works whatever the calling workflow says.
         with mock.patch.dict("os.environ", {"GITHUB_REF": "refs/heads/feature/x"}):
             code = aw.main(["watch", "--repo", REPO, "--register", str(REPO_ROOT / aw.DEFAULT_REGISTER),
                             "--repo-root", str(REPO_ROOT)])

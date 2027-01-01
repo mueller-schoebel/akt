@@ -10,6 +10,7 @@ Jede Organisation hat ein eigenes Schema `org_<uuid>` mit identischer Struktur (
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | org_* | customer | city | VARCHAR(100) | ja | QUASI | DUMMY_CITY | Ortsname aus Wörterbuch, deterministisch via K (D4) |
 | org_* | customer | created_at | TIMESTAMP | nein | TECH | KEEP | Zeitstempel; Sekundengenauigkeit siehe D5 |
+| org_* | customer | data_origin | VARCHAR(20) | ja | TECH | KEEP | Wer den Kunden angelegt hat (#176): `organizer` oder `customer` (Kunden-App); NULL = unbekannt |
 | org_* | customer | email | VARCHAR(255) | ja | DIRECT | PSEUDO(K,email) | `c-<hex12>@example.invalid`; gleiche Eingabe liefert gleiche Ausgabe über alle Tabellen (Konsistenz-Regel G2) |
 | org_* | customer | first_name | VARCHAR(100) | nein | DIRECT | DUMMY_NAME(len) | Vorname; aus Wörterbuch, deterministisch via K, Längenklasse ±1 erhalten; NULL/leer bleibt |
 | org_* | customer | id | INTEGER | nein | TECH | KEEP | Technischer Schlüssel, kein Personenbezug allein; Verknüpfungen bleiben erhalten (D3) |
@@ -50,6 +51,7 @@ Jede Organisation hat ein eigenes Schema `org_<uuid>` mit identischer Struktur (
 | org_* | winning_number | created_at | TIMESTAMP | nein | TECH | KEEP | Zeitstempel; Sekundengenauigkeit siehe D5 |
 | org_* | winning_number | customer_id | INTEGER | ja | TECH | KEEP | Verteilung Gewinnzahlen pro Kunde bleibt erhalten; NULL = noch nicht beanspruchte Zahl |
 | org_* | winning_number | id | INTEGER | nein | TECH | KEEP | Technischer Schlüssel, kein Personenbezug allein; Verknüpfungen bleiben erhalten (D3) |
+| org_* | winning_number | late_claimed_at | TIMESTAMP | ja | TECH | KEEP | Zeitpunkt einer Einlösung nach der Ziehung des Jahres (#85); NULL = keine späte Einlösung. Genauigkeit siehe D5 |
 | org_* | winning_number | number | INTEGER | nein | BIZ | KEEP | Losnummer; ohne Kundenbezug kein Personenbezug |
 | org_* | winning_number | year | INTEGER | nein | BIZ | KEEP |  |
 
@@ -66,7 +68,7 @@ Jede Organisation hat ein eigenes Schema `org_<uuid>` mit identischer Struktur (
 | org_* | draw_assignments | id | INTEGER | nein | TECH | KEEP | Technischer Schlüssel, kein Personenbezug allein; Verknüpfungen bleiben erhalten (D3) |
 | org_* | draw_assignments | item_id | INTEGER | nein | TECH | KEEP | Technischer Schlüssel, kein Personenbezug allein; Verknüpfungen bleiben erhalten (D3) |
 | org_* | draw_assignments | notes | TEXT | ja | FREETEXT | DUMMY_TEXT(len) | Freitext kann PII enthalten (D6/D13); nicht-NULL wird durch Platzhaltertext gleicher Längenklasse ersetzt, NULL bleibt NULL |
-| org_* | draw_assignments | pending_change_request | JSON | ja | DIRECT | JSON_MAP | JSON-Schlüssel street/city/postal_code wie oben, delivery_method und requested_at KEEP |
+| org_* | draw_assignments | pending_change_request | JSON | ja | DIRECT | JSON_MAP | JSON-Schlüssel street/city/postal_code wie oben, delivery_method und requested_at KEEP; `purge_stale_pii` leert das Feld 180 Tage nach requested_at |
 | org_* | draw_assignments | quantity | INTEGER | nein | BIZ | KEEP |  |
 | org_* | draw_assignments | status | VARCHAR(20) | nein | BIZ | KEEP | offen/verteilt/... |
 | org_* | draw_assignments | winning_number | INTEGER | ja | BIZ | KEEP | Losnummer; Verknüpfung zum Kunden nur über winning_number |

@@ -10,6 +10,7 @@ ORG_RULES: TableRules = {
     "customer": {
         "city": ("QUASI", "DUMMY_CITY"),
         "created_at": ("TECH", "KEEP"),
+        "data_origin": ("TECH", "KEEP"),
         "email": ("DIRECT", "PSEUDO(K,email)"),
         "first_name": ("DIRECT", "DUMMY_NAME(len)"),
         "id": ("TECH", "KEEP"),
@@ -44,6 +45,7 @@ ORG_RULES: TableRules = {
         "created_at": ("TECH", "KEEP"),
         "customer_id": ("TECH", "KEEP"),
         "id": ("TECH", "KEEP"),
+        "late_claimed_at": ("TECH", "KEEP"),
         "number": ("BIZ", "KEEP"),
         "year": ("BIZ", "KEEP"),
     },
@@ -96,6 +98,7 @@ ORG_RULES: TableRules = {
         "created_at": ("TECH", "KEEP"),
         "draw_at": ("TECH", "KEEP"),
         "id": ("TECH", "KEEP"),
+        "superseded_at": ("TECH", "KEEP"),
         "total_assigned": ("BIZ", "KEEP"),
         "total_items": ("BIZ", "KEEP"),
         "updated_at": ("TECH", "KEEP"),

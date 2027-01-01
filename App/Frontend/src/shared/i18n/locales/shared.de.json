@@ -81,6 +81,11 @@
     "blocks": "Blöcke",
     "home": "Home"
   },
+  "share": {
+    "copy_link": "Link zu dieser Ansicht kopieren",
+    "link_copied": "Link kopiert",
+    "copy_failed": "Der Link konnte nicht kopiert werden. Bitte kopiere die Adresse aus der Adresszeile."
+  },
   "navigation": {
     "customers": "Kunden",
     "donors": "Spender",
@@ -202,6 +207,7 @@
       "credentials_required": "Benutzername und Passwort sind erforderlich.",
       "csrf_invalid": "Die Sitzungsprüfung ist fehlgeschlagen. Bitte laden Sie die Seite neu und melden Sie sich erneut an.",
       "customer_account_required": "Diese Aktion erfordert ein Kundenkonto.",
+      "customer_profile_unsupported": "Das Profil eines Kundenkontos kann über diesen Weg nicht bearbeitet werden.",
       "feature_permission_required": "Sie haben keine Berechtigung für diese Funktion.",
       "invalid_credentials": "Ungültiger Benutzername oder Passwort.",
       "organization_deleted": "Ihre Organisation wurde gelöscht. Bitte wenden Sie sich an den Betreiber.",
@@ -256,10 +262,12 @@
       "not_linked": "Für dieses Konto ist bei dieser Organisation noch kein Kunde verknüpft."
     },
     "customer_account": {
+      "busy": "Das Kundenkonto wird gerade verwendet. Bitte versuchen Sie es in Kürze erneut.",
       "email_exists": "Diese E-Mail-Adresse ist bereits registriert.",
       "invalid_credentials": "E-Mail-Adresse oder Passwort ist falsch.",
       "not_found": "Kundenkonto nicht gefunden.",
-      "password_too_weak": "Das Passwort muss mindestens 8 Zeichen lang sein und Groß-/Kleinbuchstaben, eine Zahl und ein Sonderzeichen enthalten."
+      "password_too_weak": "Das Passwort muss mindestens 8 Zeichen lang sein und Groß-/Kleinbuchstaben, eine Zahl und ein Sonderzeichen enthalten.",
+      "release_pending": "Die Löschung ist noch nicht abgeschlossen, weil das Portal-Konto des Kunden nicht freigegeben werden konnte. Bitte wiederholen Sie die Löschung später."
     },
     "delivery_method": {
       "already_exists": "Eine Versandart mit diesem Namen existiert bereits für dieses Jahr.",
@@ -363,6 +371,7 @@
       "owned_by_other_account": "Auf diesem Gerät sind Benachrichtigungen bereits für ein anderes Konto aktiviert. Setze die Benachrichtigungs-Einstellung dieser Seite im Browser zurück und versuche es erneut."
     },
     "user": {
+      "busy": "Dieser Benutzer wird gerade geändert. Bitte versuchen Sie es in Kürze erneut.",
       "create_failed": "Der Benutzer konnte nicht erstellt werden.",
       "delete_failed": "Der Benutzer konnte nicht gelöscht werden.",
       "delete_self_forbidden": "Administratoren können ihr eigenes Konto nicht löschen.",
@@ -571,6 +580,7 @@
   },
   "customers": {
     "title": "Kundenverwaltung",
+    "data_origin": "Herkunft der Daten",
     "entity_name_singular": "Kunde",
     "entity_name_plural": "Kunden",
     "description": "Verwalten Sie Kundendaten und Gewinnzahlen für das Jahr {{year}}",
@@ -944,7 +954,13 @@
     "winning_numbers": {
       "empty": "Keine Gewinnzahlen",
       "remove_confirm_title": "Gewinnzahl entfernen?",
-      "remove_confirm_desc": "Möchten Sie die Gewinnzahl {{number}} ({{year}}) wirklich entfernen?"
+      "remove_confirm_desc": "Möchten Sie die Gewinnzahl {{number}} ({{year}}) wirklich entfernen?",
+      "late_claim": "Nach der Ziehung eingelöst: {{date}}"
+    },
+    "customer_origin": {
+      "organizer": "Daten vom Veranstalter",
+      "customer": "Daten vom Kunden (App)",
+      "unknown": "Herkunft der Daten unbekannt"
     }
   },
   "entity_list": {
@@ -1039,7 +1055,8 @@
       "delete_admin_confirm": "Der Administrator „{{username}}“ wird endgültig gelöscht. Bestätigen Sie dies mit Ihrem eigenen Passwort.",
       "delete_admin_title": "Administrator löschen",
       "hint": "Diese Änderung vergibt oder betrifft Administratorrechte. Bestätigen Sie sie mit Ihrem eigenen Passwort.",
-      "permissions_hint": "Sie vergeben neue Berechtigungen. Bestätigen Sie dies mit Ihrem eigenen Passwort."
+      "permissions_hint": "Sie vergeben neue Berechtigungen. Bestätigen Sie dies mit Ihrem eigenen Passwort.",
+      "reset_password_hint": "Bestätigen Sie das Zurücksetzen mit Ihrem eigenen Passwort."
     },
     "self_credentials_hint": "Ihr eigenes Passwort und Ihre eigene E-Mail-Adresse ändern Sie über „Mein Profil“ im Benutzermenü."
   },
@@ -1094,6 +1111,26 @@
       "month": "Monat",
       "draws": "Auslosungen",
       "total": "Summe"
+    }
+  },
+  "platform_metrics": {
+    "tab_overview": "Übersicht",
+    "tab_metrics": "Kennzahlen",
+    "organizations": {
+      "title": "Aktivität je Organisation",
+      "singular": "Organisation",
+      "plural": "Organisationen",
+      "description": "Letzte 12 Wochen, ohne Demo-Organisationen. Kleine Kundenzahlen und genaue Anmeldezahlen werden nur in dieser Ansicht zurückgehalten; andere Super-Admin-Ansichten zeigen genaue Zahlen. Exporte werden erst seit Einführung dieser Kennzahl gezählt, frühere Wochen stehen auf 0.",
+      "search_placeholder": "Organisation suchen...",
+      "name": "Organisation",
+      "last_action": "Letzte Aktion (Woche ab)",
+      "logins": "Anmeldungen (30 Tage)",
+      "exports": "Exporte",
+      "no_action": "Keine",
+      "at_least": "mind. {{count}}",
+      "below": "< {{limit}}",
+      "week_from": "Woche ab",
+      "current_week": "{{week}} (laufend)"
     }
   },
   "organizations": {
@@ -1297,7 +1334,8 @@
       "info_label": "Hilfe"
     },
     "customers": {
-      "winningNumbers": "Losnummern dieses Kunden im gewählten Jahr. Auf eine Nummer klicken, um sie zu entfernen (mit Rückfrage); „Hinzufügen“ ordnet eine weitere Nummer zu.",
+      "dataOrigin": "Wer den Kunden angelegt hat: der Veranstalter hier in der Verwaltung oder der Kunde selbst über die App. Spätere Änderungen ändern diese Angabe nicht. „Unbekannt“: Der Eintrag ist älter als diese Anzeige.",
+      "winningNumbers": "Losnummern dieses Kunden im gewählten Jahr. Auf eine Nummer klicken, um sie zu entfernen (mit Rückfrage); „Hinzufügen“ ordnet eine weitere Nummer zu. „Nach der Ziehung eingelöst“: Der Kunde hat das Los erst in der App eingelöst, als es für das Jahr schon eine Ziehung gab.",
       "winningNumberYear": "Jahr, für das die Losnummer gilt. Jede Nummer kann pro Jahr nur einem Kunden gehören.",
       "notes": "Nur intern sichtbar. Keine sensiblen personenbezogenen Daten eintragen – Notizen sind Teil der Datenauskunft für diese Person."
     },
@@ -1346,7 +1384,7 @@
     "tickets": {
       "showQr": "QR-Code dieses Loses in der Vorschau anzeigen – genau so wird er gedruckt.",
       "downloadPng": "QR-Code dieses Loses als PNG-Datei herunterladen.",
-      "status": "„Frei“: Los existiert, ist aber noch keinem Kunden zugeordnet. „Zugewiesen“: Los gehört einem Kunden.",
+      "status": "„Frei“: Los existiert, ist aber noch keinem Kunden zugeordnet. „Zugewiesen“: Los gehört einem Kunden. „Daten vom …“: Wer den Kunden angelegt hat, der Veranstalter oder der Kunde selbst über die App; spätere Änderungen ändern diese Angabe nicht. „Nach der Ziehung eingelöst“: Der Kunde hat das Los erst in der App eingelöst, als es für das Jahr schon eine Ziehung gab.",
       "claimUrl": "Persönlicher Link mit geheimem Schlüssel. Über ihn (bzw. den QR-Code) ruft der Kunde sein Los in der App ab. Nicht öffentlich teilen.",
       "bulkCount": "Legt die Lose 1 bis zur angegebenen Anzahl an. Nur einmal pro Jahr möglich und nicht rückgängig zu machen – Anzahl vorher mit der Druckerei abstimmen."
     },
@@ -1378,7 +1416,6 @@
       "no_changes": "Sie haben weder die E-Mail-Adresse noch das Passwort geändert."
     },
     "errors": {
-      "current_password_wrong": "Das aktuelle Passwort ist falsch.",
       "save_failed": "Das Profil konnte nicht gespeichert werden."
     }
   }

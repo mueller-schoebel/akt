@@ -99,3 +99,16 @@ flask token-stats
 
 - **Windows Task Scheduler**: Run `flask cleanup-tokens` at 2 AM daily
 - **Linux Cron**: `0 2 * * * cd /path/to/app && flask cleanup-tokens`
+
+### Logo Folder Cleanup
+
+Deleting an organization for good also removes its donor logo folder. To remove folders whose
+organization no longer exists, review the dry run first:
+
+```bash
+# List the folders (changes nothing)
+flask cleanup-org-logos
+
+# Remove them
+flask cleanup-org-logos --execute
+```

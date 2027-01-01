@@ -60,7 +60,7 @@ describe('MyPrizesScreen', () => {
             item_name: 'Adventskranz',
             donor_name: null,
             winning_number: 7,
-            year: 2026,
+            year: currentYear,
             address: { street: null, city: null, postal_code: null },
             organization_name: 'Test Organization',
             organization_slug: 'test-org',
@@ -90,7 +90,7 @@ describe('MyPrizesScreen', () => {
             item_name: 'Adventskranz',
             donor_name: 'Bäckerei Müller',
             winning_number: 7,
-            year: 2026,
+            year: currentYear,
             address: { street: null, city: null, postal_code: null },
             organization_name: 'Test Organization',
             organization_slug: 'test-org',
@@ -121,12 +121,12 @@ describe('MyPrizesScreen', () => {
               street: null,
               city: null,
               postal_code: null,
-              requested_at: '2026-08-24T12:00:00+00:00',
+              requested_at: `${currentYear}-08-24T12:00:00+00:00`,
             },
             item_name: 'Adventskranz',
             donor_name: null,
             winning_number: 7,
-            year: 2026,
+            year: currentYear,
             address: { street: null, city: null, postal_code: null },
             organization_name: 'Test Organization',
             organization_slug: 'test-org',
@@ -154,7 +154,7 @@ describe('MyPrizesScreen', () => {
       item_name: 'Adventskranz',
       donor_name: null,
       winning_number: 7,
-      year: 2026,
+      year: currentYear,
       address: { street: null, city: null, postal_code: null },
     }
     server.use(
@@ -167,7 +167,7 @@ describe('MyPrizesScreen', () => {
               street: null,
               city: null,
               postal_code: null,
-              requested_at: '2026-08-24T12:00:00+00:00',
+              requested_at: `${currentYear}-08-24T12:00:00+00:00`,
             },
             organization_name: 'Test Organization',
             organization_slug: 'test-org',
@@ -183,7 +183,7 @@ describe('MyPrizesScreen', () => {
     renderAt('/kunde/test-org/meine-preise')
     await waitFor(() => expect(screen.getByRole('status')).toBeInTheDocument())
 
-    fireEvent.click(screen.getByRole('button', { name: 'Anfrage zurückziehen' }))
+    fireEvent.click(await screen.findByRole('button', { name: 'Anfrage zurückziehen' }))
 
     await waitFor(() => expect(screen.queryByRole('status')).not.toBeInTheDocument())
     expect(screen.getByText('Test Organization')).toBeInTheDocument()
@@ -203,7 +203,7 @@ describe('MyPrizesScreen', () => {
             item_name: 'Adventskranz',
             donor_name: null,
             winning_number: 7,
-            year: 2026,
+            year: currentYear,
             address: { street: null, city: null, postal_code: null },
             organization_name: 'Test Organization',
             organization_slug: 'test-org',
@@ -219,7 +219,7 @@ describe('MyPrizesScreen', () => {
           item_name: 'Adventskranz',
           donor_name: null,
           winning_number: 7,
-          year: 2026,
+          year: currentYear,
           address: { street: null, city: null, postal_code: null },
         })
       )
@@ -251,7 +251,7 @@ describe('MyPrizesScreen', () => {
             item_name: 'Adventskranz',
             donor_name: null,
             winning_number: 7,
-            year: 2026,
+            year: currentYear,
             address: { street: null, city: null, postal_code: null },
             organization_name: 'Test Organization',
             organization_slug: 'test-org',

@@ -22,6 +22,30 @@ This specification defines the backend API and frontend UI changes to allow admi
    - **Reset Password**: Directly reset another user's password.
    - **Delete User**: Permanently remove a user account.
 
+## User status "active" (`is_active`)
+
+`is_active` is a boolean on `User`. It answers one question: may this account sign in and use the API? New users are active. It is unrelated to "recently signed in" (`last_login`) and to the soft deletion of an organization. `SuperAdmin` and `CustomerAccount` have no such flag.
+
+### Effect of an inactive account
+
+| Area | Behaviour |
+| --- | --- |
+| Login | Refused. With the correct password the answer is `auth.account_deactivated`; with a wrong one it is `auth.invalid_credentials`, like for an unknown account. `last_login` is not updated. |
+| Existing sessions | Every authenticated request and every token refresh reads the user row, so the next one gets 401 `auth.user_not_found_or_inactive`. A rejected refresh also deletes the refresh cookie. |
+| Reactivation | Sessions ended by the deactivation stay ended: the user's `token_version` was raised. After deactivation through the user management API, the user can sign in again with the same password. |
+| Data | Nothing is deleted: the account, its role and its feature permissions stay. Username and e-mail stay taken within the organization. |
+| Admin actions | An inactive user is still listed (filter `is_active`), and can still be edited, deleted, given permissions or a new password. None of this reactivates the account. |
+| Last admin | Only active admins count. An admin cannot deactivate their own account (`user.self_lockout`), and the last active admin of an organization cannot be deactivated (`user.last_admin`). |
+
+The organization's `user_count` statistic includes inactive users.
+
+### Who changes it
+
+- An organization admin, with the "Status active" switch in the user dialog (`PUT /api/auth/users/<id>`, JSON boolean). Deactivating or reactivating an **admin** needs the acting admin's current password; for other users it does not. Every actual change is written to the audit log with ids only (`audit.admin_privileged_action`, see [Authentication](authentication.md)).
+- Operator tooling: provisioning of test and audit accounts (CLI) activates the accounts it manages and, depending on the command and its options, deactivates others. Accounts deactivated this way also lose their password, so they need a new one after reactivation.
+
+Code: `principal_lookup.py` (per-request check), `auth_service.py` (login), `user_service.py` (change and revocation), `admin_lockout_guard.py` and `admin_reauth.py` (guards).
+
 ## API Contracts
 
 All endpoints are prefixed with `/api/auth` and require a valid JWT token with administrative privileges.
@@ -93,21 +117,26 @@ _Admin updates an existing user's details._
 
 _Admin permanently deletes a user account._
 
+Only deleting an **admin** needs the acting admin's current password. Every deletion is written to the audit log with ids only (`audit.admin_privileged_action`, see [Authentication](authentication.md)).
+
 - **Response (200)**: Success message.
 
 ### 5. `POST /users/<int:user_id>/reset-password`
 
-_Admin resets a user's password._
+_Admin resets a user's password. Every reset needs the admin's own current password._
 
 - **Payload**:
 
   ```json
   {
-    "password": "NewSecurePassword123!"
+    "password": "NewSecurePassword123!",
+    "current_password": "AdminPass123!"
   }
   ```
 
 - **Response (200)**: Success message.
+- **Errors**: 400 `auth.reauth_required` (current password missing), 403 `auth.reauth_invalid` (wrong),
+  409 `user.busy` (the user is being changed by another request; retry).
 
 ## UI Components
 
@@ -119,5 +148,5 @@ _Admin resets a user's password._
 3. **Modals**:
    - **Create User Modal**: Username, email, password, and role selector.
    - **Edit User Modal**: Email, role selector, and active/inactive status toggle.
-   - **Reset Password Modal**: New password input with validation rules.
+   - **Reset Password Modal**: New password input with validation rules and the admin's own current password.
    - **Delete Confirm**: Ant Design `Popconfirm` for delete operations.

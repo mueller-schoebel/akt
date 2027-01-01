@@ -41,8 +41,9 @@ if TYPE_CHECKING:  # annotations only: audit_watchdog is imported lazily inside 
 FULL_SUITE_CHECK = "Full Suite Verified"
 CI_STATUS_CHECK = "CI Status Check"
 # Jobs that may legitimately be skipped even when the full suite runs
-# (require-changelog-entry only runs for non-dependabot pull requests).
-OPTIONAL_JOBS = frozenset({"require-changelog-entry"})
+# (require-changelog-entry only runs for non-dependabot pull requests; the pr-* jobs run a
+# selection of what backend-tests and frontend-shards run in full).
+OPTIONAL_JOBS = frozenset({"require-changelog-entry", "pr-backend-tests", "pr-frontend-tests"})
 # Audits whose latest scheduled run the audit gate looks at (names in audit-register.yml).
 AUDIT_GATE_AUDITS = ("security-scans", "nightly-full")
 AUDIT_GATE_VARIABLE = "AUDIT_GATE_ENFORCE"

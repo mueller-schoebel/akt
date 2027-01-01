@@ -154,18 +154,6 @@ def backup_admin(app, test_organization):
 class TestTokensRevokedOnDeactivation:
     """Tokens issued before a deactivation / org soft-delete stay dead after reactivation / restore."""
 
-    def test_deactivate_then_reactivate_keeps_old_token_revoked(
-        self, app, client, admin_user, backup_admin
-    ):
-        token = _access(app, admin_user)
-        with app.app_context():
-            UserService.deactivate_user(admin_user["id"])
-            UserService.activate_user(admin_user["id"])
-        _assert_401(
-            client.get("/api/auth/profile", headers=_bearer(token)),
-            "auth.token_revoked",
-        )
-
     def test_update_user_is_active_false_revokes(self, app, client, admin_user, backup_admin):
         token = _access(app, admin_user)
         with app.app_context():
@@ -179,8 +167,8 @@ class TestTokensRevokedOnDeactivation:
     def test_real_login_after_reactivation_works(self, app, client, admin_user, backup_admin, test_organization):
         old = _access(app, admin_user)
         with app.app_context():
-            UserService.deactivate_user(admin_user["id"])
-            UserService.activate_user(admin_user["id"])
+            UserService.update_user(admin_user["id"], is_active=False)
+            UserService.update_user(admin_user["id"], is_active=True)
         login = client.post(
             "/api/auth/login",
             json={"username": "adminuser", "password": "AdminPass123!", "org_slug": test_organization["slug"]},

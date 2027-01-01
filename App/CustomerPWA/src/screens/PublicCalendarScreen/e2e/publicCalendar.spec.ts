@@ -1,7 +1,7 @@
 import { test, expect } from '@playwright/test'
 
 // `app_e2e_pwa.py` seeds the "default" org's calendar-clock override to
-// 2026-12-10 (see that file's docstring) — days 1-10 are open, 11-24 are
+// 10 December of the current year (see that file's docstring) — days 1-10 are open, 11-24 are
 // locked, regardless of the real date the suite runs on.
 const ORG_SLUG = 'default'
 const OPEN_DAY = 5

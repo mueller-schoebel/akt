@@ -1,29 +1,4 @@
 {
   "description": "#780: bekannte, noch nicht behobene Verstöße gegen FE-7 (Helfer und Unterordner in Komponentenordnern). Die Liste darf nur schrumpfen: ein Verstoß außerhalb dieser Liste lässt das Gate fehlschlagen, ebenso ein Eintrag ohne aktuellen Verstoß (Datei behoben, verschoben oder gelöscht). Pfad relativ zu App/Frontend/src, ohne Schrägstrich am Ende. Jeder Eintrag braucht reason und ticket (#n oder AT-n). Die Behebung erfolgt pro Screen in eigenen Changes; der Eintrag wird dann entfernt. Regel: Docs/documentation/strategy/standards/component-helper-placement.md.",
-  "exceptions": [
-    {
-      "path": "App/MainContent.tsx",
-      "rule": "FE-7",
-      "reason": "Komponente MainContent (Umschaltung Laden, Login, App-Shell) liegt lose im Komponentenordner App/ statt in App/MainContent/ (FE-1, FE-7). Ziel: eigener Ordner.",
-      "ticket": "#1086"
-    },
-    {
-      "path": "App/lazyScreens.tsx",
-      "rule": "FE-7",
-      "reason": "Helfermodul (React.lazy-Imports der Screens) liegt lose im Komponentenordner App/. Ziel: App/utils/ oder eigener Ordner.",
-      "ticket": "#1086"
-    },
-    {
-      "path": "App/tabItems.tsx",
-      "rule": "FE-7",
-      "reason": "Helfer (Tab-Konfiguration der Navigation) liegt lose im Komponentenordner App/. Ziel: App/utils/ oder eigener Ordner.",
-      "ticket": "#1086"
-    },
-    {
-      "path": "components/EntityList/withActionTooltips",
-      "rule": "FE-7",
-      "reason": "Unterordner mit Kleinbuchstaben (HOC withActionTooltips) in der Komponente EntityList; kein erlaubter Unterordner. Ziel: PascalCase-Unterkomponente oder utils/.",
-      "ticket": "#1089"
-    }
-  ]
+  "exceptions": []
 }

@@ -18,6 +18,7 @@ from app.features.customer_portal.domain.portal_assignment_change_validator impo
 )
 from app.features.membership.customer.domain.models import Customer, WinningNumber
 from app.features.tombola.draw.domain.draw_assignment_model import DrawAssignment
+from app.features.tombola.draw.domain.draw_supersession import current_draw_ids
 from app.features.tombola.year.domain.delivery_method_model import DeliveryMethod
 
 
@@ -64,6 +65,7 @@ class PortalAssignmentService:
 
         The link is indirect: `Customer.portal_account_id` -> `WinningNumber`
         (year-scoped) -> `DrawAssignment.winning_number`/`draw_date.year`.
+        Only the current draw of each year counts (see `draw_supersession`).
 
         Args:
             customer_account_id: The calling account's id.
@@ -106,7 +108,11 @@ class PortalAssignmentService:
                     for number, year in numbers
                 )
             )
-            assignments = session.query(DrawAssignment).filter(year_matches).all()
+            assignments = (
+                session.query(DrawAssignment)
+                .filter(year_matches, DrawAssignment.draw_result_id.in_(current_draw_ids()))
+                .all()
+            )
             return [assignment_to_dict(a, customer) for a in assignments]
         finally:
             session.close()

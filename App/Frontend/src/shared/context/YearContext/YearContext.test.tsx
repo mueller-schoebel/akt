@@ -55,7 +55,7 @@ describe('YearContext', () => {
     expect(screen.getByTestId('current-year').textContent).toBe('2027')
   })
 
-  it('strips the aktuelles_jahr param from the URL after reading it', () => {
+  it('keeps the aktuelles_jahr param in the URL so the view can be shared', () => {
     window.history.replaceState({}, '', '/?aktuelles_jahr=2027&foo=bar')
 
     render(
@@ -65,7 +65,7 @@ describe('YearContext', () => {
     )
 
     const params = new URLSearchParams(window.location.search)
-    expect(params.has('aktuelles_jahr')).toBe(false)
+    expect(params.get('aktuelles_jahr')).toBe('2027')
     expect(params.get('foo')).toBe('bar')
   })
 

@@ -10,9 +10,25 @@ The weekly scan of the registry images that production runs (`db`, `clamav`, `do
 | ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `hadolint`       | Lints `App/Backend`, `App/Frontend` and `App/CustomerPWA` Dockerfiles with `.hadolint.yaml` (fails at `warning`).                                                                                             |
 | `compose-config` | Requires Docker Compose >= 2.24 (`depends_on.required` needs 2.20, `!reset` in the prod override needs 2.24), validates `docker-compose.yml` and the prod override, runs `App/scripts/check_prod_compose.sh`. |
-| `build-scan`     | `docker compose build` per service (backend, frontend, customer-pwa), then a Trivy vulnerability scan of the built image.                                                                                     |
+| `build-scan`     | `docker compose build` per service (backend, frontend, customer-pwa), `App/scripts/check_image_neutral.sh`, then a Trivy scan.                                                                                  |
 
-The jobs create empty `Backend/.env`, `Frontend/.env` and `CustomerPWA/.env` files because the compose file marks them `required: true`; no secrets are used.
+The jobs create `Backend/.env`, `Frontend/.env` and `CustomerPWA/.env` files because the compose file marks them `required: true`; no secrets are used. In `build-scan` they hold a canary value: `check_image_neutral.sh` fails if it, or any env file, ends up in an image (#72), and starts the frontend image with two different configurations.
+
+The published images are checked again after the push: see [Published Images](published-images.md).
+
+## Development-only dependencies
+
+A development-only dependency must not reach a server (#179). `scripts/ci/check_dev_dependencies.py` fails if one does:
+
+| Mode     | Checks                                                                                                                                                                                              | Runs in                                                                    |
+| -------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------- |
+| `static` | `requirements.txt`, everything the npm `dependencies` of a workspace install, and CSS or asset imports from packages. A list of known tools also catches a tool that is moved to `dependencies`.      | `pr-dev-checks.yml` and `quick-checks` in `tests.yml` (incl. Dependabot)   |
+| `image`  | Backend: every installed distribution is in `requirements.txt`. All images: no `node_modules`.                                                                                                       | `check_image_neutral.sh`                                                   |
+| `bundle` | Frontend and customer PWA: every npm package in the JavaScript belongs to the `dependencies` of that workspace. The build stage rebuilds with source maps; each script must equal the shipped one.    | `check_image_neutral.sh`                                                   |
+
+`check_image_neutral.sh` runs in `docker-checks.yml` (required for the release PR) and in `publish-images.yml` before the tag is set. The checks fail if they cannot decide, for example when a script has no source map.
+
+Not covered: system packages of the images, and a new tool that is declared as a production dependency and is not in the list (`NPM_TOOLS`, `PYTHON_TOOLS`).
 
 ## Trivy severity threshold
 

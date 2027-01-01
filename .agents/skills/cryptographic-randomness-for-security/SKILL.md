@@ -241,6 +241,6 @@ def test_draw():
 ## Related Documentation
 
 - [Python `secrets` module](https://docs.python.org/3/library/secrets.html)
-- [Backend Quality Checks](../documentation/ops/security/security-practices/code-quality/backend-quality.md)
+- [Backend Quality Checks](../../../Docs/documentation/ops/security/security-practices/code-quality/backend-quality.md)
 - [Bandit Security Checks](https://bandit.readthedocs.io/)
 - [OWASP: Insufficient Random Values](https://owasp.org/www-community/attacks/Insufficient_Randomness)

@@ -25,7 +25,16 @@ Stdlib only (runs before any dependency install). For every
 * a workflow calls the deploy workflow (``uses:`` of deploy.yml) without being
   listed in :data:`DEPLOY_CALLERS`, or
 * a workflow in :data:`DEPLOY_CALLERS` has any trigger other than
-  workflow_dispatch.
+  workflow_dispatch, or
+* a workflow outside :data:`PACKAGE_PUBLISHERS` may write packages, or a publisher
+  has any trigger other than a push to ``main`` (#72: the packages are public and get
+  deployed, so nothing from a PR branch may reach the registry), or
+* a job needs, directly or not, a job that runs despite skipped jobs (``always()``,
+  ``!cancelled()``, ``failure()`` in its ``if:``) but has no such function itself (#172,
+  :func:`check_needs_chain`).
+
+Composite actions (``.github/actions/**/action.yml``, next to the workflow
+directory) get the SHA-pin check too (#29).
 
 This is a check against *mistakes*. It runs from the PR's own checkout, so a
 malicious PR can change it; the protection against hostile PRs is GitHub-side
@@ -71,7 +80,15 @@ TRUSTED_TRIGGER_EXCEPTIONS = {"deploy.yml": frozenset({"workflow_run", "workflow
 DEPLOY_CALLERS = frozenset({"deploy-from-public.yml"})
 # Workflows that may target the `prod` runner label (deployments only).
 PROD_RUNNER_ALLOWED = frozenset({"deploy.yml"}) | DEPLOY_CALLERS
+# Workflows that may push container images, from main only.
+PACKAGE_PUBLISHERS = frozenset({"publish-images.yml"})
+PACKAGES_WRITE_RE = re.compile(r"\bpackages[\"']?\s*:\s*[\"']?write\b|\bpermissions[\"']?\s*:\s*[\"']?write-all\b")
+PUSH_MAIN_ONLY_RE = re.compile(r"^on:\n  push:\n    branches: \[main\]\n(?=\S|\Z)", re.MULTILINE)
 DEPLOY_CALL_RE = re.compile(r"\buses[\"']?\s*:.*/\.github/workflows/deploy\.ya?ml", re.IGNORECASE)
+# Status functions that replace the implicit success() of a job-level `if:` (success() itself does not help).
+STATUS_FUNCTION_RE = re.compile(r"\b(?:always|cancelled|failure)\s*\(\s*\)", re.IGNORECASE)
+JOB_RE = re.compile(r"""^  ["']?(?P<job>[A-Za-z_][\w-]*)["']?\s*:\s*(?:#.*)?$""")
+JOB_KEY_RE = re.compile(r"""^    ["']?(?P<key>[A-Za-z_][\w-]*)["']?\s*:(?P<value>.*)$""")
 # The only value a runner variable may have to leave the hosted runners.
 AUDIT_RUNNER_VALUE = '["self-hosted","audit"]'
 INPUT_RUNNER_GUARD = f"inputs.runner == '{AUDIT_RUNNER_VALUE}' && inputs.runner || '\"ubuntu-latest\"'"
@@ -206,13 +223,74 @@ def check_runners(name: str, text: str) -> list[str]:
     return problems
 
 
-def check_text(name: str, text: str) -> list[str]:
-    """Return the problems found in one workflow file's text."""
+def check_packages(name: str, text: str) -> list[str]:
+    """Return the problems with package (container image) write access."""
+    code = "".join(line + "\n" for line in text.splitlines() if line.strip() and not line.lstrip().startswith("#"))
+    if name in PACKAGE_PUBLISHERS:
+        if PUSH_MAIN_ONLY_RE.search(code):
+            return []
+        return [f"{name}: publishes images, so a push to main must be its only trigger"]
+    if PACKAGES_WRITE_RE.search(code):
+        return [f"{name}: may write packages; only {', '.join(sorted(PACKAGE_PUBLISHERS))} may publish"]
+    return []
+
+
+def _jobs(text: str) -> dict[str, dict[str, str]]:
+    """Return ``{job id: {"needs": text, "if": text}}`` (two-space indentation, as prettier writes it)."""
+    jobs: dict[str, dict[str, str]] = {}
+    in_jobs = False
+    job = key = ""
+    for raw in text.splitlines():
+        line = re.sub(r"(^|\s)#.*$", "", raw).rstrip()
+        if not line:
+            continue
+        if not line.startswith(" "):
+            in_jobs = line.startswith("jobs:")
+            continue
+        if not in_jobs:
+            continue
+        if match := JOB_RE.match(line):
+            job, key = match.group("job"), ""
+            jobs[job] = {"needs": "", "if": ""}
+        elif job and (match := JOB_KEY_RE.match(line)):
+            key = match.group("key")
+            if key in jobs[job]:
+                jobs[job][key] = match.group("value")
+        elif job and key in jobs[job]:
+            jobs[job][key] += " " + line.strip()
+    return jobs
+
+
+def check_needs_chain(name: str, text: str) -> list[str]:
+    """Return the jobs that GitHub skips although the job they wait for ran (#172).
+
+    Without a status function, a job's ``if:`` gets an implicit ``success()``, which looks at every
+    ancestor in the ``needs`` chain. A job with ``always()`` runs after a skipped job, but the jobs
+    that need it are still skipped, whatever their own condition says.
+    """
+    jobs = _jobs(text)
+    needs = {job: set(re.findall(r"[A-Za-z_][\w-]*", keys["needs"])) & jobs.keys() for job, keys in jobs.items()}
+    tolerant = {job for job, keys in jobs.items() if STATUS_FUNCTION_RE.search(keys["if"])}
     problems = []
-    has_permissions = False
+    for job in jobs.keys() - tolerant:
+        ancestors: set[str] = set()
+        todo = set(needs[job])
+        while todo:
+            current = todo.pop()
+            ancestors.add(current)
+            todo |= needs[current] - ancestors
+        if found := sorted(ancestors & tolerant):
+            problems.append(
+                f"{name}: job '{job}' needs '{', '.join(found)}', which runs despite skipped jobs, but is itself "
+                "skipped by the implicit success(); add !cancelled() and check needs.<job>.result in its 'if:'"
+            )
+    return sorted(problems)
+
+
+def check_pins(name: str, text: str) -> list[str]:
+    """Return the ``uses:`` references in ``text`` that are not pinned."""
+    problems = []
     for number, line in enumerate(text.splitlines(), start=1):
-        if TOP_PERMISSIONS_RE.match(line):
-            has_permissions = True
         match = USES_RE.match(line)
         if not match:
             continue
@@ -220,9 +298,17 @@ def check_text(name: str, text: str) -> list[str]:
         if ref.startswith("./") or DOCKER_DIGEST_RE.match(ref) or SHA_RE.search(ref):
             continue
         problems.append(f"{name}:{number}: '{ref}' is not pinned to a 40-hex commit SHA")
-    if not has_permissions:
+    return problems
+
+
+def check_text(name: str, text: str) -> list[str]:
+    """Return the problems found in one workflow file's text."""
+    problems = check_pins(name, text)
+    if not any(TOP_PERMISSIONS_RE.match(line) for line in text.splitlines()):
         problems.append(f"{name}: missing top-level 'permissions:' block")
     problems.extend(check_runners(name, text))
+    problems.extend(check_packages(name, text))
+    problems.extend(check_needs_chain(name, text))
     return problems
 
 
@@ -234,6 +320,10 @@ def check_dir(workflow_dir: Path) -> list[str]:
     problems: list[str] = []
     for path in files:
         problems.extend(check_text(path.name, path.read_text(encoding="utf-8")))
+    actions_dir = workflow_dir.parent / "actions"
+    for path in sorted([*actions_dir.rglob("action.yml"), *actions_dir.rglob("action.yaml")]):
+        name = path.relative_to(workflow_dir.parent).as_posix()
+        problems.extend(check_pins(name, path.read_text(encoding="utf-8")))
     return problems
 
 
@@ -246,8 +336,9 @@ def main(argv: list[str]) -> int:
     if problems:
         return 1
     print(
-        "All workflows pinned by SHA, declare top-level permissions and keep "
-        "untrusted triggers off self-hosted runners and audits off prod."
+        "All workflows pinned by SHA, declare top-level permissions, keep "
+        "untrusted triggers off self-hosted runners and audits off prod, and "
+        "have no job that an earlier skipped job silently skips."
     )
     return 0
 

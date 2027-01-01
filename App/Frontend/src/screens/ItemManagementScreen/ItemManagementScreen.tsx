@@ -1,6 +1,7 @@
 import { Tabs } from 'antd'
 import { useTranslation } from 'react-i18next'
-import { useIsMobile } from '@shared/hooks'
+import { useIsMobile, useUrlState } from '@shared/hooks'
+import { oneOf } from '@shared/utils/urlState'
 import { ItemList, BlockList } from './components'
 
 /**
@@ -10,6 +11,12 @@ import { ItemList, BlockList } from './components'
 export function ItemManagementScreen() {
   const { t } = useTranslation('shared')
   const { isMobile } = useIsMobile()
+
+  const [activeTab, setActiveTab] = useUrlState<string>(
+    'items.tab',
+    'prizes',
+    oneOf('prizes', 'blocks')
+  )
 
   const tabItems = [
     {
@@ -26,7 +33,8 @@ export function ItemManagementScreen() {
 
   return (
     <Tabs
-      defaultActiveKey="prizes"
+      activeKey={activeTab}
+      onChange={setActiveTab}
       items={tabItems}
       style={{ padding: isMobile ? 0 : '0 24px 24px 24px' }}
     />

@@ -25,14 +25,16 @@ details.
 
 ## Status flow
 
-The `project-status` workflow (AT-276) sets the Status field; nobody sets it by hand, except to
-correct drift. A pull request names its issues in the body with `Refs #n` (or `Closes`, `Fixes`,
-`Resolves`; lists like `Refs #1, #2` work). References inside fenced code blocks, `>` quotes or
-inline code do not count.
+The `project-status` workflow (AT-276) and `make claim` set the Status field; nobody sets it by
+hand, except to correct drift. A pull request names its issues in the body with `Refs #n` (or `Closes`, `Fixes`,
+`Resolves`; lists like `Refs #1, #2` work). References inside fenced code blocks, `>` quotes,
+inline code or HTML comments do not count, nor does a keyword directly after a negation
+("does not fix", "won't close").
 
 | Event | Status | Set by |
 |---|---|---|
 | Issue created from a template | Todo | template |
+| Issue claimed (also sets Worked by) | In Progress | `make claim` ([tooling](#tooling)) |
 | PR into `dev` opened, reopened, or switched between draft and ready (from Todo only) | In Progress | `pr-status` job |
 | PR into `dev` merged (never moves Done back; a body edit after the merge moves nothing) | On dev | `pr-status` job |
 | PR into `dev` closed without merge (from In Progress only, unless another open PR still names the issue) | Todo | `pr-status` job |
@@ -46,15 +48,22 @@ PR body do not. A PR whose body was edited after its merge supplies nothing and 
 warning in the job summary; so is a PR number that GitHub does not know. The first release
 without a previous `v*` tag uses the full history.
 
+The summary also warns about an issue that a merged PR of the release names but that is still
+Todo or In Progress, and about a range without release PR merge commits (squash or rebase
+merge). Neither changes a status: check those issues by hand. Each release has its own run
+queue, so a waiting run is not replaced by the run of another release.
+
 The author of the release PR (base `main`, head `dev`) may add a line `Keep-open: #n, #m` to its
-body; those issues stay as they are. `Keep-open` lines in any other PR are ignored. Write
+body; those issues stay as they are. They remain On dev, also after later releases, until
+someone sets them by hand or a later release has a new PR into `dev` that names them.
+`Keep-open` lines in any other PR are ignored. Write
 `Refs #n` in the release body, not `Closes #n`: GitHub closes issues named by closing keywords
 when a PR merges into `main`, which skips the `Keep-open` line.
 
 `workflow_dispatch` on `project-status` runs the release step by hand, only from `main` or `dev`.
 With `dry_run` (default `true`) it prints the planned changes to the job summary and writes
 nothing. The optional `tag` input picks the release (default: newest `v*` tag) and must look like
-`vX.Y.Z`.
+`vX.Y.Z`. The tagged commit must be on `main`.
 
 **Security.** `PROJECT_TOKEN` is a classic PAT (see below). It acts with the full rights of its
 account: every repository and every project the token owner can reach. That is broad, so the environment restriction
@@ -120,6 +129,37 @@ open PRs into `dev`) abort the run with an error instead of being cut off.
 Board items whose content the project token cannot read (no repository access to the issue) are
 skipped and counted in the job summary; the workflow changes nothing for them. A classic PAT with
 the `repo` scope reads this repository's issues, so a non-zero count points to a token problem.
+
+## Tooling
+
+Run these in a checkout of this repository with your own `gh` login (scopes `repo` and `project`).
+Code and tests: `scripts/workflow/`.
+
+| Command | What it does | Writes |
+|---|---|---|
+| `make claim ISSUE=<n>` | Claim before working: branch `<type>/issue-<n>-<slug>` with one empty commit on `dev`, assignee, Status In Progress, Worked by, draft PR into `dev` with `Refs #<n>` | yes |
+| `make board` | Open items of this repository per status, with priority, assignee, Worked by and PR; flags `STALE` (PR without update for `CLAIM_STALE_HOURS`, default 48), `DOUBLE`, `NO-PR` | no |
+| `make status-check` | Compares the board with issues and PRs; fails on drift | no |
+| `make pr [PR=<n>]` | Marks the draft PR of the current branch into `dev` ready, then pushes | yes |
+
+**Claim.** It refuses, and writes nothing, when the issue is closed or `human-only`, assigned to
+somebody else, named by an open PR into `dev`, already has an `issue-<n>` branch, is On dev or Done
+on the board, or is In Progress without your assignment. The open PR and branch checks also apply to
+your own login, because parallel agents share it. Options: `DRY_RUN=1` (check and print the plan),
+`WORKED_BY=human` (default `agent`), `FOLLOW_UP=1` (further work on an On dev or Done issue). If a
+step fails, the earlier steps are undone; what cannot be undone is printed. The push runs the
+pre-push hook, so it takes a while and needs a set-up checkout. Priority messages are hints and
+never block.
+
+**Status check.** Drift: an open issue that is not on the board or has no status; Todo with an open
+PR; Todo or In Progress with a merged PR into `dev` and no open one; open but Done; closed but not
+Done (closed as not planned or duplicate is fine). Missing priority and In Progress without a PR are hints only.
+
+**Ready for review.** `make pr` refuses on `main`, `dev`, uncommitted changes, a branch without file
+changes, a PR that is not into `dev` or names no issue, a Handoff section still holding the claim
+text, and a title that fails commitlint. It marks the PR ready before the push, so that no run for a
+draft can block it, and turns it back into a draft if the push fails (for example in the pre-push hook).
+Until the push is through, the PR is ready with its old commits: do not merge it in that time.
 
 ## Labels
 

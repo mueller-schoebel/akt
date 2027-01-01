@@ -13,6 +13,10 @@ import { HelpTooltip } from '@components/HelpTooltip'
 import EntityList from '@components/EntityList/EntityList'
 import ticketService from '@shared/services/customer/ticketService'
 import { useYear } from '@shared/context'
+import { useUrlState } from '@shared/hooks'
+import { oneOf } from '@shared/utils/urlState'
+import { CustomerOriginTag } from '@shared/components/CustomerOriginTag'
+import { LateClaimTag } from '@shared/components/LateClaimTag'
 import type { WinningNumberListItem, WinningNumberStatus } from '@shared/types'
 import { translateApiError } from '@shared/utils'
 import {
@@ -37,7 +41,11 @@ export function TicketList() {
   const { t, i18n } = useTranslation('shared')
   const { message } = App.useApp()
   const { currentYear } = useYear()
-  const [status, setStatus] = useState<WinningNumberStatus>('all')
+  const [status, setStatus] = useUrlState<WinningNumberStatus>(
+    'winning_numbers.status',
+    'all',
+    oneOf<WinningNumberStatus>('assigned', 'unassigned')
+  )
   const [reloadCount, setReloadCount] = useState(0)
   const [qrTicket, setQrTicket] = useState<WinningNumberListItem | null>(null)
   const [bulkOpen, setBulkOpen] = useState(false)
@@ -85,9 +93,11 @@ export function TicketList() {
       width: 240,
       render: (_, record) =>
         record.customer_name ? (
-          <Space size={4}>
+          <Space size={4} wrap>
             <Tag color="green">{t('tickets.status.assigned')}</Tag>
             <Text>{record.customer_name}</Text>
+            <CustomerOriginTag origin={record.customer_data_origin} />
+            <LateClaimTag claimedAt={record.late_claimed_at} />
           </Space>
         ) : (
           <Tag>{t('tickets.status.unassigned')}</Tag>

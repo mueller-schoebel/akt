@@ -31,43 +31,42 @@ This document describes the authentication and authorization design for Adventsk
 
 4. Token operations
    - `POST /api/auth/refresh`: authenticated by the refresh cookie **plus** the CSRF header (below).
-     Returns a new access token and **rotates** the refresh cookie; the presented refresh token is
-     revoked in the DB blacklist. Presenting an already-rotated token fails with
-     `auth.token_revoked` (401). Parallel refreshes with one token: exactly one wins. The new pair is minted
-     before the old token is revoked, so a failure while minting never loses the session. Dead cookies (revoked token, deactivated
-     user, unknown principal) are deleted in the 401 response so the SPA stops retrying. Within one tab's
-     lifetime the SPA never re-presents a cookie the server rejected: that replay could land after the grace
-     window (below) and revoke the whole session family (#862). After a failed refresh it decides (`tokenRefresh.ts`):
+     Returns a new access token and **rotates** the refresh cookie; the presented token is revoked in the DB blacklist.
+     Limit: 60/min per client (IPv4 or IPv6 /64) and worker process (the counters are in memory), then 429 `auth.rate_limited`
+     before the refresh token is checked, cookies untouched. Known limit: requests without a refresh cookie count against the
+     same budget, so everyone behind one address shares it. Presenting an already-rotated token fails with `auth.token_revoked`
+     (401). Parallel refreshes with one token: exactly one wins. The new pair is minted before the old token is revoked, so a
+     failure while minting never loses the session. Dead cookies (revoked token, deactivated user, unknown principal) are
+     deleted in the 401 response so the SPA stops retrying. Within one tab's lifetime the SPA never re-presents a cookie the
+     server rejected: that replay could land after the grace window (below) and revoke the whole session family (#862). After a
+     failed refresh it decides (`tokenRefresh.ts`):
      - 401 `auth.token_revoked` or `auth.csrf_invalid` and the CSRF cookie now **differs** from the one sent
        (another tab rotated the cookies): retry once with the new cookie.
      - 401 `auth.token_revoked` and the CSRF cookie is **kept and unchanged** (grace-window race whose winner
        cookie has not reached this tab yet, e.g. without Web Locks): poll the cookie for up to 1 s (one hard
        timer, so a throttled background tab cannot hold the cross-tab lock longer).
        If it changes, retry with it. If it stays the same, the failure is transient: the session is **not**
-       ended (no client logout, no `POST /logout`) and the triggering request fails with its 401. The SPA
-       remembers that cookie as rejected (with a timestamp): later refreshes with the same cookie fail at
-       once **without a request** until the cookie changes (another tab's rotation, a new login). If it is
-       still unchanged more than 15 s after the rejection (default grace window 10 s + 5 s buffer), the
-       rotation never reached this browser and the session is lost here: the SPA ends it **locally**. It
-       deletes the JS-readable CSRF cookie and the in-memory access token, so no `POST /logout` is sent and a
+       ended (no client logout, no `POST /logout`) and the triggering request fails with its 401. The SPA remembers that cookie
+       as rejected (with a timestamp): later refreshes with the same cookie fail at once **without a request** until the cookie
+       changes (another tab's rotation, a new login). If it is still unchanged more than 15 s after the rejection (default grace
+       window 10 s + 5 s buffer), the rotation never reached this browser and the session is lost here: the SPA ends it
+       **locally**. It deletes the JS-readable CSRF cookie and the in-memory access token, so no `POST /logout` is sent and a
        reload does not restore (and re-send) it. If the cookie is deleted while the SPA waits, the session is dead.
      - Hard limit: one retry per refresh. A failed retry goes through the same rules, without another
        request (cookie kept: transient; cookie deleted or other codes: dead).
-     - Session restore after a reload that ends transient: the SPA starts logged out locally, without
-       `POST /logout`. The next reload or login starts over. A user-triggered refresh (after a password
-       change) ends the session only if it is dead, and then locally (see below).
+     - Session restore after a reload that ends transient (also a 429): the SPA starts logged out locally (login screen),
+       without `POST /logout`. The next reload or login starts over. A user-triggered refresh (after a password change) ends the
+       session only if it is dead, and then locally (see below).
      - Anything else ends the session at once: a deleted cookie, other 401 codes (including
        `auth.session_expired`), or `auth.csrf_invalid` with an unchanged cookie (the server never clears
-       cookies on it, so waiting could loop forever). Network errors and 5xx are not retried and keep the session.
-     - A refresh that proves the session dead ends it **locally only**, never with `POST /logout` (#1039).
-       Either the server ended the family and deleted the cookies (`auth.session_expired`, a revoked family,
-       an inactive/unknown principal), so there is nothing left to revoke; or it kept the cookies
-       (`auth.csrf_invalid`, an expired/invalid/missing refresh token), and then the family may still be alive
-       in other tabs (logout runs outside the cross-tab lock, so another tab's rotation can make its CSRF
-       header valid) and a logout request would revoke it for all of them. Trade-off: kept cookies are not
-       deleted by a logout response; the next reload's restore fails the same way and starts logged out
-       (a `jwt.csrf_invalid`/`jwt.token_*` log line; no reuse alarm, because these checks fail before the
-       blocklist check).
+       cookies on it, so waiting could loop forever). Network errors, 429 and 5xx are not retried and keep the session.
+     - A refresh that proves the session dead ends it **locally only**, never with `POST /logout` (#1039). Either the server
+       ended the family and deleted the cookies (`auth.session_expired`, a revoked family, an inactive/unknown principal), so
+       there is nothing left to revoke; or it kept the cookies (`auth.csrf_invalid`, an expired/invalid/missing refresh token),
+       and then the family may still be alive in other tabs (logout runs outside the cross-tab lock, so another tab's rotation
+       can make its CSRF header valid) and a logout request would revoke it for all of them. Trade-off: kept cookies are not
+       deleted by a logout response; the next reload's restore fails the same way and starts logged out (a
+       `jwt.csrf_invalid`/`jwt.token_*` log line; no reuse alarm, because these checks fail before the blocklist check).
        The rejected-cookie state (module state in `refreshRace.ts`) does not survive a reload either, so a reload
        with a kept cookie tries the refresh once more (the known per-tab-lifetime limit below, not a new regression).
    - Session family and reuse detection (AT-326): every login/register/demo start mints a family id
@@ -95,16 +94,15 @@ This document describes the authentication and authorization design for Adventsk
        within the 15 s, or another tab that never saw the rejection, can send the rejected cookie once more
        (inside the grace window harmless, after it the family is revoked). The 15 s assume the default
        grace window; with a larger `AUTH_REFRESH_REUSE_GRACE` the SPA gives up locally earlier than the server.
-     - **Absolute session lifetime** (`AUTH_SESSION_MAX_AGE`, env in seconds, default 30 days): measured from
-       `auth_time`, never extended by rotation. A refresh beyond it is rejected with 401
-       `auth.session_expired` (presented token revoked, cookies deleted); the SPA ends the session without retry.
-       Customer-portal sessions have their own cap, `CUSTOMER_SESSION_MAX_AGE` (env in seconds, default 30 days,
-       #996), so neither setting changes the other principal type. For both caps a non-integer or `<= 0` value
-       is ignored with a warning and the default applies (a 0 cap would end every session at the first refresh).
-     - Log events (structured JSON, field `event`, no PII, only `jti` and `family_id`):
-       `jwt.refresh_reuse` (WARNING, once per incident, family just revoked: **alert on this**),
-       `jwt.refresh_reuse_blocked` (WARNING, replay into an already revoked family),
-       `jwt.refresh_race` (INFO, grace-window replay, expected occasionally),
+     - **Absolute session lifetime** (`AUTH_SESSION_MAX_AGE`, env in seconds, default 30 days): measured from `auth_time`, never
+       extended by rotation. A refresh beyond it is rejected with 401 `auth.session_expired` (presented token revoked, cookies
+       deleted); the SPA ends the session without retry. Customer-portal sessions have their own cap, `CUSTOMER_SESSION_MAX_AGE`
+       (env in seconds, default 30 days, #996), so neither setting changes the other principal type. For both caps a non-integer
+       or `<= 0` value is ignored with a warning and the default applies (a 0 cap would end every session at the first refresh).
+     - Log events (structured JSON, field `event`, no account data, only `jti`, `family_id` and `client_ip`):
+       `jwt.refresh_reuse` (WARNING, once per incident, family just revoked: **alert on this**), `jwt.refresh_reuse_blocked`
+       (WARNING, replay into an already revoked family), `jwt.refresh_race` (INFO, grace-window replay, expected occasionally),
+       `jwt.refresh_rate_limited` (WARNING, limit above, once per client, minute and worker; `client_ip` only),
        `jwt.session_expired` (INFO, cap reached). Alert rule: any `event="jwt.refresh_reuse"` line.
    - `POST /api/auth/logout` (sent by the SPA only when the user logs out): revokes the refresh cookie's token (and the access token, if sent) and
      their session family (`fid`), so earlier access tokens of the same session (other tabs, pre-rotation
@@ -116,8 +114,10 @@ This document describes the authentication and authorization design for Adventsk
      differs from the cookie's, only the access token is revoked. If the logout request fails (network/5xx), the
      SPA signs out locally and warns that the session may be restored on reload.
    - `PUT /api/auth/profile` (email and/or password change) requires `current_password` in the body
-     (re-authentication). Missing or wrong: 401 `auth.invalid_credentials`, nothing changes. A leaked access
-     token alone must not be able to change the credentials, because a password change re-issues a refresh cookie.
+     (re-authentication). Missing: 400 `auth.reauth_required`; wrong or not a string: 403 `auth.reauth_invalid`;
+     nothing changes. Org users only: other tokens get 400 `auth.customer_profile_unsupported` (customer account)
+     or `auth.super_admin_profile_unsupported`. A leaked access token alone must not be able to change the
+     credentials, because a password change re-issues a refresh cookie.
      Rate-limited like login (5 per 15 minutes), keyed per principal (principal type, organization and id)
      rather than per IP; 429 when exceeded. Every request counts on entry, successful or not, so parallel
      guesses cannot all pass the check while bcrypt runs. Trade-off: a stolen access token can spend the
@@ -125,17 +125,17 @@ This document describes the authentication and authorization design for Adventsk
      per Gunicorn worker and resets on restart (shared storage: follow-up, #863).
      Email and password change in one transaction (`own_credentials_service.update_own_credentials`): if any
      step fails, validation or database, nothing is applied (no new email next to the old password, no
-     `token_version` bump). An email taken concurrently (unique constraint `uq_user_org_email` at commit)
-     is reported as `user.email_exists` (409; the pre-check answers 400 with the same code).
+     `token_version` bump). A taken email is 409 `user.email_exists` (pre-check and unique constraint
+     `uq_user_org_email` at commit), a malformed one 400 `user.email_invalid`.
      An admin cannot change their own password or email through the user-management endpoints
      (`POST /users/<own id>/reset-password`, `PUT /users/<own id>` with a changed email): 400
-     `user.self_credentials_via_profile`. Both sides of that email comparison are normalized, so an
-     unnormalized stored email (legacy or seed data) does not block an admin's own role or status edit.
+     `user.self_credentials_via_profile`; a malformed new email is refused first. Both sides of that email
+     comparison are normalized, so an unnormalized stored email does not block an admin's own role or status edit.
    - Admin-privilege actions on other accounts (#868) also need the calling admin's `current_password`:
      `POST /users` with role `admin`, `PUT /users/<id>` that changes a non-admin's role to `admin` or an
-     admin's (normalized) email, and `POST /users/<id>/reset-password` on an admin. Unchanged values never ask
-     for it. Missing: 400 `auth.reauth_required`; wrong: 403 `auth.reauth_invalid` (not 401, which the SPA would
-     answer with a token refresh and a replay). These routes share the profile's rate-limit bucket (scope
+     admin's (normalized) email, and every `POST /users/<id>/reset-password` (audit actions
+     `reset_admin_password`, `reset_user_password`). Unchanged values never ask for it. Missing: 400
+     `auth.reauth_required`; wrong: 403 `auth.reauth_invalid` (never 401, the SPA's refresh signal). These routes share the profile's rate-limit bucket (scope
      `reauth`, same key); only requests that carry `current_password` count, so ordinary user management is not
      throttled. Limiter and verifier read `current_password` through one helper
      (`reauth_rate_limit.submitted_current_password`): a non-JSON body counts as "no password", and a non-string
@@ -148,21 +148,23 @@ This document describes the authentication and authorization design for Adventsk
      Since #991 the same re-auth also covers `PUT /users/<id>` that demotes an admin, deactivates an active
      admin or reactivates a deactivated one, `DELETE /users/<id>` of an admin (password in the JSON body), and
      `PUT /users/<id>/permissions` when the list grants anything the user does not hold yet (audit actions
-     `demote_admin`, `deactivate_admin`, `reactivate_admin`, `delete_admin`, `grant_permissions`). The routes
-     lock the target row (and, for a removal, the admin rows) before deciding which actions need re-auth, so
-     the decision never rests on an older snapshot. On the user-management routes only a wrong or malformed
+     `demote_admin`, `deactivate_admin`, `reactivate_admin`, `delete_admin`, `grant_permissions`). A missing
+     password and a weak new password are refused first. Then the routes lock the org's active admin rows (if the
+     change needs re-auth) and the target row, decide on them which actions need re-auth, and compare the password. On the user-management routes only a wrong or malformed
      password (403 `auth.reauth_invalid`) counts toward the shared 15-minute budget; a second limit
      (`10 per minute`, scope `reauth-burst`) counts every password-carrying request on entry, which keeps
      parallel guesses bounded (#867). `PUT /profile` still counts every request on entry. `is_active` must be
-     a JSON boolean (`user.invalid_is_active`). Scope / non-goals: revoking permissions, deactivating or
-     deleting a non-admin and password resets of non-admins need no re-authentication. The rate limiter is
-     in-memory per Gunicorn worker and resets on restart (#863).
+     a JSON boolean (`user.invalid_is_active`). Scope / non-goals: revoking permissions and deactivating or
+     deleting a non-admin need no re-authentication. Deactivating or reactivating a non-admin is still recorded as
+     `audit.admin_privileged_action` (actions `deactivate_user`, `reactivate_user`), as is deleting one through the API (`delete_user`); an unchanged value is not.
    - Admin lockout guard (#991): an admin cannot demote or deactivate their own account (400
      `user.self_lockout`, checked before re-auth; resending unchanged values passes), and the last active admin
      of an organization can never be demoted, deactivated or deleted (400 `user.last_admin`, also for the CLI
      delete). The check runs in the writing transaction: `admin_lockout_guard.lock_target_for_change` locks the
-     org's active admin rows (`SELECT ... FOR UPDATE`) and re-checks that the acting admin is still one
+     org's active admin rows, always before a single user row, and re-checks that the acting admin is still one
      (otherwise 403 `auth.admin_required`), so two admins removing each other at once leave one admin.
+     Password resets, permission changes and creating an admin lock the same way until the commit; `PUT /profile`
+     locks only the own row. Locks (`user_row_locks`) wait at most `DB_LOCK_TIMEOUT_MS`, then 409 `user.busy`.
    - CSRF (double submit): login/refresh also set a JS-readable `csrf_refresh_token` cookie (`Path=/`);
      the client echoes it in `X-CSRF-TOKEN`. The header must equal the `csrf` claim inside the signed
      refresh token (`JWT_COOKIE_CSRF_PROTECT`). Access-token requests use a header, so they are not CSRF-able.

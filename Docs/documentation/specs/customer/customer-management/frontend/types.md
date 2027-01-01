@@ -13,6 +13,7 @@ export interface Customer {
   city: string | null
   postal_code: string | null
   notes: string | null
+  data_origin: 'organizer' | 'customer' | null // who created the customer (#176); null = unknown
   created_at: string
   updated_at: string
   winning_numbers: WinningNumber[]
@@ -28,6 +29,7 @@ export interface WinningNumber {
   number: number
   year: number
   created_at: string
+  late_claimed_at: string | null // claimed in the PWA after the year's draw (#85)
 }
 ```
 

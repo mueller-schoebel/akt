@@ -18,7 +18,7 @@ Overview of the automated security scans, their thresholds, exceptions and open 
 | a11y smoke (axe-core, AT-304) | `tests.yml` job `e2e-tests` | as `security-checks` | yes, via ratchet `a11y_violations` | no new serious/critical rule violation; minor/moderate reported only |
 | Semgrep (tenant isolation rules, AT-351) | `pr-dev-checks.yml` job `backend` (`make lint-semgrep`) | PR to dev | yes, via ratchet `semgrep_tenant_findings` | no new finding of a `tenant-*` rule |
 
-Weekly trend report (AT-304): `trend-report.yml` collects coverage, eslint warnings, ratchet values, npm audit / pip-audit / Bandit / Trivy counts and a11y counts with deltas, see [trend report](../../devops/github-actions/ratchets/trend-report.md).
+Weekly trend report (AT-304): `trend-report.yml` collects coverage, eslint warnings, ratchet values and a11y counts with deltas, see [trend report](../../devops/github-actions/ratchets/trend-report.md).
 
 ## Semgrep tenant-isolation rules (AT-351)
 
@@ -61,7 +61,7 @@ No silent suppression. Every exception carries a reason, a ticket and a review d
 
 - **Bandit:** inline `# nosec Bxxx` plus a comment with reason and `review YYYY-MM-DD (AT-250)`. Current entries (review 2027-04-15): B106 in `core/shared/utils/cleanup.py` (token kind, not a credential), B311 in `tombola/draw/domain/draw_algorithm.py` (seeded `Random` is test-only, production uses `SystemRandom`), B405 in `membership/donator/domain/logo_validation.py` (exception type only; parsing uses `defusedxml`).
 - **gitleaks:** `[[allowlists]]` entries in `.gitleaks.toml` with `description` and review date. Prefer narrow `paths` + `targetRules`. A real leaked secret must be rotated first; only then add a fingerprint ignore.
-- **pip-audit / npm audit:** `--ignore-vuln` only with an inline `expires YYYY-MM-DD, Ticket #<n>` comment. Current entry (expires 2027-01-31, #1162 im alten Repo): `CVE-2026-137940` (Pillow 13.0.0, no fixed version yet), set in `tests.yml` and `security-scans.yml`. The crash needs an `ImageMath` divide or modulo; the backend never uses `ImageMath`, and Pillow's own GIF writer uses it without either operation.
+- **pip-audit / npm audit:** `--ignore-vuln` only with an inline `expires YYYY-MM-DD, Ticket #<n>` comment (for a private ticket `Refs mueller-schoebel/akt-audits#<n>`). Current entries, both set in `tests.yml` and `security-scans.yml`: (1) (expires 2027-01-31, #1162 im alten Repo): `CVE-2026-137940` (Pillow 13.0.0, no fixed version yet). The crash needs an `ImageMath` divide or modulo; the backend never uses `ImageMath`, and Pillow's own GIF writer uses it without either operation. (2) (expires 2027-01-31, Refs mueller-schoebel/akt-audits#127): `GHSA-g75f-g53v-794x` (bleach 6.4.0, no fixed version). Only `linkify(parse_email=True)` is affected; the backend calls only `bleach.clean()` (`core/shared/utils/sanitization.py`).
 
 ## Decisions (Vorschlag - von Max zu bestaetigen)
 

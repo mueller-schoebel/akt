@@ -14,7 +14,12 @@ export interface WinningNumber {
   number: number
   year: number
   created_at: string
+  /** When the ticket was claimed after its year's draw (UTC with offset), else null. */
+  late_claimed_at: string | null
 }
+
+/** Who created a customer: the organizer, or the customer through the app. */
+export type CustomerDataOrigin = 'organizer' | 'customer'
 
 /** Ticket assignment status filter for the admin ticket list. */
 export type WinningNumberStatus = 'all' | 'assigned' | 'unassigned'
@@ -30,6 +35,8 @@ export interface WinningNumberListItem extends WinningNumber {
   claim_url: string
   /** Linked customer's full name, null for a blank ticket. */
   customer_name: string | null
+  /** Who created the linked customer; null if unknown or a blank ticket. */
+  customer_data_origin: CustomerDataOrigin | null
 }
 
 /**
@@ -59,6 +66,8 @@ export interface Customer {
   city?: string | null
   postal_code?: string | null
   notes?: string | null
+  /** Who created the customer; null if unknown (older records). */
+  data_origin?: CustomerDataOrigin | null
   winning_numbers: WinningNumber[]
   created_at: string
   updated_at: string

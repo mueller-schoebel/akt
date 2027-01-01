@@ -193,5 +193,8 @@ org_data_deletion_response = customer_account_ns.model(
                 "(a prize history exists and must be retained, GDPR Art. 17(3)(b))"
             )
         ),
+        "account_deleted": fields.Boolean(
+            description="True if the login was deleted too (no other org uses it)"
+        ),
     },
 )

@@ -18,6 +18,8 @@ Refs #<!-- issue number -->
 
 <!-- Which commands did you run, and what was the result? e.g. `make test`, `make lint`, `make agent-run TARGET=...` -->
 
+Report every gate as pass or fail and paste the relevant output for failures. Name gates you skipped or did not run, and why. Tick a box only if the gate really passed.
+
 - [ ] `make lint` passes
 - [ ] `make test` passes (new behaviour and bug fixes have tests)
 - [ ] Documentation updated where behaviour, setup or contributor workflow changed
@@ -28,6 +30,12 @@ Refs #<!-- issue number -->
 - [ ] Backend / frontend DoD reviewed (if affected)
 - [ ] Security DoD reviewed: no secrets, validated inputs, auth checked (if affected)
 - [ ] PR and release DoD ([DOD-pr-release](Docs/dods/DOD-pr-release.md)) reviewed
+
+## AI involvement
+
+- **Written by an agent** (code, tests, docs, PR text; or "none"):
+- **Checked by a human** (what exactly; or "nothing yet"):
+- **Gates, thresholds or rules loosened** (what and why; or "none"):
 
 ## Open risks and known limitations
 

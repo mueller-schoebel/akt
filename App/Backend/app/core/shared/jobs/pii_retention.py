@@ -15,7 +15,7 @@ logger = logging.getLogger(__name__)
 
 
 def run_purge_stale_pii(app: Flask) -> None:
-    """Purge every org's expired address_snapshot/pending_contact_change data.
+    """Purge every org's expired address snapshots and change proposals.
 
     Args:
         app: The Flask application (needed for an app context — this runs

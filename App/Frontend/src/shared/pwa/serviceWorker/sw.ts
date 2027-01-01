@@ -21,6 +21,7 @@ interface SwFetchEvent extends SwExtendableEvent {
 }
 interface SwMessageEvent extends SwExtendableEvent {
   data: unknown
+  origin: string
 }
 interface SwGlobal {
   location: Location
@@ -63,6 +64,7 @@ sw.addEventListener('activate', (event) => {
 })
 
 sw.addEventListener('message', (event) => {
+  if (event.origin !== sw.location.origin) return
   if ((event.data as { type?: string } | null)?.type === 'SKIP_WAITING') void sw.skipWaiting()
 })
 

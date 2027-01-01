@@ -9,15 +9,19 @@ through the same helper (``submitted_current_password``), so a request the
 limiter lets through uncounted can never reach a password check.
 """
 
-from flask import Response, current_app, jsonify, request
+from flask import Response, current_app, request
 from flask_jwt_extended import get_jwt
 from flask_limiter import RequestLimit
 
 from app import limiter
 from app.core.config.constants import LOG_EVENT_AUDIT_REAUTH_RATE_LIMITED
 from app.core.shared.exceptions import InvalidTypeError
+from app.features.membership.auth.api.rate_limited_response import (
+    rate_limited_response,
+)
 from app.features.membership.auth.domain.admin_reauth import (
     reject_invalid_reauth,
+    reject_missing_reauth,
     verify_admin_reauth,
 )
 from app.features.membership.auth.domain.security_log_fields import principal_type_of
@@ -85,8 +89,10 @@ def carries_no_current_password() -> bool:
         return False
 
 
-def require_admin_reauth(caller: User, *, actions: list[str], target_id: int | None) -> None:
-    """Verify the caller's current password when ``actions`` is non-empty (#868).
+def require_submitted_password(caller: User, *, actions: list[str], target_id: int | None) -> str | None:
+    """Return the submitted ``current_password``, refusing a missing or malformed one if ``actions`` need it.
+
+    Does not compare the password, so routes call it before they lock any row.
 
     Args:
         caller: The admin making the request.
@@ -95,22 +101,32 @@ def require_admin_reauth(caller: User, *, actions: list[str], target_id: int | N
 
     Raises:
         ValidationError: ``auth.reauth_required`` if no password was sent.
-        PermissionError: ``auth.reauth_invalid`` if it is wrong or not a string.
+        PermissionError: ``auth.reauth_invalid`` if it is not a string.
     """
     if not actions:
-        return
+        return None
     try:
         current_password = submitted_current_password()
     except InvalidTypeError:
         reject_invalid_reauth(caller, actions=actions, target_id=target_id)
-    verify_admin_reauth(caller, current_password, actions=actions, target_id=target_id)
+    if current_password is None:
+        reject_missing_reauth(caller, actions=actions, target_id=target_id)
+    return current_password
 
 
-def log_reauth_rate_limited(_limit: RequestLimit) -> Response:
+def require_admin_reauth(caller: User, *, actions: list[str], target_id: int | None) -> None:
+    """Verify the caller's current password when ``actions`` is non-empty (#868).
+
+    Takes the arguments of ``require_submitted_password`` and raises the same
+    errors, plus ``auth.reauth_invalid`` for a wrong password.
+    """
+    if actions:
+        current_password = require_submitted_password(caller, actions=actions, target_id=target_id)
+        verify_admin_reauth(caller, current_password, actions=actions, target_id=target_id)
+
+
+def log_reauth_rate_limited(limit: RequestLimit) -> Response:
     """Audit-log a breach of the shared budget (ids only) and answer 429 ``auth.rate_limited``.
-
-    The error code lets the SPA show a translated message instead of a raw
-    limiter text, without changing how other routes' 429s are rendered.
 
     Returns:
         The 429 JSON response.
@@ -126,9 +142,7 @@ def log_reauth_rate_limited(_limit: RequestLimit) -> Response:
             "method": request.method,
         },
     )
-    response = jsonify(dict(error="Too many attempts", error_code="auth.rate_limited"))  # noqa: C408 - keyword form for the error_code parity check
-    response.status_code = 429
-    return response
+    return rate_limited_response(limit)
 
 
 def is_wrong_reauth(response: Response) -> bool:

@@ -19,6 +19,7 @@ import uuid
 from pathlib import Path
 
 import psycopg2
+import pytest
 
 MAINTENANCE_DATABASE_URL = os.getenv(
     "MAINTENANCE_DATABASE_URL",
@@ -61,6 +62,9 @@ def _drop_database(db_name: str) -> None:
 class TestDefaultBindMigrationCli:
     """Proves the real `flask db upgrade default@head` CLI path succeeds end-to-end."""
 
+    # Above the 60 s of the subprocess: a slow migration then fails this test instead of
+    # ending the whole pytest-xdist worker (issue #100).
+    @pytest.mark.timeout(120)
     def test_flask_db_upgrade_default_head_succeeds_on_fresh_database(self):
         """Test that `flask db upgrade default@head` applies cleanly to an empty database.
 

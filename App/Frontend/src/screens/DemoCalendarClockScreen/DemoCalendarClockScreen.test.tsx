@@ -8,8 +8,9 @@ import { http, HttpResponse } from 'msw'
 import { server } from '@/tests/mswServer'
 import { DemoCalendarClockScreen } from './DemoCalendarClockScreen'
 
+// The year selector shows another year on purpose: the clock must ignore it.
 vi.mock('@shared/context', () => ({
-  useYear: () => ({ currentYear: 2026, setYear: vi.fn(), isLoading: false }),
+  useYear: () => ({ currentYear: 1999, setYear: vi.fn(), isLoading: false }),
 }))
 
 /**
@@ -34,7 +35,8 @@ const CLOCK_URL = '*/api/admin/customer-portal/calendar-clock'
  * lookup of that day would fail on the matching real date. The "marks the real
  * current day" test relies on this being 7 December.
  */
-const PINNED_NOW = new Date(2026, 11, 7, 12)
+const YEAR = new Date().getFullYear()
+const PINNED_NOW = new Date(YEAR, 11, 7, 12)
 
 describe('DemoCalendarClockScreen', () => {
   beforeEach(() => {
@@ -48,7 +50,7 @@ describe('DemoCalendarClockScreen', () => {
   it('shows the currently stored simulated day', async () => {
     server.use(
       http.get('*/api/admin/customer-portal/calendar-clock', () =>
-        HttpResponse.json({ simulated_date: '2026-12-10' })
+        HttpResponse.json({ simulated_date: `${YEAR}-12-10` })
       )
     )
 
@@ -64,7 +66,7 @@ describe('DemoCalendarClockScreen', () => {
       'aria-pressed',
       'false'
     )
-    expect(screen.getByRole('heading', { name: '10. Dezember 2026' })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: `10. Dezember ${YEAR}` })).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Auf echtes Datum zurücksetzen' })).toBeEnabled()
   })
 
@@ -85,6 +87,22 @@ describe('DemoCalendarClockScreen', () => {
     expect(screen.getByText(/Betrifft nur diese Demo-Organisation/)).toBeInTheDocument()
   })
 
+  it('shows the full stored date and selects no day when it is outside this December', async () => {
+    server.use(
+      http.get(CLOCK_URL, () => HttpResponse.json({ simulated_date: `${YEAR - 1}-11-10` }))
+    )
+
+    render(<DemoCalendarClockScreen />, { wrapper: TestWrapper })
+
+    expect(
+      await screen.findByRole('heading', { name: `10. November ${YEAR - 1}` })
+    ).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: '10. Dezember' })).toHaveAttribute(
+      'aria-pressed',
+      'false'
+    )
+  })
+
   it('saves the new simulated date as soon as a day is selected', async () => {
     let capturedBody: { simulated_date: string | null } | null = null
     server.use(
@@ -93,20 +111,20 @@ describe('DemoCalendarClockScreen', () => {
       ),
       http.put('*/api/admin/customer-portal/calendar-clock', async ({ request }) => {
         capturedBody = (await request.json()) as typeof capturedBody
-        return HttpResponse.json({ simulated_date: '2026-12-15' })
+        return HttpResponse.json({ simulated_date: `${YEAR}-12-15` })
       })
     )
 
     render(<DemoCalendarClockScreen />, { wrapper: TestWrapper })
 
     await waitFor(() => {
-      expect(screen.getByRole('button', { name: '15. Dezember' })).toBeInTheDocument()
+      expect(screen.getByRole('button', { name: '15. Dezember' })).toBeEnabled()
     })
 
     fireEvent.click(screen.getByRole('button', { name: '15. Dezember' }))
 
     await waitFor(() => {
-      expect(capturedBody).toEqual({ simulated_date: '2026-12-15' })
+      expect(capturedBody).toEqual({ simulated_date: `${YEAR}-12-15` })
     })
     await waitFor(() => {
       expect(screen.getByRole('button', { name: '15. Dezember' })).toHaveAttribute(
@@ -119,7 +137,7 @@ describe('DemoCalendarClockScreen', () => {
 
   it('shows a translated error and keeps the previous state when saving fails', async () => {
     server.use(
-      http.get(CLOCK_URL, () => HttpResponse.json({ simulated_date: '2026-12-10' })),
+      http.get(CLOCK_URL, () => HttpResponse.json({ simulated_date: `${YEAR}-12-10` })),
       http.put(CLOCK_URL, () =>
         HttpResponse.json({ error_code: 'validation_error' }, { status: 400 })
       )
@@ -162,7 +180,7 @@ describe('DemoCalendarClockScreen', () => {
     expect(
       await screen.findByRole('button', { name: '7. Dezember, heutiges echtes Datum' })
     ).toBeInTheDocument()
-    expect(screen.getByText('7. Dezember 2026')).toBeInTheDocument()
+    expect(screen.getByText(`7. Dezember ${YEAR}`)).toBeInTheDocument()
     expect(screen.getByText('Gestrichelt umrandet: heutiges echtes Datum')).toBeInTheDocument()
   })
 
@@ -170,7 +188,7 @@ describe('DemoCalendarClockScreen', () => {
     let capturedBody: { simulated_date: string | null } | null = null
     server.use(
       http.get('*/api/admin/customer-portal/calendar-clock', () =>
-        HttpResponse.json({ simulated_date: '2026-12-10' })
+        HttpResponse.json({ simulated_date: `${YEAR}-12-10` })
       ),
       http.put('*/api/admin/customer-portal/calendar-clock', async ({ request }) => {
         capturedBody = (await request.json()) as typeof capturedBody
@@ -181,9 +199,7 @@ describe('DemoCalendarClockScreen', () => {
     render(<DemoCalendarClockScreen />, { wrapper: TestWrapper })
 
     await waitFor(() => {
-      expect(
-        screen.getByRole('button', { name: 'Auf echtes Datum zurücksetzen' })
-      ).toBeInTheDocument()
+      expect(screen.getByRole('button', { name: 'Auf echtes Datum zurücksetzen' })).toBeEnabled()
     })
 
     fireEvent.click(screen.getByRole('button', { name: 'Auf echtes Datum zurücksetzen' }))
@@ -191,6 +207,6 @@ describe('DemoCalendarClockScreen', () => {
     await waitFor(() => {
       expect(capturedBody).toEqual({ simulated_date: null })
     })
-    expect(screen.getByText('Es wird das echte Datum verwendet.')).toBeInTheDocument()
+    expect(await screen.findByText('Es wird das echte Datum verwendet.')).toBeInTheDocument()
   })
 })

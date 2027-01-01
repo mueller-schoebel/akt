@@ -6,7 +6,7 @@ import { getAccessToken, setAccessToken } from '@shared/services/auth/tokenStore
 import { getRefreshCsrfToken } from '@shared/services/auth/csrfTokenService'
 import { isSessionDead, refreshAccessToken } from './tokenRefresh'
 
-const BASE = 'http://localhost'
+const BASE = window.location.origin
 
 /**
  * Settles a refresh while fake time runs, so the up-to-1 s cookie wait costs no real time.
@@ -324,6 +324,32 @@ describe('refreshAccessToken', () => {
     expect(error).toMatchObject({ response: { status: 401 } })
     expect(isSessionDead(error)).toBe(true)
     expect(calls).toBe(1)
+  })
+
+  it('keeps the session on a 429 and does not retry by itself', async () => {
+    setAccessToken('current')
+    setCsrfCookie('rate-limited')
+    let calls = 0
+    server.use(
+      http.post('*/api/auth/refresh', () => {
+        calls += 1
+        return HttpResponse.json(
+          { error: 'Too many attempts', error_code: 'auth.rate_limited' },
+          { status: 429 }
+        )
+      })
+    )
+
+    const error = await refreshAccessToken(BASE).catch((e: unknown) => e)
+    expect(error).toMatchObject({ response: { status: 429 } })
+    expect(isSessionDead(error)).toBe(false)
+    expect(calls).toBe(1)
+    expect(getAccessToken()).toBe('current')
+    expect(getRefreshCsrfToken()).toBe('rate-limited')
+
+    // The cookie is not remembered as rejected: the next refresh sends it again and succeeds.
+    server.use(http.post('*/api/auth/refresh', () => HttpResponse.json({ access_token: 'fresh' })))
+    await expect(refreshAccessToken(BASE)).resolves.toBe('fresh')
   })
 
   it('does not retry when the server deleted the cookies (family revoked / dead session)', async () => {

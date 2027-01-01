@@ -1,11 +1,11 @@
 name: Weekly Trend Report
 
 # AT-304: collects quality metrics that other workflows already produce
-# (coverage, eslint warnings, ratchet values, scanner finding counts, a11y
-# counts) into one JSON + Markdown summary, with deltas against last week's
-# report. Report only: it never fails on a worse value (gating stays with the
-# ratchets in tests.yml / pr-dev-checks.yml). No external services, no
-# secrets; the built-in token only reads artifacts of this repository.
+# (coverage, eslint warnings, ratchet values, a11y counts, job times) into one
+# JSON + Markdown summary, with deltas against last week's report. Report only:
+# it never fails on a worse value (gating stays with the ratchets in tests.yml /
+# pr-dev-checks.yml). No external services, no secrets; the built-in token only
+# reads artifacts of this repository.
 # See Docs/documentation/ops/devops/github-actions/ratchets/trend-report.md.
 
 on:
@@ -27,7 +27,7 @@ jobs:
     timeout-minutes: 15
     permissions:
       contents: read
-      actions: read # download artifacts of earlier runs
+      actions: read # download artifacts and read job times of earlier runs
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -43,7 +43,7 @@ jobs:
 
       - name: Install frontend dependencies
         working-directory: App/Frontend
-        run: npm ci --prefer-offline
+        run: npm ci --prefer-offline --no-audit
 
       - name: Measure eslint warnings
         working-directory: App/Frontend
@@ -53,7 +53,7 @@ jobs:
       # dev or main, this repository (not a fork), and not a pull_request*
       # event (PR output
       # must not feed this job). Sources: tests.yml full suite (nightly
-      # dispatch on dev), security-scans.yml schedule, last week's report.
+      # dispatch on dev), last week's report.
       # Artifacts are parsed as data only (json.loads in trend_report.py); a
       # missing one is shown as "n/a" in the report.
       - name: Download latest metric artifacts
@@ -88,13 +88,27 @@ jobs:
               echo "${name}=run ${meta}" >> inputs/sources.txt
             fi
           }
-          for name in backend-coverage-xml frontend-coverage-summary a11y-report \
-                      npm-audit-dev-report pip-audit-scheduled-report pip-audit-report \
-                      bandit-scheduled-report trivy-report-backend trivy-report-frontend \
-                      trivy-report-customer-pwa trend-report; do
+          for name in backend-coverage-xml frontend-coverage-summary a11y-report trend-report; do
             fetch "$name"
           done
           cat inputs/sources.txt
+
+      # #63: job durations of the last full-suite runs of tests.yml. Nightly
+      # and manual dispatches on dev only (never pull_request output).
+      - name: Collect CI job times
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          runs=$(gh api "repos/${GITHUB_REPOSITORY}/actions/workflows/tests.yml/runs?branch=dev&event=workflow_dispatch&status=success&per_page=5" \
+            --jq '.workflow_runs[].id') || { echo "::warning::could not list tests.yml runs"; runs=""; }
+          for run in $runs; do
+            gh api "repos/${GITHUB_REPOSITORY}/actions/runs/${run}/jobs?per_page=100" \
+              --jq '.jobs[] | select(.conclusion == "success") | {name, conclusion, started_at, completed_at}' \
+              >> inputs/job-times.jsonl || echo "::warning::could not list jobs of run ${run}"
+          done
+          if [ -s inputs/job-times.jsonl ]; then
+            echo "job-times=runs $(echo $runs)" >> inputs/sources.txt
+          fi
 
       - name: Build trend report
         run: |
@@ -105,19 +119,11 @@ jobs:
           opt --coverage-xml inputs/backend-coverage-xml/coverage.xml
           opt --frontend-coverage inputs/frontend-coverage-summary/coverage-summary.json
           opt --a11y-report inputs/a11y-report
-          opt --npm-audit inputs/npm-audit-dev-report/npm-audit.json
-          # Weekly scan of main first; fall back to the last full-suite PR run.
-          pip=inputs/pip-audit-scheduled-report/pip-audit-report.json
-          [ -e "$pip" ] || pip=inputs/pip-audit-report/pip-audit-report.json
-          opt --pip-audit "$pip"
-          opt --bandit-json inputs/bandit-scheduled-report/bandit-report.json
-          for svc in backend frontend customer-pwa; do
-            opt --trivy-json "inputs/trivy-report-${svc}/trivy-${svc}.json"
-          done
+          opt --job-times inputs/job-times.jsonl
           opt --previous inputs/trend-report/trend-report.json
           while IFS= read -r line; do args+=(--source "$line"); done < inputs/sources.txt
           mkdir -p trend
-          python3 scripts/ci/trend_report.py report "${args[@]}" \
+          python3 scripts/ci/trend_report.py report "${args[@]}" --without-scanners \
             --out-json trend/trend-report.json --out-md trend/trend-report.md
           cat trend/trend-report.md >> "$GITHUB_STEP_SUMMARY"
 

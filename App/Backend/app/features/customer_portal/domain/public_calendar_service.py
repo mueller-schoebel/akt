@@ -13,7 +13,7 @@ from app.features.customer_portal.domain.demo_calendar_clock_service import (
     DemoCalendarClockService,
 )
 from app.features.tombola.draw.domain.draw_assignment_model import DrawAssignment
-from app.features.tombola.draw.domain.draw_model import DrawResult
+from app.features.tombola.draw.domain.draw_supersession import current_draw
 from app.features.tombola.item.domain.item_model import Item
 from app.features.tombola.year.domain.year_metadata_model import YearMetadata
 
@@ -39,7 +39,7 @@ class PublicCalendarService:
             `{sponsor_name, item_name, winning_number}` dicts — empty if
             nothing has been drawn yet for that day, or if only the "no
             winner" sentinel (`winning_number == 0`) was drawn. Only
-            assignments belonging to the latest `DrawResult` for the year
+            assignments belonging to the current `DrawResult` for the year
             are considered, so a corrective re-draw never surfaces a
             superseded winning number. Never includes any customer field.
 
@@ -67,12 +67,7 @@ class PublicCalendarService:
                 year, simulated_date=simulated_date
             )
 
-            latest_draw_result = (
-                session.query(DrawResult)
-                .filter_by(year=year)
-                .order_by(DrawResult.draw_at.desc())
-                .first()
-            )
+            latest_draw_result = current_draw(session, year)
 
             prizes_by_day: dict[int, list[dict]] = defaultdict(list)
             if latest_draw_result is not None:

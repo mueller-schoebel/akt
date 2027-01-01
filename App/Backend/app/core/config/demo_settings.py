@@ -29,10 +29,11 @@ class DemoSettings:
     DEMO_ACCESS_TOKEN_MINUTES = int(os.getenv("DEMO_ACCESS_TOKEN_MINUTES", "15"))
 
     # Flask-Limiter rate strings for POST /api/demo/start.
-    # Per client IP (needs TRUSTED_PROXIES behind a reverse proxy) ...
-    DEMO_START_RATE_PER_IP = os.getenv("DEMO_START_RATE_PER_IP", "10 per minute")
-    # ... and one shared bucket for all callers (global cap).
-    DEMO_START_RATE_GLOBAL = os.getenv("DEMO_START_RATE_GLOBAL", "60 per hour")
+    # Per client: IPv4 address or IPv6 /64 (needs TRUSTED_PROXIES behind a reverse proxy) ...
+    DEMO_START_RATE_PER_IP = os.getenv("DEMO_START_RATE_PER_IP", "10 per minute;30 per hour")
+    # ... and one shared bucket for the successful starts of all callers. Keep it at
+    # least ten times the hourly limit per client.
+    DEMO_START_RATE_GLOBAL = os.getenv("DEMO_START_RATE_GLOBAL", "600 per hour")
 
     # Comma-separated IPs or CIDR networks of reverse proxies whose
     # X-Forwarded-For header is trusted. None when unset: production then

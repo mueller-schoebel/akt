@@ -88,6 +88,9 @@ draw_result_model = api.model(
             required=True,
             description="Detailed draw results",
         ),
+        "superseded_at": fields.String(
+            description="When a newer draw of the year replaced this one (ISO format), else null"
+        ),
         "created_at": fields.String(
             description="Record creation timestamp (ISO format)"
         ),

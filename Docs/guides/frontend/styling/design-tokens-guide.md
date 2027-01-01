@@ -178,7 +178,7 @@ style={{ padding: getSpacing('md'), color: getColor('primary') }}
 
 When adding UI, check it in dark mode (header toggle, also on the login screen):
 
-- **Third-party colours are not themed.** recharts hard-codes light greys for ticks, grid and tooltip; use the shared props in `DashboardScreen/chartStyles.ts` for any new chart. Ant Design `<Tag color>` accepts presets (`success`, `cyan`, ...) but not `var(--color-*)` (it falls back to a light grey).
+- **Third-party colours are not themed.** recharts hard-codes light greys for ticks, grid and tooltip; use the shared props in `shared/styles/chartStyles.ts` for any new chart. Ant Design `<Tag color>` accepts presets (`success`, `cyan`, ...) but not `var(--color-*)` (it falls back to a light grey).
 - **Ant Design's derived greys can fail AA.** Secondary/description text, placeholders and table empty text are pinned to palette tokens in `createAntDesignTheme`; verify new pairs in `colors.dark.contrast.test.ts`.
 - **Print stays light.** `ThemeProvider` switches to the light theme on `beforeprint` and restores it on `afterprint`. Exports (PDF, Excel, CSV, QR PNG/SVG) are generated server-side and never themed; QR codes stay black on white.
 - **Quick contrast scan:** in dark mode, compute `color` against the effective background of every text node and flag ratios below 4.5:1 (3:1 for large text); disabled controls are exempt.

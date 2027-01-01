@@ -12,6 +12,8 @@ sys.path.insert(0, str(Path(__file__).parent))
 
 import check_rulesets as cr  # noqa: E402
 
+REPO_RULESETS = Path(__file__).resolve().parents[2] / ".github" / "rulesets"
+
 RULESET = {
     "name": "protect-dev",
     "target": "branch",
@@ -77,6 +79,30 @@ class CheckRulesetsTest(unittest.TestCase):
         )
         self.assertEqual(len(diffs), 3)
         self.assertTrue(any("bypass_actors" in d for d in diffs))
+
+    def test_repo_rulesets_protect_dev_and_main(self) -> None:
+        """#109: applying a versioned file must not weaken the live branch protection."""
+        rulesets, problems = cr.load_rulesets(REPO_RULESETS)
+        self.assertEqual(problems, [])
+        expected_checks = {
+            "protect-dev": {
+                "CI Status Check",
+                "PR Fast Check",
+                "Secret Scan (gitleaks)",
+            },
+            "protect-main": {"CI Status Check", "Secret Scan (gitleaks)"},
+        }
+        self.assertEqual(rulesets.keys(), expected_checks.keys())
+        for name, checks in expected_checks.items():
+            with self.subTest(ruleset=name):
+                ruleset = rulesets[name]
+                self.assertEqual(ruleset["enforcement"], "active")
+                self.assertEqual(ruleset["bypass_actors"], [])
+                self.assertLessEqual(
+                    {"deletion", "non_fast_forward", "pull_request"},
+                    {rule["type"] for rule in ruleset["rules"]},
+                )
+                self.assertLessEqual(checks, set(cr.required_contexts(ruleset)))
 
 
 if __name__ == "__main__":

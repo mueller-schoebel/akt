@@ -23,6 +23,7 @@ from app.features.membership.organization.domain.organization_model import Organ
 from app.features.tombola.draw.domain import notification_trigger_service
 from app.features.tombola.draw.domain.draw_assignment_model import DrawAssignment
 from app.features.tombola.draw.domain.draw_model import DrawResult
+from app.features.tombola.draw.domain.draw_supersession import mark_superseded
 from app.features.tombola.draw.domain.notification_log_model import NotificationLog
 from app.features.tombola.draw.domain.notification_trigger_service import (
     NotificationTriggerService,
@@ -294,6 +295,54 @@ class TestDoorOpenNotifications:
             _run(test_organization)
 
             send_mocks[1].assert_called_once_with(winner.id, test_organization["slug"], TODAY)
+
+
+def _supersede(org_id, year=2026):
+    """Mark the year's draws seeded so far as superseded."""
+    session = get_org_session(org_id)
+    mark_superseded(session, year)
+    session.commit()
+    session.close()
+
+
+class TestSupersededDraws:
+    """Only the year's current draw triggers pushes."""
+
+    def test_only_winners_of_the_current_draw_are_notified(
+        self, app, test_organization, mocker, send_mocks
+    ):
+        """The current draw's winner gets the win push, others the door push."""
+        with app.app_context():
+            old = _register_linked_account(
+                test_organization["id"], "old@example.com", notify_on_door_open=True
+            )
+            new = _register_linked_account(test_organization["id"], "new@example.com")
+            _seed_winner(test_organization["id"], portal_account_id=old.id, number=7)
+            _supersede(test_organization["id"])
+            _seed_winner(test_organization["id"], portal_account_id=new.id, number=8)
+            _freeze_now(mocker)
+
+            _run(test_organization)
+
+            send_mocks[0].assert_called_once_with(new.id, test_organization["slug"])
+            assert [c.args[0] for c in send_mocks[1].call_args_list] == [old.id]
+
+    def test_a_day_only_in_a_superseded_draw_has_no_door(
+        self, app, test_organization, mocker, send_mocks
+    ):
+        """Nothing is sent or logged for such a day."""
+        with app.app_context():
+            account = _register_linked_account(
+                test_organization["id"], "door@example.com", notify_on_door_open=True
+            )
+            _seed_winner(test_organization["id"], portal_account_id=account.id)
+            _supersede(test_organization["id"])
+            _freeze_now(mocker)
+
+            assert _run(test_organization) == 0
+            send_mocks[0].assert_not_called()
+            send_mocks[1].assert_not_called()
+            assert not _logged_types(test_organization["id"])
 
 
 class TestCheckAndNotifyAllOrgs:

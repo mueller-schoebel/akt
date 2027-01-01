@@ -7,7 +7,7 @@ description: Guides moving hardcoded values (API endpoints, storage keys, consta
 
 **Purpose:** Extract scattered hardcoded values (endpoints, keys, constants) into centralized definition files, following the three-layer pattern: Definitions → Logic → Orchestration.
 
-**Scope:** Backend (`app/config/constants.py`, `app/utils/api_endpoints.py`) and Frontend (`src/shared/constants/`) constant extraction.
+**Scope:** Backend (`App/Backend/app/core/config/constants.py`, `App/Backend/app/core/shared/utils/api_endpoints.py`) and Frontend (`App/Frontend/src/shared/constants/`) constant extraction.
 
 ---
 
@@ -32,10 +32,10 @@ Pure, immutable constants with NO business logic.
 **Backend:**
 
 ```python
-# app/config/constants.py
+# app/core/config/constants.py
 ITEM_NAME_MAX_LENGTH: int = 200
 
-# app/utils/api_endpoints.py
+# app/core/shared/utils/api_endpoints.py
 CUSTOMERS_LIST: str = "/api/customers"
 ```
 
@@ -100,11 +100,11 @@ import { LS_KEY_ACCESS_TOKEN } from '@shared/constants/storage'
 ### Step 2: Determine Constant Type
 
 ```
-API endpoint → app/utils/api_endpoints.py (Backend) or src/shared/constants/api.ts (Frontend)
+API endpoint → app/core/shared/utils/api_endpoints.py (Backend) or src/shared/constants/api.ts (Frontend)
 Storage key → src/shared/constants/storage.ts (Frontend only)
-Config value → app/config/constants.py (Backend) or src/shared/constants/app.ts (Frontend)
+Config value → app/core/config/constants.py (Backend) or src/shared/constants/app.ts (Frontend)
 Validation rule → src/shared/constants/validation.ts (Frontend) or feature-specific (Backend)
-Business rule → app/config/constants.py (Backend)
+Business rule → app/core/config/constants.py (Backend)
 Feature-local → Keep in feature module (promote if 2+ features use)
 ```
 
@@ -113,7 +113,7 @@ Feature-local → Keep in feature module (promote if 2+ features use)
 **Backend:**
 
 ```python
-# app/config/constants.py or app/utils/api_endpoints.py
+# app/core/config/constants.py or app/core/shared/utils/api_endpoints.py
 CONSTANT_NAME: Type = value
 ```
 
@@ -154,7 +154,7 @@ export * from './app'
 **Backend:**
 
 ```bash
-python3 -c "from app.config.constants import *; from app.utils.api_endpoints import *"
+python3 -c "from app.core.config.constants import *; from app.core.shared.utils.api_endpoints import *"
 ```
 
 **Frontend:**
@@ -233,12 +233,12 @@ if len(name) > 100:
 **After (Backend):**
 
 ```python
-# app/config/constants.py
+# app/core/config/constants.py
 DRAW_ASSIGNMENT_STATUSES: list[str] = ["offen", "verteilt", "problem"]
 DONATOR_NAME_MAX_LENGTH: int = 100
 
 # Usage in routes
-from app.config.constants import DRAW_ASSIGNMENT_STATUSES, DONATOR_NAME_MAX_LENGTH
+from app.core.config.constants import DRAW_ASSIGNMENT_STATUSES, DONATOR_NAME_MAX_LENGTH
 
 if status not in DRAW_ASSIGNMENT_STATUSES:
     raise ValueError("Invalid status")
@@ -257,7 +257,7 @@ if len(name) > DONATOR_NAME_MAX_LENGTH:
 - [ ] Added type annotations (Python) or `as const` (TypeScript)
 - [ ] Updated all usage sites (no hardcoded fallback)
 - [ ] Imported constants in all files (not copy-pasted)
-- [ ] Verified Backend: `python3 -c "from app.config.constants import *"`
+- [ ] Verified Backend: `python3 -c "from app.core.config.constants import *"`
 - [ ] Verified Frontend: `npm run build` succeeds
 - [ ] Updated barrel export if new file (Frontend)
 - [ ] No JSDoc comments in constant files (docs in Docs/)
@@ -334,10 +334,10 @@ DEFAULT_PAGE_SIZE = 50
 
 ## Related Documentation
 
-- [Variable Organization Philosophy](../../documentation/architecture/cross-cutting/variable-organization.md)
-- [Adding New Definitions Guide](../../guides/reference/adding-new-definitions.md)
-- [Constants Reference](../../documentation/ops/configuration/constants-reference.md)
-- [Endpoints Reference](../../documentation/ops/configuration/endpoints-reference.md)
+- [Variable Organization Philosophy](../../../Docs/documentation/architecture/cross-cutting/variable-organization.md)
+- [Adding New Definitions Guide](../../../Docs/guides/reference/adding-new-definitions.md)
+- [Constants Reference](../../../Docs/documentation/ops/configuration/constants-reference.md)
+- [Endpoints Reference](../../../Docs/documentation/ops/configuration/endpoints-reference.md)
 
 ---
 
@@ -346,7 +346,7 @@ DEFAULT_PAGE_SIZE = 50
 ```bash
 # Backend: Verify constants import
 cd App/Backend
-python3 -c "from app.config.constants import *; from app.utils.api_endpoints import *; print('✓ Success')"
+python3 -c "from app.core.config.constants import *; from app.core.shared.utils.api_endpoints import *; print('✓ Success')"
 
 # Frontend: Verify build succeeds
 cd App/Frontend

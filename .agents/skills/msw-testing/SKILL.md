@@ -23,11 +23,16 @@ Intercept API calls on the network level using **Mock Service Worker (MSW)**. Th
 
 ### 1. Global Setup (already configured)
 
-The MSW lifecycle is managed globally in [setup.ts](../../../../App/Frontend/src/tests/setup.ts):
+The MSW lifecycle is managed globally in [setup.ts](../../../App/Frontend/src/tests/setup.ts):
 
 - `server.listen()` boots MSW before tests.
 - `server.resetHandlers()` clears runtime overrides after each test.
 - `server.close()` stops MSW after all tests.
+
+MSW 3 intercepts at socket level, so jsdom behaves as it would against a real server:
+
+- The Frontend test page runs on the API origin (`TEST_API_ORIGIN` in `vite.config.ts`). Build test URLs from `window.location.origin`; another origin triggers a CORS preflight that no handler matches.
+- Responses take several ticks. Wait for the state you assert or click on (`findByRole`, `toBeEnabled()`), not for something that renders before the data arrives.
 
 ### 2. Mocking HTTP Requests inside Tests
 
@@ -95,9 +100,9 @@ _Why:_ If the service API changes, this mock does not update, hiding type errors
 _Why:_ `server.use(http.all(...))` can cause unintended intercepts. Always specify the exact verb (`http.get`, `http.post`, etc.) and a specific path pattern like `*/api/your-endpoint`.
 
 ❌ **Manually calling server.listen/close** inside individual test files.
-_Why:_ This is globally handled in [setup.ts](../../../../App/Frontend/src/tests/setup.ts). Doing it locally causes server port collisions or warnings.
+_Why:_ This is globally handled in [setup.ts](../../../App/Frontend/src/tests/setup.ts). Doing it locally causes server port collisions or warnings.
 
 ## Related Documentation
 
-- [Testing Philosophy](../../../../Docs/documentation/strategy/testing/testing-philosophy.md)
-- [Testing Best Practices](../../../../Docs/guides/testing/fundamentals/testing-best-practices.md)
+- [Testing Philosophy](../../../Docs/documentation/strategy/testing/testing-philosophy.md)
+- [Testing Best Practices](../../../Docs/guides/testing/fundamentals/testing-best-practices.md)

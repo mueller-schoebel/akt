@@ -7,7 +7,7 @@ import { http, HttpResponse } from 'msw'
  * handlers they need via `server.use(...)`. The one exception is the
  * organization lookup: `AppHeader` renders on every org-scoped route and
  * fetches it purely for display, so without a default every unrelated
- * screen test would fail on `onUnhandledRequest: 'error'` for a request
+ * screen test would fail on `onUnhandledFrame: 'error'` for a request
  * that has nothing to do with what it is testing.
  */
 export const handlers = [

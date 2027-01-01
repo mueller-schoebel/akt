@@ -1,5 +1,6 @@
 """Tests for DemoCalendarClockService."""
 
+import threading
 from datetime import date
 
 from app.core.shared.db.org_engine import get_org_session
@@ -102,6 +103,51 @@ class TestSetSimulatedDate:
             rows = session.query(DemoCalendarOverride).all()
             assert len(rows) == 1
             assert rows[0].simulated_date == date(2026, 12, 20)
+            session.close()
+
+    def test_concurrent_first_write_updates_instead_of_failing(self, app, test_organization):
+        """A first write that meets another uncommitted first write waits and then updates that row."""
+        from app.features.customer_portal.domain.demo_calendar_override_model import (
+            DemoCalendarOverride,
+        )
+
+        with app.app_context():
+            first = get_org_session(test_organization["id"])
+            second = get_org_session(test_organization["id"])
+            errors: list[Exception] = []
+
+            def _write() -> None:
+                try:
+                    DemoCalendarClockService.set_simulated_date(second, date(2026, 12, 20))
+                except Exception as exc:  # noqa: BLE001 - reported by the assertion below
+                    errors.append(exc)
+
+            first.add(DemoCalendarOverride(id=1, simulated_date=date(2026, 12, 10)))
+            first.flush()
+            writer = threading.Thread(target=_write)
+            writer.start()
+            writer.join(timeout=0.5)
+            assert writer.is_alive()  # blocked on the uncommitted row
+            first.commit()
+            writer.join(timeout=10)
+
+            assert not writer.is_alive()
+            assert errors == []
+            rows = first.query(DemoCalendarOverride).all()
+            assert [row.simulated_date for row in rows] == [date(2026, 12, 20)]
+            first.close()
+            second.close()
+
+    def test_write_refreshes_a_row_already_loaded_in_the_session(self, app, test_organization):
+        """Reading, writing and reading again in one session never returns the old date."""
+        with app.app_context():
+            session = get_org_session(test_organization["id"])
+            DemoCalendarClockService.set_simulated_date(session, date(2026, 12, 10))
+            DemoCalendarClockService.get_simulated_date_from_session(session)
+
+            DemoCalendarClockService.set_simulated_date(session, date(2026, 12, 20))
+
+            assert DemoCalendarClockService.get_simulated_date_from_session(session) == date(2026, 12, 20)
             session.close()
 
     def test_resets_to_none(self, app, test_organization):

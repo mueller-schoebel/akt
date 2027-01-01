@@ -35,6 +35,20 @@ describe('WinningNumbersRenderer', () => {
     expect(tagContents.join('')).toContain('15')
   })
 
+  it.each([
+    ['read-only', undefined],
+    ['editable', vi.fn()],
+  ])('marks only the number claimed after the draw (%s)', (_mode, onRemove) => {
+    const winningNumbers = [
+      { id: 1, number: 5, year: 2025, late_claimed_at: null },
+      { id: 2, number: 15, year: 2025, late_claimed_at: '2025-12-20T12:00:00+00:00' },
+    ]
+    render(<WinningNumbersRenderer winningNumbers={winningNumbers} onRemove={onRemove} />)
+
+    const marker = screen.getByText(/Nach der Ziehung eingelöst/)
+    expect(marker.closest('.ant-space-item')).toHaveTextContent(/^15/)
+  })
+
   it('displays trophy icon in tags', () => {
     const winningNumbers = [{ id: 1, number: 5, year: 2024 }]
     const { container } = render(<WinningNumbersRenderer winningNumbers={winningNumbers} />)

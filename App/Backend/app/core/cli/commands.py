@@ -4,6 +4,7 @@ from app.core.cli.anonymize_commands import anonymize_db_command
 from app.core.cli.audit_accounts_commands import audit_accounts_group
 from app.core.cli.env_accounts_commands import create_test_accounts_command
 from app.core.cli.export_commands import export_draws_command
+from app.core.cli.logo_commands import cleanup_org_logos_command
 from app.core.cli.retention_commands import apply_retention_command
 from app.core.cli.system_commands import (
     migrate_org_schemas_command,
@@ -30,6 +31,7 @@ def register_commands(app):
     app.cli.add_command(migrate_org_schemas_command)
     app.cli.add_command(anonymize_db_command)
     app.cli.add_command(apply_retention_command)
+    app.cli.add_command(cleanup_org_logos_command)
 
     # Register user commands
     app.cli.add_command(create_admin_command)

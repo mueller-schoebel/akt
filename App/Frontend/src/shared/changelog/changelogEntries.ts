@@ -25,6 +25,90 @@ export interface ChangelogEntry {
 
 export const changelogEntries: ChangelogEntry[] = [
   {
+    date: '2027-01-01',
+    type: 'feature',
+    title: {
+      de: 'Links auf eine Ansicht teilen',
+      en: 'Share a link to a view',
+    },
+    description: {
+      de: 'Über einen neuen Knopf oben in der App kopieren Sie einen Link auf die aktuelle Ansicht, mit Jahr, Filtern, Sortierung und Seite. Wer die nötigen Rechte hat, sieht beim Öffnen dieselbe Ansicht. Suchbegriffe stehen in der Regel nicht im Link, weil sie Namen enthalten können.',
+      en: 'A new button at the top of the app copies a link to the current view, including year, filters, sorting, and page. Anyone with the required permissions sees the same view when they open it. Search terms are usually not part of the link, because they can contain names.',
+    },
+  },
+  {
+    date: '2027-01-01',
+    type: 'fix',
+    title: {
+      de: 'Versandliste und Admin-Ansicht zeigen dieselben Daten',
+      en: 'Shipping list and admin view show the same data',
+    },
+    description: {
+      de: 'Die Versandliste übernimmt Gewinner und Adresse jetzt genau so, wie sie in der Admin-Ansicht stehen.',
+      en: 'The shipping list now takes winner and address exactly as the admin view shows them.',
+    },
+  },
+  {
+    date: '2027-01-01',
+    type: 'feature',
+    title: {
+      de: 'Nach der Ziehung eingelöste Lose sind markiert',
+      en: 'Tickets claimed after the draw are marked',
+    },
+    description: {
+      de: 'Löst ein Kunde ein Los erst in der App ein, wenn es für das Jahr schon eine Ziehung gab, sehen Sie das mit Datum in der Los- und der Kundenliste. Frühere Einlösungen sind nicht markiert.',
+      en: 'If a customer claims a ticket in the app after the draw for that year, the ticket list and the customer list show this with the date. Earlier claims are not marked.',
+    },
+  },
+  {
+    date: '2027-01-01',
+    type: 'feature',
+    title: {
+      de: 'Herkunft der Kundendaten sichtbar',
+      en: 'Origin of customer data visible',
+    },
+    description: {
+      de: 'Die Kunden- und die Losliste zeigen, ob der Veranstalter oder der Kunde selbst über die App die Daten angelegt hat. Bei vielen älteren Einträgen steht „unbekannt“.',
+      en: 'The customer list and the ticket list show whether the organizer or the customer created the data through the app. Many older entries show “unknown”.',
+    },
+  },
+  {
+    date: '2027-01-01',
+    type: 'feature',
+    title: {
+      de: 'Passwort zurücksetzen verlangt jetzt Ihr eigenes Passwort',
+      en: 'Resetting a password now asks for your own password',
+    },
+    description: {
+      de: 'Wenn Sie als Administrator das Passwort eines Benutzers zurücksetzen, geben Sie dafür immer Ihr eigenes aktuelles Passwort ein. Bisher war das nur bei Administrator-Konten nötig.',
+      en: 'When you reset a user’s password as an administrator, you now always enter your own current password. Before, this was only needed for administrator accounts.',
+    },
+  },
+  {
+    date: '2027-01-01',
+    type: 'fix',
+    title: {
+      de: 'Kundenkonto wird vollständig gelöscht',
+      en: 'Customer accounts are deleted completely',
+    },
+    description: {
+      de: 'Wird ein Kunde gelöscht oder löscht er seine Daten selbst in der App, wird auch sein App-Zugang gelöscht, sofern ihn kein anderer Verein mehr verwendet.',
+      en: 'When a customer is deleted, or deletes their own data in the app, their app login is deleted too, unless another organization still uses it.',
+    },
+  },
+  {
+    date: '2027-01-01',
+    type: 'feature',
+    title: {
+      de: 'Plattform-Übersicht: Kennzahlen je Verein',
+      en: 'Platform overview: figures per organization',
+    },
+    description: {
+      de: 'Die Plattform-Betreuung sieht auf der neuen Seite „Kennzahlen“, wie Vereine die App in den letzten zwölf Wochen genutzt haben, auch die Zahl der Exporte. Kleine Zahlen neuer Kunden werden nicht angezeigt.',
+      en: 'On the new “Metrics” page, the platform operators see how organizations used the app over the last twelve weeks, including the number of exports. Small numbers of new customers are not shown.',
+    },
+  },
+  {
     date: '2026-12-09',
     type: 'feature',
     title: {

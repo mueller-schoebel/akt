@@ -13,8 +13,15 @@
 | city        | String(100) | Yes      | City name                   |
 | postal_code | String(20)  | Yes      | Postal/ZIP code             |
 | notes       | Text        | Yes      | Additional notes            |
+| data_origin | String(20)  | Yes      | Who created the customer: `organizer` or `customer`; NULL = unknown |
 | created_at  | DateTime    | No       | Creation timestamp (UTC)    |
 | updated_at  | DateTime    | No       | Last update timestamp (UTC) |
+
+**Data origin (#176):** `data_origin` is set once when the customer is created: `customer` if the Customer PWA created
+it (ticket claim or contact form), otherwise `organizer`. Edits, accepted contact changes and added numbers leave it
+as it is. The ticket and customer lists show it. Customers from before the column existed are `customer` if they had a
+portal login at the time of the migration, otherwise unknown: deleting a login clears its link, so a missing link proves
+nothing.
 
 ### WinningNumber Table
 
@@ -25,6 +32,12 @@
 | number      | Integer  | No       | The winning number         |
 | year        | Integer  | No       | Year of the winning number |
 | created_at  | DateTime | No       | Creation timestamp (UTC)   |
+| late_claimed_at | DateTime | Yes  | Claimed in the PWA after the year's draw (UTC), else NULL |
+
+**Late claims (#85):** claiming a blank ticket stays allowed after the year's draw. The claim then sets
+`late_claimed_at` and logs `customer_claim.late` (organization, year, number; no personal data). The ticket and
+customer lists show the marker. It is display only: no prize is withheld or reassigned because of it. A forced re-draw
+leaves markers in place, and claims made before the column existed are not marked.
 
 **Constraints:**
 

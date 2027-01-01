@@ -1,0 +1,21 @@
+# Pull mode (#72): run the images that .github/workflows/publish-images.yml built and checked for one
+# commit, instead of building on the host. Opt-in: scripts/deploy/deploy.sh and
+# scripts/ops/compose_prod.sh add this file as the last -f when IMAGE_TAG is set.
+# Requires Docker Compose >= 2.24 (`!reset`).
+#
+#   IMAGE_TAG    full commit SHA; must be the commit of this checkout
+#   APP_VERSION  display version; one image runs on test and production, so it cannot carry it
+services:
+  backend:
+    image: ${IMAGE_REGISTRY:-ghcr.io/mueller-schoebel}/akt-backend:${IMAGE_TAG:?IMAGE_TAG is required}
+    build: !reset null
+    environment:
+      APP_VERSION: ${APP_VERSION:?APP_VERSION is required}
+  frontend:
+    image: ${IMAGE_REGISTRY:-ghcr.io/mueller-schoebel}/akt-frontend:${IMAGE_TAG:?IMAGE_TAG is required}
+    build: !reset null
+    environment:
+      VITE_APP_VERSION: ${APP_VERSION:?APP_VERSION is required}
+  customer-pwa:
+    image: ${IMAGE_REGISTRY:-ghcr.io/mueller-schoebel}/akt-customer-pwa:${IMAGE_TAG:?IMAGE_TAG is required}
+    build: !reset null

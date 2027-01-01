@@ -79,7 +79,7 @@ user_reset_password_model = api.model(
         ),
         "current_password": fields.String(
             required=False,
-            description="Calling admin's current password; required for resetting an admin's password (#868)",
+            description="Calling admin's current password; required for every reset",
             example="AdminPass123!",
         ),
     },

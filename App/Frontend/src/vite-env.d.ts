@@ -10,10 +10,15 @@ interface ImportMetaEnv {
   readonly VITE_ANALYTICS_ENABLED?: string
   readonly VITE_ANALYTICS_WEBSITE_ID?: string
   readonly VITE_ANALYTICS_SCRIPT_URL?: string
-  /** Service-worker kill switch (AT-287): `'true'` ships a self-unregistering /sw.js. */
+  /** Service-worker kill switch (AT-287): `'true'` serves a self-unregistering /sw.js. */
   readonly VITE_SW_KILL_SWITCH?: string
 }
 
 interface ImportMeta {
   readonly env: ImportMetaEnv
+}
+
+interface Window {
+  /** Set by `/runtime-config.js` before the bundle runs; written at container start (#72). */
+  __RUNTIME_CONFIG__?: Partial<ImportMetaEnv>
 }

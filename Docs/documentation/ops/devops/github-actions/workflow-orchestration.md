@@ -18,6 +18,7 @@ AdventskalenderTombola uses **workflow orchestration gates** to ensure code qual
         ┌────────────▼────────────┐
         │   CI Pipeline runs      │ (tests.yml)
         │  ├─ quick-checks        │
+        │  ├─ frontend-shards     │
         │  ├─ frontend-tests      │
         │  ├─ backend-tests       │
         │  ├─ security-checks     │
@@ -45,7 +46,7 @@ AdventskalenderTombola uses **workflow orchestration gates** to ensure code qual
 | File          | Trigger                       | Purpose                | Depends On |
 | ------------- | ----------------------------- | ---------------------- | ---------- |
 | `tests.yml`   | Push to `main`, `dev`         | Run all checks         | (none)     |
-| `nightly-full.yml` | weekly Sun 01:23 UTC (`main`, temporarily, #946), manual | Dispatch `tests.yml` on dev; red/green tracking issue (#903) | `tests.yml` |
+| `nightly-full.yml` | daily 01:23 UTC (`main`), manual | Dispatch `tests.yml` on dev; red/green tracking issue (#903) | `tests.yml` |
 | `pr-dev-checks.yml` | PR into `dev` | Fast static checks (AT-246) | (none) |
 | `release.yml` | `workflow_run` from tests.yml | Create releases & tags | CI success |
 | `project-status.yml` | PR into `dev`; `workflow_run` of Release (semantic); manual | Project board status (AT-276) | `PROJECT_TOKEN` |
@@ -91,7 +92,7 @@ ci-status:
 No check in `tests.yml` may be silently non-blocking:
 
 - **`continue-on-error: true`** is only allowed with an inline comment giving the justification and a ticket. Currently there is none (the docs link check is blocking).
-- **`pip-audit --ignore-vuln`** needs an inline comment `# expires YYYY-MM-DD, Ticket #<n>` and must be removed once the date passes or a fix exists. Currently there is one: CVE-2026-137940 (Pillow, no fix available, not reachable), expires 2027-01-31, #1162. (CVE-2026-4539 was dropped: not in `requirements.txt`, no findings without it.)
+- **`pip-audit --ignore-vuln`** needs an inline comment `# expires YYYY-MM-DD, Ticket #<n>` (for a private ticket `Refs mueller-schoebel/akt-audits#<n>`) and must be removed once the date passes or a fix exists. Currently there are two: CVE-2026-137940 (Pillow, no fix available, not reachable), expires 2027-01-31, #1162; and GHSA-g75f-g53v-794x (bleach, no fix available, not reachable), expires 2027-01-31, Refs mueller-schoebel/akt-audits#127. (CVE-2026-4539 was dropped: not in `requirements.txt`, no findings without it.)
 - **Codecov upload** fails the job when `CODECOV_TOKEN` is available; without a token (forks, dependabot) it stays best-effort.
 - **Backend coverage** is a global `--cov-fail-under` threshold, not diff-based. The target value is a team decision.
 - `npm run type-check` is identical to `tsc --noEmit` and is what CI runs.
@@ -140,12 +141,16 @@ on:
 - **Release notes** are in the GitHub releases, starting with the first automatic release after 3.11.2. `App/Frontend/CHANGELOG.md` ends at 3.10.0 and is no longer updated; 3.11.0 to 3.11.2 have no notes in this repository. The dashboard's "What's new" list is separate and curated by hand (`changelogEntries.ts`).
 - **Follow-up workflows**: tags and releases created with `GITHUB_TOKEN` do not trigger `push` or `release` workflows. Anything that follows a release must use `workflow_run` on `Release (semantic)`, as `project-status.yml` does.
 
+## Shared setup actions (#29)
+
+`tests.yml` installs Node and Python through two composite actions: `.github/actions/setup-node` (npm cache, `npm ci`, native bindings) and `.github/actions/setup-python` (pip cache, backend requirements). Every job checks out first, because a local action is read from the workspace. Dependabot watches them through `directories` in `.github/dependabot.yml`; a bump that touches an action gets the full suite.
+
 ## Hardening: SHA pins and least privilege (AT-247)
 
 - **Pinned actions**: every `uses:` of a third-party/GitHub action is pinned to a full 40-character commit SHA with the tag as a trailing comment (`uses: actions/checkout@<sha> # v7.0.1`). Local `./` workflows and `docker://...@sha256:` digests are exempt. One version per action across all workflows. For annotated tags, resolve the commit, not the tag object: `gh api repos/<owner>/<repo>/git/ref/tags/<tag>` (if `object.type` is `tag`, follow `git/tags/<sha>` to `.object.sha`). Dependabot's `github-actions` ecosystem (`.github/dependabot.yml`, monthly since #946) keeps SHA + comment up to date.
 - **Least privilege**: every workflow starts with a top-level `permissions: contents: read`; jobs that need more declare it themselves (`codeql`: `security-events: write`; `release`: only `contents: write`, only on the release job).
 - **No context in `run:`**: `github.event.*`, `inputs.*`, `matrix.*` and `github.base_ref` reach shell scripts only through `env:`, never as inline `${{ }}` (script injection).
-- **Guard**: `scripts/ci/check_workflow_hardening.py` (unit tests next to it) fails when a `uses:` is not SHA-pinned or a workflow lacks a top-level `permissions:`. It runs in the `PR Checks (dev)` backend job.
+- **Guard**: `scripts/ci/check_workflow_hardening.py` (unit tests next to it) fails when a `uses:` (in a workflow or in a composite action under `.github/actions/`) is not SHA-pinned or a workflow lacks a top-level `permissions:`. It also fails when a job needs, directly or not, a job with `always()`, `!cancelled()` or `failure()` but has no such function itself: GitHub then skips it as soon as any earlier job in the chain was skipped (#172). It runs in the `PR Checks (dev)` backend job.
 - A permission regression only shows at runtime (a `403 Resource not accessible by integration`): after changing `permissions:`, watch the first real run of the affected workflow.
 
 ## Make-target drift (AT-315)
@@ -181,8 +186,8 @@ This prevents accidental deployments if a CI job fails but workflow_run still tr
 
 On `push` to `main` the `gate` job skips the full suite (it already ran on the dev→main PR), so `CI Status Check` is green without having tested anything. A green `workflow_run` alone therefore proves nothing. Two guards:
 
-- **`CI Status Check`** delegates to `scripts/ci/release_gate.py ci-status`: `failure`, `cancelled` and any skipped job are errors, except when `gate` explicitly output `run-full-suite=false` (deliberate skip; only `require-changelog-entry` may skip in a full run). A missing gate decision fails.
-- **`release.yml` → `verify-tested`** (the release job `needs` it) runs `release_gate.py verify-release`: `github.event.workflow_run.head_sha` must be the merge commit of a merged PR into `main` (`GET /commits/<sha>/pulls`), and that PR's head commit needs a successful `Full Suite Verified` check-run (a job in `tests.yml` that only runs and succeeds when the full suite ran and `CI Status Check` passed) plus a successful `CI Status Check`. The latest run per check name wins, so a later failed, cancelled or unfinished run denies. One exception (issue #106): a skipped `Full Suite Verified` is ignored if `CI Status Check` succeeded in the same workflow run, because `workflow_dispatch` runs always skip it. It neither hides an earlier success nor counts as proof; after a red run it stays denied until `Full Suite Verified` succeeds again. A direct push (no PR) is denied.
+- **`CI Status Check`** delegates to `scripts/ci/release_gate.py ci-status`: `failure`, `cancelled` and any skipped job are errors, except when `gate` explicitly output `run-full-suite=false` (deliberate skip; only `require-changelog-entry` and the `pr-*-tests` jobs may skip in a full run). A missing gate decision fails.
+- **`release.yml` → `verify-tested`** (the release job `needs` it) runs `release_gate.py verify-release`: `github.event.workflow_run.head_sha` must be the merge commit of a merged PR into `main` (`GET /commits/<sha>/pulls`), and that PR's head commit needs a successful `Full Suite Verified` check-run (a job in `tests.yml` that only runs on a PR into `main`, and only when the full suite ran and `CI Status Check` passed) plus a successful `CI Status Check`. The latest run per check name wins, so a later failed, cancelled or unfinished run denies. One exception (issue #106): a skipped `Full Suite Verified` is ignored if `CI Status Check` succeeded in the same workflow run, because `workflow_dispatch` runs always skip it (on purpose: they do not run the changelog check). It neither hides an earlier success nor counts as proof; after a red run it stays denied until `Full Suite Verified` succeeds again. A direct push (no PR) is denied.
 
 Tests: `python -m pytest scripts/ci/release_gate_test.py` (merge with green checks → allow; direct push, skipped-only, cancelled, missing checks → deny; later green dispatch run → still allow).
 

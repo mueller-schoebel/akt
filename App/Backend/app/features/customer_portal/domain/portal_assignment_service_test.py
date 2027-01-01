@@ -9,6 +9,9 @@ from app.core.shared.exceptions import NotFoundError, ValidationError
 from app.features.customer_portal.domain.portal_assignment_service import (
     PortalAssignmentService,
 )
+from app.features.customer_portal.domain.portal_change_request_service import (
+    PortalChangeRequestService,
+)
 from app.features.membership.customer.domain.models import Customer, WinningNumber
 from app.features.membership.customer_account.domain.services import (
     CustomerAccountService,
@@ -16,6 +19,7 @@ from app.features.membership.customer_account.domain.services import (
 from app.features.membership.donator.domain.models import Donator
 from app.features.tombola.draw.domain.draw_assignment_model import DrawAssignment
 from app.features.tombola.draw.domain.draw_model import DrawResult
+from app.features.tombola.draw.domain.draw_supersession import mark_superseded
 from app.features.tombola.item.domain.item_model import Item
 from app.features.tombola.year.domain.delivery_method_model import DeliveryMethod
 
@@ -393,3 +397,57 @@ class TestProposeChange:
                 )
 
             assert exc_info.value.error_code == "draw_assignment.value_too_long"
+
+
+class TestSupersededDraws:
+    """Assignments of a superseded draw are not part of the portal."""
+
+    @pytest.fixture(params=[True, False], ids=["marked", "unmarked"])
+    def seeded(self, request, app, test_organization):
+        """An account with one replaced (number 7) and one current (8) assignment.
+
+        The replaced draw may lack its marker (stored by an older app version).
+        """
+        with app.app_context():
+            org_id = test_organization["id"]
+            account = CustomerAccountService.register(
+                email="buyer@example.com", password="SecurePass123!"
+            )
+            session = get_org_session(org_id)
+            customer = Customer(
+                first_name="Erika", last_name="Muster", portal_account_id=account.id
+            )
+            session.add(customer)
+            session.commit()
+            old_id, _ = _seed_assignment(org_id, number=7, customer=customer)
+            session.get(DrawAssignment, old_id).pending_change_request = {
+                "delivery_method": "Abholung"
+            }
+            if request.param:
+                mark_superseded(session, 2026)
+            session.commit()
+            new_id, _ = _seed_assignment(org_id, number=8, customer=customer)
+            session.close()
+            yield account.id, test_organization["slug"], old_id, new_id
+
+    def test_list_contains_only_the_current_draw(self, seeded):
+        """The superseded assignment is not listed."""
+        account_id, slug, _, new_id = seeded
+
+        assignments = PortalAssignmentService.list_my_assignments(account_id, slug)
+
+        assert [a["id"] for a in assignments] == [new_id]
+
+    def test_superseded_assignment_cannot_be_changed(self, seeded):
+        """Proposing and withdrawing answer like an unknown assignment."""
+        account_id, slug, old_id, _ = seeded
+
+        with pytest.raises(NotFoundError) as proposed:
+            PortalAssignmentService.propose_change(
+                account_id, slug, old_id, {"delivery_method": "Abholung"}
+            )
+        with pytest.raises(NotFoundError) as withdrawn:
+            PortalChangeRequestService.withdraw_change(account_id, slug, old_id)
+
+        assert proposed.value.error_code == "draw_assignment.not_found"
+        assert withdrawn.value.error_code == "draw_assignment.not_found"

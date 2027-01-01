@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeAll, vi } from 'vitest'
-import { render, screen, waitFor } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import type { ReactNode } from 'react'
 import { I18nextProvider } from 'react-i18next'
 import { App } from 'antd'
@@ -40,8 +40,18 @@ describe('SuperAdminScreen', () => {
     })
   })
 
-  it('renders the organization list', async () => {
+  it('renders the overview and loads the metrics page on demand', async () => {
+    let metricsRequests = 0
     server.use(
+      http.get('*/api/admin/metrics/organizations', () => {
+        metricsRequests += 1
+        return HttpResponse.json({
+          weeks: ['2026-12-28'],
+          min_group_size: 5,
+          login_window_days: 30,
+          organizations: [],
+        })
+      }),
       http.get('*/api/admin/organizations', () => {
         return HttpResponse.json([
           {
@@ -97,5 +107,16 @@ describe('SuperAdminScreen', () => {
     expect(
       await screen.findByText(i18n.t('clamav_status.title', { ns: 'shared' }))
     ).toBeInTheDocument()
+
+    // The metrics page loads only when its tab is opened.
+    expect(metricsRequests).toBe(0)
+
+    fireEvent.click(screen.getByRole('tab', { name: 'Kennzahlen' }))
+
+    expect(await screen.findByText('Aktivität je Organisation')).toBeInTheDocument()
+    await waitFor(() => expect(metricsRequests).toBe(1))
+    await waitFor(() => {
+      expect(document.querySelector('.ant-spin-spinning')).not.toBeInTheDocument()
+    })
   })
 })

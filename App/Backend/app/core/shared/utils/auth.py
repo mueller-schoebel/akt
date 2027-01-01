@@ -8,6 +8,7 @@ token_in_blocklist_loader. Shared across route modules.
 
 from functools import wraps
 
+from flask import request
 from flask_jwt_extended import jwt_required
 
 from app.core.shared.utils.customer_account_auth import (
@@ -28,6 +29,8 @@ __all__ = [
     "customer_account_required",
     "get_current_customer_account_id",
 ]
+
+_REVOCATION_CACHE_KEY = "tombola.token_revocation.cache"
 
 
 def login_required(fn):
@@ -55,12 +58,21 @@ def check_if_token_revoked(jwt_header, jwt_payload):
     `JWTManager.token_in_blocklist_loader`. Previously checked an
     in-memory set, which silently forgot every revocation on worker
     restart and never shared state across workers (DSGVO-32-02).
+
+    One request verifies its JWT several times (``before_request`` hooks plus
+    the route decorator), so the result is kept per token in the WSGI environ:
+    strictly per request, like ``principal_lookup``. The next request always
+    asks the database again.
     """
     from app.features.membership.auth.domain.token_blacklist_model import (
         TokenBlacklist,
     )
 
-    return TokenBlacklist.is_revoked(jwt_payload.get("jti"), jwt_payload.get("fid"))
+    cache = request.environ.setdefault(_REVOCATION_CACHE_KEY, {})
+    key = (jwt_payload.get("jti"), jwt_payload.get("fid"))
+    if key not in cache:
+        cache[key] = TokenBlacklist.is_revoked(*key)
+    return cache[key]
 
 
 def get_current_principal():

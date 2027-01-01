@@ -143,7 +143,7 @@ class TestGeneratorsNeutralizeUserText:
         assert ws["D2"].value == "'" + HYPERLINK_PAYLOAD
 
     def test_shipping_list_notes_and_item_name(self, app, test_organization):
-        """The audit's cited site (shipping_generator) neutralizes prize name and notes."""
+        """The audit's cited site (shipping_generator) neutralizes prize name, address and notes."""
         from flask import g
 
         from app.core.shared.db.org_engine import get_org_session
@@ -153,6 +153,8 @@ class TestGeneratorsNeutralizeUserText:
 
         assignment = SimpleNamespace(
             winning_number=999_001,
+            draw_date=date(2026, 12, 1),
+            address_snapshot={"street": "=1+1", "postal_code": "11111", "city": "Altstadt"},
             delivery_method="Versand",
             quantity=1,
             item=SimpleNamespace(name="-2+3", donator=SimpleNamespace(name="+Spender")),
@@ -167,5 +169,7 @@ class TestGeneratorsNeutralizeUserText:
         assert ws["A2"].value == "'-2+3"
         assert ws["B2"].value == "'+Spender"
         assert ws["C2"].value == 999_001
+        assert ws["E2"].data_type == "s"
+        assert ws["E2"].value == "'=1+1, 11111 Altstadt"
         assert ws["G2"].data_type == "s"
         assert ws["G2"].value == "'" + HYPERLINK_PAYLOAD

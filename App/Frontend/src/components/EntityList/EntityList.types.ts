@@ -55,8 +55,15 @@ export interface EntityListProps<TEntity extends { id: number | string }> {
   icon?: ReactNode
   service: EntityListService<TEntity>
   entitiesKey: string
+  /** Prefix of this list's address parameters (#181); set it where two lists share `entitiesKey` */
+  urlKey?: string
   columns: ColumnsType<TEntity>
   searchPlaceholder?: string
+  /**
+   * Puts the search term into the address, so a shared link carries it (#181). Off by
+   * default: enable it only where a search term can never contain personal data.
+   */
+  shareSearch?: boolean
   FormComponent?: React.ComponentType<FormComponentProps>
   formEntityPropName?: string
   modalWidth?: number

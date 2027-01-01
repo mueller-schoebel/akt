@@ -17,9 +17,9 @@
 #   POSTGRES_PASSWORD, VITE_API_BASE_URL (see App/.env.example)
 
 # Log rotation for every service (#1070): json-file keeps at most 3 x 10 MB per
-# container. Size-based, not time-based. Caddy's access log has its own, larger
-# block in docker-compose.prod.yml. YAML anchors do not cross files, so the
-# overlay repeats the keys. Ops doc: Docs/documentation/ops/devops/docker-setup/operations/access-log.md
+# container. Size-based, not time-based: full client IPs must not go to stdout. Caddy has its own,
+# larger block in docker-compose.prod.yml (YAML anchors do not cross files).
+# Ops doc: Docs/documentation/ops/devops/docker-setup/operations/access-log.md
 x-logging: &default-logging
   driver: json-file
   options:
@@ -116,8 +116,10 @@ services:
       CLAMAV_PORT: "3310"
       DOCKER_PROXY_URL: http://advent-docker-proxy:2375
       CLAMAV_CONTAINER_NAME: advent-clamav
+      CLIENT_IP_LOG_DIR: /var/log/akt/client-ip
     volumes:
       - backend_data:/data
+      - client_ip_logs:/var/log/akt/client-ip # deleted after 6 days; backend_data is backed up, this is not
     depends_on:
       db:
         condition: service_healthy
@@ -136,14 +138,8 @@ services:
       context: ../
       dockerfile: App/Frontend/Dockerfile
       args:
-        VITE_API_BASE_URL: ${VITE_API_BASE_URL:?VITE_API_BASE_URL is required (public API URL, no localhost outside dev)}
-        VITE_API_TIMEOUT: ${VITE_API_TIMEOUT:-10000}
-        VITE_APP_NAME: ${VITE_APP_NAME:-AdventskalenderTombola}
+        # The only build value: it describes the code, so a rolled-back image keeps its own version.
         VITE_APP_VERSION: ${VITE_APP_VERSION:-1.0.0}
-        VITE_PRODUCTION_URL: ${VITE_PRODUCTION_URL:-}
-        VITE_ANALYTICS_ENABLED: ${VITE_ANALYTICS_ENABLED:-false}
-        VITE_ANALYTICS_WEBSITE_ID: ${VITE_ANALYTICS_WEBSITE_ID:-}
-        VITE_ANALYTICS_SCRIPT_URL: ${VITE_ANALYTICS_SCRIPT_URL:-}
     container_name: advent-frontend
     restart: unless-stopped
     logging: *default-logging
@@ -151,6 +147,16 @@ services:
     env_file:
       - path: ./Frontend/.env
         required: true
+    # Public runtime configuration (#72): Frontend/nginx/40-runtime-config.sh writes these into
+    # /runtime-config.js at container start; the image itself is environment-neutral.
+    environment:
+      VITE_API_BASE_URL: ${VITE_API_BASE_URL:?VITE_API_BASE_URL is required (public API URL, no localhost outside dev)}
+      VITE_API_TIMEOUT: ${VITE_API_TIMEOUT:-10000}
+      VITE_APP_NAME: ${VITE_APP_NAME:-AdventskalenderTombola}
+      VITE_PRODUCTION_URL: ${VITE_PRODUCTION_URL:-}
+      VITE_ANALYTICS_ENABLED: ${VITE_ANALYTICS_ENABLED:-false}
+      VITE_ANALYTICS_WEBSITE_ID: ${VITE_ANALYTICS_WEBSITE_ID:-}
+      VITE_ANALYTICS_SCRIPT_URL: ${VITE_ANALYTICS_SCRIPT_URL:-}
     depends_on:
       - backend
     networks:
@@ -161,11 +167,8 @@ services:
   # production code (relative fetch('/api/...') calls, see nginx.conf/
   # Dockerfile comments) — nothing to bake in at build time.
   # Path-based `/kunde` routing on the shared public domain is configured
-  # manually in Nginx Proxy Manager (see the comment near the top of this
-  # file and pp-team-integration.md), outside this repo; this service
-  # only provisions the container on its own port, same as `frontend`
-  # does on 5173. On the `proxy` network it's reachable by NPM as
-  # `customer-pwa:80`, matching the container name below.
+  # manually in Nginx Proxy Manager (see pp-team-integration.md), outside this repo.
+  # NPM reaches this service as `customer-pwa:80` on the `proxy` network.
   customer-pwa:
     build:
       context: ../
@@ -184,6 +187,7 @@ services:
 
 volumes:
   backend_data:
+  client_ip_logs:
   postgres_data:
   clamav_data:
 

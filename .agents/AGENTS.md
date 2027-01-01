@@ -29,7 +29,7 @@ These guidelines ensure architectural consistency, clean localization (i18n), ro
   - For mutations that trigger a table refresh (e.g. create, edit, delete), wait for the reload transition (`.ant-spin-spinning` appearing and then disappearing) before ending the test. This prevents pending asynchronous network requests from outliving MSW handler cleanup.
 - **MSW Interception**: Bypass JSDOM `pointer-events: none` limitations on loading states by using `fireEvent.click` for table row action buttons.
 
-- **Agent runs**: prefer `make agent-run TARGET=<lint|type-check|docs|test-backend|...>` over raw `make lint`/test runs — same gates and exit code, condensed output, full log in `.agent-logs/` (see `Docs/documentation/strategy/process/ai-optimization/agent-run.md`). In a worktree run `make agent-setup` once (links `node_modules` and the backend venv of the main checkout, remove with `ARGS=--remove`); `agent-run` already puts Node 22 and the venv on `PATH`, so never prefix commands with `PATH=...` (it defeats the permission allow rules).
+- **Agent runs**: prefer `make agent-run TARGET=<lint|type-check|docs|test-backend|...>` over raw `make lint`/test runs — same gates and exit code, condensed output, full log in `.agent-logs/` (see `Docs/documentation/strategy/process/ai-optimization/agent-run.md`). In a worktree run `make agent-setup` once (links `node_modules` and the backend venv of the main checkout and installs the git hooks, remove the links with `ARGS=--remove`); `agent-run` already puts Node 22 and the venv on `PATH`, so never prefix commands with `PATH=...` (it defeats the permission allow rules).
 
 ## 5. Error Handling
 
@@ -76,3 +76,9 @@ The full, machine-checked structure convention (frontend FE-1..7 and backend BE-
 - Conventions: `Docs/documentation/strategy/process/workflows/issue-tracking.md`.
 - `human-only` issues are never picked up by agents. Do not add a `[Mensch]` prefix to titles.
 - Reference the issue in PR and commit bodies with `Refs #<n>`.
+
+## 9. Skills
+
+- `.agents/skills/` is the source. `.claude/skills/` holds real copies of it, because Claude Code reads that path and git symlinks break on native Windows (`core.symlinks=false` turns them into text files, and the skills silently disappear). `README.md` supports native Windows (Git Bash), so no symlinks.
+- Edit skills only in `.agents/skills/`, then run `python3 scripts/sync_skills.py` and commit both. The "PR Checks (dev)" workflow fails when they differ (`--check`).
+- Skills that only Claude Code uses live directly in `.claude/skills/` and are listed in `CLAUDE_ONLY` in `scripts/sync_skills.py`.

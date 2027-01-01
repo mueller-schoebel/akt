@@ -96,16 +96,18 @@ to another: logout and org switch need no cache purge. Offline editing is out of
   Any changed asset changes its hashed file name, hence the worker's bytes, so the browser installs a new worker.
 - Caches are named `admin-shell-<version>`; `activate` deletes older `admin-shell-*` caches.
 - A new worker **waits**. The app shows a small notice "Neue Version verfügbar – Neu laden". Only the click
-  sends `SKIP_WAITING`; the page reloads on `controllerchange`. A running draw is never interrupted;
+  sends `SKIP_WAITING` (the worker accepts messages from its own origin only); the page reloads on
+  `controllerchange`. A running draw is never interrupted;
   closing the notice keeps the old version until all tabs are closed.
 - Open tabs check for a new `sw.js` hourly; nginx serves it with `no-cache`.
 - Disabled in `vite dev` and vitest (`import.meta.env.PROD`); E2E uses `serviceWorkers: 'block'`.
 
 ### Kill switch
 
-If a broken worker ships: build and deploy with `VITE_SW_KILL_SWITCH=true`. The build then emits a `sw.js`
-that deletes all `admin-shell-*` caches, unregisters itself and reloads open tabs, and the app stops
-registering. Browsers pick it up on the next navigation (at the latest after 24 h, the browser's update cap).
+If a broken worker ships: set `VITE_SW_KILL_SWITCH=true` in `App/Frontend/.env` on the host and recreate the
+frontend container (no rebuild, #72). At start the container replaces `sw.js` with the shipped `sw-kill.js`,
+which deletes all `admin-shell-*` caches, unregisters itself and reloads open tabs, and the app stops
+registering. The next deploy rewrites `Frontend/.env`, so add the variable to the deploy workflow as well. Browsers pick it up on the next navigation (at the latest after 24 h, the browser's update cap).
 Keep the switch on for at least one release cycle, then remove the variable to re-enable the worker.
 
 ### Manual checklist (Chrome DevTools, production build over HTTPS or `vite preview`)
@@ -114,7 +116,7 @@ Keep the switch on for at least one release cycle, then remove the variable to r
 - [ ] Network: `/api/*` requests show no "(ServiceWorker)" source; nothing from `/api` in Cache storage.
 - [ ] Offline (DevTools "Offline"), reload: offline page appears; back online, reload: app works.
 - [ ] Deploy a new build, keep the tab open: notice appears, the draw screen keeps working; "Neu laden" switches to the new version.
-- [ ] Kill-switch build: worker disappears from DevTools, caches are empty, app still works.
+- [ ] Kill switch on: worker disappears from DevTools, caches are empty, app still works.
 
 ## Remaining
 

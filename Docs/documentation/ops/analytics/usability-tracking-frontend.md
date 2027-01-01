@@ -124,6 +124,6 @@ Dieser Ablauf ist **nicht** gegen eine laufende Instanz geprüft.
 ## 6. Offene Schritte vor der Aktivierung
 
 - Umami auf dem VPS bereitstellen und hinter Caddy routen (AT-266).
-- `VITE_ANALYTICS_*` als Repository-Variablen setzen und im Deploy-Workflow an den Frontend-Build durchreichen.
+- `VITE_ANALYTICS_*` als Repository-Variablen setzen und im Deploy-Workflow in `App/Frontend/.env` schreiben (Laufzeit-Konfiguration, kein neuer Build nötig).
 - Datenschutzerklärung, `LegalFooter`-Hinweis und AV-Vertrag um "Nutzungsanalyse" ergänzen (E8).
 - Entscheidungen E1 bis E9 im Konzept von Max bestätigen lassen.

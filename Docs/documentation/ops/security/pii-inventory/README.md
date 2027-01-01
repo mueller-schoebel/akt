@@ -1,6 +1,6 @@
 # PII-Inventar und Anonymisierungsregeln für die Testumgebung
 
-> **Status: Entwurf – rechtliche Einordnung (anonymisiert vs. pseudonymisiert) und Freigabe durch den Verantwortlichen stehen aus.**
+> **Status: Entwurf.**
 
 Ticket AT-259 (technischer Entwurf). Dieses Inventar legt fest, welche Spalten personenbezogene Daten oder Geheimnisse enthalten und wie sie beim Spiegeln der Produktionsdaten in die Testumgebung ersetzt werden. Es ist die Voraussetzung für `flask anonymize-db` (AT-260). Es enthält bewusst keine rechtlichen Schlussfolgerungen; offene Fragen stehen in der Tabelle unten.
 
@@ -34,9 +34,9 @@ Das Skript wird weder von Lint noch von CI aufgerufen; die Dokumente sind statis
 | Bereich | Tabellen | Spalten |
 | --- | --- | --- |
 | `public` (aktiv) | 10 | 61 |
-| `org_*` (je Organisation) | 12 | 96 |
+| `org_*` (je Organisation) | 12 | 100 |
 | `public` (Altlast) | 11 | 82 |
-| Summe | 33 | 239 |
+| Summe | 33 | 243 |
 
 Nicht erfasst sind `alembic_version` und `alembic_version_org` (Migrationsstand, bleiben unverändert).
 
@@ -98,7 +98,7 @@ Max hat die folgenden Punkte am 2026-10-22 entschieden (D1, D3, D5 und D16 in ei
 | D11 | Die Altlast-Tabellen in `public` werden in Produktion zuerst auf Inhalt geprüft (Mensch, lesende Abfrage). Sind sie leer, werden sie per Migration entfernt (eigenes Ticket). Bis dahin gilt: gleiche Regeln, Abbruch falls nicht leer | 2026-10-22 | `LEGACY_TABLE_POLICY = "abort_if_not_empty"`; Inhaltsprüfung in Produktion steht noch aus |
 | D12 | Export-Dateien, Logos und Logs werden nie gespiegelt. Logos werden durch Platzhalter ersetzt | 2026-10-22 | F1 bis F3 in `legacy-and-files.md`; `logo_path` als `KEEP_PATH` in `rules_org.py`. Platzhalterbilder sind im Code noch nicht umgesetzt |
 | D13 | Ja, Freitexte können besondere Kategorien (Art. 9 DSGVO) enthalten → alle Notizfelder werden ersetzt (bestätigt) | 2026-10-22 | Gilt für alle `notes`-Spalten (`DUMMY_TEXT(len)`), auch in den Altlast-Tabellen |
-| D15 | Quelle des Spiegels ist das verschlüsselte Backup; Entschlüsselung nur auf dem Homeserver; Zugriff auf Rohdaten nur durch Max; Staging-Dump wird direkt nach dem Lauf gelöscht | 2026-10-22 | Betrifft F4 in `legacy-and-files.md` |
+| D15 | Quelle des Spiegels ist das verschlüsselte Backup; der Zugriff auf Rohdaten ist beschränkt; der Staging-Dump wird direkt nach dem Lauf gelöscht | 2026-10-22 | Betrifft F4 in `legacy-and-files.md` |
 | D16 | Jeder Lauf weist Anonymität automatisch nach und bricht bei Verstoß ab: (a) Leak-Prüfung, kein Originalwert in Nicht-`KEEP`-Spalten (auch JSON); (b) k-Anonymität k ≥ 5 je Organisation über PLZ-Region (2 Stellen), Namenslängen-Klasse, Anzahl-Gewinnnummern-Bucket, Liefermethode und Jahr; zu kleine Gruppen werden automatisch vergröbert (PLZ auf 1 Stelle, dann PLZ und Liefermethode unterdrückt) und neu geprüft; (c) Verknüpfungstest gegen die vorher nur im Speicher gehaltenen Rohsignaturen, keine eindeutigen Treffer erlaubt; (d) Kennzahlen-Protokoll ohne Datenwerte | 2026-10-22 | `K_ANONYMITY_MIN = 5`, `LINKAGE_MAX_UNIQUE_MATCHES = 0`; `flask anonymize-db --report <pfad>` |
 | D17 | Soft-gelöschte Organisationen werden nicht gespiegelt, Demo-Organisationen bleiben | 2026-10-22 | `MIRROR_SOFT_DELETED_ORGS = False`, `MIRROR_DEMO_ORGS = True` in `config.py` |
 
@@ -108,7 +108,7 @@ Die folgenden Fragen sind noch nicht entschieden (D1 bis D13 und D15 bis D17 ste
 
 | id | Frage | Technischer Default im Entwurf | Zuständig |
 | --- | --- | --- | --- |
-| D14 | Deckt der AV-Vertrag Betrieb und Zugriff auf die Testumgebung? Wie hängt die Aufbewahrung der Testdaten an AT-208? | Befund AV-Vertrag (Verein): deckt Verarbeitung auf eigenem Server und netcup ab, erwähnt Testumgebung, Spiegelung und Homeserver-Staging nicht. § 4 (Weisungsgebundenheit): schriftliche Weisung bzw. Ergänzung nötig für Zweck (Test mit anonymisierten Daten), Ort (Homeserver DE), Quelle (verschlüsseltes Backup) und Löschung des Staging-Dumps. Backup-Aufbewahrungsfrist laut Anlage 1 dem Auftraggeber noch schriftlich mitzuteilen | Verantwortlicher, Betrieb |
+| D14 | Offener organisatorischer Punkt, geführt in der privaten Betriebsdokumentation | — | Verantwortlicher, Betrieb |
 
 ## Verhältnis zur Aufbewahrung in Produktion
 
@@ -116,4 +116,4 @@ Dieses Inventar regelt den Spiegel in die Testumgebung. Die Anonymisierung in Pr
 
 ## Abhängigkeiten
 
-GBR-43 (Regel Pseudonymisierung, berechtigtes Interesse, Einwilligung), AT-208 (Aufbewahrung), Abstimmung mit dem Verantwortlichen (Verein), AV-Vertrag. Die Akzeptanz des Tickets verlangt zusätzlich die Freigabe dieses Dokuments durch den Verantwortlichen; sie ist nicht erfolgt.
+GBR-43 (Regel Pseudonymisierung, berechtigtes Interesse, Einwilligung), AT-208 (Aufbewahrung), Abstimmung mit dem Verantwortlichen (Verein).

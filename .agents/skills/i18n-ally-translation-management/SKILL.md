@@ -19,8 +19,8 @@ Manage translations for the AdventskalenderTombola frontend using **i18n-ally** 
 - VS Code installed with i18n-ally extension (auto-recommended)
 - Project has `.i18nrc.json` configuration (✅ already set up)
 - Frontend translation files exist:
-  - `App/Frontend/src/shared/i18n/locales/de.json`
-  - `App/Frontend/src/shared/i18n/locales/en.json`
+  - `App/Frontend/src/shared/i18n/locales/shared.de.json`
+  - `App/Frontend/src/shared/i18n/locales/shared.en.json`
 
 ## Quick Start
 
@@ -272,7 +272,7 @@ The CI pipeline checks:
 2. JSON syntax is valid
 3. Coverage meets minimum threshold
 
-See [i18n Testing](../Testing/i18n-testing.md) for validation scripts.
+See [i18n CI/CD Integration](../../../Docs/guides/localization/i18n-ci-cd.md) for validation scripts.
 
 ## Best Practices
 
@@ -295,14 +295,14 @@ See [i18n Testing](../Testing/i18n-testing.md) for validation scripts.
 ## Resources
 
 - [i18n-ally GitHub](https://github.com/lokalise/i18n-ally)
-- [Project i18n Architecture](../../Architecture/i18n-architecture.md)
-- [i18n-ally Setup Guide](../i18n-ally-setup.md)
-- [i18n-ally Quick Reference](../i18n-ally-quick-reference.md)
-- [Frontend i18n Setup](../frontend/i18n-setup.md)
-- [Contributing Guide](../contributing-guide.md)
+- [Project i18n Architecture](../../../Docs/documentation/architecture/backend/localization/i18n-architecture.md)
+- [i18n-ally Setup Guide](../../../Docs/guides/localization/i18n-ally-setup.md)
+- [i18n-ally Quick Reference](../../../Docs/guides/localization/i18n-ally-quick-reference.md)
+- [Frontend i18n Setup](../../../Docs/guides/localization/frontend/i18n-setup.md)
+- [Contributing Guide](../../../Docs/guides/contributing-guide.md)
 
-## Related Skills
+## Related Guides
 
-- [Extract & Translate Backend Strings](./backend-i18n-extraction.md) — Gettext workflow (.po files)
-- [Test Localization](./i18n-testing.md) — Verify translations work end-to-end
-- [Frontend Code Quality](./frontend-code-quality.md) — Includes i18n linting
+- [Backend String Marking](../../../Docs/guides/localization/backend/i18n-marking-strings.md) — Gettext workflow (.po files)
+- [Full-Stack i18n Integration](../../../Docs/guides/testing/i18n-integration-testing.md) — Verify translations work end-to-end
+- [ESLint Rules for i18n](../../../Docs/guides/localization/frontend/eslint-i18n-rules.md) — Includes i18n linting

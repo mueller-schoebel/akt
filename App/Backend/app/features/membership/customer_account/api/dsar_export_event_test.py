@@ -16,6 +16,7 @@ from app.features.membership.customer_account.domain.data_subject_access_service
 from app.features.membership.customer_account.domain.models import (
     CustomerAccountOrgLink,
 )
+from app.features.membership.organization.domain.usage_event_model import UsageEvent
 from app.features.membership.super_admin.domain.super_admin_model import SuperAdmin
 from app.features.tombola.export.domain import export_audit
 
@@ -75,6 +76,8 @@ def test_self_service_export_emits_event(client, account, caplog):
     assert response.status_code == 200
     [record] = _events(caplog)
     _assert_event(record, "customer_account_self", account_id, "customer_account", account_id)
+    with client.application.app_context():
+        assert db.session.query(UsageEvent).filter_by(event_type="export.created").count() == 0
 
 
 def test_admin_export_emits_event(client, account, super_admin, caplog):

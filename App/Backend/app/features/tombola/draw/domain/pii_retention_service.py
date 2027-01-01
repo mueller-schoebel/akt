@@ -1,18 +1,24 @@
-"""Purges stale PII per org: address_snapshot and pending_contact_change (DSGVO-17-01).
+"""Purges stale PII per org past its 180-day retention window (DSGVO-17-01).
 
-address_snapshot (frozen shipping address on a DrawAssignment) and
-pending_contact_change (an unresolved self-service name/address proposal
-on a Customer) are the two retention-sensitive PII fields flagged by the
-DSGVO concept review with no defined deletion rule. Both are scrubbed —
-not the surrounding row deleted — 180 days after the anchor event, so the
-draw/tax audit trail (DrawAssignment itself, Customer itself) stays
-intact for HAP-50's already-established retention exception (GDPR Art.
-17(3)(b)); only the specific PII field is cleared.
+Covered fields:
+
+- ``DrawAssignment.address_snapshot`` (frozen shipping address), aged by the
+  draw date.
+- ``DrawAssignment.pending_change_request`` and
+  ``Customer.pending_contact_change`` (unresolved self-service proposals),
+  aged by their own ``requested_at``.
+
+Only the field is cleared, never the surrounding row, so the draw/tax audit
+trail (DrawAssignment itself, Customer itself) stays intact for HAP-50's
+already-established retention exception (GDPR Art. 17(3)(b)).
 """
 
 import logging
 import uuid
+from collections.abc import Iterable
 from datetime import UTC, datetime, timedelta
+
+from sqlalchemy import null
 
 from app.core.shared.db.org_engine import get_org_session
 from app.features.membership.customer.domain.models import Customer
@@ -24,18 +30,74 @@ logger = logging.getLogger(__name__)
 RETENTION_DAYS = 180
 
 
+def _clear_expired_requests(
+    rows: Iterable[Customer | DrawAssignment],
+    column: str,
+    cutoff: datetime,
+) -> int:
+    """Clear a JSON proposal column on rows whose `requested_at` is before `cutoff`.
+
+    Args:
+        rows: Rows whose column is not SQL NULL (the caller commits).
+        column: Name of the JSON column.
+        cutoff: Timezone-aware limit; older proposals are cleared.
+
+    Returns:
+        The number of cleared rows.
+    """
+    count = 0
+    for row in rows:
+        request = getattr(row, column)
+        # A resolved proposal was set to None through the ORM, which stores a
+        # JSON `null`: it passes the IS NOT NULL filter but holds no value.
+        if request is None:
+            continue
+        requested_at = _parse_requested_at(request.get("requested_at"))
+        if requested_at is None:
+            logger.warning(
+                "%s has a missing or malformed requested_at — cannot age it out",
+                column,
+                extra={"table": row.__tablename__, "row_id": str(row.id)},
+            )
+            continue
+        if requested_at < cutoff:
+            setattr(row, column, null())
+            count += 1
+    return count
+
+
+def _parse_requested_at(value: object) -> datetime | None:
+    """Parse a stored ISO timestamp; a naive value counts as UTC.
+
+    Args:
+        value: The raw `requested_at` from the JSON column.
+
+    Returns:
+        A timezone-aware datetime, or None if the value is missing or malformed.
+    """
+    if not isinstance(value, str):
+        return None
+    try:
+        parsed = datetime.fromisoformat(value)
+    except ValueError:
+        return None
+    return parsed if parsed.tzinfo is not None else parsed.replace(tzinfo=UTC)
+
+
 class PiiRetentionService:
-    """Scrubs address_snapshot / pending_contact_change past their 180-day retention window."""
+    """Scrubs address snapshots and open change proposals past the 180-day retention window."""
 
     @staticmethod
     def purge_org(org_id: uuid.UUID) -> dict[str, int]:
-        """Clear expired address_snapshot and pending_contact_change data in one org.
+        """Clear expired address snapshots and change proposals in one org.
 
         Args:
             org_id: The organization's UUID.
 
         Returns:
-            `{"address_snapshots_cleared": int, "pending_contact_changes_cleared": int}`.
+            Number of cleared fields: `address_snapshots_cleared`,
+            `pending_contact_changes_cleared` and
+            `pending_change_requests_cleared`.
         """
         session = get_org_session(org_id)
         try:
@@ -51,43 +113,27 @@ class PiiRetentionService:
                     DrawAssignment.address_snapshot.isnot(None),
                     DrawAssignment.draw_result_id.in_(stale_draw_results),
                 )
-                .update({"address_snapshot": None}, synchronize_session=False)
+                .update({"address_snapshot": null()}, synchronize_session=False)
             )
 
-            contact_count = 0
-            for customer in session.query(Customer).filter(
-                Customer.pending_contact_change.isnot(None)
-            ):
-                requested_at_raw = customer.pending_contact_change.get("requested_at")
-                if not requested_at_raw:
-                    logger.warning(
-                        "pending_contact_change has no requested_at — cannot age it out",
-                        extra={"customer_id": str(customer.id)},
-                    )
-                    continue
-                try:
-                    requested_at = datetime.fromisoformat(requested_at_raw)
-                except ValueError:
-                    logger.warning(
-                        "pending_contact_change has a malformed requested_at — cannot age it out",
-                        extra={"customer_id": str(customer.id)},
-                    )
-                    continue
-                # A naive value predates any code path that would write one
-                # with an explicit offset — treat it as UTC (this codebase's
-                # convention, see datetime-timezone-best-practices) rather
-                # than crashing the whole org's purge on the tz-aware `cutoff`
-                # comparison below.
-                if requested_at.tzinfo is None:
-                    requested_at = requested_at.replace(tzinfo=UTC)
-                if requested_at < cutoff:
-                    customer.pending_contact_change = None
-                    contact_count += 1
+            contact_count = _clear_expired_requests(
+                session.query(Customer).filter(Customer.pending_contact_change.isnot(None)),
+                "pending_contact_change",
+                cutoff,
+            )
+            change_request_count = _clear_expired_requests(
+                session.query(DrawAssignment).filter(
+                    DrawAssignment.pending_change_request.isnot(None)
+                ),
+                "pending_change_request",
+                cutoff,
+            )
 
             session.commit()
             return {
                 "address_snapshots_cleared": address_count,
                 "pending_contact_changes_cleared": contact_count,
+                "pending_change_requests_cleared": change_request_count,
             }
         finally:
             session.close()
@@ -112,16 +158,15 @@ class PiiRetentionService:
         totals = {
             "address_snapshots_cleared": 0,
             "pending_contact_changes_cleared": 0,
+            "pending_change_requests_cleared": 0,
             "orgs_failed": 0,
         }
         organizations = Organization.query.filter(Organization.deleted_at.is_(None)).all()
         for organization in organizations:
             try:
                 result = PiiRetentionService.purge_org(organization.id)
-                totals["address_snapshots_cleared"] += result["address_snapshots_cleared"]
-                totals["pending_contact_changes_cleared"] += result[
-                    "pending_contact_changes_cleared"
-                ]
+                for counter, count in result.items():
+                    totals[counter] += count
             except Exception:
                 totals["orgs_failed"] += 1
                 logger.exception(

@@ -1,5 +1,4 @@
 /* eslint-disable jsdoc/require-jsdoc */
-import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Button, Popconfirm, Space } from 'antd'
 import {
@@ -9,7 +8,8 @@ import {
   UserOutlined,
   SafetyOutlined,
 } from '@ant-design/icons'
-import { useAuth } from '@shared/hooks'
+import { useAuth, useUrlState } from '@shared/hooks'
+import { oneOf, writeUrlParam } from '@shared/utils/urlState'
 import type { User } from '@shared/types'
 import { isSuperAdmin } from '@shared/types'
 import EntityList from '@components/EntityList/EntityList'
@@ -39,18 +39,22 @@ export function UserManagementScreen() {
 
   // Role/status filters (AT-148) — server-side, since the list is paginated;
   // bumping listKey on change remounts EntityList so page/sort reset too.
-  const [roleFilter, setRoleFilter] = useState<RoleFilter>(undefined)
-  const [activeFilter, setActiveFilter] = useState<ActiveFilter>(undefined)
+  const [role, setRole] = useUrlState<string>('users.role', '', oneOf('admin', 'user'))
+  const [status, setStatus] = useUrlState<string>('users.active', '', oneOf('true', 'false'))
+  const roleFilter = (role || undefined) as RoleFilter
+  const activeFilter: ActiveFilter = status ? status === 'true' : undefined
 
   // Adapter service for EntityList
   const entityService = useUserEntityService(roleFilter, activeFilter)
   const handleRoleFilterChange = (value: RoleFilter) => {
-    setRoleFilter(value)
+    setRole(value ?? '')
+    writeUrlParam('users.page', null)
     actions.refreshList()
   }
 
   const handleActiveFilterChange = (value: ActiveFilter) => {
-    setActiveFilter(value)
+    setStatus(value === undefined ? '' : String(value))
+    writeUrlParam('users.page', null)
     actions.refreshList()
   }
 

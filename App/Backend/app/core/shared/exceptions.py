@@ -140,3 +140,13 @@ class LockTimeoutError(AlreadyExistsError):
     """
 
     default_error_code = "database.lock_timeout"
+
+
+class RetryLaterError(AlreadyExistsError):
+    """Raised when an operation is only partly done and must be repeated (#84).
+
+    What was committed stays, and a repeated call finishes the rest. A
+    conflict (409), like ``LockTimeoutError``.
+    """
+
+    default_error_code = "retry_later"

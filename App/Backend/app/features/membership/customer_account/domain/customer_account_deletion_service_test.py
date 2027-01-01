@@ -158,7 +158,9 @@ class TestDeleteOrgData:
                 account.id, test_organization["slug"]
             )
 
-            assert result == {"deleted": False, "anonymized": False}
+            assert result == {"deleted": False, "anonymized": False, "account_deleted": False}
+            # Never linked anywhere: nothing was erased, so the login stays.
+            assert db.session.get(CustomerAccount, account.id) is not None
 
     def test_no_draw_history_hard_deletes(self, app, test_organization):
         """A Customer with no draw history is hard-deleted, cascading its WinningNumbers."""
@@ -166,8 +168,9 @@ class TestDeleteOrgData:
             account = CustomerAccountService.register(
                 email="norprize@example.com", password="SecurePass123!"
             )
+            account_id = account.id
             customer_id = _link_customer(
-                test_organization["id"], test_organization["slug"], account.id
+                test_organization["id"], test_organization["slug"], account_id
             )
             session = get_org_session(test_organization["id"])
             wn = WinningNumber(customer_id=customer_id, number=42, year=2026)
@@ -176,10 +179,10 @@ class TestDeleteOrgData:
             session.close()
 
             result = CustomerAccountDeletionService.delete_org_data(
-                account.id, test_organization["slug"]
+                account_id, test_organization["slug"]
             )
 
-            assert result == {"deleted": True, "anonymized": False}
+            assert result == {"deleted": True, "anonymized": False, "account_deleted": True}
             session = get_org_session(test_organization["id"])
             assert session.get(Customer, customer_id) is None
             assert (
@@ -187,7 +190,7 @@ class TestDeleteOrgData:
             )
             session.close()
             assert (
-                CustomerAccountOrgLink.query.filter_by(customer_account_id=account.id).count()
+                CustomerAccountOrgLink.query.filter_by(customer_account_id=account_id).count()
                 == 0
             )
 
@@ -197,20 +200,21 @@ class TestDeleteOrgData:
             account = CustomerAccountService.register(
                 email="wonaprize@example.com", password="SecurePass123!"
             )
+            account_id = account.id
             customer_id = _link_customer(
                 test_organization["id"],
                 test_organization["slug"],
-                account.id,
+                account_id,
                 first_name="Erika",
                 last_name="Muster",
             )
             _seed_won_prize(test_organization["id"], customer_id, number=7, year=2026)
 
             result = CustomerAccountDeletionService.delete_org_data(
-                account.id, test_organization["slug"]
+                account_id, test_organization["slug"]
             )
 
-            assert result == {"deleted": False, "anonymized": True}
+            assert result == {"deleted": False, "anonymized": True, "account_deleted": True}
             session = get_org_session(test_organization["id"])
             customer = session.get(Customer, customer_id)
             assert customer is not None
@@ -231,7 +235,7 @@ class TestDeleteOrgData:
             assert assignment.address_snapshot is None
             session.close()
             assert (
-                CustomerAccountOrgLink.query.filter_by(customer_account_id=account.id).count()
+                CustomerAccountOrgLink.query.filter_by(customer_account_id=account_id).count()
                 == 0
             )
 
@@ -272,6 +276,10 @@ class TestDeleteOrgData:
 
 DRAWN, OPEN = 2024, 2025
 SECRET = "11111111-2222-3333-4444-555555555555"
+RELEASE = (
+    "app.features.membership.customer_account.domain."
+    "portal_account_release.release_portal_accounts"
+)
 
 
 @contextmanager
@@ -301,8 +309,9 @@ class TestDeleteOrgDataDrawnYear:
         """No DrawAssignment, but a drawn-year number: anonymized, number kept."""
         with app.app_context():
             account = _register("nonwinner@example.com")
+            account_id = account.id
             org_id = test_organization["id"]
-            customer_id = _link_customer(org_id, test_organization["slug"], account.id)
+            customer_id = _link_customer(org_id, test_organization["slug"], account_id)
             _add(
                 org_id,
                 DrawResult(year=DRAWN),
@@ -312,10 +321,10 @@ class TestDeleteOrgDataDrawnYear:
             )
 
             result = CustomerAccountDeletionService.delete_org_data(
-                account.id, test_organization["slug"]
+                account_id, test_organization["slug"]
             )
 
-            assert result == {"deleted": False, "anonymized": True}
+            assert result == {"deleted": False, "anonymized": True, "account_deleted": True}
             with _org_session(org_id) as session:
                 customer = session.get(Customer, customer_id)
                 assert customer is not None
@@ -328,18 +337,19 @@ class TestDeleteOrgDataDrawnYear:
                 assert number.claim_secret_lookup_hash != hash_claim_secret(SECRET)
                 assert anonymized_with_portal_link(session) == []
             assert (
-                CustomerAccountOrgLink.query.filter_by(customer_account_id=account.id).count()
+                CustomerAccountOrgLink.query.filter_by(customer_account_id=account_id).count()
                 == 0
             )
-            # Only this org's data goes; the login itself stays (unchanged).
-            assert db.session.get(CustomerAccount, account.id) is not None
+            # No organization left: the login goes too, like the admin path (#84).
+            assert db.session.get(CustomerAccount, account_id) is None
 
     def test_undrawn_year_numbers_are_deleted(self, app, test_organization):
         """Drawn-year numbers stay on the anonymized row, undrawn ones go."""
         with app.app_context():
             account = _register("mixedyears@example.com")
+            account_id = account.id
             org_id = test_organization["id"]
-            customer_id = _link_customer(org_id, test_organization["slug"], account.id)
+            customer_id = _link_customer(org_id, test_organization["slug"], account_id)
             _add(
                 org_id,
                 DrawResult(year=DRAWN),
@@ -347,7 +357,7 @@ class TestDeleteOrgDataDrawnYear:
                 WinningNumber(customer_id=customer_id, number=14, year=OPEN),
             )
 
-            CustomerAccountDeletionService.delete_org_data(account.id, test_organization["slug"])
+            CustomerAccountDeletionService.delete_org_data(account_id, test_organization["slug"])
 
             with _org_session(org_id) as session:
                 numbers = session.query(WinningNumber).filter_by(customer_id=customer_id)
@@ -398,8 +408,9 @@ class TestDeleteOrgDataScopeAndRetry:
         """Address snapshot, pending change request and notes of the prize go."""
         with app.app_context():
             account = _register("assignmentfields@example.com")
+            account_id = account.id
             org_id = test_organization["id"]
-            customer_id = _link_customer(org_id, test_organization["slug"], account.id)
+            customer_id = _link_customer(org_id, test_organization["slug"], account_id)
             _seed_won_prize(org_id, customer_id, number=7, year=DRAWN)
             with _org_session(org_id) as session:
                 assignment = session.query(DrawAssignment).filter_by(winning_number=7).one()
@@ -407,7 +418,7 @@ class TestDeleteOrgDataScopeAndRetry:
                 assignment.notes = "Klingel defekt"
                 session.commit()
 
-            CustomerAccountDeletionService.delete_org_data(account.id, test_organization["slug"])
+            CustomerAccountDeletionService.delete_org_data(account_id, test_organization["slug"])
 
             with _org_session(org_id) as session:
                 assignment = session.query(DrawAssignment).filter_by(winning_number=7).one()
@@ -420,8 +431,9 @@ class TestDeleteOrgDataScopeAndRetry:
         """Numbers of every drawn year stay, the undrawn one goes."""
         with app.app_context():
             account = _register("twoyears@example.com")
+            account_id = account.id
             org_id = test_organization["id"]
-            customer_id = _link_customer(org_id, test_organization["slug"], account.id)
+            customer_id = _link_customer(org_id, test_organization["slug"], account_id)
             _add(
                 org_id,
                 DrawResult(year=DRAWN - 1),
@@ -431,7 +443,7 @@ class TestDeleteOrgDataScopeAndRetry:
                 WinningNumber(customer_id=customer_id, number=14, year=OPEN),
             )
 
-            CustomerAccountDeletionService.delete_org_data(account.id, test_organization["slug"])
+            CustomerAccountDeletionService.delete_org_data(account_id, test_organization["slug"])
 
             with _org_session(org_id) as session:
                 numbers = session.query(WinningNumber).filter_by(customer_id=customer_id)
@@ -445,7 +457,8 @@ class TestDeleteOrgDataScopeAndRetry:
         with app.app_context():
             org_id = test_organization["id"]
             account = _register("self987@example.com")
-            customer_id = _link_customer(org_id, test_organization["slug"], account.id)
+            account_id = account.id
+            customer_id = _link_customer(org_id, test_organization["slug"], account_id)
             other = _register("other987@example.com")
             other_id = _link_customer(
                 org_id, test_organization["slug"], other.id, first_name="Max", last_name="Other"
@@ -453,7 +466,7 @@ class TestDeleteOrgDataScopeAndRetry:
             _seed_won_prize(org_id, other_id, number=8, year=DRAWN)
             _add(org_id, WinningNumber(customer_id=customer_id, number=9, year=DRAWN))
 
-            CustomerAccountDeletionService.delete_org_data(account.id, test_organization["slug"])
+            CustomerAccountDeletionService.delete_org_data(account_id, test_organization["slug"])
 
             with _org_session(org_id) as session:
                 row = session.get(Customer, other_id)
@@ -495,8 +508,9 @@ class TestDeleteOrgDataScopeAndRetry:
         """Deleting twice: the second call finds nothing and changes nothing."""
         with app.app_context():
             account = _register("twice987@example.com")
+            account_id = account.id
             org_id = test_organization["id"]
-            customer_id = _link_customer(org_id, test_organization["slug"], account.id)
+            customer_id = _link_customer(org_id, test_organization["slug"], account_id)
             _add(
                 org_id,
                 DrawResult(year=DRAWN),
@@ -504,38 +518,40 @@ class TestDeleteOrgDataScopeAndRetry:
             )
             slug = test_organization["slug"]
 
-            CustomerAccountDeletionService.delete_org_data(account.id, slug)
-            result = CustomerAccountDeletionService.delete_org_data(account.id, slug)
+            CustomerAccountDeletionService.delete_org_data(account_id, slug)
+            result = CustomerAccountDeletionService.delete_org_data(account_id, slug)
 
-            assert result == {"deleted": False, "anonymized": False}
+            assert result == {"deleted": False, "anonymized": False, "account_deleted": True}
             with _org_session(org_id) as session:
                 assert session.get(Customer, customer_id).first_name == ANONYMIZED_PLACEHOLDER
                 assert session.query(WinningNumber).filter_by(customer_id=customer_id).count() == 1
-            assert CustomerAccountOrgLink.query.filter_by(customer_account_id=account.id).count() == 0
+            assert CustomerAccountOrgLink.query.filter_by(customer_account_id=account_id).count() == 0
 
     def test_retry_removes_link_left_by_failed_first_call(self, app, test_organization, mocker):
         """Link delete fails after the org commit: a retry removes the leftover link."""
         with app.app_context():
             account = _register("retry987@example.com")
+            account_id = account.id
             org_id = test_organization["id"]
-            customer_id = _link_customer(org_id, test_organization["slug"], account.id)
+            customer_id = _link_customer(org_id, test_organization["slug"], account_id)
             _add(
                 org_id,
                 DrawResult(year=DRAWN),
                 WinningNumber(customer_id=customer_id, number=6, year=DRAWN),
             )
             slug = test_organization["slug"]
-            failing = mocker.patch.object(db.session, "delete", side_effect=RuntimeError("down"))
+            failing = mocker.patch(RELEASE, side_effect=RuntimeError("down"))
 
             with pytest.raises(RuntimeError):
-                CustomerAccountDeletionService.delete_org_data(account.id, slug)
-            db.session.rollback()
+                CustomerAccountDeletionService.delete_org_data(account_id, slug)
             mocker.stop(failing)
 
             with _org_session(org_id) as session:
                 assert session.get(Customer, customer_id).first_name == ANONYMIZED_PLACEHOLDER
-            assert CustomerAccountOrgLink.query.filter_by(customer_account_id=account.id).count() == 1
+            assert CustomerAccountOrgLink.query.filter_by(customer_account_id=account_id).count() == 1
 
-            CustomerAccountDeletionService.delete_org_data(account.id, slug)
+            result = CustomerAccountDeletionService.delete_org_data(account_id, slug)
 
-            assert CustomerAccountOrgLink.query.filter_by(customer_account_id=account.id).count() == 0
+            assert result == {"deleted": False, "anonymized": True, "account_deleted": True}
+            assert CustomerAccountOrgLink.query.filter_by(customer_account_id=account_id).count() == 0
+            assert db.session.get(CustomerAccount, account_id) is None

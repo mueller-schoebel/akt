@@ -17,6 +17,7 @@ from app.features.membership.organization.domain.retention_service import (
 )
 from app.features.tombola.draw.domain.draw_assignment_model import DrawAssignment
 from app.features.tombola.draw.domain.draw_model import DrawResult
+from app.features.tombola.draw.domain.draw_supersession import mark_superseded
 from app.features.tombola.item.domain.item_model import Item
 
 TODAY = date(2027, 6, 1)  # 36 months after 2023 season end = 2026-12-31: expired
@@ -163,6 +164,26 @@ class TestRunForOrg:
         assert (result.customers, result.donators) == (0, 1)
         session.expire_all()
         assert session.get(Donator, donator.id).name == ANONYMIZED_PLACEHOLDER
+        session.close()
+
+
+class TestSupersededDraws:
+    """Open prizes of a superseded draw."""
+
+    def test_do_not_block_anonymization_and_are_scrubbed(self, org_id):
+        """The customer expires; the history row stays without personal data."""
+        session = get_org_session(org_id)
+        cid = _customer(session, 2023, status="offen")
+        mark_superseded(session, 2023)
+        session.commit()
+
+        result = RetentionService.run_for_org(org_id, execute=True, today=TODAY)
+
+        assert (result.customers, result.customers_blocked_open_prize) == (1, 0)
+        session.expire_all()
+        assert session.get(Customer, cid).first_name == ANONYMIZED_PLACEHOLDER
+        row = session.query(DrawAssignment).one()
+        assert (row.address_snapshot, row.notes) == (None, None)
         session.close()
 
 

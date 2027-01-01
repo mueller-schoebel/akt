@@ -141,10 +141,10 @@ class Config(settings_mixins.AuthSessionSettings, settings_mixins.AuditBrokerSet
 
     # Logging Configuration
     # LOG_LEVEL: standard Python logging level name (DEBUG/INFO/WARNING/ERROR).
-    # LOG_FORMAT: "json" (default) emits one JSON object per line for Splunk/log
-    # aggregation; "console" emits plain text, easier to read during local dev.
+    # LOG_FORMAT: "json" (default, for log aggregation) or "console" (plain text for local dev).
     LOG_LEVEL = os.getenv("LOG_LEVEL", "INFO")
     LOG_FORMAT = os.getenv("LOG_FORMAT", "json")
+    CLIENT_IP_LOG_DIR = os.getenv("CLIENT_IP_LOG_DIR", "")  # see core/shared/utils/client_ip_log.py
 
 
 class DevelopmentConfig(LocalSecretDefaults, Config):
@@ -206,5 +206,6 @@ class TestingConfig(LocalSecretDefaults, Config):
     }
     JWT_ACCESS_TOKEN_EXPIRES = timedelta(minutes=5)
     JWT_COOKIE_SECURE = False
+    JWT_DECODE_LEEWAY = 5  # tests only (#96): the host clock may step backwards; production has none
     AUDIT_BROKER_ENABLED = True  # routes still answer 404 without the DB marker
     SWAGGER_ENABLED = False

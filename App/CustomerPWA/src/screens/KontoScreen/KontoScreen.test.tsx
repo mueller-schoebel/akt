@@ -10,12 +10,14 @@ import { http, HttpResponse } from 'msw'
 import { server } from '../../tests/mswServer'
 import i18n from '../../i18n/i18n'
 import { KontoScreen } from './KontoScreen'
+import { AccountDeletedNotice } from '../../components'
 import { getAuthSession, setAuthSession, setRestoring } from '../../utils/authSession'
 
 function renderAt(path: string) {
   return render(
     <I18nextProvider i18n={i18n}>
       <MemoryRouter initialEntries={[path]}>
+        <AccountDeletedNotice />
         <Routes>
           <Route path="/kunde/:orgSlug/konto" element={<KontoScreen />} />
           <Route path="/kunde/:orgSlug" element={<div>Calendar Screen</div>} />
@@ -31,7 +33,7 @@ describe('KontoScreen', () => {
     // Every logged-in test also renders the NotificationSettings section,
     // which fires its own GET on mount — a default handler here keeps the
     // existing contact-details tests (which don't care about this section)
-    // from failing MSW's onUnhandledRequest: 'error'. Tests that do care
+    // from failing MSW's onUnhandledFrame: 'error'. Tests that do care
     // override this with their own server.use(...).
     server.use(
       http.get(
@@ -136,6 +138,44 @@ describe('KontoScreen', () => {
 
     await waitFor(() => expect(order).toContain('logout'))
     expect(order).toEqual(['backend-unsubscribe:Bearer my-token', 'browser', 'logout'])
+    Object.defineProperty(navigator, 'serviceWorker', { configurable: true, value: undefined })
+  })
+
+  it.each([
+    [false, 'Deine Daten in dieser Veranstaltung und dein Konto wurden gelöscht.'],
+    [
+      true,
+      'Deine persönlichen Daten in dieser Veranstaltung wurden anonymisiert und dein Konto wurde gelöscht.',
+    ],
+  ])('confirms on the calendar that data and login are gone (anonymized: %s)', async (anonymized, text) => {
+    setAuthSession('my-token')
+    const browserUnsubscribe = vi.fn().mockResolvedValue(true)
+    Object.defineProperty(navigator, 'serviceWorker', {
+      configurable: true,
+      value: {
+        getRegistration: vi.fn().mockResolvedValue({
+          pushManager: {
+            getSubscription: vi.fn().mockResolvedValue({ unsubscribe: browserUnsubscribe }),
+          },
+        }),
+      },
+    })
+    server.use(
+      http.get('*/api/public/customer-portal/account/contact/test-org', () => HttpResponse.json({})),
+      http.delete('*/api/public/customer-portal/account/account/org-data/test-org', () =>
+        HttpResponse.json({ deleted: !anonymized, anonymized, account_deleted: true })
+      )
+    )
+
+    renderAt('/kunde/test-org/konto')
+    expect(screen.queryByText(text)).not.toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Meine Daten in dieser Veranstaltung löschen' }))
+    fireEvent.click(await screen.findByRole('button', { name: 'Endgültig löschen' }))
+
+    expect(await screen.findByText(text)).toBeInTheDocument()
+    expect(screen.getByText('Calendar Screen')).toBeInTheDocument()
+    expect(getAuthSession().accessToken).toBeNull()
+    await waitFor(() => expect(browserUnsubscribe).toHaveBeenCalledTimes(1))
     Object.defineProperty(navigator, 'serviceWorker', { configurable: true, value: undefined })
   })
 

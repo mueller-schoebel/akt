@@ -23,7 +23,7 @@ def year_has_draw_locked(year: int, session: Session | None = None) -> bool:
     For the year-lock guards (winning numbers, items, block assignments,
     blocks): a plain ``year_has_draw`` let a draw commit between the check
     and the guarded write. This takes ``FOR KEY SHARE`` on the year's
-    ``year_metadata`` row first, as ``customer_deletion.lock_drawn_years``
+    ``year_metadata`` row first, as ``customer_drawn_years.lock_drawn_years``
     does (#1043), so:
 
     - a draw already running (it holds the row ``FOR UPDATE``) makes this

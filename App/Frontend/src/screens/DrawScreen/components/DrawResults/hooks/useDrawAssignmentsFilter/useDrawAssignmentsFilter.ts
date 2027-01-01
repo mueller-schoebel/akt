@@ -1,6 +1,8 @@
-import { useState, useMemo, useEffect } from 'react'
+import { useMemo, useEffect } from 'react'
 import type { DrawAssignment } from '@shared/types/draw'
+import { useUrlState } from '@shared/hooks/useUrlState'
 import { eventBus, EVENTS, consumePendingChangeRequestsView } from '@shared/utils'
+import { oneOf } from '@shared/utils/urlState'
 
 /** Change-request filter: every assignment, or only those with an open request (HAP-44). */
 export type PendingFilter = 'alle' | 'offen'
@@ -14,9 +16,22 @@ export type PendingFilter = 'alle' | 'offen'
  * @returns Filter states, the filtered list, and the number of open change requests.
  */
 export function useDrawAssignmentsFilter(assignments: DrawAssignment[] | undefined) {
-  const [filterStatus, setFilterStatus] = useState<string>('alle')
-  const [filterDelivery, setFilterDelivery] = useState<string>('alle')
-  const [filterPending, setFilterPending] = useState<PendingFilter>('alle')
+  const [filterStatus, setFilterStatus] = useUrlState<string>(
+    'assignments.status',
+    'alle',
+    oneOf('offen', 'verteilt', 'problem')
+  )
+  // Delivery methods are the organisation's own categories, not data about a person.
+  const [filterDelivery, setFilterDelivery] = useUrlState<string>(
+    'assignments.delivery',
+    'alle',
+    (raw) => raw
+  )
+  const [filterPending, setFilterPending] = useUrlState<PendingFilter>(
+    'assignments.pending',
+    'alle',
+    oneOf<PendingFilter>('offen')
+  )
 
   // Consumed in an effect rather than a useState initializer: StrictMode
   // calls initializers twice and may keep the second (already-consumed) result.
@@ -27,7 +42,7 @@ export function useDrawAssignmentsFilter(assignments: DrawAssignment[] | undefin
     }
     applyRequestedView()
     return eventBus.on(EVENTS.SHOW_PENDING_CHANGE_REQUESTS, applyRequestedView)
-  }, [])
+  }, [setFilterPending])
 
   const pendingCount = useMemo(
     () => (assignments ?? []).filter((a) => a.pending_change_request).length,

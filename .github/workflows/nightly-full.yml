@@ -19,15 +19,11 @@ name: Nightly full suite (dev)
 
 on:
   schedule:
-    # #946: WEEKLY (Sundays 01:23 UTC), temporarily, to stay inside the 2,000
-    # hosted CI minutes per month: one run costs ~77 min for the dispatched
-    # tests.yml plus up to ~60 min for the hosted job below that waits for it,
-    # i.e. ~4,000 min/month if daily. Back to daily ('23 1 * * *') once the
-    # repo is public;
-    # then also set nightly-full back to max_age_days 2 in audit-register.yml.
+    # Daily since the repo is public (hosted minutes are free). It is the safety net for the
+    # per-module test selection on PRs into dev (#73).
     # Off the full hour and clear of codeql (Tue 03:41), security-scans
     # (Mon 04:17) and trend-report (Mon 06:43).
-    - cron: '23 1 * * 0'
+    - cron: '23 1 * * *'
   workflow_dispatch:
 
 # Read-only by default; the two jobs below grant what they need.

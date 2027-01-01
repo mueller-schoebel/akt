@@ -196,12 +196,112 @@ class RunnerRulesTest(unittest.TestCase):
         self.assertEqual(workflow(self.SCHEDULE, "production-box"), [])
 
 
+class PackageWriteTest(unittest.TestCase):
+    BODY = "permissions:\n  contents: read\njobs:\n  a:\n    permissions:\n      packages: write # push\n"
+
+    def check(self, on, name="publish-images.yml"):
+        return g.check_packages(name, f"on:\n{on}\n{self.BODY}")
+
+    def test_publisher_may_only_run_on_push_to_main(self):
+        push_main = "  push:\n    branches: [main]\n"
+        self.assertEqual(self.check("  # why\n" + push_main), [])
+        for on in (
+            push_main + "  workflow_dispatch:\n",
+            push_main + "  pull_request:\n",
+            push_main + "    tags: ['v*']\n",
+            "  push:\n    branches: [main, dev]\n",
+            "  push:\n",
+            "  workflow_run:\n    workflows: [CI Pipeline]\n",
+        ):
+            with self.subTest(on):
+                self.assertEqual(len(self.check(on)), 1)
+
+    def test_no_other_workflow_may_write_packages(self):
+        push_main = "  push:\n    branches: [main]\n"
+        self.assertEqual(len(self.check(push_main, "other.yml")), 1)
+        self.assertEqual(len(g.check_packages("other.yml", "on: push\npermissions: write-all\n")), 1)
+        self.assertEqual(g.check_packages("other.yml", "on: push\npermissions:\n  packages: read\n"), [])
+
+
+class NeedsChainTest(unittest.TestCase):
+    """#172: the implicit success() looks at the whole needs chain, not only at the direct needs."""
+
+    TESTS_YML = Path(__file__).resolve().parents[2] / ".github" / "workflows" / "tests.yml"
+
+    def chain(self, needs="needs: [summary]", condition="", summary_if="if: always()"):
+        text = (
+            "jobs:\n"
+            "  optional:\n    if: github.event_name == 'push'\n    steps: []\n"
+            f"  summary:\n    needs:\n      [\n        optional, # comment\n      ]\n    {summary_if}\n    steps: []\n"
+            f"  proof:\n    {needs}\n    {condition}\n    steps:\n      - run: x\n        if: always()\n"
+        )
+        return g.check_needs_chain("w.yml", text)
+
+    def test_dependent_of_always_job_without_status_function_rejected(self):
+        for condition in ("", "if: needs.summary.result == 'success'", "if: success()", "# if: always()"):
+            with self.subTest(condition=condition):
+                problems = self.chain(condition=condition)
+                self.assertEqual(len(problems), 1)
+                self.assertIn("'proof' needs 'summary'", problems[0])
+
+    def test_every_needs_form_is_read(self):
+        for needs in ("needs: summary", "needs: [optional, summary]", "needs:\n      - summary", "needs:\n    - summary"):
+            with self.subTest(needs=needs):
+                self.assertEqual(len(self.chain(needs=needs)), 1)
+
+    def test_status_function_accepted(self):
+        for condition in ("if: ${{ !cancelled() && true }}", "if: always()", "if: >-\n      !cancelled() &&\n      true"):
+            with self.subTest(condition=condition):
+                self.assertEqual(self.chain(condition=condition), [])
+
+    def test_plain_chain_accepted(self):
+        self.assertEqual(self.chain(summary_if="if: github.event_name == 'push'"), [])
+
+    def test_indirect_dependent_rejected(self):
+        text = (
+            "jobs:\n  a:\n    if: always()\n  b:\n    needs: a\n    if: ${{ !cancelled() }}\n"
+            "  c:\n    needs: d\n  d:\n    needs: b\n"
+        )
+        self.assertEqual(len(g.check_needs_chain("w.yml", text)), 2)
+
+    def test_real_workflow_without_the_status_function_is_rejected(self):
+        text = self.TESTS_YML.read_text(encoding="utf-8")
+        self.assertEqual(g.check_needs_chain("tests.yml", text), [])
+        self.assertEqual(text.count("!cancelled() &&"), 1)
+        problems = g.check_needs_chain("tests.yml", text.replace("!cancelled() &&", ""))
+        self.assertEqual(len(problems), 1)
+        self.assertIn("'full-suite-verified' needs 'ci-status'", problems[0])
+
+    def test_release_proof_keeps_every_condition(self):
+        # !cancelled() switches off the implicit success(), so each condition must be stated.
+        condition = g._jobs(self.TESTS_YML.read_text(encoding="utf-8"))["full-suite-verified"]["if"]
+        self.assertEqual(
+            " ".join(condition.split()),
+            ">- !cancelled() && github.event_name == 'pull_request' && github.base_ref == 'main'"
+            " && needs.gate.outputs.run-full-suite == 'true' && needs.ci-status.result == 'success'",
+        )
+
+
 class CheckDirTest(unittest.TestCase):
     def test_dir_and_repo_workflows(self):
         with tempfile.TemporaryDirectory() as d:
             self.assertEqual(len(g.check_dir(Path(d))), 1)  # nothing found
             (Path(d) / "a.yml").write_text(OK)
             self.assertEqual(g.check_dir(Path(d)), [])
+
+    def test_composite_actions_need_pins_but_no_permissions(self):
+        with tempfile.TemporaryDirectory() as d:
+            workflows = Path(d) / "workflows"
+            action = Path(d) / "actions" / "setup" / "action.yml"
+            workflows.mkdir()
+            action.parent.mkdir(parents=True)
+            (workflows / "a.yml").write_text(OK)
+            action.write_text(f"runs:\n  steps:\n    - uses: a/b@{SHA} # v1\n")
+            self.assertEqual(g.check_dir(workflows), [])
+            action.write_text("runs:\n  steps:\n    - uses: a/b@v1\n")
+            self.assertEqual(
+                g.check_dir(workflows), ["actions/setup/action.yml:3: 'a/b@v1' is not pinned to a 40-hex commit SHA"]
+            )
 
     def test_repo_workflows_are_hardened(self):
         root = Path(__file__).resolve().parents[2] / ".github" / "workflows"

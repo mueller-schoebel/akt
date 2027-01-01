@@ -49,18 +49,23 @@ updates:
     rebase-strategy: 'disabled'
     # Ignores für problematische Dependencies
     ignore:
-      # vitest 5.1.x hoists to the repo root when App/Frontend and App/CustomerPWA
-      # both use it. The root then resolves the vite 7 copy that
-      # @vitejs/plugin-react 5.x (peer vite <= 7) needs, and App/Frontend's
-      # vite.config.ts no longer type checks (TS2769 in `tsc -p tsconfig.node.json`).
-      # Ignored until plugin-react moves to a vite-8-compatible major.
+      # When App/Frontend and App/CustomerPWA use the same vitest version, npm hoists it
+      # to the repo root. The root vite is 7 there, because the PWA still uses
+      # @vitejs/plugin-react 5.x (peer vite <= 7), and App/Frontend's vite.config.ts no
+      # longer type checks (TS2769 in `tsc -p tsconfig.node.json`). App/Frontend is on
+      # plugin-react 6.x; ignored until App/CustomerPWA is too (#76).
       - dependency-name: 'vitest'
         update-types: ['version-update:semver-minor', 'version-update:semver-patch']
       - dependency-name: '@vitest/coverage-v8'
         update-types: ['version-update:semver-minor', 'version-update:semver-patch']
+      # The Node types follow the runtime (Node 22, .nvmrc); see the docker entries (#104).
+      - dependency-name: '@types/node'
+        update-types: ['version-update:semver-major']
 
-  # Backend Dependencies (pip)
-  - package-ecosystem: 'pip'
+  # Backend Dependencies (uv hash locks, issue #69). Not 'pip': that updater runs pip-compile, which
+  # drops the platform markers of the universal locks, so `pip install --require-hashes` fails.
+  # 'uv' reads the compile options from the header that `make lock` writes into each .txt file.
+  - package-ecosystem: 'uv'
     directory: '/App/Backend'
     target-branch: 'dev'
     # #946: monthly (first day of the month) to stay inside the CI minutes budget.
@@ -93,7 +98,10 @@ updates:
 
   # GitHub Actions Updates
   - package-ecosystem: 'github-actions'
-    directory: '/'
+    # '/' covers .github/workflows only; the composite actions need their own entry (#29).
+    directories:
+      - '/'
+      - '/.github/actions/*'
     target-branch: 'dev'
     # #946: monthly (first day of the month) to stay inside the CI minutes budget.
     schedule:
@@ -133,6 +141,10 @@ updates:
       - 'docker'
       - 'backend'
     rebase-strategy: 'disabled' # #946, see the npm entry
+    ignore:
+      # Runtime versions change together in images, CI, locks and tooling, never image by image (#104).
+      - dependency-name: 'python'
+        update-types: ['version-update:semver-major', 'version-update:semver-minor']
 
   # Docker base images (frontend) (#1081): monthly, one open PR, same budget rules as above.
   - package-ecosystem: 'docker'
@@ -152,6 +164,10 @@ updates:
       - 'docker'
       - 'frontend'
     rebase-strategy: 'disabled' # #946, see the npm entry
+    ignore:
+      # Runtime versions change together (#104), see the backend entry. nginx updates stay enabled.
+      - dependency-name: 'node'
+        update-types: ['version-update:semver-major', 'version-update:semver-minor']
 
   # Docker base images (pwa) (#1081): monthly, one open PR, same budget rules as above.
   - package-ecosystem: 'docker'
@@ -171,6 +187,10 @@ updates:
       - 'docker'
       - 'pwa'
     rebase-strategy: 'disabled' # #946, see the npm entry
+    ignore:
+      # Runtime versions change together (#104), see the backend entry. nginx updates stay enabled.
+      - dependency-name: 'node'
+        update-types: ['version-update:semver-major', 'version-update:semver-minor']
 
   # Docker Compose images (postgres, clamav, caddy ...) (#1081)
   - package-ecosystem: 'docker-compose'
