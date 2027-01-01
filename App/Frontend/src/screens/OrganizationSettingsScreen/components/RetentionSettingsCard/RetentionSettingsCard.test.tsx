@@ -87,6 +87,84 @@ describe('RetentionSettingsCard', () => {
     expect(screen.getByText('Würde aktuell 3 Kunden und 0 Spender betreffen.')).toBeInTheDocument()
   })
 
+  describe('with a shorter period', () => {
+    /**
+     * Enters 12 months for customers and saves.
+     * @param preview - Response of the preview request.
+     * @returns Recorded preview queries and saved bodies.
+     */
+    const save = async (preview: () => Response) => {
+      const previews: string[] = []
+      const saves: unknown[] = []
+      server.use(
+        http.get('*/api/organizations/me/retention', () =>
+          HttpResponse.json({ ...settings, customer_retention_months: 24 })
+        ),
+        http.get('*/api/organizations/me/retention/preview', ({ request }) => {
+          previews.push(new URL(request.url).search)
+          return preview()
+        }),
+        http.put('*/api/organizations/me/retention', async ({ request }) => {
+          saves.push(await request.json())
+          return HttpResponse.json(settings)
+        })
+      )
+      render(<RetentionSettingsCard />, { wrapper: TestWrapper })
+      await screen.findByText(/Würde aktuell/)
+      fireEvent.change(screen.getByLabelText('Kunden Monate'), { target: { value: '12' } })
+      fireEvent.click(screen.getByRole('button', { name: 'Fristen speichern' }))
+      return { previews, saves }
+    }
+    const shortened = () =>
+      HttpResponse.json({
+        shortened: true,
+        affected_customers: 8,
+        affected_donors: 2,
+        spared_customers_open_prize: 1,
+      })
+
+    it('shows the effect and saves only after confirming', async () => {
+      const { previews, saves } = await save(shortened)
+
+      expect(
+        await screen.findByText(/sind 8 Kunden und 2 Spender jetzt fällig/)
+      ).toBeInTheDocument()
+      expect(previews).toEqual(['?customer_retention_months=12&donor_retention_months=default'])
+      expect(saves).toHaveLength(0)
+
+      fireEvent.click(screen.getByRole('button', { name: 'Frist verkürzen' }))
+      await waitFor(() =>
+        expect(saves).toEqual([{ customer_retention_months: 12, donor_retention_months: null }])
+      )
+      expect(await screen.findByText('Aufbewahrungsfristen gespeichert')).toBeInTheDocument()
+    })
+
+    it('saves nothing on cancel and keeps the entered value', async () => {
+      const { saves } = await save(shortened)
+
+      fireEvent.click(await screen.findByRole('button', { name: 'Abbrechen' }))
+
+      await waitFor(() =>
+        expect(screen.getByRole('button', { name: 'Fristen speichern' })).not.toHaveClass(
+          'ant-btn-loading'
+        )
+      )
+      expect(saves).toHaveLength(0)
+      expect(screen.getByLabelText('Kunden Monate')).toHaveValue('12')
+    })
+
+    it('saves nothing if the preview fails', async () => {
+      const { saves } = await save(() => HttpResponse.json({}, { status: 500 }))
+
+      await waitFor(() =>
+        expect(screen.getByRole('button', { name: 'Fristen speichern' })).not.toHaveClass(
+          'ant-btn-loading'
+        )
+      )
+      expect(saves).toHaveLength(0)
+    })
+  })
+
   it('offers a numeric input for a custom period', async () => {
     server.use(http.get('*/api/organizations/me/retention', () => HttpResponse.json(settings)))
 

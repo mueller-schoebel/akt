@@ -50,3 +50,13 @@ organization_retention_response = api.model(
         "spared_customers_open_prize": fields.Integer(),
     },
 )
+
+organization_retention_preview = api.model(
+    "OrganizationRetentionPreview",
+    {
+        "shortened": fields.Boolean(description="At least one period gets shorter"),
+        "affected_customers": fields.Integer(description="Customers due under the new periods"),
+        "affected_donors": fields.Integer(description="Donors due under the new periods"),
+        "spared_customers_open_prize": fields.Integer(),
+    },
+)

@@ -7,6 +7,7 @@ export const AUTH_REGISTER = '/api/auth/register' as const
 // Organization self-service (for org-admin, not super-admin)
 export const ORGANIZATION_CURRENCY = '/api/organizations/me/currency' as const
 export const ORGANIZATION_RETENTION = '/api/organizations/me/retention' as const
+export const ORGANIZATION_RETENTION_PREVIEW = `${ORGANIZATION_RETENTION}/preview` as const
 export const DEMO_START = '/api/demo/start' as const
 export const DEMO_STATUS = '/api/demo/status' as const
 export const DASHBOARD_STATS = function (year?: number) {
@@ -215,6 +216,8 @@ export const APP_SETTINGS_XLSX_IMPORT = '/api/admin/settings/xlsx-import' as con
 export const APP_SETTINGS_DEMO_ORG_LIFETIME = '/api/admin/settings/demo-org-lifetime' as const
 export const APP_SETTINGS_DEMO_ORG_PWA_DEFAULT = '/api/admin/settings/demo-org-pwa-default' as const
 export const APP_SETTINGS_RETENTION_DEFAULTS = '/api/admin/settings/retention-defaults' as const
+export const APP_SETTINGS_RETENTION_DEFAULTS_PREVIEW =
+  `${APP_SETTINGS_RETENTION_DEFAULTS}/preview` as const
 export const APP_SETTINGS_ORG_RETENTION_DAYS = '/api/admin/settings/org-retention-days' as const
 export const APP_SETTINGS_ORG_RETENTION_PREVIEW = `${APP_SETTINGS_ORG_RETENTION_DAYS}/preview` as const
 

@@ -4,6 +4,7 @@ Mounted at ``/api/admin/settings/retention-defaults``. Organizations without
 their own override (see ``self_service_routes``) use these values.
 """
 
+from flask import request
 from flask_restx import Namespace, Resource
 
 from app.core.shared.common_models import error_model
@@ -14,6 +15,9 @@ from app.features.membership.organization.domain.retention_policy import (
     DONOR_DEFAULT_KEY,
     platform_defaults,
     validate_months,
+)
+from app.features.membership.organization.domain.retention_preview import (
+    preview_defaults,
 )
 
 retention_defaults_ns = Namespace(
@@ -56,3 +60,36 @@ class RetentionDefaultsSetting(Resource):
         AppSetting.set_int(CUSTOMER_DEFAULT_KEY, customer)
         AppSetting.set_int(DONOR_DEFAULT_KEY, donor)
         return {"customer_retention_months": customer, "donor_retention_months": donor}, 200
+
+
+@retention_defaults_ns.route("/preview")
+class RetentionDefaultsPreview(Resource):
+    """Preview new platform-wide retention defaults (Super Admin only)."""
+
+    @retention_defaults_ns.doc("preview_retention_defaults", security="jwt")
+    @retention_defaults_ns.param("customer_retention_months", "0 = never, otherwise 12-120", _in="query")
+    @retention_defaults_ns.param("donor_retention_months", "0 = never, otherwise 12-120", _in="query")
+    @retention_defaults_ns.response(200, "Counts per group; organizations with an own period are not counted")
+    @retention_defaults_ns.response(400, "Validation error", error_model)
+    @retention_defaults_ns.response(403, "Super admin access required", error_model)
+    @super_admin_required
+    def get(self):
+        """Tell if new defaults are shorter and how many people are due; saves nothing.
+
+        Raises:
+            ValidationError: If a value is missing or invalid
+                (`retention.customer_months_invalid`,
+                `retention.donor_months_invalid`).
+        """
+        preview = preview_defaults(
+            validate_months(request.args.get("customer_retention_months", type=int), "customer"),
+            validate_months(request.args.get("donor_retention_months", type=int), "donor"),
+        )
+        return {
+            "shortened": preview.shortened,
+            "affected_organizations": preview.organizations,
+            "affected_customers": preview.customers,
+            "affected_donors": preview.donators,
+            "spared_customers_open_prize": preview.customers_blocked_open_prize,
+            "unchecked_organizations": preview.organizations_unchecked,
+        }, 200

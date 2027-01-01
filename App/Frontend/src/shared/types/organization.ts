@@ -167,3 +167,19 @@ export interface RetentionDefaults {
   customer_retention_months: number
   donor_retention_months: number
 }
+
+/** Read-only effect of new retention periods; the counts are people due under the new values. */
+export interface RetentionPreview {
+  /** True if at least one period gets shorter than the one in force. */
+  shortened: boolean
+  affected_customers: number
+  affected_donors: number
+  spared_customers_open_prize: number
+}
+
+/** {@link RetentionPreview} for the platform defaults, across organizations without an own period. */
+export interface RetentionDefaultsPreview extends RetentionPreview {
+  affected_organizations: number
+  /** Organizations that could not be read and are missing in the counts. */
+  unchecked_organizations: number
+}

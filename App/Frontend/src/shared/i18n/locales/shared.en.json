@@ -1274,7 +1274,13 @@
       "donors": "Donors",
       "save_success": "Default retention saved",
       "save_error": "Default retention could not be saved",
-      "load_error": "Default retention could not be loaded"
+      "load_error": "Default retention could not be loaded",
+      "preview_error": "Could not check the effect – the default retention was not changed",
+      "confirm_title": "Shorten the default retention?",
+      "confirm_body": "With the new values, {{customers}} customers and {{donors}} donors in {{organizations}} organizations without their own period are due now. Another {{spared}} customers are waiting because of open prizes.",
+      "confirm_note": "If anonymization is switched on, the next daily run anonymizes the people who are due without asking again. This cannot be undone.",
+      "confirm_unchecked": "{{organizations}} organizations could not be checked and are missing from these numbers.",
+      "confirm_ok": "Shorten period"
     }
   },
   "environment_banner": {
@@ -1314,6 +1320,11 @@
       "save_success": "Retention periods saved",
       "save_error": "Retention periods could not be saved",
       "load_error": "Retention periods could not be loaded",
+      "preview_error": "Could not check the effect – the retention periods were not changed",
+      "confirm_title": "Shorten the retention period?",
+      "confirm_body": "With the new periods, {{customers}} customers and {{donors}} donors are due now. Another {{spared}} customers are waiting because of open prizes.",
+      "confirm_note": "If the operator has switched anonymization on, the next daily run anonymizes the people who are due without asking again. This cannot be undone.",
+      "confirm_ok": "Shorten period",
       "preview": "Would currently affect {{customers}} customers and {{donors}} donors.",
       "preview_note": "Preview based on the saved values; no data is changed. A further {{spared}} customers are waiting because of open prizes."
     }
@@ -1401,7 +1412,7 @@
       "unitPrice": "Value of a single unit. The total value is unit price × quantity and is used in reports."
     },
     "organization": {
-      "retentionPeriod": "How many months after season end personal data is anonymized. \"Platform default\" uses the operator's value, \"Unlimited\" keeps the data. Saving anonymizes nothing immediately – an operator-run job does that; anonymization cannot be undone."
+      "retentionPeriod": "How many months after season end personal data is anonymized. \"Platform default\" uses the operator's value, \"Unlimited\" keeps the data. Saving anonymizes nothing immediately – a daily run does that once the operator has switched it on; anonymization cannot be undone."
     },
     "superadmin": {
       "deleteOrg": "Delete organization – it is locked and permanently removed with all its data once the restore period ends",

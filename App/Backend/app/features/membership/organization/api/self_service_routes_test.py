@@ -147,6 +147,99 @@ class TestOrganizationRetention:
         assert client.put(self.URL, json={}, headers=auth_headers).status_code == 403
 
 
+class TestOrganizationRetentionPreview:
+    """Test cases for GET /api/organizations/me/retention/preview."""
+
+    URL = "/api/organizations/me/retention/preview"
+
+    @pytest.mark.parametrize(
+        ("customer", "donor", "shortened"),
+        [("24", "default", True), ("default", "default", False), ("0", "0", False), ("36", "60", True)],
+    )
+    def test_previews_new_values(
+        self, client, admin_auth_headers, test_organization, customer, donor, shortened
+    ):
+        """The answer tells whether a period gets shorter and how many people are due."""
+        response = client.get(
+            f"{self.URL}?customer_retention_months={customer}&donor_retention_months={donor}",
+            headers=admin_auth_headers,
+        )
+
+        assert response.status_code == 200
+        assert response.get_json() == {
+            "shortened": shortened,
+            "affected_customers": 0,
+            "affected_donors": 0,
+            "spared_customers_open_prize": 0,
+        }
+
+    @pytest.mark.parametrize(
+        ("query", "code"),
+        [
+            ("", "retention.customer_months_invalid"),
+            ("?customer_retention_months=abc&donor_retention_months=24", "retention.customer_months_invalid"),
+            ("?customer_retention_months=&donor_retention_months=24", "retention.customer_months_invalid"),
+            ("?customer_retention_months=24&donor_retention_months=6", "retention.donor_months_invalid"),
+            ("?customer_retention_months=default", "retention.donor_months_invalid"),
+        ],
+    )
+    def test_rejects_invalid_values(self, client, admin_auth_headers, test_organization, query, code):
+        """Missing, non-numeric or out-of-range values return the field's error code."""
+        response = client.get(f"{self.URL}{query}", headers=admin_auth_headers)
+
+        assert response.status_code == 400
+        assert response.get_json()["error_code"] == code
+
+    def test_requires_admin(self, client, auth_headers, test_organization):
+        """A non-admin user is rejected."""
+        assert client.get(self.URL, headers=auth_headers).status_code == 403
+
+
+class TestRetentionDefaultsPreview:
+    """Test cases for GET /api/admin/settings/retention-defaults/preview."""
+
+    URL = "/api/admin/settings/retention-defaults/preview"
+
+    def test_previews_new_defaults(self, client, super_admin_auth_headers, test_organization):
+        """The answer contains counts only and the stored defaults stay."""
+        response = client.get(
+            f"{self.URL}?customer_retention_months=24&donor_retention_months=72",
+            headers=super_admin_auth_headers,
+        )
+
+        assert response.status_code == 200
+        assert response.get_json() == {
+            "shortened": True,
+            "affected_organizations": 0,
+            "affected_customers": 0,
+            "affected_donors": 0,
+            "spared_customers_open_prize": 0,
+            "unchecked_organizations": 0,
+        }
+        stored = client.get(
+            "/api/admin/settings/retention-defaults", headers=super_admin_auth_headers
+        ).get_json()
+        assert stored["customer_retention_months"] == 36
+
+    @pytest.mark.parametrize(
+        ("query", "code"),
+        [
+            ("?customer_retention_months=default&donor_retention_months=72", "retention.customer_months_invalid"),
+            ("?customer_retention_months=24", "retention.donor_months_invalid"),
+        ],
+    )
+    def test_rejects_invalid_values(self, client, super_admin_auth_headers, query, code):
+        """Both values are required numbers; there is no default to fall back to."""
+        response = client.get(f"{self.URL}{query}", headers=super_admin_auth_headers)
+
+        assert response.status_code == 400
+        assert response.get_json()["error_code"] == code
+
+    def test_org_admin_forbidden(self, client, admin_auth_headers):
+        """Org admins cannot preview platform defaults."""
+        assert client.get(self.URL, headers=admin_auth_headers).status_code == 403
+
+
 class TestRetentionDefaults:
     """Test cases for the super-admin /api/admin/settings/retention-defaults."""
 

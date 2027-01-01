@@ -7,6 +7,7 @@ organization, resolved via ``get_current_organization()`` — never a
 path parameter, so one org-admin can never touch another org's settings.
 """
 
+from flask import request
 from flask_restx import Namespace, Resource
 
 from app.core.shared.common_models import error_model
@@ -15,6 +16,7 @@ from app.core.shared.utils.auth import admin_required
 from app.features.membership.organization.api.self_service_api_models import (
     organization_currency_response,
     organization_currency_update,
+    organization_retention_preview,
     organization_retention_response,
     organization_retention_update,
 )
@@ -30,6 +32,9 @@ from app.features.membership.organization.domain.retention_policy import (
     effective_months,
     platform_defaults,
     validate_months,
+)
+from app.features.membership.organization.domain.retention_preview import (
+    preview_overrides,
 )
 from app.features.membership.organization.domain.retention_service import (
     RetentionService,
@@ -131,3 +136,44 @@ class OrganizationRetention(Resource):
             values["donor_retention_months"],
         )
         return _retention_payload(organization), 200
+
+
+@organization_self_service_ns.route("/retention/preview")
+class OrganizationRetentionPreview(Resource):
+    """Preview new retention periods of the calling org-admin's organization."""
+
+    @organization_self_service_ns.doc("preview_organization_retention", security="jwt")
+    @organization_self_service_ns.param(
+        "customer_retention_months", "0 = never, 12-120, or 'default' (platform default)", _in="query"
+    )
+    @organization_self_service_ns.param(
+        "donor_retention_months", "0 = never, 12-120, or 'default' (platform default)", _in="query"
+    )
+    @organization_self_service_ns.response(200, "Preview", organization_retention_preview)
+    @organization_self_service_ns.response(400, "Validation error", error_model)
+    @organization_self_service_ns.response(403, "Admin access required", error_model)
+    @admin_required
+    def get(self):
+        """Tell if new periods are shorter and how many people are due; saves nothing.
+
+        Raises:
+            ValidationError: If a value is missing or invalid
+                (`retention.customer_months_invalid`,
+                `retention.donor_months_invalid`).
+        """
+        months = {}
+        for field in ("customer", "donor"):
+            key = f"{field}_retention_months"
+            is_default = request.args.get(key) == "default"
+            months[field] = (
+                None if is_default else validate_months(request.args.get(key, type=int), field)
+            )
+        preview = preview_overrides(
+            get_current_organization().id, months["customer"], months["donor"]
+        )
+        return {
+            "shortened": preview.shortened,
+            "affected_customers": preview.customers,
+            "affected_donors": preview.donators,
+            "spared_customers_open_prize": preview.customers_blocked_open_prize,
+        }, 200

@@ -84,6 +84,21 @@ def effective_months(organization: Organization) -> tuple[int, int]:
     )
 
 
+def is_shortened(old: int, new: int) -> bool:
+    """Tell whether a new retention period is shorter than the old one.
+
+    Args:
+        old: Months in force; ``0`` means never.
+        new: Candidate months; ``0`` means never, so it is the longest period.
+
+    Returns:
+        True if data would be kept for a shorter time.
+    """
+    if new == RETENTION_UNLIMITED:
+        return False
+    return old == RETENTION_UNLIMITED or new < old
+
+
 def season_end(year: int) -> date:
     """Return the end of a tombola season: 31 December of ``year``."""
     return date(year, 12, 31)

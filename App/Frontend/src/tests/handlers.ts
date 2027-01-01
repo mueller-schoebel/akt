@@ -18,6 +18,24 @@ export const handlers = [
       spared_customers_open_prize: 0,
     })
   }),
+  http.get('*/api/organizations/me/retention/preview', async () => {
+    return HttpResponse.json({
+      shortened: false,
+      affected_customers: 0,
+      affected_donors: 0,
+      spared_customers_open_prize: 0,
+    })
+  }),
+  http.get('*/api/admin/settings/retention-defaults/preview', async () => {
+    return HttpResponse.json({
+      shortened: false,
+      affected_organizations: 0,
+      affected_customers: 0,
+      affected_donors: 0,
+      spared_customers_open_prize: 0,
+      unchecked_organizations: 0,
+    })
+  }),
   http.get('*/api/admin/settings/retention-defaults', async () => {
     return HttpResponse.json({ customer_retention_months: 36, donor_retention_months: 72 })
   }),

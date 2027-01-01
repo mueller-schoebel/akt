@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { Alert, App, Button, Card, Space, Typography } from 'antd'
 import { useTranslation } from 'react-i18next'
 import { organizationSettingsService } from '@shared/services/organizationSettings'
-import type { OrganizationRetention } from '@shared/types/organization'
+import type { OrganizationRetention, OrganizationRetentionUpdate } from '@shared/types/organization'
 import { translateApiError } from '@shared/utils'
 import { RetentionField } from './components/RetentionField'
 
@@ -12,13 +12,14 @@ import { RetentionField } from './components/RetentionField'
  * Loads the saved settings, lets the admin choose per group between the
  * platform default, a custom number of months after season end, or never,
  * and shows a read-only preview of how many people the saved values would
- * anonymize right now. Nothing is anonymized by saving; a daily backend job
+ * anonymize right now. Before a shorter period is saved, the card shows its
+ * effect and asks for confirmation. Nothing is anonymized by saving; a daily backend job
  * applies the saved periods, once the operator has switched it on.
  * @returns React element.
  */
 export function RetentionSettingsCard() {
   const { t } = useTranslation('shared')
-  const { message } = App.useApp()
+  const { message, modal } = App.useApp()
   const [settings, setSettings] = useState<OrganizationRetention | null>(null)
   const [customer, setCustomer] = useState<number | null>(null)
   const [donor, setDonor] = useState<number | null>(null)
@@ -52,18 +53,49 @@ export function RetentionSettingsCard() {
   }, [])
 
   /**
+   * Checks the effect of the chosen periods and asks for confirmation if one gets shorter.
+   * @param values - The periods to check.
+   * @returns True if the periods may be saved.
+   */
+  const confirmEffect = async (values: OrganizationRetentionUpdate): Promise<boolean> => {
+    let preview
+    try {
+      preview = await organizationSettingsService.previewRetention(values)
+    } catch (error: unknown) {
+      message.error(translateApiError(error, t('settings.retention.preview_error')))
+      return false
+    }
+    if (!preview.shortened) return true
+    return modal.confirm({
+      title: t('settings.retention.confirm_title'),
+      content: (
+        <>
+          <p>
+            {t('settings.retention.confirm_body', {
+              customers: preview.affected_customers,
+              donors: preview.affected_donors,
+              spared: preview.spared_customers_open_prize,
+            })}
+          </p>
+          <p>{t('settings.retention.confirm_note')}</p>
+        </>
+      ),
+      okText: t('settings.retention.confirm_ok'),
+      okButtonProps: { danger: true },
+      cancelText: t('common.cancel'),
+    })
+  }
+
+  /**
    * Persists the chosen periods and refreshes the preview.
    * @returns Promise that resolves once the save attempt completes.
    */
   const handleSave = async () => {
+    const values = { customer_retention_months: customer, donor_retention_months: donor }
     setSaving(true)
     try {
-      apply(
-        await organizationSettingsService.updateRetention({
-          customer_retention_months: customer,
-          donor_retention_months: donor,
-        })
-      )
+      if (!(await confirmEffect(values))) return
+      apply(await organizationSettingsService.updateRetention(values))
       message.success(t('settings.retention.save_success'))
     } catch (error: unknown) {
       message.error(translateApiError(error, t('settings.retention.save_error')))
