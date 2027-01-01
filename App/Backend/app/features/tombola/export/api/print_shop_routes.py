@@ -89,7 +89,7 @@ class ExportPrintShopQrZipResource(Resource):
         winning_numbers = WinningNumberService.get_winning_numbers_by_year(year)
         if not winning_numbers:
             raise NotFoundError(
-                f"No winning numbers found for year {year}",
+                "No winning numbers found for this year",
                 error_code="export.no_winning_numbers",
             )
 

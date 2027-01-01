@@ -83,14 +83,14 @@ def assign_blocks(
         )
         if not session.get(Block, bid):
             raise NotFoundError(
-                f"Block with ID {bid} not found", error_code="block.not_found"
+                "Block not found", error_code="block.not_found"
             )
         total += qty
         raise_if(
             total > item.quantity,
             "Assigned quantity exceeds the available quantity"
             if exclude_id
-            else f"Sum of block assignments ({total}) exceeds the item quantity ({item.quantity})",
+            else "Sum of block assignments exceeds the item quantity",
             code="block_assignment.quantity_exceeds_item",
         )
         if bid is None:

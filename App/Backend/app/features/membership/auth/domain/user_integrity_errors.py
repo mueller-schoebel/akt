@@ -27,4 +27,4 @@ def user_write_error(error: IntegrityError, *, message: str, error_code: str) ->
         return AlreadyExistsError("Username already exists", error_code="user.username_exists")
     if constraint == _UNIQUE_EMAIL_CONSTRAINT:
         return AlreadyExistsError("Email address already exists", error_code="user.email_exists")
-    return DatabaseError(f"{message}: {error!s}", error_code=error_code)
+    return DatabaseError(message, error_code=error_code)

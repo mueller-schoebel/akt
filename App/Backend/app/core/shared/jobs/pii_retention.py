@@ -14,12 +14,15 @@ from app.features.tombola.draw.domain.pii_retention_service import PiiRetentionS
 logger = logging.getLogger(__name__)
 
 
-def run_purge_stale_pii(app: Flask) -> None:
+def run_purge_stale_pii(app: Flask) -> bool:
     """Purge every org's expired address snapshots and change proposals.
 
     Args:
         app: The Flask application (needed for an app context — this runs
             outside any request).
+
+    Returns:
+        True if every org was purged, False if at least one failed.
     """
     with app.app_context():
         totals = PiiRetentionService.purge_all_orgs()
@@ -28,3 +31,4 @@ def run_purge_stale_pii(app: Flask) -> None:
                 "PII retention purge incomplete: %d org(s) failed",
                 totals["orgs_failed"],
             )
+        return not totals["orgs_failed"]

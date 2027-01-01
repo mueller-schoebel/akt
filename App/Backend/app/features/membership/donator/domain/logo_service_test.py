@@ -116,6 +116,7 @@ def test_upload_logo_rejects_invalid_extension(donator_id, org_context):
     with org_context(), pytest.raises(ValidationError) as exc_info:
         DonatorLogoService.upload_logo(donator_id, bad_file, ORG_ID)
     assert exc_info.value.error_code == "donator.logo_invalid_format"
+    assert str(exc_info.value) == "Unsupported file extension. Allowed: jpeg, jpg, png, svg"
 
 
 def test_upload_logo_rejects_renamed_non_image_file(donator_id, org_context):

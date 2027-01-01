@@ -41,7 +41,7 @@ class CustomerAccountService:
         existing = CustomerAccount.query.filter_by(email=email).first()
         if existing is not None:
             raise AlreadyExistsError(
-                f"Email '{email}' is already registered",
+                "Email is already registered",
                 error_code="customer_account.email_exists",
             )
 
@@ -53,7 +53,7 @@ class CustomerAccountService:
         except IntegrityError as e:
             db.session.rollback()
             raise AlreadyExistsError(
-                f"Email '{email}' is already registered",
+                "Email is already registered",
                 error_code="customer_account.email_exists",
             ) from e
         return account

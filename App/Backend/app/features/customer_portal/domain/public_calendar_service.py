@@ -56,7 +56,7 @@ class PublicCalendarService:
             year_metadata = session.query(YearMetadata).filter_by(year=year).first()
             if year_metadata is None:
                 raise NotFoundError(
-                    f"No calendar data for year {year}",
+                    "No calendar data for this year",
                     error_code="calendar.year_not_found",
                 )
 

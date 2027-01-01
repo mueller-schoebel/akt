@@ -150,7 +150,7 @@ class CustomerService:
         session = get_current_org_session()
         customer = session.get(Customer, customer_id)
         if not customer:
-            raise NotFoundError(f"Customer with ID {customer_id} not found", error_code="customer.not_found")
+            raise NotFoundError("Customer not found", error_code="customer.not_found")
 
         if first_name is not None:
             customer.first_name = first_name.strip()

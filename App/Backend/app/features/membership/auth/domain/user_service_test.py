@@ -42,7 +42,7 @@ class TestUserService:
         """Test creating user with existing username in the same org."""
         with (
             app.app_context(),
-            pytest.raises(ValueError, match=r"Username 'testuser' already exists"),
+            pytest.raises(ValueError, match=r"Username already exists"),
         ):
             UserService.create_user(
                 username="testuser",  # Already exists in this org
@@ -56,7 +56,7 @@ class TestUserService:
         with (
             app.app_context(),
             pytest.raises(
-                ValueError, match=r"Email 'testuser@example.com' already exists"
+                ValueError, match=r"Email already exists"
             ),
         ):
             UserService.create_user(
@@ -184,7 +184,7 @@ class TestUserService:
         """Test updating password for non-existent user."""
         with (
             app.app_context(),
-            pytest.raises(ValueError, match=r"User with id 99999 not found"),
+            pytest.raises(ValueError, match=r"User not found"),
         ):
             UserService.update_password(99999, "NewPass123!")
 

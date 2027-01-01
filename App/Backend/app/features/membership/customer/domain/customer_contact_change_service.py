@@ -67,7 +67,7 @@ class CustomerContactChangeService:
         customer = session.get(Customer, customer_id)
         if not customer:
             raise NotFoundError(
-                f"Customer with ID {customer_id} not found",
+                "Customer not found",
                 error_code="customer.not_found",
             )
         if not customer.pending_contact_change:
