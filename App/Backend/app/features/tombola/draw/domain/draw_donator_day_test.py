@@ -127,6 +127,20 @@ class TestConflictCheck:
         assert error.value.error_code == "draw.donator_no_common_day"
         assert str(DONATOR) in str(error.value)
 
+    def test_names_all_donors_in_fields_only(self):
+        """The message is logged, so it carries ids, not names."""
+        items = [
+            {**_item(1, 1, (1, 5), 7), "donator_name": "Bakery"},
+            {**_item(2, 1, (6, 9), 7), "donator_name": "Bakery"},
+            {**_item(3, 1, (1, 5), 8), "donator_name": "Florist"},
+            {**_item(4, 1, (6, 9), 8), "donator_name": "Florist"},
+            {**_item(5, 1, (6, 9), 9), "donator_name": "Fine"},
+        ]
+        with pytest.raises(ValidationError) as error:
+            raise_if_donator_days_conflict(items)
+        assert error.value.fields == {"donators": "Bakery, Florist"}
+        assert "Bakery" not in str(error.value)
+
     def test_one_shared_day_is_enough_and_donors_are_independent(self):
         raise_if_donator_days_conflict(
             [

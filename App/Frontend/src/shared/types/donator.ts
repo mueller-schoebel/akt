@@ -23,6 +23,8 @@ export interface Donator {
   has_logo: boolean
   /** All prizes of this donor are drawn on one day per year; manual block assignments are locked. */
   raffle_items_on_single_day: boolean
+  /** Only in the detail response: block assignments that switching the above on would remove. */
+  removable_block_assignments?: number
   created_at: string
   updated_at: string
 }

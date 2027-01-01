@@ -99,6 +99,7 @@ ORG_RULES: TableRules = {
         "created_at": ("TECH", "KEEP"),
         "draw_at": ("TECH", "KEEP"),
         "id": ("TECH", "KEEP"),
+        "single_day_donator_ids": ("TECH", "KEEP"),
         "superseded_at": ("TECH", "KEEP"),
         "total_assigned": ("BIZ", "KEEP"),
         "total_items": ("BIZ", "KEEP"),

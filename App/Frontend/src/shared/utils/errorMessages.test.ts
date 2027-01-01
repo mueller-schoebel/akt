@@ -12,6 +12,14 @@ describe('translateApiError', () => {
     )
   })
 
+  it('names the donors without a common day, with a placeholder if none are sent (#47)', () => {
+    const code = 'draw.donator_no_common_day'
+    const named = new ApiError('x', '400', { fields: { donators: 'Müller & Co' } }, code)
+    expect(translateApiError(named, 'Fallback')).toContain('Betroffen: Müller & Co.')
+    const unnamed = new ApiError('x', '400', {}, code)
+    expect(translateApiError(unnamed, 'Fallback')).toContain('Betroffen: mindestens ein Spender.')
+  })
+
   it('translates the re-auth error codes (#868)', () => {
     expect(
       translateApiError(new ApiError('x', '400', {}, 'auth.reauth_required'), 'Fallback')

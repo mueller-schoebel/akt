@@ -1,23 +1,27 @@
 import { Form, Switch, Typography } from 'antd'
 import { useTranslation } from 'react-i18next'
+import { useRemovableAssignments } from './hooks'
+import type { Donator } from '@shared/types/donator'
 
 const { Text } = Typography
 
 interface SingleDaySwitchProps {
-  /** Whether switching on can remove block assignments (existing donor, switch saved as off). */
-  mayRemoveAssignments: boolean
+  /** The saved donor, or undefined while creating one (no prizes yet, so no notices). */
+  donator?: Donator
 }
 
 /**
  * Switch "draw all prizes of this donor on one day" with explanatory text and,
- * once switched on, a warning about the block assignments that get removed.
+ * once switched on, what happens to block assignments and to years with a draw.
  * @param props - Component props.
- * @param props.mayRemoveAssignments - Whether switching on can remove block assignments.
+ * @param props.donator - The saved donor, if any.
  * @returns The form item.
  */
-export function SingleDaySwitch({ mayRemoveAssignments }: SingleDaySwitchProps) {
+export function SingleDaySwitch({ donator }: SingleDaySwitchProps) {
   const { t } = useTranslation('shared')
   const checked: boolean = Form.useWatch('raffle_items_on_single_day') ?? false
+  const switchingOn = checked && !!donator && !donator.raffle_items_on_single_day
+  const count = useRemovableAssignments(switchingOn ? donator.id : undefined)
   return (
     <Form.Item
       label={t('donators.form.single_day_label')}
@@ -27,9 +31,18 @@ export function SingleDaySwitch({ mayRemoveAssignments }: SingleDaySwitchProps) 
       extra={
         <>
           <Text type="secondary">{t('donators.form.single_day_help')}</Text>
-          {checked && mayRemoveAssignments && (
+          {switchingOn && count !== 0 && (
             <div>
-              <Text type="warning">{t('donators.form.single_day_remove_notice')}</Text>
+              <Text type="warning">
+                {count === undefined
+                  ? t('donators.form.single_day_remove_notice')
+                  : t('donators.form.single_day_remove_count', { count })}
+              </Text>
+            </div>
+          )}
+          {checked && donator && (
+            <div>
+              <Text type="warning">{t('donators.form.single_day_redraw_notice')}</Text>
             </div>
           )}
         </>

@@ -37,6 +37,7 @@ def items_for_year(session: Session, year: int) -> list[dict[str, Any]]:
             "single_day_donator_id": item.donator_id
             if item.donator.raffle_items_on_single_day
             else None,
+            "donator_name": item.donator.name,
             "block_assignments": [
                 {"block_id": assignment.block_id, "quantity": assignment.quantity}
                 for assignment in item.block_assignments

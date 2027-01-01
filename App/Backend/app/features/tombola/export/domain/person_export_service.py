@@ -21,6 +21,7 @@ from app.features.tombola.export.domain.person_export_serializers import (
     serialize_customer_prizes,
     serialize_push_subscriptions,
     serialize_row,
+    serialize_single_day_draws,
 )
 from app.features.tombola.item.domain.item_model import Item
 
@@ -85,7 +86,8 @@ class PersonExportService:
             donator_id: Donator id within the current organization's schema.
 
         Returns:
-            JSON-compatible dict with envelope, donor master data and donated items.
+            JSON-compatible dict with envelope, donor master data, donated items and the
+            draws that put all of them on one day.
 
         Raises:
             NotFoundError: If the donor does not exist in this organization.
@@ -109,4 +111,5 @@ class PersonExportService:
             "export": _envelope("donor", donator.id),
             "donor": donor,
             "items": [serialize_row(ITEM, i) for i in items],
+            "single_day_draws": serialize_single_day_draws(session, donator.id),
         }

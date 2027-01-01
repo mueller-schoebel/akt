@@ -111,6 +111,16 @@ donator_response = api.inherit(
     },
 )
 
+donator_detail_response = api.inherit(
+    "DonatorDetailResponse",
+    donator_response,
+    {
+        "removable_block_assignments": fields.Integer(
+            description="Block assignments that switching raffle_items_on_single_day on would remove"
+        ),
+    },
+)
+
 donator_update_response = api.inherit(
     "DonatorUpdateResponse",
     donator_response,

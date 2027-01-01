@@ -6,7 +6,6 @@ from sqlalchemy.exc import IntegrityError
 
 from app.core.shared.db.org_context import get_current_org_session
 from app.core.shared.exceptions import DatabaseError, NotFoundError
-from app.features.membership.donator.domain.models import Donator
 from app.features.tombola.draw.domain.year_lock import (
     raise_if_year_locked,
     year_has_draw_locked,
@@ -15,6 +14,7 @@ from app.features.tombola.item.domain.block_assignment_service import (
     BlockAssignmentService,
 )
 from app.features.tombola.item.domain.donator_single_day import (
+    lock_donator,
     set_item_donator,
     validate_item_for_donator_day,
 )
@@ -59,12 +59,7 @@ class ItemService:
         )
 
         session = get_current_org_session()
-        donator = session.get(Donator, donator_id)
-        if not donator:
-            raise NotFoundError(
-                "Donator not found", error_code="donator.not_found"
-            )
-
+        lock_donator(donator_id)
         item = Item(
             name=name.strip(),
             quantity=quantity,
@@ -114,12 +109,11 @@ class ItemService:
             )
         _raise_if_year_drawn(item.year, "edited")
 
+        # The donor's switch must not change until this item is saved (#47).
+        donator = lock_donator(item.donator_id if donator_id is None else donator_id)
         apply_single_block_flag(item, raffle_as_single_block)
         # Before the quantity check: the new donor may remove block assignments.
         if donator_id is not None:
-            donator = session.get(Donator, donator_id)
-            if not donator:
-                raise NotFoundError("Donator not found", error_code="donator.not_found")
             set_item_donator(item, donator)
 
         if name is not None:

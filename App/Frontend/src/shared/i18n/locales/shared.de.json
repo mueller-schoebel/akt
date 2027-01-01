@@ -290,6 +290,7 @@
       "minutes_field_invalid": "Die Lebensdauer muss eine positive ganze Zahl (in Minuten) sein."
     },
     "donator": {
+      "busy": "Der Spender oder seine Preise werden gerade geändert. Bitte versuchen Sie es in Kürze erneut.",
       "create_failed": "Der Spender konnte nicht erstellt werden.",
       "delete_failed": "Der Spender konnte nicht gelöscht werden.",
       "logo_infected": "Die hochgeladene Datei hat die Virenprüfung nicht bestanden.",
@@ -298,13 +299,15 @@
       "logo_too_large": "Die Datei überschreitet die maximale Größe von 2 MB.",
       "not_found": "Spender nicht gefunden.",
       "single_day_assignments_locked": "Block-Zuweisungen sind gesperrt, solange alle Preise dieses Spenders an einem Tag verlost werden.",
-      "single_day_no_common_day": "Die Verlosungszeiträume der Preise dieses Spenders haben in mindestens einem Jahr keinen gemeinsamen Tag. Bitte die Zeiträume anpassen oder beim Spender „Alle Preise dieses Spenders an einem Tag verlosen“ ausschalten.",
+      "single_day_items_permission_required": "Beim Einschalten würden Block-Zuweisungen von Preisen entfernt. Dafür benötigen Sie Schreibrechte für Preise.",
+      "single_day_no_common_day": "Die Verlosungszeiträume der Preise dieses Spenders haben in mindestens einem Jahr keinen gemeinsamen Tag. Um mehrere Preise zu verschieben, zuerst die Zeiträume erweitern, sodass alte und neue Tage enthalten sind, und sie danach einzeln verkleinern. Oder beim Spender „Alle Preise dieses Spenders an einem Tag verlosen“ ausschalten.",
       "update_failed": "Der Spender konnte nicht aktualisiert werden.",
       "website_url_invalid": "Die Website muss eine vollständige Adresse sein, die mit http:// oder https:// beginnt."
     },
     "draw": {
       "already_exists": "Für dieses Jahr wurde bereits eine Verlosung durchgeführt.",
-      "donator_no_common_day": "Die Verlosung wurde nicht gestartet: Bei mindestens einem Spender sollen alle Preise an einem Tag verlost werden, ihre Verlosungszeiträume haben aber keinen gemeinsamen Tag. Bitte die Zeiträume anpassen oder den Schalter beim Spender ausschalten.",
+      "donator_no_common_day": "Die Verlosung wurde nicht gestartet. Alle Preise eines Spenders sollen an einem Tag verlost werden, ihre Verlosungszeiträume haben aber keinen gemeinsamen Tag. Betroffen: {{donators}}. Bitte dort den Schalter „Alle Preise dieses Spenders an einem Tag verlosen“ ausschalten und die Verlosung erneut starten.",
+      "donators_unknown": "mindestens ein Spender",
       "in_progress": "Für dieses Jahr läuft gerade eine Verlosung. Bitte versuchen Sie es in Kürze erneut.",
       "no_items": "Für dieses Jahr wurden keine Preise gefunden. Die Verlosung kann nicht durchgeführt werden.",
       "not_found": "Verlosungsergebnis nicht gefunden.",
@@ -740,7 +743,9 @@
       "success_create": "Spender erfolgreich erstellt",
       "single_day_label": "Alle Preise dieses Spenders an einem Tag verlosen",
       "single_day_help": "Alle Preise dieses Spenders werden mit allen Einheiten gemeinsam an einem Tag gezogen – so, als wäre ein Block mit allen Preisen angelegt. Der Tag liegt im gemeinsamen Verlosungszeitraum der Preise. Jede Einheit erhält ihre eigene Gewinnzahl. Gilt für jedes Jahr getrennt. Manuelle Block-Zuweisungen sind dann nicht möglich.",
-      "single_day_remove_notice": "Bestehende Block-Zuweisungen der Preise dieses Spenders werden beim Speichern entfernt. Jahre mit Ziehung bleiben unverändert."
+      "single_day_remove_notice": "Bestehende Block-Zuweisungen der Preise dieses Spenders werden beim Speichern entfernt.",
+      "single_day_remove_count": "{{count}} Block-Zuweisungen der Preise dieses Spenders werden beim Speichern entfernt.",
+      "single_day_redraw_notice": "Jahre mit Ziehung bleiben zunächst unverändert. Wird ein solches Jahr neu ausgelost, gilt der aktuelle Schalter, und gespeicherte Block-Zuweisungen dieser Preise werden ignoriert."
     },
     "import": {
       "button_label": "Aus Excel importieren",
@@ -908,6 +913,7 @@
       "search_placeholder": "Suche nach Preis, Gewinner, Adresse, Notizen...",
       "header_title": "Auslosung {{year}}",
       "header_subtitle": "Durchgeführt am: {{date}}",
+      "header_single_day": "Alle Preise an einem Tag verlost: {{donators}}",
       "header_reexecute": "Neu auslosen",
       "header_execute": "Auslosung starten",
       "empty_title": "Noch keine Auslosung für {{year}}",

@@ -1,4 +1,7 @@
-"""Tests for revision ``b4e7d1f92a68``: existing donors get the single-day switch, off."""
+"""Tests for revision ``b4e7d1f92a68``: existing donors get the single-day switch, off.
+
+It also adds ``draw_result.single_day_donator_ids``, NULL for draws that exist already.
+"""
 
 import importlib.util
 from pathlib import Path
@@ -42,11 +45,23 @@ def test_existing_donators_get_the_switch_off(app, test_organization):
                 schema = connection.execute(text("SELECT current_schema()")).scalar()
                 columns = {c["name"] for c in inspect(connection).get_columns("donators", schema)}
                 assert "raffle_items_on_single_day" not in columns
+                columns = {c["name"] for c in inspect(connection).get_columns("draw_result", schema)}
+                assert "single_day_donator_ids" not in columns
                 connection.execute(text("INSERT INTO donators (id, name) VALUES (1, 'Old')"))
+                connection.execute(
+                    text(
+                        "INSERT INTO draw_result (id, year, draw_at, total_items, total_assigned, "
+                        "created_at, updated_at) VALUES (1, 2026, now(), 0, 0, now(), now())"
+                    )
+                )
         finally:
             _run(engine, "upgrade")
         with engine.connect() as connection:
             value = connection.execute(
                 text("SELECT raffle_items_on_single_day FROM donators WHERE id = 1")
             ).scalar_one()
+            recorded = connection.execute(
+                text("SELECT single_day_donator_ids FROM draw_result WHERE id = 1")
+            ).scalar_one()
         assert value is False
+        assert recorded is None

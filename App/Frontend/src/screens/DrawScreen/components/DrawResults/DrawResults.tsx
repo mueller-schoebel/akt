@@ -7,7 +7,7 @@
 import { useEffect, useState } from 'react'
 import { Space, App } from 'antd'
 import { useTranslation } from 'react-i18next'
-import { DELIVERY_METHOD_SHIPPING, DELIVERY_METHOD_PICKUP } from '@shared/constants/app'
+import { DELIVERY_METHOD_SHIPPING, DELIVERY_METHOD_PICKUP, LONG_ERROR_SECONDS } from '@shared/constants/app'
 import { drawService } from '@shared/services/draw'
 import { trackDrawExecution } from './utils/trackDrawExecution'
 import { isApiError, translateApiError, eventBus, EVENTS } from '@shared/utils'
@@ -71,7 +71,7 @@ export function DrawResults({ year }: DrawResultsProps) {
       if (isApiError(error) && error.errorCode === 'draw.already_exists') {
         setShowForceConfirm(true)
       } else {
-        message.error(translateApiError(error, t('draw.results.load_error')))
+        message.error(translateApiError(error, t('draw.results.load_error')), LONG_ERROR_SECONDS)
       }
     } finally {
       setExecuting(false)

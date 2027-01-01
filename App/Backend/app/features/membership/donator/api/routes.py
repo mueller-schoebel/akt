@@ -9,9 +9,11 @@ from flask_restx import Namespace, Resource, marshal
 
 from app.core.shared.exceptions import NotFoundError, ValidationError
 from app.core.shared.utils.auth import feature_permission_required
+from app.core.shared.utils.feature_permission import has_write_permission
 from app.core.shared.utils.sorting import validate_sort_params
 from app.features.membership.donator.api.api_models import (
     donator_create,
+    donator_detail_response,
     donator_list_response,
     donator_response,
     donator_update,
@@ -24,6 +26,9 @@ from app.features.membership.donator.domain.services import (
 from app.features.membership.organization.domain.usage_event_service import (
     EVENT_DONATOR_CREATED,
     UsageEventService,
+)
+from app.features.tombola.item.domain.donator_single_day import (
+    count_removable_assignments,
 )
 
 donator_ns = Namespace("donators", description="Donator operations")
@@ -98,14 +103,17 @@ class Donator(Resource):
     """Donator detail endpoint for retrieving and managing individual donators."""
 
     @donator_ns.doc("get_donator")
-    @donator_ns.marshal_with(donator_response)
+    @donator_ns.marshal_with(donator_detail_response)
     @feature_permission_required("donors")
     def get(self, donator_id):
         """Get a donator by ID."""
         donator = DonatorService.get_donator(donator_id)
         if not donator:
             raise NotFoundError("Donator not found", error_code="donator.not_found")
-        return donator
+        return {
+            **marshal(donator, donator_response),
+            "removable_block_assignments": count_removable_assignments(donator_id),
+        }
 
     def options(self, donator_id):
         """Handle OPTIONS request for CORS preflight."""
@@ -119,6 +127,7 @@ class Donator(Resource):
         """Update a donator."""
         data = request.json or {}
         updated_data = {k: v for k, v in data.items() if v is not None}
+        updated_data["can_edit_items"] = has_write_permission("items")  # never from the body
         donator, removed = DonatorService.update_donator(donator_id, **updated_data)
         return {**marshal(donator, donator_response), "removed_block_assignments": removed}
 

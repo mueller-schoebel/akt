@@ -7,6 +7,7 @@
 import { useEffect, useState } from 'react'
 import { Form, App } from 'antd'
 import { useTranslation } from 'react-i18next'
+import { LONG_ERROR_SECONDS } from '@shared/constants/app'
 import { itemService } from '@shared/services/item'
 import { donatorService } from '@shared/services/donator'
 import { blockService } from '@shared/services/block'
@@ -162,7 +163,7 @@ export function useItemForm(item: Item | undefined, currentYear: number, onSucce
       onSuccess()
     } catch (error: unknown) {
       const errorMessage = translateApiError(error, t('items.form.save_error'))
-      message.error(errorMessage)
+      message.error(errorMessage, LONG_ERROR_SECONDS)
     } finally {
       setLoading(false)
     }

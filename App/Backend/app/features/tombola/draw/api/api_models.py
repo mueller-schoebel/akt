@@ -74,6 +74,15 @@ draw_results_detail_model = api.model(
 )
 
 
+single_day_donator_model = api.model(
+    "SingleDayDonator",
+    {
+        "id": fields.Integer(description="Donator ID"),
+        "name": fields.String(description="Current name of the donator"),
+    },
+)
+
+
 # Main draw result model (API response)
 draw_result_model = api.model(
     "DrawResult",
@@ -90,6 +99,10 @@ draw_result_model = api.model(
         ),
         "superseded_at": fields.String(
             description="When a newer draw of the year replaced this one (ISO format), else null"
+        ),
+        "single_day_donators": fields.List(
+            fields.Nested(single_day_donator_model),
+            description="Donors whose prizes were all drawn on one day; null if not recorded",
         ),
         "created_at": fields.String(
             description="Record creation timestamp (ISO format)"

@@ -138,6 +138,22 @@ class TestSwitch:
         assert response.get_json()["removed_block_assignments"] == 0
         assert len(api.get_item(old.get_json()["id"])["block_assignments"]) == 1
 
+    def test_detail_tells_how_many_assignments_switching_on_would_remove(
+        self, client, test_organization, api
+    ):
+        """Only open years count, and the list does not carry the (per-donor) number."""
+        block = api.block()
+        assignment = [{"block_id": block, "quantity": 1}]
+        api.item(block_assignments=assignment)
+        api.item(year=YEAR + 1, block_assignments=assignment)
+        api.item(year=YEAR + 1, block_assignments=assignment)
+        api.item(donator_id=api.donator("Other"), block_assignments=assignment)
+        assert api.get_donator()["removable_block_assignments"] == 3
+        _mark_draw_done(client, test_organization, year=YEAR)
+        assert api.get_donator()["removable_block_assignments"] == 2
+        assert api.switch().get_json()["removed_block_assignments"] == 2
+        assert api.get_donator()["removable_block_assignments"] == 0
+
 
 class TestItemsOfSwitchedDonator:
     """Creating and editing prizes while the donor switch is on."""
@@ -234,6 +250,33 @@ class TestDraw:
             days = {a.draw_date.day for a in drawn}
             assert len(days) == 1
             assert days <= {8, 9, 10}
+            assert draw.single_day_donator_ids == [api.donator_id]
+
+    def test_draw_records_the_donors_the_rule_applied_to(
+        self, client, admin_auth_headers, test_organization, api
+    ):
+        """The record stays as drawn; the switch itself may change afterwards."""
+        idle = api.donator("No prizes")
+        api.switch()
+        api.switch(donator_id=idle)
+        api.item()
+        api.item(donator_id=api.donator("Other"))
+        url = f"/api/draws/{YEAR}"
+        drawn = client.post(url, headers=admin_auth_headers, json={}).get_json()
+        mine = [{"id": api.donator_id, "name": "Test Donator"}]
+        assert drawn["single_day_donators"] == mine
+
+        api.switch(False)
+        redrawn = client.post(url, headers=admin_auth_headers, json={"force": True}).get_json()
+        assert redrawn["single_day_donators"] == []
+        history = client.get(f"{url}/all", headers=admin_auth_headers).get_json()["draws"]
+        assert [d["single_day_donators"] for d in history] == [[], mine]
+
+        with _org_session(client, test_organization) as session:
+            session.add(DrawResult(year=YEAR + 1))  # drawn before the rule was recorded
+            session.commit()
+        latest = client.get(f"/api/draws/{YEAR + 1}/latest", headers=admin_auth_headers)
+        assert latest.get_json()["single_day_donators"] is None
 
     def test_redraw_without_common_day_fails_cleanly(
         self, client, admin_auth_headers, test_organization, api
@@ -246,7 +289,14 @@ class TestDraw:
         assert api.switch().status_code == 200
         response = client.post(url, headers=admin_auth_headers, json={"force": True})
         _assert_error(response, "draw.donator_no_common_day")
+        # Named for the user, but not in the message: that one is logged.
+        assert response.get_json()["fields"] == {"donators": "Test Donator"}
+        assert "Test Donator" not in response.get_json()["message"]
         with _org_session(client, test_organization) as session:
             draws = session.execute(select(DrawResult).filter_by(year=YEAR)).scalars().all()
             assert [d.superseded_at for d in draws] == [None]
             assert len(session.execute(select(Item).filter_by(year=YEAR)).all()) == 2
+        # The advice in the message works: prizes are locked, the switch is not.
+        assert api.switch(False).status_code == 200
+        response = client.post(url, headers=admin_auth_headers, json={"force": True})
+        assert response.status_code == 201, response.get_json()

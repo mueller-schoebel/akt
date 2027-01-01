@@ -12,7 +12,8 @@ import { DonatorForm } from './DonatorForm'
 import type { Donator } from '@shared/types/donator'
 
 const LABEL = 'Alle Preise dieses Spenders an einem Tag verlosen'
-const REMOVE_NOTICE = /Bestehende Block-Zuweisungen der Preise dieses Spenders/
+const REMOVE_NOTICE = /Block-Zuweisungen der Preise dieses Spenders werden/
+const REDRAW_NOTICE = /gilt der aktuelle Schalter, und gespeicherte Block-Zuweisungen/
 
 const donator: Donator = {
   id: 1,
@@ -31,6 +32,13 @@ const renderForm = (value: Donator | undefined, onSuccess = vi.fn()) => {
   )
   return onSuccess
 }
+
+const mockDetail = (removable: number) =>
+  server.use(
+    http.get('*/api/donators/1', () =>
+      HttpResponse.json({ ...donator, removable_block_assignments: removable })
+    )
+  )
 
 const mockUpdate = (removed: number) => {
   const bodies: Record<string, unknown>[] = []
@@ -62,21 +70,53 @@ describe('DonatorForm single-day switch', () => {
     fireEvent.click(screen.getByRole('button', { name: /Erstellen/ }))
     await waitFor(() => expect(onSuccess).toHaveBeenCalled())
     expect(body).toMatchObject({ raffle_items_on_single_day: true })
-    // A new donor has no prizes yet, so nothing can be removed.
+    // A new donor has no prizes yet, so nothing can be removed or drawn again.
+    expect(screen.queryByText(REDRAW_NOTICE)).not.toBeInTheDocument()
     expect(screen.queryByText(REMOVE_NOTICE)).not.toBeInTheDocument()
   })
 
-  it('warns before saving and reports the number of removed assignments', async () => {
+  it('shows the number before saving and reports the removed assignments', async () => {
+    mockDetail(3)
     const bodies = mockUpdate(3)
     const onSuccess = renderForm(donator)
     expect(screen.queryByText(REMOVE_NOTICE)).not.toBeInTheDocument()
     fireEvent.click(screen.getByRole('switch', { name: LABEL }))
-    expect(await screen.findByText(REMOVE_NOTICE)).toBeInTheDocument()
+    expect(await screen.findByText(/^3 Block-Zuweisungen der Preise/)).toBeInTheDocument()
+    expect(screen.getByText(REDRAW_NOTICE)).toBeInTheDocument()
 
     fireEvent.click(screen.getByRole('button', { name: /Aktualisieren/ }))
     expect(await screen.findByText('3 Block-Zuweisungen wurden entfernt')).toBeInTheDocument()
     expect(bodies[0]).toMatchObject({ raffle_items_on_single_day: true })
     await waitFor(() => expect(onSuccess).toHaveBeenCalled())
+  })
+
+  it('shows no removal notice if there is nothing to remove', async () => {
+    mockDetail(0)
+    renderForm(donator)
+    fireEvent.click(screen.getByRole('switch', { name: LABEL }))
+    await waitFor(() => expect(screen.queryByText(REMOVE_NOTICE)).not.toBeInTheDocument())
+    expect(screen.getByText(REDRAW_NOTICE)).toBeInTheDocument()
+  })
+
+  it('warns without a number if it cannot be loaded', async () => {
+    server.use(http.get('*/api/donators/1', () => new HttpResponse(null, { status: 403 })))
+    renderForm(donator)
+    fireEvent.click(screen.getByRole('switch', { name: LABEL }))
+    expect(await screen.findByText(/^Bestehende Block-Zuweisungen/)).toBeInTheDocument()
+  })
+
+  it.each([false, true])('does not send the switch when unchanged (%s)', async (saved) => {
+    const bodies = mockUpdate(0)
+    mockDetail(0)
+    const onSuccess = renderForm({ ...donator, raffle_items_on_single_day: saved })
+    const toggle = screen.getByRole('switch', { name: LABEL })
+    fireEvent.click(toggle)
+    fireEvent.click(toggle)
+    fireEvent.change(screen.getByLabelText('Name'), { target: { value: 'Renamed' } })
+    fireEvent.click(screen.getByRole('button', { name: /Aktualisieren/ }))
+    await waitFor(() => expect(onSuccess).toHaveBeenCalled())
+    expect(bodies[0]).toMatchObject({ name: 'Renamed' })
+    expect(bodies[0]).not.toHaveProperty('raffle_items_on_single_day')
   })
 
   it('pre-fills the switch, and switching off sends false without a notice', async () => {
@@ -93,6 +133,7 @@ describe('DonatorForm single-day switch', () => {
   })
 
   it('translates the error when the prizes share no day', async () => {
+    mockDetail(0)
     server.use(
       http.put('*/api/donators/1', () =>
         HttpResponse.json(
@@ -105,7 +146,7 @@ describe('DonatorForm single-day switch', () => {
     fireEvent.click(screen.getByRole('switch', { name: LABEL }))
     fireEvent.click(screen.getByRole('button', { name: /Aktualisieren/ }))
     expect(
-      await screen.findByText(/haben in mindestens einem Jahr keinen gemeinsamen Tag/)
+      await screen.findByText(/keinen gemeinsamen Tag.*zuerst die Zeiträume erweitern/)
     ).toBeInTheDocument()
     expect(onSuccess).not.toHaveBeenCalled()
   })

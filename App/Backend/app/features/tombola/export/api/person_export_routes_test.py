@@ -214,6 +214,27 @@ def test_donor_export_contains_items_without_other_donors(
     assert [i["name"] for i in data["items"]] == ["Brotkorb"]
     assert data["items"][0]["unit_price"] == "12.50"
     assert "Anderer Spender" not in response.data.decode()
+    assert data["single_day_draws"] == []
+
+
+def test_donor_export_lists_the_draws_with_all_prizes_on_one_day(
+    app, client, admin_auth_headers, test_organization, seeded
+):
+    with app.app_context():
+        session = get_org_session(test_organization["id"])
+        mine, other = seeded["donator"], seeded["other_donator"]
+        session.add_all(
+            [
+                DrawResult(year=2026, single_day_donator_ids=[mine, other]),
+                DrawResult(year=2027, single_day_donator_ids=[other]),
+            ]
+        )
+        session.commit()
+        session.close()
+    response = client.get(f"/api/exports/persons/donors/{mine}", headers=admin_auth_headers)
+    draws = response.get_json()["single_day_draws"]
+    assert [d["year"] for d in draws] == [2026]
+    assert draws[0]["draw_at"].endswith("+00:00")
 
 
 def test_download_headers_and_opaque_filename(client, admin_auth_headers, seeded):

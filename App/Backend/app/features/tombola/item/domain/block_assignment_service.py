@@ -9,6 +9,7 @@ from app.features.tombola.draw.domain.year_lock import (
     year_has_draw_locked,
 )
 from app.features.tombola.item.domain.block_model import Block
+from app.features.tombola.item.domain.donator_single_day import lock_donator
 from app.features.tombola.item.domain.item_block_assignment_model import (
     ItemBlockAssignment,
 )
@@ -81,6 +82,7 @@ class BlockAssignmentService:
             raise NotFoundError("Block not found", error_code="block.not_found")
 
         raise_if_assignments_locked(item, "added")
+        lock_donator(item.donator_id)  # its switch locks assignments (#47)
         raise_if_single_block(item)
 
         if quantity < 1:

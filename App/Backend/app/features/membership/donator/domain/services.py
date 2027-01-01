@@ -127,6 +127,7 @@ class DonatorService:
         notes: str | None = None,
         website_url: str | None = None,
         raffle_items_on_single_day: bool | None = None,
+        can_edit_items: bool = False,
     ) -> tuple[Donator, int]:
         """Update donator information; also returns how many block assignments were removed."""
         donator = DonatorService.get_donator(donator_id)
@@ -139,7 +140,9 @@ class DonatorService:
             validate_phone(phone)
         # Validated before any field changes; a blank value clears the URL.
         new_website_url = donator.website_url if website_url is None else normalize_website_url(website_url)
-        removed = switch_donator_single_day(donator, raffle_items_on_single_day)
+        removed = switch_donator_single_day(
+            donator, raffle_items_on_single_day, can_edit_items=can_edit_items
+        )
 
         if name is not None:
             donator.name = name

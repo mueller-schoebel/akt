@@ -34,16 +34,19 @@ def raise_if_donator_days_conflict(items: list[dict[str, Any]]) -> None:
     still be drawn again.
 
     Raises:
-        ValidationError: ``draw.donator_no_common_day``, naming the donor ids.
+        ValidationError: ``draw.donator_no_common_day`` with the donor ids in the
+            message and the names in ``fields["donators"]`` only, because the
+            message is logged.
     """
-    conflicts = [
-        donator_id
+    conflicts = {
+        donator_id: group[0].get("donator_name", "")
         for donator_id, group in items_by_donator_day(items).items()
         if not has_common_day((i["min_day"], i["max_day"]) for i in group)
-    ]
+    }
     if conflicts:
         raise ValidationError(
-            f"The raffle periods of the items of donators {conflicts} share no day.",
+            f"The raffle periods of the items of donators {list(conflicts)} share no day.",
+            fields={"donators": ", ".join(conflicts.values())},
             error_code="draw.donator_no_common_day",
         )
 
