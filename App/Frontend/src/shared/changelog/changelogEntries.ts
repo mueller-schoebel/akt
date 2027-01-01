@@ -28,6 +28,18 @@ export const changelogEntries: ChangelogEntry[] = [
     date: '2027-01-01',
     type: 'feature',
     title: {
+      de: 'Neu: Excel-Import pro Organisation schaltbar',
+      en: 'New: Excel import can be switched per organization',
+    },
+    description: {
+      de: 'Super-Admins können den Excel-Import jetzt für einzelne Organisationen ein- oder ausschalten, unabhängig von der globalen Einstellung.',
+      en: 'Super-Admins can now switch the Excel import on or off for single organizations, independent of the global setting.',
+    },
+  },
+  {
+    date: '2027-01-01',
+    type: 'feature',
+    title: {
       de: 'Alle Preise eines Spenders an einem Tag verlosen',
       en: 'Draw all prizes of a donor on one day',
     },

@@ -356,7 +356,8 @@
       "pwa_enabled_field_invalid": "Der Wert für 'enabled' muss ein Wahrheitswert sein.",
       "restore_window_expired": "Der Wiederherstellungszeitraum für diese Organisation ist abgelaufen.",
       "slug_exists": "Dieses Slug wird bereits von einer anderen Organisation verwendet.",
-      "slug_reserved": "Dieser Slug ist reserviert."
+      "slug_reserved": "Dieser Slug ist reserviert.",
+      "xlsx_import_override_invalid": "Der Wert für 'enabled' muss ein Wahrheitswert oder null sein."
     },
     "org_retention": {
       "days_field_invalid": "Die Aufbewahrungsfrist muss eine positive ganze Zahl (in Tagen) sein."
@@ -1205,6 +1206,14 @@
       "disabled_success": "PWA wurde für diese Organisation deaktiviert",
       "toggle_error": "Fehler beim Ändern der PWA-Einstellung"
     },
+    "xlsx_import_override": {
+      "select_label": "Excel-Import für {{name}}",
+      "option_default": "Standard",
+      "option_on": "An",
+      "option_off": "Aus",
+      "saved": "Excel-Import-Einstellung der Organisation gespeichert",
+      "error": "Fehler beim Ändern der Excel-Import-Einstellung der Organisation"
+    },
     "columns": {
       "name": "Name",
       "slug": "Slug",
@@ -1217,7 +1226,8 @@
       "years": "Jahre",
       "status": "Status",
       "regular": "Regulär",
-      "pwa_enabled": "PWA"
+      "pwa_enabled": "PWA",
+      "xlsx_import": "Excel-Import"
     },
     "status": {
       "active": "Aktiv",
