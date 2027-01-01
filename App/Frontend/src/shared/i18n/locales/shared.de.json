@@ -364,7 +364,7 @@
     },
     "push": {
       "endpoint_not_allowed": "Dieser Browser nutzt einen Benachrichtigungsdienst, der nicht unterstützt wird. Bitte versuche es mit einem anderen Browser.",
-      "not_configured": "Benachrichtigungen sind derzeit nicht verfügbar. Bitte versuchen Sie es später erneut."
+      "not_configured": "Benachrichtigungen sind derzeit nicht verfügbar. Bitte versuche es später erneut."
     },
     "push_subscription": {
       "invalid": "Benachrichtigungen konnten auf diesem Gerät nicht aktiviert werden.",
