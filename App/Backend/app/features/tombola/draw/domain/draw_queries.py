@@ -3,7 +3,7 @@
 from typing import Any
 
 from sqlalchemy import select
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, joinedload
 
 from app.core.shared.db.org_context import get_current_org_session
 from app.features.tombola.item.domain.block_model import Block
@@ -18,7 +18,13 @@ def items_for_year(session: Session, year: int) -> list[dict[str, Any]]:
     request context — e.g. demo-org seeding, which doesn't have
     ``flask.g.org_session`` populated yet (AT-177).
     """
-    items = session.execute(select(Item).filter_by(year=year)).scalars().all()
+    items = (
+        session.execute(
+            select(Item).filter_by(year=year).options(joinedload(Item.donator))
+        )
+        .scalars()
+        .all()
+    )
 
     return [
         {
@@ -27,6 +33,10 @@ def items_for_year(session: Session, year: int) -> list[dict[str, Any]]:
             "min_day": item.raffle_start_day,
             "max_day": item.raffle_end_day,
             "raffle_as_single_block": bool(item.raffle_as_single_block),
+            # Set only while the donor's switch is on (#47); groups its items.
+            "single_day_donator_id": item.donator_id
+            if item.donator.raffle_items_on_single_day
+            else None,
             "block_assignments": [
                 {"block_id": assignment.block_id, "quantity": assignment.quantity}
                 for assignment in item.block_assignments

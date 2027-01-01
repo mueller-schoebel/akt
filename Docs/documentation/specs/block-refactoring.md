@@ -92,3 +92,29 @@ each unit draws its own winning number (max. 3 wins per number).
   has enough free capacity; no error is raised.
 - **Not covered:** the donator XLSX import creates items with the flag off (the
   sheet has no such column); there is no item export or duplicate path.
+
+## Implicit block per donor (`raffle_items_on_single_day`, #47)
+
+A donor has a switch `raffle_items_on_single_day` (default off). When on, all prizes of the
+donor with all their units are drawn on one day, as if one block held them all. Again this is
+about the day only: each unit draws its own winning number under the normal win limits.
+
+- **Draw:** `create_chunks` (via `draw_donator_day.donator_day_chunks`) emits one chunk per
+  donor over all its items. The day comes from the intersection of the items' raffle periods.
+  No `block_id` is set.
+- **Precedence:** the donor switch wins over `raffle_as_single_block`. The item's own value is
+  kept but has no effect; the prize form shows it as managed by the donor.
+- **Per year:** donors have no year, prizes do. Each year is drawn and checked on its own.
+- **No common day:** switching on, and creating, moving or editing a prize, is rejected with
+  `donator.single_day_no_common_day`. The draw checks again and stops with
+  `draw.donator_no_common_day` before anything is stored.
+- **Manual assignments:** switching on removes the block assignments of the donor's prizes. The
+  response of `PUT /donators/<id>` carries the number in `removed_block_assignments`. While on,
+  adding assignments is rejected with `donator.single_day_assignments_locked`. Moving a prize to
+  such a donor removes its assignments too.
+- **Years with a draw:** they are frozen, so switching on neither checks nor changes them. A
+  forced re-draw of such a year uses the current switch.
+- **Capacity:** there is no limit of prizes per day, as for real blocks. A very large donor
+  fills one day completely; the other prizes are spread over the remaining days, and days stay
+  empty only when there are too few other prizes.
+- **Not covered:** the donator XLSX import creates donors with the switch off.

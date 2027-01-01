@@ -297,11 +297,14 @@
       "logo_scan_unavailable": "The virus scanner is temporarily unavailable. Please try again later.",
       "logo_too_large": "The file exceeds the maximum size of 2 MB.",
       "not_found": "Donator not found.",
+      "single_day_assignments_locked": "Block assignments are locked while all prizes of this donor are drawn on one day.",
+      "single_day_no_common_day": "The raffle periods of this donor's prizes have no day in common in at least one year. Please adjust the periods or switch off “Draw all prizes of this donor on one day” for the donor.",
       "update_failed": "Failed to update the donator.",
       "website_url_invalid": "The website must be a full address starting with http:// or https://."
     },
     "draw": {
       "already_exists": "A draw has already been run for this year.",
+      "donator_no_common_day": "The draw was not started: at least one donor has all prizes drawn on one day, but their raffle periods have no day in common. Please adjust the periods or switch the setting off for the donor.",
       "in_progress": "A draw is currently running for this year. Please try again shortly.",
       "no_items": "No prizes found for this year. Cannot execute the draw.",
       "not_found": "Draw result not found.",
@@ -734,7 +737,10 @@
       "logo_delete_error": "Error removing logo",
       "logo_delete_confirm_title": "Remove logo?",
       "success_update": "Donator successfully updated",
-      "success_create": "Donator successfully created"
+      "success_create": "Donator successfully created",
+      "single_day_label": "Draw all prizes of this donor on one day",
+      "single_day_help": "All prizes of this donor are drawn together with all their units on one day, as if a block containing all prizes had been created. The day lies within the raffle period that the prizes have in common. Each unit gets its own winning number. Applies to each year separately. Manual block assignments are not possible then.",
+      "single_day_remove_notice": "Existing block assignments of this donor's prizes will be removed when saving. Years with a draw stay unchanged."
     },
     "import": {
       "button_label": "Import from Excel",
@@ -799,7 +805,8 @@
       "single_block_help": "All units of this prize are drawn together on one day within the raffle period, as if a block containing all units had been created. Each unit draws its own winning number. Manual block assignments are not possible then.",
       "single_block_remove_notice": "{{count}} existing block assignments will be removed when saving.",
       "single_block_removed": "{{count}} block assignments were removed",
-      "single_block_locked_notice": "Block assignments are locked while all units are drawn in one block."
+      "single_block_locked_notice": "Block assignments are locked while all units are drawn in one block.",
+      "single_block_donator_managed": "Managed by the donor: all prizes of this donor are drawn on one day. The switch on the prize has no effect then, and block assignments are locked."
     },
     "donator_modal": {
       "title": "Create New Donator",

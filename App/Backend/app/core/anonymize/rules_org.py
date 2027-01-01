@@ -35,6 +35,7 @@ ORG_RULES: TableRules = {
         "notes": ("FREETEXT", "DUMMY_TEXT(len)"),
         "phone": ("DIRECT", "DUMMY_PHONE(len)"),
         "postal_code": ("QUASI", "GENERALIZE(plz,2)"),
+        "raffle_items_on_single_day": ("BIZ", "KEEP"),
         "street": ("DIRECT", "DUMMY_STREET(len)"),
         "updated_at": ("TECH", "KEEP"),
         "website_url": ("DIRECT", "DUMMY_URL"),

@@ -19,6 +19,9 @@ from app.features.tombola.draw.domain.draw_algorithm import DrawAlgorithm
 from app.features.tombola.draw.domain.draw_assignment_builder import (
     build_draw_assignments,
 )
+from app.features.tombola.draw.domain.draw_donator_day import (
+    raise_if_donator_days_conflict,
+)
 from app.features.tombola.draw.domain.draw_model import DrawResult
 from app.features.tombola.draw.domain.draw_queries import DrawQueries
 from app.features.tombola.draw.domain.draw_supersession import (
@@ -48,6 +51,7 @@ def execute_and_persist_draw(
             "No items found for this year. Cannot execute draw.",
             error_code="draw.no_items",
         )
+    raise_if_donator_days_conflict(items)
 
     draw_results = algorithm.execute_draw(
         items=items,

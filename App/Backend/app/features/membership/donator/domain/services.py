@@ -15,6 +15,9 @@ from app.core.shared.utils.sorting import SortableFields, apply_sort
 from app.core.shared.utils.validation import validate_email, validate_phone
 from app.features.membership.donator.domain.models import Donator
 from app.features.membership.donator.domain.website_url import normalize_website_url
+from app.features.tombola.item.domain.donator_single_day import (
+    switch_donator_single_day,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -40,6 +43,7 @@ class DonatorService:
         email: str | None = None,
         notes: str | None = None,
         website_url: str | None = None,
+        raffle_items_on_single_day: bool = False,
     ) -> Donator:
         """Create a new donator."""
         if email:
@@ -58,6 +62,7 @@ class DonatorService:
             email=email,
             notes=notes,
             website_url=website_url,
+            raffle_items_on_single_day=raffle_items_on_single_day,
         )
 
         session = get_current_org_session()
@@ -121,8 +126,9 @@ class DonatorService:
         email: str | None = None,
         notes: str | None = None,
         website_url: str | None = None,
-    ) -> Donator:
-        """Update donator information."""
+        raffle_items_on_single_day: bool | None = None,
+    ) -> tuple[Donator, int]:
+        """Update donator information; also returns how many block assignments were removed."""
         donator = DonatorService.get_donator(donator_id)
         if not donator:
             raise NotFoundError("Donator not found", error_code="donator.not_found")
@@ -133,6 +139,7 @@ class DonatorService:
             validate_phone(phone)
         # Validated before any field changes; a blank value clears the URL.
         new_website_url = donator.website_url if website_url is None else normalize_website_url(website_url)
+        removed = switch_donator_single_day(donator, raffle_items_on_single_day)
 
         if name is not None:
             donator.name = name
@@ -159,7 +166,7 @@ class DonatorService:
             session.rollback()
             raise DatabaseError("Error updating donator", error_code="donator.update_failed") from e
         else:
-            return donator
+            return donator, removed
 
     @staticmethod
     def delete_donator(donator_id: int) -> bool:

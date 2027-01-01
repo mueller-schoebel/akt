@@ -44,6 +44,7 @@ export function ItemForm({ item, onSuccess, onCancel }: ItemFormProps) {
     raffleStartDay,
     raffleEndDay,
     singleBlock,
+    donatorSingleDay,
     existingAssignmentCount,
     loading,
     donators,
@@ -80,7 +81,11 @@ export function ItemForm({ item, onSuccess, onCancel }: ItemFormProps) {
         currency={user?.currency ?? 'EUR'}
       />
 
-      <SingleBlockSwitch checked={singleBlock} existingAssignmentCount={existingAssignmentCount} />
+      <SingleBlockSwitch
+        checked={singleBlock}
+        donatorManaged={donatorSingleDay}
+        existingAssignmentCount={existingAssignmentCount}
+      />
 
       <Row gutter={16}>
         <Col span={24}>
@@ -92,9 +97,11 @@ export function ItemForm({ item, onSuccess, onCancel }: ItemFormProps) {
       </Row>
 
       <ItemFormSection title={t('items.form.blocks_section_title')}>
-        {singleBlock && <Text type="secondary">{t('items.form.single_block_locked_notice')}</Text>}
+        {singleBlock && !donatorSingleDay && (
+          <Text type="secondary">{t('items.form.single_block_locked_notice')}</Text>
+        )}
         <BlockAssignmentTable
-          disabled={singleBlock}
+          disabled={singleBlock || donatorSingleDay}
           assignments={blockAssignments}
           blocks={blocks}
           maxQuantity={maxQuantity}

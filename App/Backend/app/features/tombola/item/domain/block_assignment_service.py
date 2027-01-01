@@ -16,7 +16,12 @@ from app.features.tombola.item.domain.item_model import Item
 
 
 def raise_if_single_block(item: Item) -> None:
-    """Raise if the item is drawn as one implicit block (manual assignments are locked)."""
+    """Raise if the item is in an implicit block, its donor's or its own (assignments are locked)."""
+    if item.donator.raffle_items_on_single_day:
+        raise ValidationError(
+            "Block assignments are locked while all items of the donator are drawn on one day",
+            error_code="donator.single_day_assignments_locked",
+        )
     if item.raffle_as_single_block:
         raise ValidationError(
             "Block assignments are locked while the item is drawn as a single block",

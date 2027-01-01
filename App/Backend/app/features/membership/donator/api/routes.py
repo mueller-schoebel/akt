@@ -5,7 +5,7 @@ from uuid import UUID
 
 from flask import request
 from flask_jwt_extended import get_jwt
-from flask_restx import Namespace, Resource
+from flask_restx import Namespace, Resource, marshal
 
 from app.core.shared.exceptions import NotFoundError, ValidationError
 from app.core.shared.utils.auth import feature_permission_required
@@ -15,6 +15,7 @@ from app.features.membership.donator.api.api_models import (
     donator_list_response,
     donator_response,
     donator_update,
+    donator_update_response,
 )
 from app.features.membership.donator.domain.services import (
     DONATOR_SORTABLE_FIELDS,
@@ -112,13 +113,14 @@ class Donator(Resource):
 
     @donator_ns.doc("update_donator")
     @donator_ns.expect(donator_update, validate=True)
-    @donator_ns.marshal_with(donator_response)
+    @donator_ns.marshal_with(donator_update_response)
     @feature_permission_required("donors")
     def put(self, donator_id):
         """Update a donator."""
         data = request.json or {}
         updated_data = {k: v for k, v in data.items() if v is not None}
-        return DonatorService.update_donator(donator_id, **updated_data)
+        donator, removed = DonatorService.update_donator(donator_id, **updated_data)
+        return {**marshal(donator, donator_response), "removed_block_assignments": removed}
 
     @donator_ns.doc("delete_donator")
     @donator_ns.response(204, "Donator deleted")

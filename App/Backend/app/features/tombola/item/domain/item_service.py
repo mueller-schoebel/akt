@@ -14,6 +14,10 @@ from app.features.tombola.draw.domain.year_lock import (
 from app.features.tombola.item.domain.block_assignment_service import (
     BlockAssignmentService,
 )
+from app.features.tombola.item.domain.donator_single_day import (
+    set_item_donator,
+    validate_item_for_donator_day,
+)
 from app.features.tombola.item.domain.item_model import Item
 from app.features.tombola.item.domain.item_queries import ItemQueries
 from app.features.tombola.item.domain.item_validation import (
@@ -74,6 +78,7 @@ class ItemService:
         )
         session.add(item)
         session.flush()
+        validate_item_for_donator_day(item)
 
         if block_assignments:
             assign_blocks(item, block_assignments)
@@ -110,6 +115,12 @@ class ItemService:
         _raise_if_year_drawn(item.year, "edited")
 
         apply_single_block_flag(item, raffle_as_single_block)
+        # Before the quantity check: the new donor may remove block assignments.
+        if donator_id is not None:
+            donator = session.get(Donator, donator_id)
+            if not donator:
+                raise NotFoundError("Donator not found", error_code="donator.not_found")
+            set_item_donator(item, donator)
 
         if name is not None:
             raise_if(not name.strip(), "Name must not be empty", code="item.name_required")
@@ -125,12 +136,6 @@ class ItemService:
                 code="item.quantity_below_assigned",
             )
             item.quantity = quantity
-        if donator_id is not None:
-            if not session.get(Donator, donator_id):
-                raise NotFoundError(
-                    "Donator not found", error_code="donator.not_found"
-                )
-            item.donator_id = donator_id
         if raffle_start_day is not None:
             raise_if(
                 not (1 <= raffle_start_day <= 24),
@@ -151,6 +156,7 @@ class ItemService:
             "Start day must be before or equal to end day",
             code="item.day_range_order_invalid",
         )
+        validate_item_for_donator_day(item)
 
         if raffle_start_day is not None or raffle_end_day is not None:
             for assignment in item.block_assignments:

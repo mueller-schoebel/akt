@@ -21,6 +21,8 @@ export interface Donator {
   notes?: string | null
   website_url?: string | null
   has_logo: boolean
+  /** All prizes of this donor are drawn on one day per year; manual block assignments are locked. */
+  raffle_items_on_single_day: boolean
   created_at: string
   updated_at: string
 }
@@ -38,6 +40,15 @@ export interface DonatorFormData {
   email?: string
   notes?: string
   website_url?: string
+  raffle_items_on_single_day?: boolean
+}
+
+/**
+ * Response of a donator update.
+ */
+export interface DonatorUpdateResult extends Donator {
+  /** Block assignments removed by switching `raffle_items_on_single_day` on. */
+  removed_block_assignments?: number
 }
 
 /**

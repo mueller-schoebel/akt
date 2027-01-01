@@ -21,6 +21,7 @@ const mockDonators: Donator[] = [
     phone: '',
     email: '',
     has_logo: false,
+    raffle_items_on_single_day: false,
     created_at: '2025-01-01',
     updated_at: '2025-01-01',
   },
@@ -88,6 +89,7 @@ describe('DonatorCreationModal', () => {
       phone: '',
       email: '',
       has_logo: false,
+      raffle_items_on_single_day: false,
       created_at: '2026-01-01',
       updated_at: '2026-01-01',
     }

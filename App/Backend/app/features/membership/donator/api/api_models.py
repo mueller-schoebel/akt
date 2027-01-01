@@ -44,6 +44,10 @@ donator_base = api.model(
             example="https://baeckerei-mustermann.example",
             max_length=255,
         ),
+        "raffle_items_on_single_day": fields.Boolean(
+            required=False,
+            description="Draw all units of all items of this donator on one day per year; locks manual block assignments",
+        ),
     },
 )
 
@@ -89,6 +93,10 @@ donator_update = api.model(
             example="https://baeckerei-mustermann.example",
             max_length=255,
         ),
+        "raffle_items_on_single_day": fields.Boolean(
+            required=False,
+            description="Draw all units of all items of this donator on one day per year; locks manual block assignments",
+        ),
     },
 )
 
@@ -100,6 +108,16 @@ donator_response = api.inherit(
         "created_at": fields.String(description="Creation timestamp"),
         "updated_at": fields.String(description="Last update timestamp"),
         "has_logo": fields.Boolean(description="Whether the donator has an uploaded logo"),
+    },
+)
+
+donator_update_response = api.inherit(
+    "DonatorUpdateResponse",
+    donator_response,
+    {
+        "removed_block_assignments": fields.Integer(
+            description="Block assignments removed by switching raffle_items_on_single_day on"
+        ),
     },
 )
 
