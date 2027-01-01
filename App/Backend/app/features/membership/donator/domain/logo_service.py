@@ -113,7 +113,7 @@ class DonatorLogoService:
         donator = session.get(Donator, donator_id)
         if not donator:
             raise NotFoundError(
-                f"Donator with ID {donator_id} not found", error_code="donator.not_found"
+                "Donator not found", error_code="donator.not_found"
             )
 
         # Bounded read: one byte past the cap is enough to detect an
@@ -128,7 +128,7 @@ class DonatorLogoService:
         ext = filename.rsplit(".", 1)[-1].lower() if "." in filename else ""
         if ext not in ALLOWED_EXTENSIONS:
             raise ValidationError(
-                f"Unsupported file extension '{ext}'", error_code="donator.logo_invalid_format"
+                "Unsupported file extension", error_code="donator.logo_invalid_format"
             )
 
         if ext == "svg":
@@ -170,7 +170,7 @@ class DonatorLogoService:
         donator = session.get(Donator, donator_id)
         if not donator:
             raise NotFoundError(
-                f"Donator with ID {donator_id} not found", error_code="donator.not_found"
+                "Donator not found", error_code="donator.not_found"
             )
         if donator.logo_path:
             absolute_path = DonatorLogoService.resolve_logo_path(donator.logo_path)
@@ -203,6 +203,6 @@ class DonatorLogoService:
         donator = session.get(Donator, donator_id)
         if not donator or not donator.logo_path:
             raise NotFoundError(
-                f"No logo found for donator {donator_id}", error_code="donator.not_found"
+                "No logo found for this donator", error_code="donator.not_found"
             )
         return DonatorLogoService.resolve_logo_path(donator.logo_path)

@@ -99,7 +99,7 @@ def validate_raster(raw: bytes, ext: str) -> None:
         ) from e
     if actual_format != _PILLOW_FORMATS[ext]:
         raise ValidationError(
-            f"File extension '{ext}' does not match actual image format '{actual_format}'",
+            "File extension does not match the actual image format",
             error_code="donator.logo_invalid_format",
         )
 

@@ -95,7 +95,7 @@ class YearMetadataService:
         existing = YearMetadataService.get_metadata(year)
         if existing:
             raise AlreadyExistsError(
-                f"Metadata for year {year} already exists. Use update instead.",
+                "Metadata for this year already exists. Use update instead.",
                 error_code="year_metadata.already_exists",
             )
 
@@ -118,7 +118,7 @@ class YearMetadataService:
             session.commit()
         except IntegrityError as e:
             session.rollback()
-            raise DatabaseError(f"Error creating metadata: {str(e)}", error_code="year_metadata.create_failed") from e
+            raise DatabaseError("Error creating metadata", error_code="year_metadata.create_failed") from e
 
         if metadata.highest_ticket_number > 0:
             WinningNumberBulkGenerationService.generate_blank_numbers(
@@ -133,7 +133,7 @@ class YearMetadataService:
         metadata = YearMetadataService.get_metadata(year)
         if not metadata:
             raise NotFoundError(
-                f"Metadata for year {year} does not exist. Use create instead.",
+                "Metadata for this year does not exist. Use create instead.",
                 error_code="year_metadata.not_found",
             )
 
@@ -152,7 +152,7 @@ class YearMetadataService:
             session.commit()
         except IntegrityError as e:
             session.rollback()
-            raise DatabaseError(f"Error updating metadata: {str(e)}", error_code="year_metadata.update_failed") from e
+            raise DatabaseError("Error updating metadata", error_code="year_metadata.update_failed") from e
         else:
             return metadata
 
@@ -161,7 +161,7 @@ class YearMetadataService:
         """Delete metadata for a specific year. Raises NotFoundError or DatabaseError."""
         metadata = YearMetadataService.get_metadata(year)
         if not metadata:
-            raise NotFoundError(f"Metadata for year {year} not found", error_code="year_metadata.not_found")
+            raise NotFoundError("Metadata for this year not found", error_code="year_metadata.not_found")
 
         session = get_current_org_session()
         try:
@@ -169,6 +169,6 @@ class YearMetadataService:
             session.commit()
         except IntegrityError as e:
             session.rollback()
-            raise DatabaseError(f"Error deleting metadata: {str(e)}", error_code="year_metadata.delete_failed") from e
+            raise DatabaseError("Error deleting metadata", error_code="year_metadata.delete_failed") from e
         else:
             return True

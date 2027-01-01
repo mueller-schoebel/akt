@@ -72,7 +72,7 @@ class LatestDrawResource(Resource):
         result = draw_service.get_latest_draw(year)
 
         if result is None:
-            raise NotFoundError(f"No draw found for year {year}", error_code="draw.not_found")
+            raise NotFoundError("No draw found for this year", error_code="draw.not_found")
 
         return result, 200
 

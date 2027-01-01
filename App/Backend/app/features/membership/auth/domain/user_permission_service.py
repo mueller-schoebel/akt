@@ -99,10 +99,9 @@ class UserPermissionService:
         if not user:
             raise NotFoundError("User not found", error_code="user.not_found")
 
-        unknown = [f for f in features if f not in PERMISSION_KEYS]
-        if unknown:
+        if any(f not in PERMISSION_KEYS for f in features):
             raise ValidationError(
-                f"Unknown permission feature(s): {', '.join(unknown)}",
+                "Unknown permission feature(s)",
                 error_code="user.invalid_permission_feature",
             )
 
@@ -124,7 +123,7 @@ class UserPermissionService:
         except IntegrityError as e:
             db.session.rollback()
             raise DatabaseError(
-                f"Failed to set permissions for user {user_id}: {str(e)}",
+                "Failed to set user permissions",
                 error_code="user.set_permissions_failed",
             ) from e
 

@@ -103,7 +103,7 @@ class Donator(Resource):
         """Get a donator by ID."""
         donator = DonatorService.get_donator(donator_id)
         if not donator:
-            raise NotFoundError(f"Donator with ID {donator_id} not found", error_code="donator.not_found")
+            raise NotFoundError("Donator not found", error_code="donator.not_found")
         return donator
 
     def options(self, donator_id):

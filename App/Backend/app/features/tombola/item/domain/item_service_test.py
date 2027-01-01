@@ -624,7 +624,7 @@ class TestItemService:
             block_assignments=[{"block_id": block_id, "quantity": 2}],
         )
         assert response.status_code == 400
-        assert "does not cover the period of block" in response.get_json()["error"]
+        assert "does not cover the period of the block" in response.get_json()["error"]
 
         # Item range 1-14 does not cover block range 10-15 (ends too early)
         response = _create_item(
@@ -639,7 +639,7 @@ class TestItemService:
             block_assignments=[{"block_id": block_id, "quantity": 2}],
         )
         assert response.status_code == 400
-        assert "does not cover the period of block" in response.get_json()["error"]
+        assert "does not cover the period of the block" in response.get_json()["error"]
 
     def test_update_item_incompatible_block(self, client, auth_headers):
         """Test that updating an item's raffle range fails if it becomes incompatible with its blocks."""
@@ -668,7 +668,7 @@ class TestItemService:
             headers=auth_headers,
         )
         assert response.status_code == 400
-        assert "does not cover the period of block" in response.get_json()["error"]
+        assert "does not cover the period of the block" in response.get_json()["error"]
 
     def test_add_block_assignment_incompatible(self, client, auth_headers):
         """Test that adding block assignment fails if item is incompatible."""
@@ -697,4 +697,4 @@ class TestItemService:
             headers=auth_headers,
         )
         assert response.status_code == 400
-        assert "does not cover the period of block" in response.get_json()["error"]
+        assert "does not cover the period of the block" in response.get_json()["error"]

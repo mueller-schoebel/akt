@@ -113,7 +113,7 @@ class WinningNumberTicketList(Resource):
             )
         if status not in WINNING_NUMBER_STATUSES:
             raise ValidationError(
-                f"Invalid status '{status}'", error_code="winning_number.status_invalid"
+                f"Invalid status. Allowed: {', '.join(WINNING_NUMBER_STATUSES)}", error_code="winning_number.status_invalid"
             )
         validate_sort_params(sort_by, sort_order, WINNING_NUMBER_SORTABLE_FIELDS)
 
@@ -164,7 +164,7 @@ class WinningNumberQrCode(Resource):
         image_format = request.args.get("format", "png", type=str)
         if image_format not in QR_FORMATS:
             raise ValidationError(
-                f"Invalid QR format '{image_format}'",
+                f"Invalid QR format. Allowed: {', '.join(QR_FORMATS)}",
                 error_code="winning_number.qr_format_invalid",
             )
         as_attachment = request.args.get("download", 1, type=int) != 0

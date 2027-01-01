@@ -23,4 +23,4 @@ def user_write_error(error: IntegrityError, *, message: str, error_code: str) ->
     constraint = getattr(getattr(error.orig, "diag", None), "constraint_name", None)
     if constraint == _UNIQUE_EMAIL_CONSTRAINT:
         return AlreadyExistsError("Email address already exists", error_code="user.email_exists")
-    return DatabaseError(f"{message}: {error!s}", error_code=error_code)
+    return DatabaseError(message, error_code=error_code)
