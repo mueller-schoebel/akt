@@ -35,7 +35,7 @@ def _success_recorded() -> bool:
 
 def test_removes_expired_records_and_keeps_the_others(app):
     """A family marker that has not expired still revokes the tokens of its family."""
-    _add("expired-token", -timedelta(minutes=1))
+    _add("expired-token", -timedelta(days=1, minutes=1))
     _add("expired-family", -timedelta(days=30), TOKEN_TYPE_FAMILY)
     _add("valid-token", timedelta(minutes=5))
     _add("valid-family", timedelta(days=7), TOKEN_TYPE_FAMILY)
@@ -47,9 +47,20 @@ def test_removes_expired_records_and_keeps_the_others(app):
     assert _success_recorded()
 
 
+def test_keeps_records_that_expired_less_than_a_day_ago(app):
+    """A late token of a revoked family can outlive the family marker by a moment."""
+    _add("just-expired-token", -timedelta(minutes=1))
+    _add("just-expired-family", -timedelta(hours=23), TOKEN_TYPE_FAMILY)
+
+    _run()
+
+    assert {row.jti for row in TokenBlacklist.query.all()} == {"just-expired-token", "just-expired-family"}
+    assert _success_recorded()
+
+
 def test_failed_run_is_logged_and_not_recorded(app, monkeypatch, caplog):
     """The next hourly check can then try again."""
-    _add("expired-token", -timedelta(minutes=1))
+    _add("expired-token", -timedelta(days=2))
 
     def fail() -> int:
         raise RuntimeError("boom")
@@ -68,11 +79,11 @@ def test_failed_run_is_logged_and_not_recorded(app, monkeypatch, caplog):
 def test_cutoff_is_independent_of_the_session_time_zone(app, zone):
     """Expiry times are stored in the time zone of the database session; the cutoff must be too."""
     db.session.execute(db.text(f"SET LOCAL TIME ZONE '{zone}'"))
-    now = datetime.now(UTC)
-    for jti, expires_at in (("expired", now - timedelta(minutes=1)), ("valid", now + timedelta(minutes=5))):
+    cutoff = datetime.now(UTC) - timedelta(days=1)
+    for jti, expires_at in (("old", cutoff - timedelta(minutes=1)), ("recent", cutoff + timedelta(minutes=5))):
         db.session.add(TokenBlacklist(jti=jti, token_type="refresh", expires_at=expires_at))
     db.session.flush()
 
     assert cleanup_expired_tokens() == 1
 
-    assert [row.jti for row in TokenBlacklist.query.all()] == ["valid"]
+    assert [row.jti for row in TokenBlacklist.query.all()] == ["recent"]

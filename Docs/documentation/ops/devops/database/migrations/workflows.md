@@ -85,10 +85,12 @@ flask db history
 
 ### Token Cleanup
 
-The backend removes expired tokens from the token blacklist about once a day (job `purge_expired_tokens`,
-see `daily_jobs()` in `App/Backend/app/core/config/app_factory_jobs.py`). No cron job is needed.
+The backend removes tokens that expired more than a day ago from the token blacklist. It does this about
+once a day (job `purge_expired_tokens`, see `daily_jobs()` in
+`App/Backend/app/core/config/app_factory_jobs.py`). No cron job is needed.
 
-To check the table or to clean it up at once:
+To check the table or to clean it up at once (the statistics also count tokens that expired less than a
+day ago, which the cleanup keeps):
 
 ```bash
 # Manual cleanup

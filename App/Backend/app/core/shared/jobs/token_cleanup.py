@@ -6,7 +6,7 @@ from app.core.shared.utils.cleanup import cleanup_expired_tokens
 
 
 def run_purge_expired_tokens(app: Flask) -> None:
-    """Delete the blacklist rows of tokens that have expired.
+    """Delete the blacklist rows of tokens that expired more than a day ago.
 
     Args:
         app: The Flask application (needed for an app context, since this runs

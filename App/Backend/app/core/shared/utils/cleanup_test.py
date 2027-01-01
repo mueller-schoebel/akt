@@ -29,7 +29,7 @@ class TestCleanupUtility:
                 jti="expired_jti",
                 token_type="access",
                 user_id=test_user["id"],
-                expires_at=datetime.now(UTC) - timedelta(hours=1),
+                expires_at=datetime.now(UTC) - timedelta(days=2),
             )
 
             # Create valid token
