@@ -16,7 +16,7 @@ Neues Prinzip: `template.md` kopieren, in die Tabelle eintragen,
 | [sicherheitszweige-getestet](sicherheitszweige-getestet.md) | observed | 7 |
 | [imports-auf-modulebene](imports-auf-modulebene.md) | observed | 1 |
 | [rechteverwaltung-nur-strikt-unterhalb](rechteverwaltung-nur-strikt-unterhalb.md) | observed | 1 |
-| [allow-list-statt-deny-list](allow-list-statt-deny-list.md) | observed | 2 |
+| [allow-list-statt-deny-list](allow-list-statt-deny-list.md) | observed | 3 |
 | [pruefung-und-schreiben-atomar](pruefung-und-schreiben-atomar.md) | observed | 4 |
 | [geheimnis-und-ziel-aus-derselben-quelle](geheimnis-und-ziel-aus-derselben-quelle.md) | observed | 1 |
 | [beobachtbarkeit-bricht-nie-die-fachoperation](beobachtbarkeit-bricht-nie-die-fachoperation.md) | observed | 2 |
@@ -27,5 +27,8 @@ Neues Prinzip: `template.md` kopieren, in die Tabelle eintragen,
 | [gleichartige-pfade-gleich-behandeln](gleichartige-pfade-gleich-behandeln.md) | observed | 1 |
 | [pflichtangaben-sind-in-der-signatur-pflicht](pflichtangaben-sind-in-der-signatur-pflicht.md) | observed | 1 |
 | [eingaben-an-der-grenze-pruefen](eingaben-an-der-grenze-pruefen.md) | observed | 2 |
+| [rueckweg-gehoert-zur-aenderung](rueckweg-gehoert-zur-aenderung.md) | observed | 1 |
+| [pruefungen-unabhaengig-von-der-uhrzeit](pruefungen-unabhaengig-von-der-uhrzeit.md) | observed | 1 |
+| [ein-fehler-stoppt-nicht-die-uebrigen](ein-fehler-stoppt-nicht-die-uebrigen.md) | observed | 1 |
 
 Wiederkehrende Audit-Befunde werden nach Audit-Triage zu Prinzipien.
