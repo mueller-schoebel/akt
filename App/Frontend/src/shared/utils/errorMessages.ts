@@ -9,7 +9,7 @@ import { trackApiError } from './apiErrorTracking'
  */
 function affectedDonators(error: ApiError): string {
   const names = (error.details?.fields as Record<string, unknown> | undefined)?.donators
-  return typeof names === 'string' && names ? names : i18n.t('errors.draw.donators_unknown')
+  return typeof names === 'string' && names ? names : i18n.t('draw.results.donators_unknown')
 }
 
 /**

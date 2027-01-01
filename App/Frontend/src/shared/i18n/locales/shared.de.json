@@ -307,7 +307,6 @@
     "draw": {
       "already_exists": "Für dieses Jahr wurde bereits eine Verlosung durchgeführt.",
       "donator_no_common_day": "Die Verlosung wurde nicht gestartet. Alle Preise eines Spenders sollen an einem Tag verlost werden, ihre Verlosungszeiträume haben aber keinen gemeinsamen Tag. Betroffen: {{donators}}. Bitte dort den Schalter „Alle Preise dieses Spenders an einem Tag verlosen“ ausschalten und die Verlosung erneut starten.",
-      "donators_unknown": "mindestens ein Spender",
       "in_progress": "Für dieses Jahr läuft gerade eine Verlosung. Bitte versuchen Sie es in Kürze erneut.",
       "no_items": "Für dieses Jahr wurden keine Preise gefunden. Die Verlosung kann nicht durchgeführt werden.",
       "not_found": "Verlosungsergebnis nicht gefunden.",
@@ -915,6 +914,7 @@
       "header_title": "Auslosung {{year}}",
       "header_subtitle": "Durchgeführt am: {{date}}",
       "header_single_day": "Alle Preise an einem Tag verlost: {{donators}}",
+      "donators_unknown": "mindestens ein Spender",
       "header_reexecute": "Neu auslosen",
       "header_execute": "Auslosung starten",
       "empty_title": "Noch keine Auslosung für {{year}}",

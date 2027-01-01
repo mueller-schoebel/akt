@@ -307,7 +307,6 @@
     "draw": {
       "already_exists": "A draw has already been run for this year.",
       "donator_no_common_day": "The draw was not started. All prizes of a donor are to be drawn on one day, but their raffle periods have no day in common. Affected: {{donators}}. Please switch off “Draw all prizes of this donor on one day” there and start the draw again.",
-      "donators_unknown": "at least one donor",
       "in_progress": "A draw is currently running for this year. Please try again shortly.",
       "no_items": "No prizes found for this year. Cannot execute the draw.",
       "not_found": "Draw result not found.",
@@ -915,6 +914,7 @@
       "header_title": "Draw {{year}}",
       "header_subtitle": "Executed on: {{date}}",
       "header_single_day": "All prizes drawn on one day: {{donators}}",
+      "donators_unknown": "at least one donor",
       "header_reexecute": "Draw again",
       "header_execute": "Start Draw",
       "empty_title": "No draw executed yet for {{year}}",
