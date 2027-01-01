@@ -34,7 +34,7 @@ All of these must hold, otherwise the command exits with an `[anonymize.*]` erro
 
 The run sets the comment to `anonymize-staging;state=in-progress` and to `state=done` at the end. **`in-progress` after a failure means the copy is tainted** (schemas are committed one by one): restore it before running again. A rerun on a finished copy is safe.
 
-Further preflight aborts: columns without a rule (`anonymize.unclassified_columns`), rows in legacy `public` tables (D11), unknown `app_settings` keys, invalid options.
+Further preflight aborts: columns without a rule (`anonymize.unclassified_columns`), rows in legacy `public` tables (D11), unknown `app_settings` keys (allowed are `APP_SETTINGS_ALLOWLIST` and, for the flags in `APP_SETTINGS_ORG_OVERRIDE_FLAGS`, `<flag>:<organization id>`), invalid options.
 
 ## What happens per schema
 

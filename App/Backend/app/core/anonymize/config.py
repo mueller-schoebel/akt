@@ -103,6 +103,9 @@ APP_SETTINGS_ALLOWLIST = frozenset(
         "xlsx_import_enabled",
     }
 )
+# Flags an organization may override; its rows are keyed ``<flag>:<organization id>``
+# (org_feature_flag.py, #48). Organization ids are kept, see REMAP_EXCLUDED_TABLES.
+APP_SETTINGS_ORG_OVERRIDE_FLAGS = frozenset({"xlsx_import_enabled"})
 STAGING_MARKER = "anonymize-staging"
 STATE_IN_PROGRESS = f"{STAGING_MARKER};state=in-progress"
 STATE_DONE = f"{STAGING_MARKER};state=done"

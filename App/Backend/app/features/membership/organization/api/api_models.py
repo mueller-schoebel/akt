@@ -111,6 +111,10 @@ organization_response = api.model(
         "pwa_enabled": fields.Boolean(
             description="Whether the customer-facing PWA is reachable for this organization (HAP-49)"
         ),
+        "xlsx_import_override": fields.Boolean(
+            description="Excel-import override (list endpoint only); null means the global setting applies",
+            allow_null=True,
+        ),
     },
 )
 
@@ -127,6 +131,24 @@ organization_pwa_enabled_response = api.model(
     "OrganizationPwaEnabledResponse",
     {
         "pwa_enabled": fields.Boolean(description="The organization's updated pwa_enabled value"),
+    },
+)
+
+organization_xlsx_import_update = api.model(
+    "OrganizationXlsxImportUpdate",
+    {
+        "enabled": fields.Boolean(
+            required=True,
+            description="true or false overrides the global setting, null follows it",
+            example=True,
+        ),
+    },
+)
+
+organization_xlsx_import_override = api.model(
+    "OrganizationXlsxImportOverride",
+    {
+        "xlsx_import_override": fields.Boolean(description="The organization's stored override, or null"),
     },
 )
 

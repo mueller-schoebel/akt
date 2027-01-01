@@ -27,6 +27,10 @@ from app.features.membership.organization.api.api_models import (
     usage_stats_response,
 )
 from app.features.membership.organization.domain import super_admin_org_audit
+from app.features.membership.organization.domain.org_feature_flag import (
+    XLSX_IMPORT_FLAG,
+    OrgFeatureFlag,
+)
 from app.features.membership.organization.domain.organization_deletion_service import (
     OrganizationDeletionService,
 )
@@ -59,8 +63,13 @@ class OrganizationList(Resource):
     def get(self):
         """List every organization (active and soft-deleted) with live aggregate stats."""
         organizations = OrganizationService.list_organizations()
+        xlsx_import = OrgFeatureFlag.overrides(XLSX_IMPORT_FLAG)
         return [
-            {**org.to_dict(), "stats": OrganizationStatsService.get_stats(org)}
+            {
+                **org.to_dict(),
+                "xlsx_import_override": xlsx_import.get(org.id),
+                "stats": OrganizationStatsService.get_stats(org),
+            }
             for org in organizations
         ], 200
 
