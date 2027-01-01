@@ -9,13 +9,16 @@ through the same helper (``submitted_current_password``), so a request the
 limiter lets through uncounted can never reach a password check.
 """
 
-from flask import Response, current_app, jsonify, request
+from flask import Response, current_app, request
 from flask_jwt_extended import get_jwt
 from flask_limiter import RequestLimit
 
 from app import limiter
 from app.core.config.constants import LOG_EVENT_AUDIT_REAUTH_RATE_LIMITED
 from app.core.shared.exceptions import InvalidTypeError
+from app.features.membership.auth.api.rate_limited_response import (
+    rate_limited_response,
+)
 from app.features.membership.auth.domain.admin_reauth import (
     reject_invalid_reauth,
     reject_missing_reauth,
@@ -122,11 +125,8 @@ def require_admin_reauth(caller: User, *, actions: list[str], target_id: int | N
         verify_admin_reauth(caller, current_password, actions=actions, target_id=target_id)
 
 
-def log_reauth_rate_limited(_limit: RequestLimit) -> Response:
+def log_reauth_rate_limited(limit: RequestLimit) -> Response:
     """Audit-log a breach of the shared budget (ids only) and answer 429 ``auth.rate_limited``.
-
-    The error code lets the SPA show a translated message instead of a raw
-    limiter text, without changing how other routes' 429s are rendered.
 
     Returns:
         The 429 JSON response.
@@ -142,9 +142,7 @@ def log_reauth_rate_limited(_limit: RequestLimit) -> Response:
             "method": request.method,
         },
     )
-    response = jsonify(dict(error="Too many attempts", error_code="auth.rate_limited"))  # noqa: C408 - keyword form for the error_code parity check
-    response.status_code = 429
-    return response
+    return rate_limited_response(limit)
 
 
 def is_wrong_reauth(response: Response) -> bool:

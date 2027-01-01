@@ -85,9 +85,6 @@
     "App/Backend/app/features/customer_portal/domain/demo_calendar_clock_service_test.py": {
       "noqa:BLE001": 1
     },
-    "App/Backend/app/features/membership/auth/api/reauth_rate_limit.py": {
-      "noqa:C408": 1
-    },
     "App/Backend/app/features/membership/auth/api/routes.py": {
       "file-noqa:E402": 1,
       "noqa:F401": 4
