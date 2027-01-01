@@ -23,6 +23,11 @@ name: PR Checks (dev)
 # Check reports them as failed ("draft, not checked") so a draft never shows
 # green. `ready_for_review` is in the trigger types, so marking the PR ready
 # re-runs everything on the same commit before it can be merged.
+#
+# #192: the draft flag is read live (job `state`), not from the event payload.
+# After a push and "ready" a few seconds apart, the push run still carried
+# `draft: true`, got the newer check suite and cancelled the ready run; its
+# failing PR Fast Check then blocked the ready PR.
 on:
   pull_request:
     branches: [dev]
@@ -40,11 +45,36 @@ env:
   PYTHON_VERSION: '3.13'
 
 jobs:
+  state:
+    name: Read draft state
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    permissions:
+      pull-requests: read
+    outputs:
+      draft: ${{ steps.read.outputs.draft }}
+
+    steps:
+      - name: Read the live draft state
+        id: read
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          PR: ${{ github.event.pull_request.number }}
+        run: |
+          draft="$(gh api "repos/$REPO/pulls/$PR" --jq .draft)"
+          if [[ "$draft" != "true" && "$draft" != "false" ]]; then
+            echo "::error::Could not read the draft state of the PR."
+            exit 1
+          fi
+          echo "draft=$draft" >> "$GITHUB_OUTPUT"
+
   frontend:
     name: Frontend Lint, Structure & Types
     runs-on: ubuntu-latest
     # Dependabot PRs into dev get a scoped suite from tests.yml (AT-219, #946).
-    if: github.event.pull_request.user.login != 'dependabot[bot]' && !github.event.pull_request.draft
+    needs: [state]
+    if: github.event.pull_request.user.login != 'dependabot[bot]' && needs.state.outputs.draft == 'false'
     timeout-minutes: 5
 
     steps:
@@ -92,7 +122,8 @@ jobs:
   backend:
     name: Backend Lint, Structure & Principles
     runs-on: ubuntu-latest
-    if: github.event.pull_request.user.login != 'dependabot[bot]' && !github.event.pull_request.draft
+    needs: [state]
+    if: github.event.pull_request.user.login != 'dependabot[bot]' && needs.state.outputs.draft == 'false'
     timeout-minutes: 5
 
     steps:
@@ -202,6 +233,10 @@ jobs:
 
       # merge-dev gate (scripts/merge_dev_pr.sh, `make merge-dev`): fake-gh tests
       # only, no GitHub calls.
+      # #192: draft handling of this workflow (live draft state, fail closed).
+      - name: Test PR check draft handling
+        run: python3 -m unittest scripts/ci/pr_dev_checks_test.py
+
       - name: Test merge-dev gate
         run: python3 -m unittest scripts/merge_dev_pr_test.py
 
@@ -248,7 +283,8 @@ jobs:
   backup-scripts:
     name: Backup Encryption Script Tests
     runs-on: ubuntu-latest
-    if: github.event.pull_request.user.login != 'dependabot[bot]' && !github.event.pull_request.draft
+    needs: [state]
+    if: github.event.pull_request.user.login != 'dependabot[bot]' && needs.state.outputs.draft == 'false'
     timeout-minutes: 10
 
     steps:
@@ -276,7 +312,8 @@ jobs:
   edge-config:
     name: Edge Config (Caddyfile, prod compose)
     runs-on: ubuntu-latest
-    if: github.event.pull_request.user.login != 'dependabot[bot]' && !github.event.pull_request.draft
+    needs: [state]
+    if: github.event.pull_request.user.login != 'dependabot[bot]' && needs.state.outputs.draft == 'false'
     timeout-minutes: 5
 
     steps:
@@ -311,7 +348,7 @@ jobs:
   pr-fast-check:
     name: PR Fast Check
     runs-on: ubuntu-latest
-    needs: [frontend, backend, backup-scripts, edge-config]
+    needs: [state, frontend, backend, backup-scripts, edge-config]
     if: always()
     timeout-minutes: 2
 
@@ -319,9 +356,15 @@ jobs:
       - name: Verify upstream jobs
         env:
           RESULTS: ${{ needs.frontend.result }} ${{ needs.backend.result }} ${{ needs['backup-scripts'].result }} ${{ needs['edge-config'].result }}
-          DRAFT: ${{ github.event.pull_request.draft }}
+          STATE: ${{ needs.state.result }}
+          DRAFT: ${{ needs.state.outputs.draft }}
         run: |
           echo "Job results: $RESULTS"
+          # Fail closed: without a known draft state the jobs above are skipped.
+          if [[ "$STATE" != "success" || -z "$DRAFT" ]]; then
+            echo "::error::The draft state of the PR is unknown ($STATE)."
+            exit 1
+          fi
           # #946: a draft is not checked, so it must never show a green PR Fast
           # Check. It fails with a clear message instead (drafts cannot be
           # merged anyway); marking the PR ready re-runs everything.

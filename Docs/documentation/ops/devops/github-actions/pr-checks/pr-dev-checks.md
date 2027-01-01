@@ -12,9 +12,11 @@ Workflow: `.github/workflows/pr-dev-checks.yml` (name `PR Checks (dev)`), introd
 
 Dependabot PRs are skipped here because they get their (scoped) suite from `tests.yml`. Draft PRs skip the check jobs and get a failing `PR Fast Check` ("draft, not checked", #946); `ready_for_review` re-runs them.
 
+The job `Read draft state` reads the draft flag live from the API (#192), not from the event payload. A push followed by "ready for review" within seconds can create a push run that still says "draft", gets the newer check suite and cancels the ready run. With the live state that run checks the PR instead of failing it. If the state cannot be read, `PR Fast Check` fails.
+
 ## What runs
 
-Four jobs run in parallel, then an aggregator.
+After `Read draft state`, four jobs run in parallel, then an aggregator.
 
 | Job                                         | Commands                                                                                                                                                                                           |
 | ------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -22,7 +24,7 @@ Four jobs run in parallel, then an aggregator.
 | Backend Lint, Structure & Principles        | `scripts/check_principles.py`, `scripts/sync_skills.py --check` (#58), `scripts/ci/check_skills.py` (#43), `scripts/ci/check_workflow_hardening.py` (AT-247), `scripts/ci/check_make_target_drift.py` (AT-315), `make lint` (ruff, mypy, bandit, pydocstyle, file lengths, `check_project_structure.py`, `check_architecture_boundaries.py`), `check_error_code_*`, `check_translation_catalog.py` |
 | Backup Encryption Script Tests             | `apt-get install age`, `App/scripts/backup_encryption_test.sh` with `REQUIRE_AGE=1` (#913; stubbed docker, no Postgres/systemd) |
 | Edge Config (Caddyfile, prod compose)       | Only if `App/Caddyfile`, `App/docker-compose*.yml` or `App/scripts/check_prod_compose.sh` changed: `App/scripts/check_prod_compose.sh` (ports, edge network, log redaction, `caddy validate` with the pinned prod image; #1070) |
-| `PR Fast Check` (aggregator)                | Fails if any job failed or was cancelled; `skipped` counts as passed.                                                                                                                           |
+| `PR Fast Check` (aggregator)                | Fails if the draft state is unknown, the PR is a draft, or any job failed or was cancelled; `skipped` counts as passed.                                                                                                                           |
 
 Not included on purpose: docs link checks, secret scan, security audits, integration and E2E. These stay in the `dev` to `main` run.
 
