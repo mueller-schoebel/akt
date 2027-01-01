@@ -89,7 +89,7 @@ jobs:
           pip install --require-hashes -r requirements-dev.txt
 
       - name: Unit-test the check scripts
-        run: python -m pytest scripts/check_migration_heads_test.py scripts/create_super_admin_db_role_test.py scripts/ensure_test_db_test.py scripts/check_db_indexes_test.py -q
+        run: python -m pytest scripts/check_migration_heads_test.py scripts/create_super_admin_db_role_test.py scripts/ensure_test_db_test.py scripts/check_db_indexes_test.py scripts/migrate_sqlite_to_postgres_test.py -q
 
       - name: One Alembic head per branch
         run: python scripts/check_migration_heads.py
