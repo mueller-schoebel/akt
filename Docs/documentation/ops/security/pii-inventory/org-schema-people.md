@@ -38,6 +38,7 @@ Jede Organisation hat ein eigenes Schema `org_<uuid>` mit identischer Struktur (
 | org_* | donators | notes | TEXT | ja | FREETEXT | DUMMY_TEXT(len) | Freitext kann PII enthalten (D6/D13); nicht-NULL wird durch Platzhaltertext gleicher Längenklasse ersetzt, NULL bleibt NULL |
 | org_* | donators | phone | VARCHAR(20) | ja | DIRECT | DUMMY_PHONE(len) | Fiktive Nummer aus reserviertem Bereich, Länge/Format-Klasse erhalten |
 | org_* | donators | postal_code | VARCHAR(10) | ja | QUASI | GENERALIZE(plz,2) | Die ersten 2 Stellen bleiben (Verteilung), Rest via K (D4) |
+| org_* | donators | raffle_items_on_single_day | BOOLEAN | nein | BIZ | KEEP |  |
 | org_* | donators | street | VARCHAR(100) | ja | DIRECT | DUMMY_STREET(len) | Fiktiver Straßenname plus Hausnummer (Länge der Ziffernfolge erhalten) |
 | org_* | donators | updated_at | TIMESTAMP | ja | TECH | KEEP | Zeitstempel; Sekundengenauigkeit siehe D5 |
 | org_* | donators | website_url | VARCHAR(255) | ja | DIRECT | DUMMY_URL | `https://example.invalid/d-<hex8>`; NULL bleibt NULL |

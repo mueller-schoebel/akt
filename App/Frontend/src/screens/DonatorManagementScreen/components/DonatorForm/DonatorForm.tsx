@@ -6,12 +6,13 @@
 import { useEffect } from 'react'
 import { Form, Input, App } from 'antd'
 import { useTranslation } from 'react-i18next'
+import { LONG_ERROR_SECONDS } from '@shared/constants/app'
 import { useFormTracking } from '@shared/hooks'
 import { donatorService } from '@shared/services/donator'
 import { HelpTooltip } from '@components/HelpTooltip'
 import { FormActionButtons } from '@shared/components/FormActionButtons'
 import { translateApiError } from '@shared/utils'
-import { DonatorLogoControl } from './components'
+import { DonatorLogoControl, SingleDaySwitch } from './components'
 import type { Donator, DonatorFormData } from '@shared/types/donator'
 
 interface DonatorFormProps {
@@ -47,6 +48,7 @@ export function DonatorForm({ donator, onSuccess, onCancel }: DonatorFormProps) 
         email: donator.email || '',
         notes: donator.notes || '',
         website_url: donator.website_url || '',
+        raffle_items_on_single_day: donator.raffle_items_on_single_day,
       })
     } else {
       form.resetFields()
@@ -59,19 +61,25 @@ export function DonatorForm({ donator, onSuccess, onCancel }: DonatorFormProps) 
    * @returns Promise that resolves when donator is saved
    */
   const handleSubmit = async (values: DonatorFormData) => {
+    const { raffle_items_on_single_day: singleDay = false, ...otherFields } = values
+    // Sent only when changed, so a stale form cannot flip the switch back.
+    const data = singleDay === (donator?.raffle_items_on_single_day ?? false) ? otherFields : values
     try {
       if (isEditing && donator) {
-        await donatorService.updateDonator(donator.id, values)
+        const { removed_block_assignments: count = 0 } = await donatorService.updateDonator(
+          donator.id,
+          data
+        )
         message.success(t('donators.form.success_update'))
+        if (count > 0) message.info(t('items.form.single_block_removed', { count }))
       } else {
-        await donatorService.createDonator(values)
+        await donatorService.createDonator(data)
         message.success(t('donators.form.success_create'))
       }
       form.resetFields()
       onSuccess()
     } catch (error: unknown) {
-      const errorMessage = translateApiError(error, t('customers.form.error_general'))
-      message.error(errorMessage)
+      message.error(translateApiError(error, t('customers.form.error_general')), LONG_ERROR_SECONDS)
     }
   }
 
@@ -181,6 +189,8 @@ export function DonatorForm({ donator, onSuccess, onCancel }: DonatorFormProps) 
       >
         <Input.TextArea placeholder={t('donators.form.notes_placeholder')} rows={3} />
       </Form.Item>
+
+      <SingleDaySwitch donator={donator} />
 
       <Form.Item>
         <FormActionButtons onCancel={onCancel} isEditing={isEditing} />

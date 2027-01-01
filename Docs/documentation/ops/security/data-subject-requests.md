@@ -23,7 +23,7 @@ Manual process for answering a request from a customer or donor for a copy of th
 ## What the export contains
 
 - **Customer**: master data (name, email, phone, address, notes, preferred delivery method, timestamps), a pending self-service contact change, all winning numbers (every year), all draw assignments for those numbers (item name, draw date, status, delivery method, notes, address snapshot, pending change request), and facts about a linked PWA login (email, name, notification settings, push consent timestamps and device description).
-- **Donor**: master data (name, address, phone, email, website, notes, timestamps), whether a logo is stored, and every donated item with year, quantity, value, raffle days and notes.
+- **Donor**: master data (name, address, phone, email, website, notes, timestamps), whether a logo is stored, and every donated item with year, quantity, value, raffle days and notes. The list `single_day_draws` names the draws that put all prizes of the donor on one day.
 - **Customer PWA account** (`export-me` and the Super-Admin export): the login (email, name, notification settings, timestamps), the push subscriptions (device description, consent timestamps), and for every organization that has a customer record for the account the same customer data as above: master data, winning numbers and draw assignments. Both exports take their columns from the same schema. It is returned as a JSON response without the envelope of the customer export.
 
 Draw assignments of a draw that was later repeated are included and marked with `superseded: true`; only assignments with `superseded: false` are valid.

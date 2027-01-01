@@ -6,13 +6,17 @@ from sqlalchemy.exc import IntegrityError
 
 from app.core.shared.db.org_context import get_current_org_session
 from app.core.shared.exceptions import DatabaseError, NotFoundError
-from app.features.membership.donator.domain.models import Donator
 from app.features.tombola.draw.domain.year_lock import (
     raise_if_year_locked,
     year_has_draw_locked,
 )
 from app.features.tombola.item.domain.block_assignment_service import (
     BlockAssignmentService,
+)
+from app.features.tombola.item.domain.donator_single_day import (
+    lock_donator,
+    set_item_donator,
+    validate_item_for_donator_day,
 )
 from app.features.tombola.item.domain.item_model import Item
 from app.features.tombola.item.domain.item_queries import ItemQueries
@@ -55,12 +59,7 @@ class ItemService:
         )
 
         session = get_current_org_session()
-        donator = session.get(Donator, donator_id)
-        if not donator:
-            raise NotFoundError(
-                "Donator not found", error_code="donator.not_found"
-            )
-
+        lock_donator(donator_id)
         item = Item(
             name=name.strip(),
             quantity=quantity,
@@ -74,6 +73,7 @@ class ItemService:
         )
         session.add(item)
         session.flush()
+        validate_item_for_donator_day(item)
 
         if block_assignments:
             assign_blocks(item, block_assignments)
@@ -109,7 +109,12 @@ class ItemService:
             )
         _raise_if_year_drawn(item.year, "edited")
 
+        # The donor's switch must not change until this item is saved (#47).
+        donator = lock_donator(item.donator_id if donator_id is None else donator_id)
         apply_single_block_flag(item, raffle_as_single_block)
+        # Before the quantity check: the new donor may remove block assignments.
+        if donator_id is not None:
+            set_item_donator(item, donator)
 
         if name is not None:
             raise_if(not name.strip(), "Name must not be empty", code="item.name_required")
@@ -125,12 +130,6 @@ class ItemService:
                 code="item.quantity_below_assigned",
             )
             item.quantity = quantity
-        if donator_id is not None:
-            if not session.get(Donator, donator_id):
-                raise NotFoundError(
-                    "Donator not found", error_code="donator.not_found"
-                )
-            item.donator_id = donator_id
         if raffle_start_day is not None:
             raise_if(
                 not (1 <= raffle_start_day <= 24),
@@ -151,6 +150,7 @@ class ItemService:
             "Start day must be before or equal to end day",
             code="item.day_range_order_invalid",
         )
+        validate_item_for_donator_day(item)
 
         if raffle_start_day is not None or raffle_end_day is not None:
             for assignment in item.block_assignments:

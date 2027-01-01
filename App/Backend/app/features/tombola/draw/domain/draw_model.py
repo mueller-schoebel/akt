@@ -3,7 +3,7 @@
 from datetime import UTC, datetime
 from typing import TYPE_CHECKING
 
-from sqlalchemy.orm import Mapped, relationship
+from sqlalchemy.orm import Mapped, object_session, relationship
 
 from app import Base, db
 
@@ -29,6 +29,8 @@ class DrawResult(Base):
         updated_at (datetime): Record last update timestamp
         superseded_at (datetime | None): When a newer draw of the year replaced
             this one (UTC, naive); None for the year's current draw
+        single_day_donator_ids (list[int] | None): Donors whose prizes this
+            draw put on one day (#47); None for draws from before the rule
         assignments: Relationship to DrawAssignment (individual prize assignments)
     """
 
@@ -75,6 +77,12 @@ class DrawResult(Base):
         db.DateTime,
         nullable=True,
         comment="When a newer draw of the year replaced this one; NULL = current",
+    )
+
+    single_day_donator_ids = db.Column(
+        db.JSON(none_as_null=True),
+        nullable=True,
+        comment="Donors whose prizes were drawn on one day; NULL = not recorded",
     )
 
     # Relationships
@@ -127,9 +135,23 @@ class DrawResult(Base):
             "superseded_at": self.superseded_at.isoformat()
             if self.superseded_at
             else None,
+            "single_day_donators": self.single_day_donators(),
             "created_at": self.created_at.isoformat() if self.created_at else None,
             "updated_at": self.updated_at.isoformat() if self.updated_at else None,
         }
+
+    def single_day_donators(self) -> list[dict] | None:
+        """Id and name of each donor whose prizes were drawn on one day; None if not recorded."""
+        from app.features.membership.donator.domain.models import Donator
+
+        session = object_session(self)
+        ids: list[int] | None = self.single_day_donator_ids
+        if ids is None:
+            return None
+        if not ids or session is None:
+            return []
+        rows = session.query(Donator.id, Donator.name).filter(Donator.id.in_(ids))
+        return [{"id": row.id, "name": row.name} for row in rows.order_by(Donator.id)]
 
     def get_statistics(self) -> dict:
         """Calculate statistics for this draw result.

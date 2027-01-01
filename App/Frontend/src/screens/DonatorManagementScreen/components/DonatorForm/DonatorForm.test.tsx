@@ -23,6 +23,7 @@ const editingDonator: Donator = {
   id: 1,
   name: 'Test Donator',
   has_logo: false,
+  raffle_items_on_single_day: false,
   created_at: '',
   updated_at: '',
 }
