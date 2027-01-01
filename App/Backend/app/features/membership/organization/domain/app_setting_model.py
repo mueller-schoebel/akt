@@ -1,16 +1,16 @@
 """AppSetting model — a small, platform-level key/value settings table.
 
-Lives in the shared schema (not per-org): settings here are global, not
-scoped to any organization. Currently backs the demo-org feature toggle
-(AT-152); designed to hold future platform-level flags too, not
-special-cased to just this one key.
+Lives in the shared schema (not per-org): settings here are global. The one
+exception are the overrides of a global flag for one organization, keyed
+``<flag>:<organization id>``; only ``org_feature_flag.py`` reads and writes
+those rows (#48).
 """
 
 from app import Base, db
 
 
 class AppSetting(Base):
-    """A single global key/value setting row.
+    """A single key/value setting row.
 
     Attributes:
         key: The setting's unique name (primary key).

@@ -117,6 +117,7 @@ export function OrganizationList() {
     t,
     onTogglePwaEnabled: handleTogglePwaEnabled,
     togglingPwaEnabledId,
+    onXlsxImportSaved: reload,
   })
 
   return (
@@ -139,6 +140,7 @@ export function OrganizationList() {
             t,
             onTogglePwaEnabled: handleTogglePwaEnabled,
             togglingPwaEnabledId,
+            onXlsxImportSaved: reload,
           })
         }
         hideEditAction

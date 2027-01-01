@@ -292,6 +292,31 @@ describe('OrganizationList', () => {
     await waitForReloadSettles()
   })
 
+  it('overrides the Excel import for one organization and reloads the list', async () => {
+    setupDefaultHandlers()
+    let putBody: unknown
+    const releaseReload = gateSecondReload()
+    server.use(
+      http.put(`*/api/admin/organizations/${activeOrg.id}/xlsx-import`, async ({ request }) => {
+        putBody = await request.json()
+        return HttpResponse.json({ xlsx_import_override: true })
+      })
+    )
+
+    render(<OrganizationList />, { wrapper: TestWrapper })
+    await waitForTableLoad()
+
+    fireEvent.mouseDown(screen.getByRole('combobox', { name: 'Excel-Import für Aktiver Verein' }))
+    fireEvent.click(await screen.findByTitle('An'))
+
+    await waitFor(() => {
+      expect(putBody).toEqual({ enabled: true })
+    })
+    await waitForReloadAppears()
+    releaseReload()
+    await waitForReloadSettles()
+  })
+
   it('opens the create modal and reveals the one-time temp password on success', async () => {
     setupDefaultHandlers()
     const releaseReload = gateSecondReload()
@@ -457,5 +482,8 @@ describe('OrganizationList', () => {
 
     fireEvent.click(screen.getByText('Aktiver Verein'))
     await waitFor(() => expect(screen.getByText('2024, 2025')).toBeInTheDocument())
+    expect(
+      screen.getByRole('combobox', { name: 'Excel-Import für Aktiver Verein' })
+    ).toBeInTheDocument()
   })
 })

@@ -23,7 +23,9 @@ windows.
   `Packages`, `Erklärungen Sets` sheets are out of scope for this pass).
 - Automatic re-import / diffing against previously-imported data — each
   import is a one-shot create operation into a fresh org.
-- Per-organization feature flag scoping — the flag is global.
+- Per-organization feature flag scoping — the flag is global. (Superseded by
+  #48: single organizations can override it, see
+  [Feature rollout](../strategy/process/workflows/feature-rollout.md).)
 
 ## Source data shape
 

@@ -206,6 +206,9 @@ export const ORGANIZATIONS_USAGE_STATS = '/api/admin/organizations/usage-stats' 
 export const ORGANIZATIONS_PWA_ENABLED = function (id: string) {
   return `/api/admin/organizations/${id}/pwa-enabled` as const
 }
+export const ORGANIZATIONS_XLSX_IMPORT = function (id: string) {
+  return `/api/admin/organizations/${id}/xlsx-import` as const
+}
 // App Settings Admin Routes (Super Admin only)
 export const APP_SETTINGS_DEMO_FEATURE = '/api/admin/settings/demo-feature' as const
 export const APP_SETTINGS_XLSX_IMPORT = '/api/admin/settings/xlsx-import' as const

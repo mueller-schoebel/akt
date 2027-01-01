@@ -5,8 +5,7 @@ Every route here is guarded by ``super_admin_required`` (see
 ``organization_id`` claim, so these routes are unreachable by any
 org-scoped ``User`` token, admin or not. Domain exceptions (``NotFoundError``,
 ``ValidationError``) are raised directly and handled by the global error handler
-(``register_api_error_handlers`` in ``app/core/shared/utils/errors.py``) — no
-route-level try/except, matching ``user_routes.py``'s pattern.
+(``register_api_error_handlers``) — no route-level try/except.
 """
 
 import secrets
@@ -26,7 +25,10 @@ from app.features.membership.organization.api.api_models import (
     platform_stats_response,
     usage_stats_response,
 )
-from app.features.membership.organization.domain import super_admin_org_audit
+from app.features.membership.organization.domain import (
+    org_feature_flag,
+    super_admin_org_audit,
+)
 from app.features.membership.organization.domain.organization_deletion_service import (
     OrganizationDeletionService,
 )
@@ -59,8 +61,10 @@ class OrganizationList(Resource):
     def get(self):
         """List every organization (active and soft-deleted) with live aggregate stats."""
         organizations = OrganizationService.list_organizations()
+        xlsx_import = org_feature_flag.OrgFeatureFlag.overrides(org_feature_flag.XLSX_IMPORT_FLAG)
         return [
-            {**org.to_dict(), "stats": OrganizationStatsService.get_stats(org)}
+            {**org.to_dict(), "xlsx_import_override": xlsx_import.get(org.id),
+             "stats": OrganizationStatsService.get_stats(org)}
             for org in organizations
         ], 200
 
@@ -193,16 +197,12 @@ class OrganizationPwaEnabled(Resource):
     def put(self, organization_id):
         """Set the organization's `pwa_enabled` flag (HAP-49); audited with old and new value (#1076).
 
-        Enforced at the true choke point — every slug-addressed, unauthenticated
-        customer-portal/PWA endpoint resolves its organization through
-        ``resolve_public_org``, which raises ``organization.pwa_disabled`` while
-        this flag is off — this route is only the Super-Admin control surface.
+        Enforced in ``resolve_public_org``, through which every slug-addressed
+        PWA endpoint goes; this route is only the Super-Admin control surface.
 
         Raises:
             ValidationError: If `enabled` is missing or not a real boolean
-                — ``expect()`` above is Swagger documentation only,
-                Flask-RESTX does not enforce it at runtime (same gap noted
-                on the demo-feature/xlsx-import settings routes).
+                (``expect()`` is Swagger documentation only, not enforced).
         """
         data = organization_ns.payload or {}
         if "enabled" not in data or not isinstance(data["enabled"], bool):

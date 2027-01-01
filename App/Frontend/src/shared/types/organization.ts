@@ -85,6 +85,8 @@ export interface UsageStats {
  * default, toggled per org by a Super-Admin. `currency` (AT-200) is the
  * ISO 4217 code used to label this org's monetary amounts — always present,
  * defaulting server-side for orgs created before this setting existed.
+ * `xlsx_import_override` (list endpoint only, #48) overrides the global
+ * Excel-import setting for this org; `null` means the global setting applies.
  */
 export interface Organization {
   id: string
@@ -95,6 +97,7 @@ export interface Organization {
   is_demo: boolean
   pwa_enabled: boolean
   currency: string
+  xlsx_import_override?: boolean | null
   stats?: OrganizationStats
 }
 

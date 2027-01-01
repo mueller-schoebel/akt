@@ -1,15 +1,20 @@
 """Routes for the donator/item Excel import feature."""
 
 from dataclasses import asdict
+from uuid import UUID
 
 from flask import request
+from flask_jwt_extended import get_jwt
 from flask_restx import Namespace, Resource
 
 from app.core.config.constants import MULTIPART_OVERHEAD_BYTES
 from app.core.shared.exceptions import PermissionError, ValidationError
 from app.core.shared.utils.auth import feature_permission_required
 from app.core.shared.utils.request_body_limit import request_body_limit
-from app.features.membership.organization.domain.app_setting_model import AppSetting
+from app.features.membership.organization.domain.org_feature_flag import (
+    XLSX_IMPORT_FLAG,
+    OrgFeatureFlag,
+)
 from app.features.tombola.donator_import.api.api_models import (
     import_commit_response,
     import_preview_response,
@@ -34,13 +39,18 @@ MAX_UPLOAD_BYTES = 10 * 1024 * 1024
 IMPORT_BODY_LIMIT_BYTES = MAX_UPLOAD_BYTES + MULTIPART_OVERHEAD_BYTES
 
 
+def _is_feature_enabled() -> bool:
+    """Return whether the import is on for the caller's organization (its override, else the global flag)."""
+    return OrgFeatureFlag.is_enabled(XLSX_IMPORT_FLAG, UUID(get_jwt()["organization_id"]))
+
+
 def _require_feature_enabled() -> None:
     """Raise PermissionError with error_code=import.feature_disabled unless the flag is on.
 
     Re-checked independently in both preview and commit — the frontend
     hiding the import button is a convenience, not the enforcement point.
     """
-    if not AppSetting.get_bool("xlsx_import_enabled", default=False):
+    if not _is_feature_enabled():
         raise PermissionError(  # noqa: TRY003
             "Excel import feature is disabled", error_code="import.feature_disabled"
         )
@@ -123,7 +133,7 @@ class DonatorImportStatus(Resource):
     @donator_import_ns.response(200, "Import feature status", import_status_response)
     @feature_permission_required("donors")
     def get(self):
-        """Return whether the Excel import feature is enabled.
+        """Return whether the Excel import feature is enabled for the caller's organization.
 
         Deliberately gated by the ``donors`` feature permission rather than
         ``@super_admin_required`` (which guards the
@@ -135,7 +145,7 @@ class DonatorImportStatus(Resource):
         Returns:
             tuple: A JSON body with ``enabled``, and the HTTP status code 200.
         """
-        return {"enabled": AppSetting.get_bool("xlsx_import_enabled", default=False)}, 200
+        return {"enabled": _is_feature_enabled()}, 200
 
 
 @donator_import_ns.route("/preview", strict_slashes=False)

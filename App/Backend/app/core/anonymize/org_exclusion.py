@@ -13,6 +13,8 @@ _ORG_REFERENCES = (
     'DELETE FROM "user" WHERE organization_id = :o',
     "DELETE FROM customer_account_org_link WHERE organization_id = :o",
     "DELETE FROM usage_events WHERE org_id = :o",
+    # Flag overrides, keyed "<flag>:<organization id>" (org_feature_flag.py).
+    "DELETE FROM app_settings WHERE split_part(key, ':', 2) = :o",
     "DELETE FROM organizations WHERE id = :o",
 )
 

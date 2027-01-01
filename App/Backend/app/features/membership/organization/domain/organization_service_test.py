@@ -17,6 +17,10 @@ from app.core.shared.exceptions import (
 from app.features.membership.auth.domain.token_blacklist_model import TokenBlacklist
 from app.features.membership.auth.domain.user_model import User
 from app.features.membership.organization.domain.app_setting_model import AppSetting
+from app.features.membership.organization.domain.org_feature_flag import (
+    XLSX_IMPORT_FLAG,
+    OrgFeatureFlag,
+)
 from app.features.membership.organization.domain.org_test_utils import cleanup_org
 from app.features.membership.organization.domain.organization_deletion_service import (
     OrganizationDeletionService,
@@ -548,6 +552,7 @@ class TestHardDeleteOrganization:
 
             org_id = org.id
             schema_name = org.schema_name
+            OrgFeatureFlag.set_override(XLSX_IMPORT_FLAG, org_id, True)
 
             # Verify schema exists before deletion
             engine = get_org_engine(org_id)
@@ -563,6 +568,9 @@ class TestHardDeleteOrganization:
 
             # Verify organization is gone
             assert db.session.get(Organization, org_id) is None
+
+            # app_settings has no foreign key: the override must be deleted explicitly
+            assert OrgFeatureFlag.overrides(XLSX_IMPORT_FLAG) == {}
 
             # Verify users are gone
             users = User.query.filter_by(organization_id=org_id).all()
