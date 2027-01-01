@@ -32,42 +32,41 @@ This document describes the authentication and authorization design for Adventsk
 4. Token operations
    - `POST /api/auth/refresh`: authenticated by the refresh cookie **plus** the CSRF header (below).
      Returns a new access token and **rotates** the refresh cookie; the presented token is revoked in the DB blacklist.
-     Limit: 60/min per client (IPv4 or IPv6 /64), then 429 `auth.rate_limited`, cookies untouched, transient for the SPA.
-     Presenting an already-rotated token fails with `auth.token_revoked` (401). Parallel refreshes with one token: exactly one wins. The new pair is minted
-     before the old token is revoked, so a failure while minting never loses the session. Dead cookies (revoked token, deactivated
-     user, unknown principal) are deleted in the 401 response so the SPA stops retrying. Within one tab's
-     lifetime the SPA never re-presents a cookie the server rejected: that replay could land after the grace
-     window (below) and revoke the whole session family (#862). After a failed refresh it decides (`tokenRefresh.ts`):
+     Limit: 60/min per client (IPv4 or IPv6 /64) and worker process (the counters are in memory), then 429 `auth.rate_limited`
+     before the refresh token is checked, cookies untouched. Known limit: requests without a refresh cookie count against the
+     same budget, so everyone behind one address shares it. Presenting an already-rotated token fails with `auth.token_revoked`
+     (401). Parallel refreshes with one token: exactly one wins. The new pair is minted before the old token is revoked, so a
+     failure while minting never loses the session. Dead cookies (revoked token, deactivated user, unknown principal) are
+     deleted in the 401 response so the SPA stops retrying. Within one tab's lifetime the SPA never re-presents a cookie the
+     server rejected: that replay could land after the grace window (below) and revoke the whole session family (#862). After a
+     failed refresh it decides (`tokenRefresh.ts`):
      - 401 `auth.token_revoked` or `auth.csrf_invalid` and the CSRF cookie now **differs** from the one sent
        (another tab rotated the cookies): retry once with the new cookie.
      - 401 `auth.token_revoked` and the CSRF cookie is **kept and unchanged** (grace-window race whose winner
        cookie has not reached this tab yet, e.g. without Web Locks): poll the cookie for up to 1 s (one hard
        timer, so a throttled background tab cannot hold the cross-tab lock longer).
        If it changes, retry with it. If it stays the same, the failure is transient: the session is **not**
-       ended (no client logout, no `POST /logout`) and the triggering request fails with its 401. The SPA
-       remembers that cookie as rejected (with a timestamp): later refreshes with the same cookie fail at
-       once **without a request** until the cookie changes (another tab's rotation, a new login). If it is
-       still unchanged more than 15 s after the rejection (default grace window 10 s + 5 s buffer), the
-       rotation never reached this browser and the session is lost here: the SPA ends it **locally**. It
-       deletes the JS-readable CSRF cookie and the in-memory access token, so no `POST /logout` is sent and a
+       ended (no client logout, no `POST /logout`) and the triggering request fails with its 401. The SPA remembers that cookie
+       as rejected (with a timestamp): later refreshes with the same cookie fail at once **without a request** until the cookie
+       changes (another tab's rotation, a new login). If it is still unchanged more than 15 s after the rejection (default grace
+       window 10 s + 5 s buffer), the rotation never reached this browser and the session is lost here: the SPA ends it
+       **locally**. It deletes the JS-readable CSRF cookie and the in-memory access token, so no `POST /logout` is sent and a
        reload does not restore (and re-send) it. If the cookie is deleted while the SPA waits, the session is dead.
      - Hard limit: one retry per refresh. A failed retry goes through the same rules, without another
        request (cookie kept: transient; cookie deleted or other codes: dead).
-     - Session restore after a reload that ends transient: the SPA starts logged out locally, without
-       `POST /logout`. The next reload or login starts over. A user-triggered refresh (after a password
-       change) ends the session only if it is dead, and then locally (see below).
+     - Session restore after a reload that ends transient (also a 429): the SPA starts logged out locally (login screen),
+       without `POST /logout`. The next reload or login starts over. A user-triggered refresh (after a password change) ends the
+       session only if it is dead, and then locally (see below).
      - Anything else ends the session at once: a deleted cookie, other 401 codes (including
        `auth.session_expired`), or `auth.csrf_invalid` with an unchanged cookie (the server never clears
-       cookies on it, so waiting could loop forever). Network errors and 5xx are not retried and keep the session.
-     - A refresh that proves the session dead ends it **locally only**, never with `POST /logout` (#1039).
-       Either the server ended the family and deleted the cookies (`auth.session_expired`, a revoked family,
-       an inactive/unknown principal), so there is nothing left to revoke; or it kept the cookies
-       (`auth.csrf_invalid`, an expired/invalid/missing refresh token), and then the family may still be alive
-       in other tabs (logout runs outside the cross-tab lock, so another tab's rotation can make its CSRF
-       header valid) and a logout request would revoke it for all of them. Trade-off: kept cookies are not
-       deleted by a logout response; the next reload's restore fails the same way and starts logged out
-       (a `jwt.csrf_invalid`/`jwt.token_*` log line; no reuse alarm, because these checks fail before the
-       blocklist check).
+       cookies on it, so waiting could loop forever). Network errors, 429 and 5xx are not retried and keep the session.
+     - A refresh that proves the session dead ends it **locally only**, never with `POST /logout` (#1039). Either the server
+       ended the family and deleted the cookies (`auth.session_expired`, a revoked family, an inactive/unknown principal), so
+       there is nothing left to revoke; or it kept the cookies (`auth.csrf_invalid`, an expired/invalid/missing refresh token),
+       and then the family may still be alive in other tabs (logout runs outside the cross-tab lock, so another tab's rotation
+       can make its CSRF header valid) and a logout request would revoke it for all of them. Trade-off: kept cookies are not
+       deleted by a logout response; the next reload's restore fails the same way and starts logged out (a
+       `jwt.csrf_invalid`/`jwt.token_*` log line; no reuse alarm, because these checks fail before the blocklist check).
        The rejected-cookie state (module state in `refreshRace.ts`) does not survive a reload either, so a reload
        with a kept cookie tries the refresh once more (the known per-tab-lifetime limit below, not a new regression).
    - Session family and reuse detection (AT-326): every login/register/demo start mints a family id
@@ -95,16 +94,15 @@ This document describes the authentication and authorization design for Adventsk
        within the 15 s, or another tab that never saw the rejection, can send the rejected cookie once more
        (inside the grace window harmless, after it the family is revoked). The 15 s assume the default
        grace window; with a larger `AUTH_REFRESH_REUSE_GRACE` the SPA gives up locally earlier than the server.
-     - **Absolute session lifetime** (`AUTH_SESSION_MAX_AGE`, env in seconds, default 30 days): measured from
-       `auth_time`, never extended by rotation. A refresh beyond it is rejected with 401
-       `auth.session_expired` (presented token revoked, cookies deleted); the SPA ends the session without retry.
-       Customer-portal sessions have their own cap, `CUSTOMER_SESSION_MAX_AGE` (env in seconds, default 30 days,
-       #996), so neither setting changes the other principal type. For both caps a non-integer or `<= 0` value
-       is ignored with a warning and the default applies (a 0 cap would end every session at the first refresh).
-     - Log events (structured JSON, field `event`, no PII, only `jti` and `family_id`):
-       `jwt.refresh_reuse` (WARNING, once per incident, family just revoked: **alert on this**),
-       `jwt.refresh_reuse_blocked` (WARNING, replay into an already revoked family),
-       `jwt.refresh_race` (INFO, grace-window replay, expected occasionally),
+     - **Absolute session lifetime** (`AUTH_SESSION_MAX_AGE`, env in seconds, default 30 days): measured from `auth_time`, never
+       extended by rotation. A refresh beyond it is rejected with 401 `auth.session_expired` (presented token revoked, cookies
+       deleted); the SPA ends the session without retry. Customer-portal sessions have their own cap, `CUSTOMER_SESSION_MAX_AGE`
+       (env in seconds, default 30 days, #996), so neither setting changes the other principal type. For both caps a non-integer
+       or `<= 0` value is ignored with a warning and the default applies (a 0 cap would end every session at the first refresh).
+     - Log events (structured JSON, field `event`, no account data, only `jti`, `family_id` and `client_ip`):
+       `jwt.refresh_reuse` (WARNING, once per incident, family just revoked: **alert on this**), `jwt.refresh_reuse_blocked`
+       (WARNING, replay into an already revoked family), `jwt.refresh_race` (INFO, grace-window replay, expected occasionally),
+       `jwt.refresh_rate_limited` (WARNING, limit above, once per client, minute and worker; `client_ip` only),
        `jwt.session_expired` (INFO, cap reached). Alert rule: any `event="jwt.refresh_reuse"` line.
    - `POST /api/auth/logout` (sent by the SPA only when the user logs out): revokes the refresh cookie's token (and the access token, if sent) and
      their session family (`fid`), so earlier access tokens of the same session (other tabs, pre-rotation

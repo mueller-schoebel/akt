@@ -134,7 +134,7 @@ class RefreshToken(Resource):
     @auth_ns.response(200, "Token refreshed successfully", refresh_response)
     @auth_ns.response(401, "Missing, invalid, revoked or expired refresh cookie / CSRF header", error_model)
     @auth_ns.response(429, "Rate limit exceeded", error_model)
-    @refresh_limit()  # above jwt_required: refused before any token lookup
+    @refresh_limit()  # above jwt_required: refused before the refresh token is checked
     @jwt_required(refresh=True, locations=["cookies"])
     def post(self):
         """Rotate the refresh cookie and return a new access token.
