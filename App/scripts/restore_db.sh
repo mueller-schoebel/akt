@@ -67,6 +67,11 @@ echo "⚠️  This will DROP and recreate database '$POSTGRES_DB' in container '
 echo "⚠️  Recommended: stop the backend first (docker compose stop backend) — this script"
 echo "   terminates its existing connections before dropping, but a live backend can"
 echo "   reconnect and race the drop if left running."
+echo "⚠️  Retention: a restored database brings back old retention periods and people who were already"
+echo "   anonymized, and the daily run can start minutes after the backend. Set RETENTION_EXECUTE=false"
+echo "   and recreate the backend container BEFORE restoring; turn it on again only after a new dry run."
+echo "   Uploads (donor logos) are not in this dump: restore backend_data_<timestamp> of the same set."
+echo "   Steps: Docs/documentation/ops/security/scheduled-retention.md, section 'Restore a backup'."
 read -r -p "Type the database name to confirm: " confirm
 if [ "$confirm" != "$POSTGRES_DB" ]; then
   echo "❌ Confirmation did not match '$POSTGRES_DB' — aborting." >&2

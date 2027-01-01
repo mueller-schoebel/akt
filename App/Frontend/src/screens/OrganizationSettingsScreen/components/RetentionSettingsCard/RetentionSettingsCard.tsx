@@ -12,8 +12,8 @@ import { RetentionField } from './components/RetentionField'
  * Loads the saved settings, lets the admin choose per group between the
  * platform default, a custom number of months after season end, or never,
  * and shows a read-only preview of how many people the saved values would
- * anonymize right now. Nothing is anonymized by saving; a maintainer-run
- * job applies the periods.
+ * anonymize right now. Nothing is anonymized by saving; a daily backend job
+ * applies the saved periods, once the operator has switched it on.
  * @returns React element.
  */
 export function RetentionSettingsCard() {

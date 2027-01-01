@@ -173,6 +173,7 @@ DEPLOY_ENV=test deploy_backup "$D10"; check "test deploy without recipient still
 restore() { printf 'tombola\n' | "$SCRIPTS/restore_db.sh" "$1" >"$T/rout.log" 2>&1; }
 : > "$T/psql_in"; AGE_IDENTITY="$T/id.key" restore "$dump"
 check "restore of encrypted dump pipes SQL" grep -q Mustermann "$T/psql_in"
+check "restore warns about the retention run" grep -q 'RETENTION_EXECUTE=false' "$T/rout.log"
 : > "$T/psql_in"; restore "$dump"; check "restore without AGE_IDENTITY fails" test $? -ne 0
 check "restore without key sends nothing" test ! -s "$T/psql_in"
 : > "$T/psql_in"; AGE_IDENTITY="$T/other.key" restore "$dump"; check "restore with wrong key fails" test $? -ne 0

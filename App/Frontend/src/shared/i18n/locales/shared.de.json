@@ -437,7 +437,8 @@
     },
     "retention": {
       "customer_months_invalid": "Die Aufbewahrungsfrist für Kunden muss 0 (unbegrenzt) oder zwischen 12 und 120 Monaten liegen.",
-      "donor_months_invalid": "Die Aufbewahrungsfrist für Spender muss 0 (unbegrenzt) oder zwischen 12 und 120 Monaten liegen."
+      "donor_months_invalid": "Die Aufbewahrungsfrist für Spender muss 0 (unbegrenzt) oder zwischen 12 und 120 Monaten liegen.",
+      "rows_busy": "Gerade werden Daten dieser Personen bearbeitet. Bitte versuchen Sie es später erneut."
     },
     "request": {
       "too_large": "Die Datei oder Anfrage ist zu groß. Bitte wählen Sie eine kleinere Datei."

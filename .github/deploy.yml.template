@@ -138,6 +138,9 @@ jobs:
           VITE_API_BASE_URL: ${{ vars.VITE_API_BASE_URL }}
           # Demo mode: off unless set to "true" for this environment (AT-152). Default false.
           DEMO_ENABLED: ${{ vars.DEMO_ENABLED }}
+          # Daily retention run: dry run unless set to "true" (cannot be undone). See
+          # Docs/documentation/ops/security/scheduled-retention.md before setting it.
+          RETENTION_EXECUTE: ${{ vars.RETENTION_EXECUTE }}
           # Test only: comma-separated IPs/CIDRs of the reverse proxy (Nginx Proxy Manager) whose
           # X-Forwarded-For is trusted. Production takes it from docker-compose.prod.yml (edge subnet),
           # so a value set for production is refused below. Required for test: unset = backend refuses to start.
@@ -241,6 +244,8 @@ jobs:
             printf 'PUBLIC_APP_BASE_URL=%s\n'            "${PUBLIC_APP_BASE_URL:-}"
             # Demo mode is off unless a deployment opts in (AT-152).
             printf 'DEMO_ENABLED=%s\n'                   "${DEMO_ENABLED:-false}"
+            # The daily retention run only counts unless a deployment opts in.
+            printf 'RETENTION_EXECUTE=%s\n'              "${RETENTION_EXECUTE:-false}"
             # TRUSTED_PROXIES: one source per environment. Production: docker-compose.prod.yml only.
             # Test: this file (required and checked above; unset = backend refuses to start).
             if [ "${DEPLOY_ENV}" != "production" ] && [ -n "${TRUSTED_PROXIES:-}" ]; then

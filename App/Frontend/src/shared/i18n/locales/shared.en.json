@@ -437,7 +437,8 @@
     },
     "retention": {
       "customer_months_invalid": "The customer retention period must be 0 (unlimited) or between 12 and 120 months.",
-      "donor_months_invalid": "The donor retention period must be 0 (unlimited) or between 12 and 120 months."
+      "donor_months_invalid": "The donor retention period must be 0 (unlimited) or between 12 and 120 months.",
+      "rows_busy": "Data of these people is being edited right now. Please try again later."
     },
     "request": {
       "too_large": "The upload or request is too large. Please choose a smaller file."

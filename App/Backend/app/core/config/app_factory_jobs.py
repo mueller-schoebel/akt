@@ -13,6 +13,7 @@ DAILY_JOB_START_DELAY = timedelta(minutes=5)
 
 def daily_jobs() -> dict[str, Callable[[Flask], bool | None]]:
     """Return the jobs that run about once a day, by scheduler id (see ``run_daily_job``)."""
+    from app.core.shared.jobs.apply_retention import run_apply_retention
     from app.core.shared.jobs.pii_retention import run_purge_stale_pii
     from app.core.shared.jobs.token_cleanup import run_purge_expired_tokens
     from app.features.membership.organization.domain.usage_event_service import (
@@ -20,6 +21,7 @@ def daily_jobs() -> dict[str, Callable[[Flask], bool | None]]:
     )
 
     return {
+        "apply_retention": run_apply_retention,
         "purge_expired_tokens": run_purge_expired_tokens,
         "purge_expired_usage_events": UsageEventService.purge_expired,
         "purge_stale_pii": run_purge_stale_pii,
@@ -33,7 +35,9 @@ def register_background_jobs(app: Flask, config_name: str | None) -> None:
     their 30-day retention window, demo-org 24h expiry, the HAP-28
     push-notification trigger, the DSGVO-17-01 PII retention purge,
     the DSGVO-17-02 stale export-file purge, the removal of expired token
-    records, and the deletion of files with full client IPs. The jobs from
+    records, the customer and donor retention run (counts only unless
+    ``RETENTION_EXECUTE`` is set), and the deletion of files with full client
+    IPs. The jobs from
     ``daily_jobs`` are checked every hour and run when their last success is a
     day old (see ``run_daily_job``).
     Guarded against:
