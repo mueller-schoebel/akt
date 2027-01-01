@@ -380,3 +380,33 @@ class TestDemoOrgSendsNoPushes:
             send_mocks[0].assert_not_called()
             send_mocks[1].assert_not_called()
             assert _logged_types(test_organization["id"]) == set()
+
+
+class TestPwaDisabledOrgSendsNoPushes:
+    """The pushes link to the customer PWA, so an org with it switched off sends none (#220)."""
+
+    def test_nothing_is_sent_until_the_pwa_is_switched_on_again(
+        self, app, test_organization, mocker, send_mocks
+    ):
+        """Off: no win or door push and no log row, so switching on the same day still sends."""
+        org_id = test_organization["id"]
+        with app.app_context():
+            winner = _register_linked_account(org_id, "off-winner@example.com")
+            _register_linked_account(org_id, "off-door@example.com", notify_on_door_open=True)
+            _seed_winner(org_id, portal_account_id=winner.id)
+            _freeze_now(mocker)
+            _set_pwa_enabled(org_id, False)
+
+            assert NotificationTriggerService.check_and_notify_all_orgs() == 0
+            send_mocks[0].assert_not_called()
+            send_mocks[1].assert_not_called()
+            assert _logged_types(org_id) == set()
+
+            _set_pwa_enabled(org_id, True)
+
+            assert NotificationTriggerService.check_and_notify_all_orgs() == 2
+
+
+def _set_pwa_enabled(org_id, enabled):
+    db.session.get(Organization, org_id).pwa_enabled = enabled
+    db.session.commit()

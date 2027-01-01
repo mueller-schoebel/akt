@@ -20,6 +20,7 @@ from app.features.membership.customer_account.domain.models import (
     CustomerAccountOrgLink,
 )
 from app.features.membership.organization.domain.demo_feature import is_demo_org
+from app.features.membership.organization.domain.organization_model import Organization
 from app.features.tombola.draw.domain.draw_assignment_model import DrawAssignment
 from app.features.tombola.draw.domain.draw_supersession import current_draw_ids
 from app.features.tombola.draw.domain.notification_log_model import (
@@ -60,6 +61,9 @@ class NotificationTriggerService:
         push; a winner who also gets the win push is skipped for the door
         push, since the win push already announces the open door.
 
+        An org whose customer PWA is switched off sends nothing, since both
+        pushes link to its pages (#220).
+
         Args:
             org_id: The organization's UUID.
             org_slug: The organization's public slug.
@@ -69,6 +73,9 @@ class NotificationTriggerService:
         """
         # AT-152 hardening: a demo org never sends real web pushes to anyone.
         if is_demo_org(org_id):
+            return 0
+        # Checked before _claim: switching the PWA on again the same day still sends.
+        if not _is_pwa_enabled(org_id):
             return 0
         now = _local_now()
         if now.hour < current_app.config["NOTIFICATION_SEND_HOUR"]:
@@ -153,10 +160,6 @@ class NotificationTriggerService:
             The total number of push notifications successfully sent
             across every org.
         """
-        from app.features.membership.organization.domain.organization_model import (
-            Organization,
-        )
-
         total_sent = 0
         organizations = Organization.query.filter(
             Organization.deleted_at.is_(None)
@@ -172,6 +175,10 @@ class NotificationTriggerService:
                     extra={"organization_id": str(organization.id)},
                 )
         return total_sent
+
+
+def _is_pwa_enabled(org_id: uuid.UUID) -> bool:
+    return bool(db.session.query(Organization.pwa_enabled).filter(Organization.id == org_id).scalar())
 
 
 def _claim(session: Session, today: date, notification_type: str) -> bool:

@@ -8,7 +8,7 @@ Values marked **(proposal)** are to be confirmed by the maintainer.
 
 | Feature | Switch per organization | Global switch | Value without any setting | Enforced in |
 | --- | --- | --- | --- | --- |
-| Customer PWA | `organizations.pwa_enabled` (on/off) | none | off for new organizations | `resolve_public_org`, `require_pwa_enabled` |
+| Customer PWA | `organizations.pwa_enabled` (on/off) | none | off for new organizations | `resolve_public_org`, `require_pwa_enabled`, daily push job |
 | Excel import of donors and prizes | `app_settings` row `xlsx_import_enabled:<organization id>` (on/off, no row = follow the global switch) | `app_settings` row `xlsx_import_enabled` | off | `donator_import/api/routes.py` |
 | Demo organization | none: the switch decides whether a demo organization may exist at all | `demo_feature_enabled` and `DEMO_ENABLED` | see [Demo Org](../../../specs/platform/demo-org.md) | `demo_feature.py` |
 
@@ -56,7 +56,7 @@ Turning a flag off never deletes data:
 
 | Feature | After switching off | Data that stays |
 | --- | --- | --- |
-| Customer PWA | The public pages of the organization and its ticket QR codes and print-shop exports answer `organization.pwa_disabled`; printed QR codes lead to that message. Customers can still sign in and see the prizes of their other organizations. **Known gaps:** (1) The daily push job does not check `pwa_enabled`, so customers who subscribed still get pushes that link to the disabled pages. (2) Customers cannot delete their own data in this organization while it is off (`organization.pwa_disabled`); handle such requests by hand, see [data subject requests](../../../ops/security/data-subject-requests.md) | Accounts, claimed numbers, delivery preferences, push subscriptions. Visible again after switching on. Retention periods keep running |
+| Customer PWA | The public pages of the organization and its ticket QR codes and print-shop exports answer `organization.pwa_disabled`; printed QR codes lead to that message. Customers can still sign in and see the prizes of their other organizations. The daily push job sends nothing for the organization. **Known gap:** Customers cannot delete their own data in this organization while it is off (`organization.pwa_disabled`); handle such requests by hand, see [data subject requests](../../../ops/security/data-subject-requests.md) | Accounts, claimed numbers, delivery preferences, push subscriptions. Visible again after switching on. Retention periods keep running |
 | Excel import | The button disappears, preview and commit answer `import.feature_disabled` | Imported donors and prizes are ordinary records. Wrong ones are corrected or deleted by hand; there is no undo for an import |
 
 Data is deleted only on a separate decision, on request of the person or the organization, or by the normal [retention run](../../../ops/security/scheduled-retention.md). When an organization is permanently deleted, its flag settings are deleted with it.
