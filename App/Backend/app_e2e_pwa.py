@@ -6,12 +6,13 @@ never has to agree on demo-clock state or CORS origins. Frontend's own E2E
 suite (`App/Frontend`, port 5179) keeps using `app_e2e.py` untouched.
 
 Does everything `app_e2e.py` does (recreate schema, seed default org +
-admin, seed the full demo dataset for 2026 into that org's schema), plus two
+admin, seed the full demo dataset for the current year into that org's schema), plus two
 things the CustomerPWA's public-facing screens need that Frontend's admin
 screens don't:
 
 1. Marks the seeded org `is_demo=True` and pins its calendar-clock override
-   to 2026-12-10 (`DemoCalendarClockService`) so `PublicCalendarScreen`'s
+   to 10 December of the
+   current year (`DemoCalendarClockService`) so `PublicCalendarScreen`'s
    door grid has a deterministic mix of open (days 1-10) and locked (11-24)
    doors regardless of the real wall-clock date the suite happens to run on.
 2. Seeds one additional, deliberately out-of-range (not part of the
@@ -58,7 +59,9 @@ E2E_CLAIM_NUMBER = 501
 E2E_CLAIM_SECRET = 'e2e00000-0000-0000-0000-000000000001'
 # Mid-December: leaves both an "open" range (days 1-10) and a "locked" one
 # (11-24) for PublicCalendarScreen's e2e spec to assert against.
-E2E_SIMULATED_DATE = date(2026, 12, 10)
+# The app shows the current year, so data and clock follow it.
+E2E_YEAR = date.today().year
+E2E_SIMULATED_DATE = date(E2E_YEAR, 12, 10)
 
 with app.app_context():
     # Recreate the shared schema (org/user metadata lives here).
@@ -83,17 +86,17 @@ with app.app_context():
     db.session.commit()
 
     # Provision the org's dedicated Postgres schema (org_<uuid>) and seed the
-    # full tombola dataset for 2026 into it through an org-scoped session —
+    # full tombola dataset for the current year into it through an org-scoped session —
     # same sequence as DemoOrgService/`seed_demo_data`.
     apply_org_migrations(default_org.id)
     org_session = get_org_session(default_org.id)
     try:
-        seed_demo_data(org_session, 2026)
+        seed_demo_data(org_session, E2E_YEAR)
 
         org_session.add(
             WinningNumber(
                 number=E2E_CLAIM_NUMBER,
-                year=2026,
+                year=E2E_YEAR,
                 customer_id=None,
                 claim_secret=E2E_CLAIM_SECRET,
             )

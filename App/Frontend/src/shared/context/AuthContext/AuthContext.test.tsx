@@ -160,6 +160,35 @@ describe('AuthContext', () => {
     expect(logoutCalls).toBe(0)
   })
 
+  it('starts logged out without a logout request when the restore is rate-limited', async () => {
+    seedRefreshSession()
+    let logoutCalls = 0
+    server.use(
+      http.post('*/api/auth/refresh', () =>
+        HttpResponse.json(
+          { error: 'Too many attempts', error_code: 'auth.rate_limited' },
+          { status: 429 }
+        )
+      ),
+      http.post('*/api/auth/logout', () => {
+        logoutCalls += 1
+        return HttpResponse.json({ message: 'ok' })
+      })
+    )
+
+    render(
+      <AuthProvider>
+        <TestConsumer />
+      </AuthProvider>
+    )
+
+    await waitFor(() => expect(screen.getByTestId('loading').textContent).toBe('No'))
+    expect(screen.getByTestId('authenticated').textContent).toBe('No')
+    expect(logoutCalls).toBe(0)
+    // The cookie stays, so the next reload can restore the session.
+    expect(document.cookie).toContain('csrf_refresh_token=')
+  })
+
   it('never writes tokens or the profile to localStorage', async () => {
     seedRefreshSession()
     server.use(
