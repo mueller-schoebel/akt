@@ -17,6 +17,7 @@ from app.core.config.demo_settings import DemoSettings
 from app.core.config.error_response_settings import ErrorResponseSettings
 from app.core.config.local_secret_defaults import LocalSecretDefaults
 from app.core.config.request_limit_settings import RequestLimitSettings
+from app.core.config.retention_settings import RetentionSettings
 
 # Load .env from Backend directory
 backend_dir = Path(__file__).resolve().parent.parent.parent.parent
@@ -24,7 +25,7 @@ dotenv_path = backend_dir / ".env"
 load_dotenv(dotenv_path=dotenv_path)
 
 
-class Config(settings_mixins.AuthSessionSettings, settings_mixins.AuditBrokerSettings, DemoSettings, RequestLimitSettings, ErrorResponseSettings, DbLockSettings):
+class Config(settings_mixins.AuthSessionSettings, settings_mixins.AuditBrokerSettings, DemoSettings, RequestLimitSettings, ErrorResponseSettings, DbLockSettings, RetentionSettings):
     """Base configuration."""
 
     # Secrets have no fallback here: production inherits this class (see LocalSecretDefaults).
@@ -207,4 +208,5 @@ class TestingConfig(LocalSecretDefaults, Config):
     JWT_COOKIE_SECURE = False
     JWT_DECODE_LEEWAY = 5  # tests only (#96): the host clock may step backwards; production has none
     AUDIT_BROKER_ENABLED = True  # routes still answer 404 without the DB marker
+    RETENTION_EXECUTE = False  # a local .env must not make the tests anonymize
     SWAGGER_ENABLED = False

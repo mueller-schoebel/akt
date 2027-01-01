@@ -155,7 +155,8 @@ def release_portal_accounts(
     referenced, complete = (
         _referenced_in_other_schemas(organization_id, unlinked) if unlinked else (set(), True)
     )
-    for account_id in sorted(referenced, key=str):
+    # A dry run reports counts only, no account ids.
+    for account_id in sorted(referenced, key=str) if execute else ():
         audit_logger.info(
             "retention: portal account kept, used by another organization",
             extra={

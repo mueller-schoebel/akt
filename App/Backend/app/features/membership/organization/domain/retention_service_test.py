@@ -3,6 +3,7 @@
 from datetime import UTC, date, datetime
 
 import pytest
+from sqlalchemy import delete
 
 from app import db
 from app.core.shared.db.org_engine import get_org_session
@@ -210,3 +211,25 @@ class TestRunAll:
         failed = []
         assert RetentionService.run_all(today=TODAY, failed=failed) == []
         assert failed == [org_id]
+
+    def test_org_deleted_during_the_run_does_not_stop_it(self, org_id, monkeypatch):
+        """An organization that disappears between selection and its turn is only reported."""
+        db.session.add(Organization(name="Weg", slug="weg"))
+        db.session.commit()
+        gone = Organization.query.filter_by(slug="weg").one().id
+        original = RetentionService.run_for_org
+        seen = []
+
+        def delete_other_first(organization_id, execute=False, today=None):
+            if not seen:
+                with db.engine.begin() as other_process:
+                    other_process.execute(delete(Organization).where(Organization.id == gone))
+                db.session.rollback()
+            seen.append(organization_id)
+            return original(organization_id, execute, today)
+
+        monkeypatch.setattr(RetentionService, "run_for_org", staticmethod(delete_other_first))
+        failed = []
+        results = RetentionService.run_all(today=TODAY, failed=failed)
+        assert [r.organization_id for r in results] == [org_id]
+        assert failed == [gone]

@@ -49,7 +49,13 @@ class RetentionResult:
         portal_links_removed: Portal account links to this org removed (or
             that would be, in a dry run).
         portal_accounts_deleted: Portal accounts deleted because nothing else
-            refers to them (or that would be, in a dry run).
+            refers to them. In a dry run a lower bound: an account whose
+            customers are due in several organizations is kept by each of them
+            in turn, but a real run deletes it with the last one.
+        portal_accounts_unchecked: Portal accounts left in place because
+            another organization could not be checked; the next run retries.
+        logo_files_failed: Logo files that could not be deleted (0 in a dry
+            run, which does not try).
     """
 
     organization_id: uuid.UUID
@@ -59,6 +65,8 @@ class RetentionResult:
     executed: bool
     portal_links_removed: int = 0
     portal_accounts_deleted: int = 0
+    portal_accounts_unchecked: int = 0
+    logo_files_failed: int = 0
 
 
 def preview_retention(
@@ -88,6 +96,7 @@ def preview_retention(
         False,
         released.links_removed,
         len(released.deleted_account_ids),
+        len(released.unverifiable_account_ids),
     )
 
 
@@ -126,12 +135,14 @@ def execute_retention(
     org schema's ``portal_account_id`` and the removed files' ``logo_path``
     are cleared. Customers/donors anonymized earlier that still carry a
     portal link or logo path (an interrupted run, a failed file removal)
-    are picked up again.
+    are picked up again. The ids of the people are logged right after the first
+    commit ("retention applied"), the end of all steps separately ("retention
+    run completed").
 
     Args:
         session: Session of the organization.
         organization_id: The organization's UUID.
-        found: The candidates of this run.
+        found: The locked candidates of this run (``lock_candidates``).
         customer_months: Effective customer retention (audit log).
         donor_months: Effective donor retention (audit log).
 
@@ -143,6 +154,17 @@ def execute_retention(
     anonymize_customers(session, found.customer_ids)
     anonymize_donators(session, found.donator_ids)
     _commit(session, "1-org-scrub", organization_id)
+    # Logged at once: these people are anonymized, whatever happens in the later steps.
+    audit_logger.info(
+        "retention applied",
+        extra={
+            "organization_id": str(organization_id),
+            "customer_ids": found.customer_ids,
+            "donator_ids": found.donator_ids,
+            "customer_months": customer_months,
+            "donor_months": donor_months,
+        },
+    )
     accounts = portal_links(session, to_unlink)
     try:
         released = release_portal_accounts(
@@ -163,13 +185,9 @@ def execute_retention(
     clear_logo_paths(session, removed_logos)
     _commit(session, "3-unlink", organization_id)
     audit_logger.info(
-        "retention applied",
+        "retention run completed",
         extra={
             "organization_id": str(organization_id),
-            "customer_ids": found.customer_ids,
-            "donator_ids": found.donator_ids,
-            "customer_months": customer_months,
-            "donor_months": donor_months,
             "portal_links_removed": released.links_removed,
             "deleted_account_ids": [str(a) for a in released.deleted_account_ids],
             "unverifiable_account_ids": [str(a) for a in released.unverifiable_account_ids],
@@ -184,4 +202,6 @@ def execute_retention(
         True,
         released.links_removed,
         len(released.deleted_account_ids),
+        len(released.unverifiable_account_ids),
+        len(failed_logos),
     )

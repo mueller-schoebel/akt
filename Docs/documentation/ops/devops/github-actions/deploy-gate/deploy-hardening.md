@@ -131,6 +131,12 @@ the dump. Use the dump taken by the deploy that ran the migration (later dumps a
 migrated), from the backup directory [below](#backup-retention-and-configuration); deploy dumps are
 pruned after 7 days by default.
 
+**First switch the retention run off:** set `RETENTION_EXECUTE=false` and recreate the backend
+container, then restore. Otherwise the run can anonymize people minutes after the start, by the
+restored (old) periods. After the restore, check the periods and a dry run before you switch it on
+again. The steps are in
+[Daily retention run](../../../security/scheduled-retention.md#restore-a-backup).
+
 ```bash
 ./scripts/ops/compose_prod.sh stop backend
 AGE_IDENTITY=/path/to/age.key ./scripts/restore_db.sh /path/to/tombola_<timestamp>.sql.gz.age
@@ -141,7 +147,8 @@ COMPOSE=./scripts/ops/compose_prod.sh ./scripts/deploy/deploy.sh rollback
   delete it afterwards, or decrypt elsewhere and pass the `.sql.gz` (delete that plaintext dump
   afterwards).
 - The script asks for the database name before it drops the database. It restores the database only,
-  not the uploads.
+  not the uploads. Donor logos are in `backend_data_<timestamp>.tar.gz[.age]` of the same backup set
+  ([command](../../../security/scheduled-retention.md#restore-a-backup)).
 - Do not run the downgrade as well: the dump already holds the old schema revision.
 - After a later successful deploy, deploy the older ref instead of running `rollback`.
 

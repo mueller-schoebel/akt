@@ -112,7 +112,7 @@ Die folgenden Fragen sind noch nicht entschieden (D1 bis D13 und D15 bis D17 ste
 
 ## Verhältnis zur Aufbewahrung in Produktion
 
-Dieses Inventar regelt den Spiegel in die Testumgebung. Die Anonymisierung in Produktion nach Ablauf der Frist (`flask apply-retention`) nutzt dieselben Kategorien (DIRECT, QUASI, FREETEXT werden geleert, CRED neu erzeugt) und behandelt zusätzlich Logo-Dateien und Kundenkonten. Was sie je Tabelle tut, steht in retention-analysis.md §7. `notification_log` wurde dafür geprüft: kein Personenbezug.
+Dieses Inventar regelt den Spiegel in die Testumgebung. Die Anonymisierung in Produktion nach Ablauf der Frist (`flask apply-retention`) nutzt dieselben Kategorien (DIRECT, QUASI, FREETEXT werden geleert, CRED neu erzeugt) und behandelt zusätzlich Logo-Dateien und Kundenkonten. Was sie je Tabelle tut, steht in retention-analysis.md §7. Der tägliche Lauf und das Einschalten sind in [scheduled-retention.md](../scheduled-retention.md) beschrieben. `notification_log` wurde dafür geprüft: kein Personenbezug.
 
 ## Abhängigkeiten
 
