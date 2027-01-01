@@ -254,42 +254,18 @@ def test_draw_requires_items_increments_draw_runs_total_with_error_code(
     assert after == before + 1
 
 
-def _make_year_unsolvable(year):
-    """Three units, but only one number that may win once."""
-    metadata = db.session.execute(select(YearMetadata).filter_by(year=year)).scalar_one()
+def test_units_beyond_the_winner_limits_are_stored_without_a_winner(
+    app, year_context, items, draw_service
+):
+    """Three units but one number that may win once: the draw still succeeds (#217)."""
+    metadata = db.session.execute(select(YearMetadata).filter_by(year=year_context)).scalar_one()
     metadata.highest_ticket_number = 1
     db.session.commit()
 
+    draw_service.run_draw(year=year_context)
 
-def test_failed_draw_stores_nothing(app, year_context, items, draw_service):
-    """A draw without a permitted assignment fails and leaves no rows behind (#217)."""
-    _make_year_unsolvable(year_context)
-
-    with pytest.raises(ValidationError) as error:
-        draw_service.run_draw(year=year_context)
-    db.session.commit()  # anything left pending would show up now
-
-    assert error.value.error_code == "draw.winner_limits_too_low"
-    assert db.session.query(DrawResult).count() == 0
-    assert db.session.query(DrawAssignment).count() == 0
-
-
-def test_failed_redraw_keeps_the_current_draw(app, year_context, items, draw_service):
-    """A forced re-draw that fails must not supersede or change the current draw (#217)."""
-    first = draw_service.run_draw(year=year_context)
-    _make_year_unsolvable(year_context)
-
-    with pytest.raises(ValidationError) as error:
-        draw_service.run_draw(year=year_context, force=True)
-    db.session.commit()
-    db.session.expire_all()
-
-    assert error.value.error_code == "draw.winner_limits_too_low"
-    stored = db.session.query(DrawResult).one()
-    assert stored.id == first["id"]
-    assert stored.superseded_at is None
-    assert stored.to_dict()["results"]["assignments"] == first["results"]["assignments"]
-    assert draw_service.get_latest_draw(year_context)["id"] == first["id"]
+    stored = db.session.query(DrawAssignment).all()
+    assert sorted(a.winning_number for a in stored) == [0, 0, 1]
 
 
 def test_draw_requires_year_metadata(app, donator, draw_service):

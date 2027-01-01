@@ -9,24 +9,24 @@ from itertools import combinations_with_replacement, product
 
 import pytest
 
-from app.core.shared.exceptions import ValidationError
 from app.features.tombola.draw.domain.draw_algorithm import DrawAlgorithm
 
-ERROR_CODE = "draw.winner_limits_too_low"
+NO_WINNER = 0
 
 
 def _draw(units, highest, doubles, triples, seed=0, rng=None):
-    """Draw single units and return the wins per number."""
+    """Draw single units; return the wins per number and the units without a winner."""
     items = [{"id": 1, "quantity": units, "min_day": 1, "max_day": 24, "block_assignments": []}]
     result = DrawAlgorithm(seed=seed, rng=rng).execute_draw(items, [], doubles, triples, highest)
-    return Counter(a["winning_number"] for a in result["assignments"])
+    assert len(result["assignments"]) == units
+    wins = Counter(a["winning_number"] for a in result["assignments"])
+    return wins, wins.pop(NO_WINNER, 0)
 
 
-def _assert_valid(wins, units, highest, doubles, triples):
+def _assert_within_limits(wins, highest, doubles, triples):
     per_count = Counter(wins.values())
-    assert sum(wins.values()) == units
     assert all(1 <= number <= highest for number in wins)
-    assert max(wins.values()) <= 3
+    assert set(per_count) <= {1, 2, 3}
     assert per_count[2] <= doubles
     assert per_count[3] <= triples
 
@@ -43,24 +43,20 @@ def _solvable_unit_counts(highest, doubles, triples):
 @pytest.mark.parametrize(
     ("highest", "doubles", "triples"), list(product(range(6), range(4), range(4)))
 )
-def test_draw_fails_exactly_when_no_permitted_assignment_exists(highest, doubles, triples):
+def test_as_many_units_as_the_limits_permit_get_a_winner(highest, doubles, triples):
     solvable = _solvable_unit_counts(highest, doubles, triples)
     for units, seed in product(range(1, 3 * highest + 3), range(3)):
-        if units in solvable:
-            wins = _draw(units, highest, doubles, triples, seed)
-            _assert_valid(wins, units, highest, doubles, triples)
-        else:
-            with pytest.raises(ValidationError) as error:
-                _draw(units, highest, doubles, triples, seed)
-            assert error.value.error_code == ERROR_CODE
+        wins, without_winner = _draw(units, highest, doubles, triples, seed)
+        _assert_within_limits(wins, highest, doubles, triples)
+        assert units - without_winner == max(n for n in solvable if n <= units)
 
 
 @pytest.mark.parametrize("seed", range(50))
-def test_reported_case_fails_instead_of_exceeding_the_limit(seed):
-    """20 numbers, no doubles, one triple: 22 units at most, 23 are impossible."""
-    with pytest.raises(ValidationError) as error:
-        _draw(23, highest=20, doubles=0, triples=1, seed=seed)
-    assert error.value.error_code == ERROR_CODE
+def test_reported_case_leaves_one_unit_without_a_winner(seed):
+    """20 numbers, no doubles, one triple: 22 of the 23 units get a number."""
+    wins, without_winner = _draw(23, highest=20, doubles=0, triples=1, seed=seed)
+    _assert_within_limits(wins, 20, 0, 1)
+    assert (sum(wins.values()), without_winner) == (22, 1)
 
 
 @pytest.mark.parametrize(("units", "triples"), [(21, 1), (22, 1), (23, 2)])
@@ -68,8 +64,9 @@ def test_triples_are_reachable_without_any_double(units, triples):
     """A third win needs a second one on the way, which the double limit must not block."""
     drawn_triples = set()
     for seed in range(30):
-        wins = _draw(units, highest=20, doubles=0, triples=triples, seed=seed)
-        _assert_valid(wins, units, 20, 0, triples)
+        wins, without_winner = _draw(units, highest=20, doubles=0, triples=triples, seed=seed)
+        _assert_within_limits(wins, 20, 0, triples)
+        assert without_winner == 0
         drawn_triples.update(number for number, count in wins.items() if count == 3)
     assert len(drawn_triples) > 5, "the triple winners must be random"
 
@@ -87,5 +84,7 @@ class _StuckRng:
 @pytest.mark.parametrize(("units", "doubles"), [(3, 0), (6, 1)])
 def test_unlucky_retries_still_end_in_a_permitted_number(units, doubles):
     """Few permitted numbers among many: running out of retries must not break a limit."""
-    wins = _draw(units, highest=3 + doubles, doubles=doubles, triples=1, rng=_StuckRng())
-    _assert_valid(wins, units, 3 + doubles, doubles, 1)
+    highest = 3 + doubles
+    wins, without_winner = _draw(units, highest, doubles, triples=1, rng=_StuckRng())
+    _assert_within_limits(wins, highest, doubles, 1)
+    assert without_winner == 0

@@ -6,45 +6,19 @@ twice, at most ``triples`` win exactly three times, and none wins more often.
 
 from typing import Any
 
-from app.core.shared.exceptions import ValidationError
-
 MAX_RANDOM_ATTEMPTS = 10000
-
-
-def fewest_triples(units: int, highest: int, doubles: int, triples: int) -> int | None:
-    """Return the fewest triple winners with which ``units`` prizes can be drawn.
-
-    With ``t`` triple winners, ``highest - t`` numbers are left for the other
-    prizes. Whatever exceeds them needs double winners.
-
-    Returns:
-        The number of triple winners, or ``None`` if no permitted assignment exists.
-    """
-    for count in range(min(triples, highest, units // 3) + 1):
-        free_numbers = highest - count
-        needed_doubles = max(0, units - 3 * count - free_numbers)
-        if needed_doubles <= min(doubles, free_numbers):
-            return count
-    return None
+NO_WINNER = 0
 
 
 class WinningNumberPool:
-    """Hands out one random winning number per prize unit without breaking a limit."""
+    """Hands out one random winning number per prize unit without breaking a limit.
+
+    As many units as the limits permit get a number. Only the units after that
+    are left without a winner.
+    """
 
     def __init__(self, units: int, highest: int, doubles: int, triples: int, rng: Any):
-        """Prepare the numbers 1 to ``highest`` for exactly ``units`` picks.
-
-        Raises:
-            ValidationError: ``draw.winner_limits_too_low`` if no permitted
-                assignment exists. Nothing has been drawn by then.
-        """
-        triple_count = fewest_triples(units, highest, doubles, triples)
-        if triple_count is None:
-            raise ValidationError(
-                f"{units} prize units cannot be assigned to {highest} winning numbers with "
-                f"at most {doubles} double and {triples} triple winners.",
-                error_code="draw.winner_limits_too_low",
-            )
+        """Prepare the numbers 1 to ``highest`` for ``units`` picks."""
         self._rng = rng
         self._doubles = doubles
         self._triples = triples
@@ -53,34 +27,41 @@ class WinningNumberPool:
         self._entries = [[number, 0] for number in range(1, highest + 1)]
         # Picking one by one turns a double winner into a triple winner. Without
         # any permitted double that never happens, so these wins are fixed upfront.
-        self._prepared = (
-            self._shuffled_wins(units, highest, triple_count)
-            if doubles == 0 and units > highest
-            else []
-        )
+        self._prepared: list[int] = []
+        if doubles == 0 and triples > 0 and units > highest:
+            self._prepared = self._shuffled_wins(units, highest)
+            self._entries = []
 
-    def _shuffled_wins(self, units: int, highest: int, triple_count: int) -> list[int]:
-        """Choose random triple and single winners and return their wins in random order."""
-        single_count = units - 3 * triple_count
+    def _shuffled_wins(self, units: int, highest: int) -> list[int]:
+        """Choose random triple and single winners and return their wins in random order.
+
+        Serves as many units as possible, with as few triple winners as possible.
+        """
+        max_triples = min(self._triples, highest, units // 3)
+        # max() returns the first, i.e. smallest, of several equally good counts.
+        triple_count = max(range(max_triples + 1), key=lambda count: min(units, highest + 2 * count))
+        single_count = min(units, highest + 2 * triple_count) - 3 * triple_count
         winners = self._rng.sample(range(1, highest + 1), triple_count + single_count)
         wins: list[int] = winners[:triple_count] * 3 + winners[triple_count:]
         self._rng.shuffle(wins)
         return wins
 
     def pick(self) -> int:
-        """Return the winning number for the next prize unit."""
+        """Return the next unit's winning number, or ``NO_WINNER`` if none is permitted."""
         if self._prepared:
             return self._prepared.pop()
 
         for _ in range(MAX_RANDOM_ATTEMPTS):
+            if not self._entries:
+                return NO_WINNER
             entry = self._rng.choice(self._entries)
             if self._is_permitted(entry):
                 return self._win(entry)
             if self._is_exhausted(entry):
                 self._entries.remove(entry)
         # Only few of many numbers are still permitted: choose among those directly.
-        # There always is one, because __init__ has checked that a solution exists.
-        return self._win(self._rng.choice([e for e in self._entries if self._is_permitted(e)]))
+        permitted = [entry for entry in self._entries if self._is_permitted(entry)]
+        return self._win(self._rng.choice(permitted)) if permitted else NO_WINNER
 
     def _is_permitted(self, entry: list[int]) -> bool:
         """Return whether one more win for this number keeps the limits."""

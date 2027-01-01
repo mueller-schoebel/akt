@@ -306,7 +306,6 @@
       "no_items": "Für dieses Jahr wurden keine Preise gefunden. Die Verlosung kann nicht durchgeführt werden.",
       "not_found": "Verlosungsergebnis nicht gefunden.",
       "year_busy": "Die Daten dieses Jahres werden gerade geändert. Bitte starten Sie die Verlosung in Kürze erneut.",
-      "winner_limits_too_low": "Die Preise lassen sich mit den vorhandenen Gewinnnummern und Gewinnlimits nicht alle verlosen. Bitte erhöhen Sie in den Jahr-Metadaten die höchste Gewinnnummer oder die Zahl der Doppel- und Dreifachgewinner, oder verringern Sie die Anzahl der Preise.",
       "year_metadata_missing": "Bitte zuerst die Jahr-Metadaten vollständig ausfüllen, bevor die Verlosung gestartet wird."
     },
     "draw_assignment": {

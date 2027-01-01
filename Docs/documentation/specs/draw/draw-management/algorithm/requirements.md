@@ -19,7 +19,7 @@
 4. **Win Limit Per Customer**
    - Default: Maximum 3 wins per winning number
    - Configurable via `max_wins_per_customer`
-   - The draw never exceeds the year's limits for double and triple winners. If no permitted assignment of all prize units exists, it fails with `draw.winner_limits_too_low` and stores nothing
+   - The draw never exceeds the year's limits for double and triple winners. As many prize units as the limits permit get a number; only the remaining units are stored without a winner (winning number 0)
 
 5. **Fair Value Distribution**
    - High-value items should be distributed evenly across the time period

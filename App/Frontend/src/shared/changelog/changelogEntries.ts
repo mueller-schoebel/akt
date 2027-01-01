@@ -32,8 +32,8 @@ export const changelogEntries: ChangelogEntry[] = [
       en: 'The draw always keeps the winner limits',
     },
     description: {
-      de: 'Gibt es zu wenige Gewinnnummern oder zu niedrige Limits für Doppel- und Dreifachgewinner, startet die Ziehung nicht mehr und sagt Ihnen, was Sie ändern können. Bisher konnte eine Nummer zu oft gewinnen oder ein Preis ohne Gewinner bleiben.',
-      en: 'If there are too few winning numbers or the limits for double and triple winners are too low, the draw no longer runs and tells you what to change. Until now, a number could win too often or a prize could end up without a winner.',
+      de: 'Auch bei knappen Gewinnnummern gewinnt keine Nummer öfter, als die Limits für Doppel- und Dreifachgewinner erlauben. Preise bleiben nur dann ohne Gewinner, wenn die Limits keine weitere Nummer zulassen.',
+      en: 'Even when winning numbers are scarce, no number wins more often than the limits for double and triple winners allow. Prizes only stay without a winner if the limits permit no further number.',
     },
   },
   {

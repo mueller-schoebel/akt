@@ -43,9 +43,7 @@ class DrawAlgorithm:
     ) -> dict[str, Any]:
         """Execute the draw algorithm.
 
-        Raises:
-            ValidationError: ``draw.winner_limits_too_low`` if the numbers and
-                winner limits do not permit any assignment of all prizes.
+        Units for which the winner limits permit no number get winning number 0.
         """
         if not items:
             return {"assignments": []}
