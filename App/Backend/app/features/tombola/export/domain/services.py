@@ -32,7 +32,7 @@ def get_assignments_for_year(year: int) -> list[DrawAssignment]:
     """Helper to retrieve the assignments of the year's current draw."""
     draw = current_draw(get_current_org_session(), year)
     if not draw:
-        raise ValueError(f"No draw result found for year {year}. Cannot export.")
+        raise ValueError("No draw result found for this year. Cannot export.")
 
     stmt = (
         select(DrawAssignment)
@@ -180,7 +180,7 @@ def export_single_draw_to_excel(
     elif export_type == "shipping":
         return export_shipping_list(assignments, year)
     else:
-        raise ValueError(f"Unknown export type: {export_type}")
+        raise ValueError("Unknown export type")
 
 
 def export_print_shop_to_excel(year: int, org_slug: str) -> ExportFile:

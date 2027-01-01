@@ -138,7 +138,7 @@ class CustomerDetail(Resource):
         year = request.args.get("year", None, type=int)
         customer = CustomerService.get_customer_by_id(customer_id)
         if not customer:
-            raise NotFoundError(f"Customer with ID {customer_id} not found", error_code="customer.not_found")
+            raise NotFoundError("Customer not found", error_code="customer.not_found")
         return customer.to_dict(include_winning_numbers=True, year=year), 200
 
     @customer_ns.doc("update_customer", security="jwt")

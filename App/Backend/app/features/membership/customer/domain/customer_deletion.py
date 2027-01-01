@@ -131,7 +131,7 @@ def _load(session: Session, customer_id: int) -> Customer:
     customer = session.get(Customer, customer_id, populate_existing=True)
     if customer is None:
         raise NotFoundError(
-            f"Customer with ID {customer_id} not found", error_code="customer.not_found"
+            "Customer not found", error_code="customer.not_found"
         )
     return customer
 

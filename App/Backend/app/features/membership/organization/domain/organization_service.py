@@ -85,9 +85,9 @@ class OrganizationService:
                 orphaned resource, not a broken-but-reachable organization.
         """
         if is_reserved_audit_slug(slug) and not allow_reserved_slug:
-            raise ValidationError(f"Organization slug '{slug}' is reserved", error_code="organization.slug_reserved")
+            raise ValidationError("Organization slug is reserved", error_code="organization.slug_reserved")
         if Organization.query.filter_by(slug=slug).first():
-            raise AlreadyExistsError(f"Organization slug '{slug}' already exists", error_code="organization.slug_exists")
+            raise AlreadyExistsError("Organization slug already exists", error_code="organization.slug_exists")
 
         # Validate the first admin before anything is written: the org schema is
         # created outside this session and would survive a later rollback.
@@ -99,7 +99,7 @@ class OrganizationService:
             db.session.flush()  # Assigns organization.id without committing yet
         except IntegrityError as e:
             db.session.rollback()
-            raise AlreadyExistsError(f"Organization slug '{slug}' already exists", error_code="organization.slug_exists") from e
+            raise AlreadyExistsError("Organization slug already exists", error_code="organization.slug_exists") from e
 
         try:
             apply_org_migrations(organization.id)
@@ -202,7 +202,7 @@ class OrganizationService:
 
         normalized = currency.strip().upper()
         if normalized not in list_currencies():
-            raise ValidationError(f"'{currency}' is not a recognized ISO 4217 currency code", error_code="organization.invalid_currency")  # noqa: TRY003
+            raise ValidationError("Currency is not a recognized ISO 4217 currency code", error_code="organization.invalid_currency")  # noqa: TRY003
 
         organization.currency = normalized
         db.session.commit()

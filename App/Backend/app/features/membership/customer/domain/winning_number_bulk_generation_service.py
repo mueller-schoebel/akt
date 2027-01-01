@@ -69,7 +69,7 @@ class WinningNumberBulkGenerationService:
         )
         if existing is not None:
             raise AlreadyExistsError(
-                f"Winning numbers already exist for year {year}",
+                "Winning numbers already exist for this year",
                 error_code="winning_number.bulk_already_generated",
             )
 
@@ -90,7 +90,7 @@ class WinningNumberBulkGenerationService:
             # generic 500.
             if "uix_winning_number_year" in str(exc.orig):
                 raise AlreadyExistsError(
-                    f"Winning numbers already exist for year {year}",
+                    "Winning numbers already exist for this year",
                     error_code="winning_number.bulk_already_generated",
                 ) from exc
             raise DatabaseError(

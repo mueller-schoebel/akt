@@ -34,7 +34,7 @@ class DeliveryMethodService:
         )
         if existing:
             raise ValidationError(
-                f"Delivery method '{name}' already exists for year {year}",
+                "Delivery method already exists for this year",
                 error_code="delivery_method.already_exists",
             )
 
@@ -50,7 +50,7 @@ class DeliveryMethodService:
         session = get_current_org_session()
         method = session.get(DeliveryMethod, method_id)
         if not method:
-            raise NotFoundError(f"Delivery method {method_id} not found", error_code="delivery_method.not_found")
+            raise NotFoundError("Delivery method not found", error_code="delivery_method.not_found")
 
         if method.is_default:
             raise ValidationError("Default delivery methods cannot be deleted", error_code="delivery_method.default_undeletable")
@@ -61,8 +61,8 @@ class DeliveryMethodService:
         # store the method by name (#965).
         if delivery_method_used_in_draw(method.year, method.name):
             raise ValidationError(
-                f"Delivery method '{method.name}' is used by the draw of year "
-                f"{method.year} and can no longer be deleted.",
+                "Delivery method is used by the draw of its year "
+                "and can no longer be deleted.",
                 error_code="delivery_method.in_use_by_draw",
             )
 

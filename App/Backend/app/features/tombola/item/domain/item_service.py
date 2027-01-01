@@ -27,7 +27,7 @@ from app.features.tombola.item.domain.item_validation import (
 def _raise_if_year_drawn(year: int, action: str) -> None:
     """Raise ``item.locked_after_draw`` if ``year`` has a draw, under its year lock (#1048)."""
     raise_if_year_locked(
-        year_has_draw_locked(year), year, action, error_code="item.locked_after_draw"
+        year_has_draw_locked(year), action, error_code="item.locked_after_draw"
     )
 
 
@@ -58,7 +58,7 @@ class ItemService:
         donator = session.get(Donator, donator_id)
         if not donator:
             raise NotFoundError(
-                f"Donator with ID {donator_id} not found", error_code="donator.not_found"
+                "Donator not found", error_code="donator.not_found"
             )
 
         item = Item(
@@ -83,7 +83,7 @@ class ItemService:
         except IntegrityError as e:
             session.rollback()
             raise DatabaseError(
-                f"Failed to create item: {str(e)}", error_code="item.create_failed"
+                "Failed to create item", error_code="item.create_failed"
             ) from e
         return item
 
@@ -105,7 +105,7 @@ class ItemService:
         item = session.get(Item, item_id)
         if not item:
             raise NotFoundError(
-                f"Item with ID {item_id} not found", error_code="item.not_found"
+                "Item not found", error_code="item.not_found"
             )
         _raise_if_year_drawn(item.year, "edited")
 
@@ -121,14 +121,14 @@ class ItemService:
             # would make it impossible to lower quantity and assignments together.
             raise_if(
                 block_assignments is None and item.assigned_quantity > quantity,
-                f"New quantity ({quantity}) is less than the already assigned quantity ({item.assigned_quantity}).",
+                "New quantity is less than the already assigned quantity.",
                 code="item.quantity_below_assigned",
             )
             item.quantity = quantity
         if donator_id is not None:
             if not session.get(Donator, donator_id):
                 raise NotFoundError(
-                    f"Donator with ID {donator_id} not found", error_code="donator.not_found"
+                    "Donator not found", error_code="donator.not_found"
                 )
             item.donator_id = donator_id
         if raffle_start_day is not None:
@@ -179,7 +179,7 @@ class ItemService:
         except IntegrityError as e:
             session.rollback()
             raise DatabaseError(
-                f"Failed to update item: {str(e)}", error_code="item.update_failed"
+                "Failed to update item", error_code="item.update_failed"
             ) from e
         return item
 
@@ -190,7 +190,7 @@ class ItemService:
         item = session.get(Item, item_id)
         if not item:
             raise NotFoundError(
-                f"Item with ID {item_id} not found", error_code="item.not_found"
+                "Item not found", error_code="item.not_found"
             )
         _raise_if_year_drawn(item.year, "deleted")
         session.delete(item)

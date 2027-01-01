@@ -29,7 +29,7 @@ class YearMetadataResource(Resource):
         """Get metadata for a specific year."""
         metadata = YearMetadataService.get_metadata(year)
         if not metadata:
-            raise NotFoundError(f"Metadata for year {year} not found", error_code="year_metadata.not_found")
+            raise NotFoundError("Metadata for this year not found", error_code="year_metadata.not_found")
 
         return metadata.to_dict(), 200
 

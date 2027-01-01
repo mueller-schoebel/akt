@@ -117,7 +117,7 @@ Neuer Tab "Auslosung" mit TrophyOutlined Icon wurde hinzugefügt:
 
 ## Fehlerbehandlung
 
-- **Keine Items**: `"No items found for year {year}. Cannot execute draw."`
+- **Keine Items**: `"No items found for this year. Cannot execute draw."`
 - **Ungültiges Jahr**: `"Year {year} not found in YearContext."`
 - **Bereits existiert**: Force-Bestätigungsdialog
 - **Netzwerkfehler**: Generische Fehlermeldung

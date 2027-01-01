@@ -80,7 +80,7 @@ Entschieden (D9, 2026-10-22): Tabelle nicht spiegeln (`DELETE_ROWS`). Die Altern
 | public | organizations | name | VARCHAR(200) | nein | ORG | KEEP | Name des Vereins (juristische Person); D8 |
 | public | organizations | pwa_enabled | BOOLEAN | nein | BIZ | KEEP |  |
 | public | organizations | slug | VARCHAR(200) | nein | ORG | KEEP | Teil der Claim-URL; D8 |
-| public | app_settings | key | VARCHAR(100) | nein | BIZ | KEEP | Allowlist der Schlüssel in AT-260 (heute demo_feature_enabled, demo_org_lifetime_minutes, org_retention_days); unbekannter Schlüssel führt zum Abbruch |
+| public | app_settings | key | VARCHAR(100) | nein | BIZ | KEEP | Allowlist der Schlüssel in AT-260 (heute demo_feature_enabled, demo_org_lifetime_minutes, demo_org_pwa_default_enabled, org_retention_days, retention_default_customer_months, retention_default_donor_months, xlsx_import_enabled, job_last_attempt_purge_expired_usage_events, job_last_attempt_purge_stale_pii, job_last_success_purge_expired_usage_events, job_last_success_purge_stale_pii); unbekannter Schlüssel führt zum Abbruch |
 | public | app_settings | value | VARCHAR(500) | nein | BIZ | KEEP | Nur Werte der Allowlist-Schlüssel |
 | public | usage_events | created_at | TIMESTAMP | nein | TECH | KEEP | Zeitstempel; Sekundengenauigkeit siehe D5 |
 | public | usage_events | event_type | VARCHAR(50) | nein | BEHAV | KEEP | Anonymes Produktereignis, enthält keine Nutzerkennung |

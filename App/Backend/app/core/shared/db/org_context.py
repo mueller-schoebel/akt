@@ -123,12 +123,12 @@ def resolve_public_org(org_slug: str):
     ).first()
     if organization is None:
         raise NotFoundError(
-            f"No organization found for slug '{org_slug}'",
+            "No organization found for this slug",
             error_code="organization.not_found",
         )
     if not organization.pwa_enabled:
         raise PermissionError(
-            f"PWA is disabled for organization '{org_slug}'",
+            "PWA is disabled for this organization",
             error_code="organization.pwa_disabled",
         )
     return organization

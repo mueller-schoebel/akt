@@ -71,7 +71,7 @@ class BlockService:
         ).scalar_one_or_none()
         if existing:
             raise AlreadyExistsError(
-                f"A block named '{name.strip()}' already exists",
+                "A block with this name already exists",
                 error_code="block.already_exists",
             )
 
@@ -87,7 +87,7 @@ class BlockService:
             session.commit()
         except IntegrityError as e:
             session.rollback()
-            raise DatabaseError(f"Failed to create block: {str(e)}", error_code="block.create_failed") from e
+            raise DatabaseError("Failed to create block", error_code="block.create_failed") from e
 
         return block
 
@@ -133,7 +133,7 @@ class BlockService:
         session = get_current_org_session()
         block = session.get(Block, block_id)
         if not block:
-            raise ValidationError(f"Block with ID {block_id} not found", error_code="block.not_found")
+            raise ValidationError("Block not found", error_code="block.not_found")
         _raise_if_current_year_drawn("edited")
 
         new_start_day = start_day if start_day is not None else block.start_day
@@ -153,8 +153,7 @@ class BlockService:
                 or item.raffle_end_day < new_end_day
             ):
                 raise ValidationError(
-                    f"Item '{item.name}' ({item.raffle_start_day}.12-{item.raffle_end_day}.12) "
-                    f"is not compatible with the new block period ({new_start_day}.12-{new_end_day}.12).",
+                    "An assigned item is not compatible with the new block period.",
                     error_code="block.incompatible_item_period",
                 )
 
@@ -169,7 +168,7 @@ class BlockService:
             ).scalar_one_or_none()
             if existing:
                 raise AlreadyExistsError(
-                    f"Another block named '{name.strip()}' already exists",
+                    "Another block with this name already exists",
                     error_code="block.already_exists",
                 )
 
@@ -186,7 +185,7 @@ class BlockService:
         except IntegrityError as e:
             session.rollback()
             raise DatabaseError(
-                f"Failed to update block: {str(e)}",
+                "Failed to update block",
                 error_code="block.update_failed",
             ) from e
 
@@ -198,7 +197,7 @@ class BlockService:
         session = get_current_org_session()
         block = session.get(Block, block_id)
         if not block:
-            raise NotFoundError(f"Block with ID {block_id} not found", error_code="block.not_found")
+            raise NotFoundError("Block not found", error_code="block.not_found")
         _raise_if_current_year_drawn("deleted")
 
         # Draw assignments keep their historical record; only the block link is cleared.
