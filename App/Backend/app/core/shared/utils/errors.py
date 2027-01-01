@@ -19,6 +19,7 @@ from app.core.shared.exceptions import (
     PermissionError,
     ValidationError,
 )
+from app.core.shared.utils.db_error_log import log_text
 from app.core.shared.utils.request_body_limit import REQUEST_TOO_LARGE_ERROR_CODE
 
 
@@ -55,7 +56,7 @@ def _log_api_error(
     """
     current_app.logger.log(
         logging.ERROR if exc_info else logging.WARNING,
-        str(error),
+        log_text(error),
         exc_info=exc_info,
         extra={"event": LOG_EVENT_API_ERROR, "error_code": error_code},
     )

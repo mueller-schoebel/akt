@@ -168,7 +168,7 @@ def run_anonymization(
         ValidationError: Preflight failure, leak, k-anonymity or linkage
             violation (the failing schema is rolled back).
     """
-    engine = create_engine(target_url)
+    engine = create_engine(target_url, hide_parameters=True)
     report = AnonymizeReport()
     try:
         with engine.begin() as conn:

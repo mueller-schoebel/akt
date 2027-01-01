@@ -178,6 +178,7 @@ DEMO_ROLE: str = "demo"
 # recycle interval stays below typical idle-timeouts of proxies/NAT gateways.
 DB_POOL_PRE_PING: bool = True
 DB_POOL_RECYCLE_SECONDS: int = 1800
+DB_HIDE_PARAMETERS: bool = True
 
 
 # Customer-portal (CustomerAccount) token lifetimes, separate from the shorter

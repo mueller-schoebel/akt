@@ -68,7 +68,7 @@ def configured_databases(
 
 def read_database_marker(url: str) -> str | None:
     """Return the comment of the connected database (the staging marker), if any."""
-    engine = create_engine(url)
+    engine = create_engine(url, hide_parameters=True)
     try:
         with engine.connect() as conn:
             return conn.execute(

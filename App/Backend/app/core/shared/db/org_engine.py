@@ -17,7 +17,11 @@ from sqlalchemy.engine import Engine
 from sqlalchemy.orm import Session
 from sqlalchemy.pool import QueuePool
 
-from app.core.config.constants import DB_POOL_PRE_PING, DB_POOL_RECYCLE_SECONDS
+from app.core.config.constants import (
+    DB_HIDE_PARAMETERS,
+    DB_POOL_PRE_PING,
+    DB_POOL_RECYCLE_SECONDS,
+)
 
 _org_engines: dict[uuid.UUID, Engine] = {}
 _org_engines_lock = threading.Lock()
@@ -75,6 +79,7 @@ def get_org_engine(organization_id: uuid.UUID) -> Engine:
                     poolclass=QueuePool,
                     pool_pre_ping=DB_POOL_PRE_PING,
                     pool_recycle=DB_POOL_RECYCLE_SECONDS,
+                    hide_parameters=DB_HIDE_PARAMETERS,
                     connect_args={"options": f"-csearch_path={schema_name}"},
                 )
                 engine = engine.execution_options(

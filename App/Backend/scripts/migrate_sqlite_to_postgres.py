@@ -49,7 +49,7 @@ def migrate():
             return
 
         try:
-            sqlite_engine = create_engine(sqlite_url)
+            sqlite_engine = create_engine(sqlite_url, hide_parameters=True)
             print("Connected to source SQLite database.")
         except Exception as e:
             print(f"ERROR: Could not connect to source SQLite database: {e}")
