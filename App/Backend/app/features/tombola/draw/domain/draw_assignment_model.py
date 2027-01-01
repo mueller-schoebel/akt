@@ -7,6 +7,8 @@ to a winning number on a specific day.
 from datetime import UTC, datetime
 from typing import TYPE_CHECKING
 
+from sqlalchemy import ColumnElement, func, literal_column
+from sqlalchemy.ext.hybrid import hybrid_property
 from sqlalchemy.orm import Mapped, relationship
 
 from app import Base, db
@@ -133,6 +135,18 @@ class DrawAssignment(Base):
     __table_args__ = (
         db.CheckConstraint("quantity >= 1", name="check_quantity_positive"),
     )
+
+    @hybrid_property
+    def has_winner(self) -> bool:
+        """Whether the units have a winning number; NULL and 0 (no number left) mean none."""
+        return bool(self.winning_number)
+
+    @has_winner.inplace.expression
+    @classmethod
+    def _has_winner_expression(cls) -> ColumnElement[bool]:
+        """SQL version of ``has_winner``; never NULL, so it can be negated."""
+        zero: ColumnElement[int] = literal_column("0")  # no bind, so GROUP BY matches SELECT
+        return func.coalesce(cls.winning_number, zero) != zero
 
     def __repr__(self):
         """Return string representation of DrawAssignment."""

@@ -215,6 +215,7 @@ class TestLatestDrawFigures:
         """No winner means nothing to hand out, so the row is in neither breakdown."""
         _draw(org_session, 2026, [
             {"status": "offen", "quantity": 4, "winning_number": None},
+            {"status": "offen", "quantity": 2, "winning_number": 0},
             {"status": "verteilt", "quantity": 1},
         ])
 

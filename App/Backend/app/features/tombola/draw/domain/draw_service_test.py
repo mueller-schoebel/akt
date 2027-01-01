@@ -262,10 +262,12 @@ def test_units_beyond_the_winner_limits_are_stored_without_a_winner(
     metadata.highest_ticket_number = 1
     db.session.commit()
 
-    draw_service.run_draw(year=year_context)
+    result = draw_service.run_draw(year=year_context)
 
     stored = db.session.query(DrawAssignment).all()
     assert sorted(a.winning_number for a in stored) == [0, 0, 1]
+    assert result["results"]["total_assignments"] == 1
+    assert result["results"]["statistics"]["unique_winners"] == 1
 
 
 def test_draw_requires_year_metadata(app, donator, draw_service):

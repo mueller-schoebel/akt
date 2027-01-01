@@ -12,7 +12,7 @@ the numbers.
 
 from typing import Any
 
-from sqlalchemy import ColumnElement, case, func, select
+from sqlalchemy import ColumnElement, ColumnExpressionArgument, case, func, select
 from sqlalchemy.orm import Session
 
 from app.features.tombola.draw.domain.draw_assignment_model import DrawAssignment
@@ -81,9 +81,9 @@ def latest_draw_result_id(session: Session, year: int) -> int | None:
 
 def _assignment_sums(session: Session, draw_result_id: int) -> tuple[int, int, int]:
     """Sum assignment units of one draw: with winner, without winner, delivered."""
-    has_winner = DrawAssignment.winning_number.isnot(None)
+    has_winner = DrawAssignment.has_winner
 
-    def _units(condition: ColumnElement[bool]) -> ColumnElement[Any]:
+    def _units(condition: ColumnExpressionArgument[bool]) -> ColumnElement[Any]:
         """``SUM(quantity)`` over the assignments matching ``condition``."""
         return func.coalesce(
             func.sum(case((condition, DrawAssignment.quantity), else_=0)), 0
@@ -92,7 +92,7 @@ def _assignment_sums(session: Session, draw_result_id: int) -> tuple[int, int, i
     drawn, unassigned, delivered = session.execute(
         select(
             _units(has_winner),
-            _units(DrawAssignment.winning_number.is_(None)),
+            _units(~has_winner),
             _units(has_winner & (DrawAssignment.status == DELIVERED_STATUS)),
         ).where(DrawAssignment.draw_result_id == draw_result_id)
     ).one()

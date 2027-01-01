@@ -6,7 +6,7 @@ twice, at most ``triples`` win exactly three times, and none wins more often.
 
 from typing import Any
 
-MAX_RANDOM_ATTEMPTS = 10000
+MAX_RANDOM_ATTEMPTS = 100
 NO_WINNER = 0
 
 

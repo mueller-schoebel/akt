@@ -560,3 +560,6 @@ msgstr "Website"
 #: app/features/tombola/export/domain/export_generators_layout.py
 msgid "Logo"
 msgstr "Logo"
+
+msgid "Ohne Gewinner"
+msgstr "No winner"

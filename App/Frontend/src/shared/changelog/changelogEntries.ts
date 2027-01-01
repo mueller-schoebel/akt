@@ -32,8 +32,8 @@ export const changelogEntries: ChangelogEntry[] = [
       en: 'The draw always keeps the winner limits',
     },
     description: {
-      de: 'Auch bei knappen Gewinnnummern gewinnt keine Nummer öfter, als die Limits für Doppel- und Dreifachgewinner erlauben. Preise bleiben nur dann ohne Gewinner, wenn die Limits keine weitere Nummer zulassen.',
-      en: 'Even when winning numbers are scarce, no number wins more often than the limits for double and triple winners allow. Prizes only stay without a winner if the limits permit no further number.',
+      de: 'Auch bei knappen Gewinnnummern gewinnt keine Nummer öfter, als die Limits für Doppel- und Dreifachgewinner erlauben. Preise bleiben nur dann ohne Gewinner, wenn die Limits keine weitere Nummer zulassen. Solche Preise stehen nicht mehr in der Versandliste und zählen in Dashboard und Auslosung nicht mehr als vergeben.',
+      en: 'Even when winning numbers are scarce, no number wins more often than the limits for double and triple winners allow. Prizes only stay without a winner if the limits permit no further number. Such prizes no longer appear in the shipping list, and the dashboard and draw page no longer count them as assigned.',
     },
   },
   {

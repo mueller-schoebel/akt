@@ -129,3 +129,26 @@ def test_shipping_list_uses_the_accepted_address(org_session, unique_winning_num
     assert exported == (shown["customer_name"], shown["customer_address"])
     org_session.refresh(customer)
     assert customer.street == "Altweg 1"
+
+
+@pytest.mark.parametrize("number", [0, None])
+def test_units_without_a_winner_are_not_shipped(org_session, number):
+    """The draw stores number 0 when no number is left (#217); there is nobody to ship to."""
+    _add_assignment(org_session, 2025, number)
+
+    export_file = export_single_draw_to_excel(2025, "shipping")
+
+    rows = list(load_workbook(export_file.stream())["Versand"].iter_rows(min_row=2))
+    assert rows == []
+    assert export_file.record_count == 0
+
+
+@pytest.mark.parametrize("number", [0, None])
+def test_door_list_shows_units_without_a_winner_as_such(org_session, number):
+    """The door list keeps the prize, but never shows 0 as a winning number (#217)."""
+    _add_assignment(org_session, 2025, number)
+
+    workbook = load_workbook(export_single_draw_to_excel(2025, "tuerchen").stream())
+
+    rows = list(workbook.active.iter_rows(min_row=2, values_only=True))
+    assert rows == [("2025-12-01", "Preis 2025", "Ohne Gewinner")]

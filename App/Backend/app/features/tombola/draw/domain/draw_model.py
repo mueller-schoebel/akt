@@ -24,7 +24,7 @@ class DrawResult(Base):
         year (int): The tombola year (indexed for fast queries)
         draw_at (datetime): Timestamp when the draw was executed
         total_items (int): Total number of items in this draw
-        total_assigned (int): Number of successfully assigned items
+        total_assigned (int): Number of prize units with a winner
         created_at (datetime): Record creation timestamp
         updated_at (datetime): Record last update timestamp
         superseded_at (datetime | None): When a newer draw of the year replaced

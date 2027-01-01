@@ -1368,7 +1368,7 @@
       "notes": "The winner receives these notes with their data export, including when they request it themselves. Do not enter sensitive personal data or information about other people.",
       "reexecute": "Drawing again discards all previous assignments of this year, including status, shipping method and notes. This cannot be undone.",
       "rejectChange": "Reject the winner's change request. The assignment stays unchanged.",
-      "statAssignedItems": "Number of individual prizes drawn: a prize with several units counts once per unit.",
+      "statAssignedItems": "Number of individual prizes with a winner: a prize with several units counts once per unit. Units without a winner are not counted.",
       "statDaysWithPrizes": "Number of calendar days (1–24) on which at least one prize was drawn.",
       "statTotalItems": "Number of distinct prizes this year, regardless of their quantity.",
       "statWinners": "Number of distinct winning numbers with at least one prize. A number can win at most 3 prizes.",

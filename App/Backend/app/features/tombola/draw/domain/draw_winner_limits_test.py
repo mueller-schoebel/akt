@@ -71,6 +71,25 @@ def test_triples_are_reachable_without_any_double(units, triples):
     assert len(drawn_triples) > 5, "the triple winners must be random"
 
 
+def test_triple_winners_are_spread_evenly_without_any_double():
+    """Neither a part of the numbers nor the early or late units may be favoured."""
+    highest, units, seeds = 20, 23, 600
+    item = {"id": 1, "quantity": units, "min_day": 1, "max_day": 24, "block_assignments": []}
+    by_quarter, by_third = Counter(), Counter()
+    for seed in range(seeds):
+        drawn = DrawAlgorithm(seed=seed).execute_draw([item], [], 0, 2, highest)["assignments"]
+        numbers = [a["winning_number"] for a in drawn]
+        triples = {n for n, count in Counter(numbers).items() if count == 3}
+        by_quarter.update((n - 1) * 4 // highest for n in triples)
+        by_third.update(i * 3 // units for i, n in enumerate(numbers) if n in triples)
+
+    winners, wins = 2 * seeds, 6 * seeds
+    for quarter in range(4):
+        assert by_quarter[quarter] / winners == pytest.approx(1 / 4, abs=0.05)
+    for third in range(3):
+        assert by_third[third] / wins == pytest.approx(1 / 3, abs=0.05)
+
+
 class _StuckRng:
     """Always picks the first entry, so retrying never finds another number."""
 
