@@ -41,11 +41,13 @@ from app.features.tombola.export.domain.claim_url import (
     require_public_base_url,
 )
 from app.features.tombola.export.domain.export_audit import (
+    EXPORT_TICKET_LIST,
     EXPORT_TICKET_QR,
     EXPORT_TICKET_QR_PREVIEW,
     ExportSize,
     log_export_created,
 )
+from app.features.tombola.export.domain.list_view import ListView
 from app.features.tombola.export.domain.qr_image import (
     render_qr_png_bytes,
     render_qr_svg_bytes,
@@ -131,8 +133,21 @@ class WinningNumberTicketList(Resource):
         base_url = get_public_base_url()
         org_slug = get_current_organization().slug
 
+        tickets = [serialize_ticket(wn, base_url, org_slug) for wn in winning_numbers]
+        log_export_created(
+            EXPORT_TICKET_LIST,
+            lambda: ExportSize(len(tickets)),
+            year=year,
+            list_view=ListView(
+                page=page,
+                per_page=per_page,
+                has_search=bool(search and search.strip()),
+                has_status_filter=status != "all",
+            ),
+        )
+
         return {
-            "winning_numbers": [serialize_ticket(wn, base_url, org_slug) for wn in winning_numbers],
+            "winning_numbers": tickets,
             "total": total,
             "page": page,
             "per_page": per_page,

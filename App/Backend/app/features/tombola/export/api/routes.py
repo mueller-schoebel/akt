@@ -1,6 +1,7 @@
 """Export endpoints for generating and downloading tombola exports.
 
-Every successful export writes ``export.created`` (#1084, see ``export_audit``).
+Every successful export writes ``export.created`` (#1084, see ``export_audit``). All
+downloads share one request budget per user (``limit_year_exports``).
 """
 
 import zipfile
@@ -9,10 +10,12 @@ from io import BytesIO
 from flask import send_file
 from flask_restx import Namespace, Resource
 
+from app.core.shared.common_models import error_model
 from app.core.shared.utils.auth import feature_permission_required
 from app.features.membership.organization.domain.current_organization import (
     get_current_organization,
 )
+from app.features.tombola.export.api.export_rate_limit import limit_year_exports
 from app.features.tombola.export.domain.export_audit import (
     EXPORT_DRAW_SHEET,
     EXPORT_DRAWS_ZIP,
@@ -34,7 +37,9 @@ XLSX_MIMETYPE = "application/vnd.openxmlformats-officedocument.spreadsheetml.she
 class ExportDrawsResource(Resource):
     """Generate exports for a year and return a ZIP file."""
 
+    @export_ns.response(429, "Rate limit exceeded", error_model)
     @feature_permission_required("reports")
+    @limit_year_exports
     def get(self, year: int):
         """Get exports for a year as a ZIP file."""
         currency = get_current_organization().currency
@@ -116,7 +121,9 @@ class ExportDrawTypesResource(Resource):
 class ExportSingleDrawResource(Resource):
     """Generate and download a single export sheet."""
 
+    @export_ns.response(429, "Rate limit exceeded", error_model)
     @feature_permission_required("reports")
+    @limit_year_exports
     def get(self, year: int, export_type: str):
         """Get a single export sheet."""
         currency = get_current_organization().currency
