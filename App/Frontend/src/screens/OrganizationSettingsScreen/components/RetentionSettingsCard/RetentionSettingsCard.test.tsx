@@ -162,6 +162,18 @@ describe('RetentionSettingsCard', () => {
       }
     )
 
+    it('locks the fields until the dialog is answered', async () => {
+      await save(shortened)
+
+      expect(screen.getByLabelText('Kunden Monate')).toBeDisabled()
+      expect(screen.getByLabelText('Kunden')).toBeDisabled()
+      expect(screen.getByLabelText('Spender')).toBeDisabled()
+
+      fireEvent.click(await screen.findByRole('button', { name: 'Abbrechen' }))
+      await waitFor(() => expect(screen.getByLabelText('Kunden Monate')).toBeEnabled())
+      expect(screen.getByLabelText('Spender')).toBeEnabled()
+    })
+
     it('saves nothing on cancel and keeps the entered value', async () => {
       const { saves } = await save(shortened)
 

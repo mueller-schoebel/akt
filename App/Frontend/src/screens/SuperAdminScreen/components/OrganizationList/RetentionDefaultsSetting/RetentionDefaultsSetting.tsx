@@ -9,6 +9,9 @@ import { translateApiError } from '@shared/utils'
 const { Text } = Typography
 const MAX_MONTHS = 120
 
+/** What the inputs show; `null` while a field is empty. */
+type Draft = Record<keyof RetentionDefaults, number | null>
+
 /**
  * Super-Admin row for the platform default retention of customer and donor
  * data in months after season end (AT-208). `0` means never. Saves on blur
@@ -19,11 +22,11 @@ const MAX_MONTHS = 120
 export function RetentionDefaultsSetting() {
   const { t } = useTranslation('shared')
   const { message, modal } = App.useApp()
-  const [values, setValues] = useState<RetentionDefaults | null>(null)
+  const [values, setValues] = useState<Draft | null>(null)
   const [saving, setSaving] = useState(false)
   // What the inputs show. Blur can change the number (limit to `max`) and save in the same
   // event, before the next render, so saving must not rely on the `values` state.
-  const shown = useRef<RetentionDefaults | null>(null)
+  const shown = useRef<Draft | null>(null)
   // Last value the backend confirmed; inputs edit `values` optimistically.
   const saved = useRef<RetentionDefaults | null>(null)
   // Blocks a second save while a preview, dialog or request is open (blur can fire twice).
@@ -33,7 +36,7 @@ export function RetentionDefaultsSetting() {
    * Shows values in the inputs and remembers them for the next save.
    * @param next - The values to show.
    */
-  const show = (next: RetentionDefaults | null) => {
+  const show = (next: Draft | null) => {
     shown.current = next
     setValues(next)
   }
@@ -126,6 +129,21 @@ export function RetentionDefaultsSetting() {
   }
 
   /**
+   * Saves what the inputs show; an empty field goes back to its saved value.
+   */
+  const handleBlur = () => {
+    if (!shown.current || !saved.current) return
+    const next = {
+      customer_retention_months:
+        shown.current.customer_retention_months ?? saved.current.customer_retention_months,
+      donor_retention_months:
+        shown.current.donor_retention_months ?? saved.current.donor_retention_months,
+    }
+    show(next)
+    void save(next)
+  }
+
+  /**
    * Builds an input for one group that saves on blur.
    * @param key - Which default the input edits.
    * @param label - Accessible label.
@@ -133,7 +151,7 @@ export function RetentionDefaultsSetting() {
    */
   const input = (key: keyof RetentionDefaults, label: string) => (
     // Not `onBlur` of InputNumber: that fires before it limits the number to `max`.
-    <div onBlur={() => shown.current && void save(shown.current)}>
+    <div onBlur={handleBlur}>
       <InputNumber
         min={0}
         max={MAX_MONTHS}
@@ -142,7 +160,7 @@ export function RetentionDefaultsSetting() {
         disabled={saving || values === null}
         addonBefore={label}
         onChange={(value) => {
-          if (shown.current && value !== null) show({ ...shown.current, [key]: value })
+          if (shown.current) show({ ...shown.current, [key]: value })
         }}
         onPressEnter={(e) => (e.target as HTMLInputElement).blur()}
         aria-label={label}

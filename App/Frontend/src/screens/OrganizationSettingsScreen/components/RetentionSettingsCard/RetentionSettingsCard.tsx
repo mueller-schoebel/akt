@@ -114,6 +114,7 @@ export function RetentionSettingsCard() {
               defaultMonths={settings.default_customer_months}
               min={settings.min_months}
               max={settings.max_months}
+              disabled={saving}
               onChange={setCustomer}
             />
             <RetentionField
@@ -122,6 +123,7 @@ export function RetentionSettingsCard() {
               defaultMonths={settings.default_donor_months}
               min={settings.min_months}
               max={settings.max_months}
+              disabled={saving}
               onChange={setDonor}
             />
             <Alert

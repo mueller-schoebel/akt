@@ -128,6 +128,28 @@ describe('RetentionDefaultsSetting', () => {
     expect(input).toHaveValue('120')
   })
 
+  it('restores the saved value if the field is left empty', async () => {
+    const { previews, saves } = recordRequests({})
+    render(<RetentionDefaultsSetting />, { wrapper: TestWrapper })
+    const input = screen.getByLabelText('Kunden')
+    await waitFor(() => expect(input).toHaveValue('36'))
+    fireEvent.change(input, { target: { value: '24' } })
+    fireEvent.change(input, { target: { value: '' } })
+    expect(input).toHaveValue('')
+    fireEvent.blur(input)
+
+    await waitFor(() => expect(input).toHaveValue('36'))
+    expect(input).toBeEnabled()
+
+    // A later change of the other field must not bring the discarded number back.
+    const donors = screen.getByLabelText('Spender')
+    fireEvent.change(donors, { target: { value: '60' } })
+    fireEvent.blur(donors)
+    await screen.findByRole('button', { name: 'Frist verkürzen' })
+    expect(previews).toEqual(['?customer_retention_months=36&donor_retention_months=60'])
+    expect(saves).toHaveLength(0)
+  })
+
   it('says when organizations are missing in the numbers', async () => {
     recordRequests({ unchecked_organizations: 4 })
     await changeCustomers('24')
