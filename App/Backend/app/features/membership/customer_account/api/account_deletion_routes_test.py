@@ -2,7 +2,7 @@
 
 from app import db
 from app.core.shared.db.org_engine import get_org_session
-from app.features.membership.customer.domain.models import Customer
+from app.features.membership.customer.domain.models import Customer, WinningNumber
 from app.features.membership.customer_account.api.customer_auth_cookies import (
     CUSTOMER_CSRF_COOKIE,
     CUSTOMER_REFRESH_COOKIE,
@@ -125,26 +125,66 @@ class TestDeleteOrgData:
     def test_only_the_deletion_works_while_the_pwa_is_switched_off(
         self, client, app, test_organization
     ):
-        """The other endpoints of the org keep answering organization.pwa_disabled."""
-        headers, _ = _register_and_get_headers(client, email="pwaoff@example.com")
-        slug = test_organization["slug"]
+        """The org's other endpoints answer organization.pwa_disabled, the deletion still deletes."""
+        headers, account_id = _register_and_get_headers(client, email="pwaoff@example.com")
+        org_id, slug = test_organization["id"], test_organization["slug"]
+        secret = "11111111-2222-3333-4444-555555555555"
         with app.app_context():
-            db.session.get(Organization, test_organization["id"]).pwa_enabled = False
+            session = get_org_session(org_id)
+            customer = Customer(
+                first_name="Erika", last_name="Muster", portal_account_id=account_id
+            )
+            session.add(customer)
+            session.flush()
+            session.add(
+                WinningNumber(customer_id=customer.id, number=7, year=2026, claim_secret=secret)
+            )
+            session.commit()
+            customer_id = customer.id
+            session.close()
+            db.session.add(
+                CustomerAccountOrgLink(customer_account_id=account_id, organization_id=org_id)
+            )
+            db.session.get(Organization, org_id).pwa_enabled = False
             db.session.commit()
         base = "/api/public/customer-portal"
+        contact = {
+            "first_name": "Eva",
+            "last_name": "Neu",
+            "street": "Weg 1",
+            "city": "Ulm",
+            "postal_code": "89073",
+        }
+
+        # Before the deletion: it also deletes the login.
+        for method, path, body in (
+            ("GET", f"calendar/{slug}", None),
+            ("GET", f"organization/{slug}", None),
+            ("GET", f"account/contact/{slug}", None),
+            ("PUT", f"account/contact/{slug}", contact),
+            ("GET", f"account/assignments/{slug}", None),
+            (
+                "POST",
+                f"account/claim/{slug}",
+                {"claim_secret": secret, "winning_number": 7},
+            ),
+        ):
+            blocked = client.open(f"{base}/{path}", method=method, json=body, headers=headers)
+            assert blocked.status_code == 403, (method, path)
+            assert blocked.get_json()["error_code"] == "organization.pwa_disabled"
 
         response = client.delete(f"{base}/account/account/org-data/{slug}", headers=headers)
 
         assert response.status_code == 200
-        for path in (
-            f"calendar/{slug}",
-            f"organization/{slug}",
-            f"account/contact/{slug}",
-            f"account/assignments/{slug}",
-        ):
-            blocked = client.get(f"{base}/{path}", headers=headers)
-            assert blocked.status_code == 403, path
-            assert blocked.get_json()["error_code"] == "organization.pwa_disabled"
+        assert response.get_json() == {
+            "deleted": True,
+            "anonymized": False,
+            "account_deleted": True,
+        }
+        with app.app_context():
+            session = get_org_session(org_id)
+            assert session.get(Customer, customer_id) is None
+            session.close()
 
     def test_is_rate_limited(self, client, test_organization):
         """Each call scans every organization's schema: 10 per minute."""
