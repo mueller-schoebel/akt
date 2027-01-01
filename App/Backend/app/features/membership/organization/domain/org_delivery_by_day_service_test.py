@@ -95,7 +95,7 @@ def test_assignments_without_a_winner_are_not_in_the_status_buckets(org_session)
     item = _item(org_session, 2026)
     _draw(org_session, 2026, [
         (item, 2, 2, None, "offen"),
-        (item, 2, 1, None, "verteilt"),
+        (item, 2, 1, 0, "verteilt"),  # the draw stores 0 when no number is left
         (item, 2, 1, 7, "offen"),
     ])
 

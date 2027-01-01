@@ -47,7 +47,8 @@ def export_tuerchen_list(assignments: list, year: int) -> ExportFile:
         preis_label = f"{a.item.name if a.item else ''}"
         if a.quantity and a.quantity != 1:
             preis_label = f"{preis_label} (x{a.quantity})"
-        ws.append([date_str, preis_label, a.winning_number])
+        number = a.winning_number if a.has_winner else gettext("Ohne Gewinner")
+        ws.append([date_str, preis_label, number])
     auto_width(ws)
     return ExportFile.from_workbook(
         wb, f"tombola_{year}_tuerchen.xlsx", record_count=len(assignments)

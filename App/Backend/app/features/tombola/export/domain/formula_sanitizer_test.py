@@ -88,6 +88,7 @@ class TestGeneratorsNeutralizeUserText:
             quantity=1,
             item=SimpleNamespace(name=HYPERLINK_PAYLOAD),
             winning_number=7,
+            has_winner=True,
         )
         with app.app_context(), app.test_request_context("/"):
             export_file = export_tuerchen_list([assignment], 2026)
@@ -153,6 +154,7 @@ class TestGeneratorsNeutralizeUserText:
 
         assignment = SimpleNamespace(
             winning_number=999_001,
+            has_winner=True,
             draw_date=date(2026, 12, 1),
             address_snapshot={"street": "=1+1", "postal_code": "11111", "city": "Altstadt"},
             delivery_method="Versand",

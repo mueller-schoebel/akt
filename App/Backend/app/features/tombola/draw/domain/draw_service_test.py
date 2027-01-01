@@ -254,6 +254,22 @@ def test_draw_requires_items_increments_draw_runs_total_with_error_code(
     assert after == before + 1
 
 
+def test_units_beyond_the_winner_limits_are_stored_without_a_winner(
+    app, year_context, items, draw_service
+):
+    """Three units but one number that may win once: the draw still succeeds (#217)."""
+    metadata = db.session.execute(select(YearMetadata).filter_by(year=year_context)).scalar_one()
+    metadata.highest_ticket_number = 1
+    db.session.commit()
+
+    result = draw_service.run_draw(year=year_context)
+
+    stored = db.session.query(DrawAssignment).all()
+    assert sorted(a.winning_number for a in stored) == [0, 0, 1]
+    assert result["results"]["total_assignments"] == 1
+    assert result["results"]["statistics"]["unique_winners"] == 1
+
+
 def test_draw_requires_year_metadata(app, donator, draw_service):
     """AT-136: a draw must not silently fall back to default metadata.
 

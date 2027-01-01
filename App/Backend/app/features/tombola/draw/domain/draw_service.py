@@ -67,7 +67,7 @@ def execute_and_persist_draw(
         year=year,
         draw_at=datetime.now(UTC),
         total_items=len(items),
-        total_assigned=len(assignments),
+        total_assigned=sum(1 for a in assignments if a["winning_number"]),
         single_day_donator_ids=sorted(items_by_donator_day(items)),
     )
     mark_superseded(session, year)  # older draws stay as history

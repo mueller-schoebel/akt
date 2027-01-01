@@ -1368,7 +1368,7 @@
       "notes": "Der Gewinner erhält diese Notizen mit seiner Datenauskunft, auch wenn er sie selbst abruft. Keine sensiblen personenbezogenen Daten und keine Angaben über andere Personen eintragen.",
       "reexecute": "Eine erneute Ziehung verwirft alle bisherigen Zuordnungen dieses Jahres, inklusive Status, Versandart und Notizen. Das lässt sich nicht rückgängig machen.",
       "rejectChange": "Änderungswunsch des Gewinners ablehnen. Die Zuordnung bleibt unverändert.",
-      "statAssignedItems": "Anzahl gezogener Einzelpreise: Ein Preis mit mehreren Einheiten zählt hier pro Einheit.",
+      "statAssignedItems": "Anzahl der Einzelpreise mit Gewinner: Ein Preis mit mehreren Einheiten zählt hier pro Einheit. Einheiten ohne Gewinner zählen nicht mit.",
       "statDaysWithPrizes": "Anzahl der Kalendertage (1–24), an denen mindestens ein Preis gezogen wurde.",
       "statTotalItems": "Anzahl verschiedener Preise dieses Jahres, unabhängig von ihrer Stückzahl.",
       "statWinners": "Anzahl verschiedener Gewinnnummern mit mindestens einem Gewinn. Eine Nummer kann höchstens 3 Preise gewinnen.",

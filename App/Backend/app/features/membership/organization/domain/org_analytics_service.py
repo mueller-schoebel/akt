@@ -98,7 +98,7 @@ def _winner_units_by(
         select(column, func.sum(DrawAssignment.quantity))
         .where(
             DrawAssignment.draw_result_id.in_(draw_ids),
-            DrawAssignment.winning_number.isnot(None),
+            DrawAssignment.has_winner,
         )
         .group_by(column)
     ).all()
