@@ -67,6 +67,6 @@ def validate_delivery_method(session, year: int, name: str) -> None:
     """
     if name not in DeliveryMethod.names_for_year(session, year):
         raise ValidationError(
-            f"'{name}' is not a configured delivery method for {year}",
+            "Not a configured delivery method for this year",
             error_code="draw_assignment.delivery_method_invalid",
         )
