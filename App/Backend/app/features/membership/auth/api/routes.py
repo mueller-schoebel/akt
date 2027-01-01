@@ -32,6 +32,7 @@ from app.features.membership.auth.api.auth_cookies import (
     json_clearing_refresh_cookie,
     json_with_refresh_cookie,
 )
+from app.features.membership.auth.api.refresh_rate_limit import refresh_limit
 from app.features.membership.auth.domain.auth_service import AuthService
 from app.features.membership.auth.domain.login_logging import (
     authenticate_and_log,
@@ -132,6 +133,8 @@ class RefreshToken(Resource):
     @auth_ns.doc("refresh_token")
     @auth_ns.response(200, "Token refreshed successfully", refresh_response)
     @auth_ns.response(401, "Missing, invalid, revoked or expired refresh cookie / CSRF header", error_model)
+    @auth_ns.response(429, "Rate limit exceeded", error_model)
+    @refresh_limit()  # above jwt_required: refused before any token lookup
     @jwt_required(refresh=True, locations=["cookies"])
     def post(self):
         """Rotate the refresh cookie and return a new access token.

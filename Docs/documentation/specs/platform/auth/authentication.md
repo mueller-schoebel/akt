@@ -31,9 +31,9 @@ This document describes the authentication and authorization design for Adventsk
 
 4. Token operations
    - `POST /api/auth/refresh`: authenticated by the refresh cookie **plus** the CSRF header (below).
-     Returns a new access token and **rotates** the refresh cookie; the presented refresh token is
-     revoked in the DB blacklist. Presenting an already-rotated token fails with
-     `auth.token_revoked` (401). Parallel refreshes with one token: exactly one wins. The new pair is minted
+     Returns a new access token and **rotates** the refresh cookie; the presented token is revoked in the DB blacklist.
+     Limit: 60/min per client (IPv4 or IPv6 /64), then 429 `auth.rate_limited`, cookies untouched, transient for the SPA.
+     Presenting an already-rotated token fails with `auth.token_revoked` (401). Parallel refreshes with one token: exactly one wins. The new pair is minted
      before the old token is revoked, so a failure while minting never loses the session. Dead cookies (revoked token, deactivated
      user, unknown principal) are deleted in the 401 response so the SPA stops retrying. Within one tab's
      lifetime the SPA never re-presents a cookie the server rejected: that replay could land after the grace
