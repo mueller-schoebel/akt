@@ -2,13 +2,13 @@
 
 An interval job's timer lives in memory and starts again with every process.
 The scheduler therefore only asks every hour (and shortly after each start)
-whether a job is due; the answer comes from the last successful run, which is
-stored in ``app_settings``. A failed run is not recorded and is retried an hour
-later.
+whether a job is due. The answer comes from ``app_settings``: the last
+successful run must be about a day old and the last attempt about an hour. So a
+failed run is retried by the next hourly check, not by every worker at once.
 
-Each gunicorn worker has its own scheduler. A Postgres advisory lock lets one of
-them run the job; the others skip it, either because the lock is taken or
-because they then see the new record.
+Each gunicorn worker has its own scheduler. ``job_lock`` lets one of them run the
+job; the others skip it, because the lock is taken or because they then see the
+recorded attempt.
 """
 
 import logging
@@ -16,27 +16,24 @@ from collections.abc import Callable
 from datetime import UTC, datetime, timedelta
 
 from flask import Flask
-from sqlalchemy import text
 
 from app import db
+from app.core.shared.jobs.job_lock import job_lock
 from app.features.membership.organization.domain.app_setting_model import AppSetting
 
 logger = logging.getLogger(__name__)
 
-# Just under a day, so that the hourly check does not push the run back an hour each day.
+# Both are a little shorter than a day and an hour, so that a check that comes
+# slightly early does not push the run back by another hour.
 MIN_INTERVAL = timedelta(hours=23)
-
-# Advisory locks are database-wide; the schema name keeps parallel test workers apart.
-_TRY_LOCK = text(
-    "SELECT pg_try_advisory_xact_lock(hashtext(current_schema() || ':daily_job:' || :job_id))"
-)
+RETRY_INTERVAL = timedelta(minutes=50)
 
 
 def last_success_key(job_id: str) -> str:
     """Return the ``app_settings`` key that holds a job's last successful run.
 
-    The anonymizer knows these keys (``APP_SETTINGS_ALLOWLIST``); a new daily
-    job needs its key there.
+    The anonymizer knows this key and the one of ``last_attempt_key``
+    (``APP_SETTINGS_ALLOWLIST``); a new daily job needs both there.
 
     Args:
         job_id: The scheduler id of the job.
@@ -47,8 +44,20 @@ def last_success_key(job_id: str) -> str:
     return f"job_last_success_{job_id}"
 
 
+def last_attempt_key(job_id: str) -> str:
+    """Return the ``app_settings`` key that holds the start of a job's last run.
+
+    Args:
+        job_id: The scheduler id of the job.
+
+    Returns:
+        The key; its value is the start time in Unix seconds (UTC).
+    """
+    return f"job_last_attempt_{job_id}"
+
+
 def run_daily_job(app: Flask, job_id: str, job: Callable[[Flask], bool | None]) -> None:
-    """Run ``job`` if its last success is about a day old and no other worker runs it.
+    """Run ``job`` if it is due and no other worker runs it.
 
     Args:
         app: The Flask application the job runs against.
@@ -59,17 +68,17 @@ def run_daily_job(app: Flask, job_id: str, job: Callable[[Flask], bool | None]) 
     with app.app_context():
         last_success: datetime | None = None
         try:
-            # A connection of its own: the lock lives until this transaction
-            # ends, while the job commits on its own sessions.
-            with db.engine.connect() as lock_connection:
-                if not lock_connection.execute(_TRY_LOCK, {"job_id": job_id}).scalar():
+            with job_lock(job_id) as acquired:
+                if not acquired:
                     return
-                last_success = _read_last_success(job_id)
-                if _is_recent(last_success):
+                last_success = _read_time(last_success_key(job_id))
+                last_attempt = _read_time(last_attempt_key(job_id))
+                if _is_within(last_success, MIN_INTERVAL) or _is_within(last_attempt, RETRY_INTERVAL):
                     return
+                _write_now(last_attempt_key(job_id))
                 completed = job(app) is not False
                 if completed:
-                    AppSetting.set_int(last_success_key(job_id), int(datetime.now(UTC).timestamp()))
+                    _write_now(last_success_key(job_id))
         except Exception:
             db.session.rollback()
             logger.exception("Daily job failed", extra=_log_fields(job_id, last_success))
@@ -80,15 +89,19 @@ def run_daily_job(app: Flask, job_id: str, job: Callable[[Flask], bool | None]) 
             logger.error("Daily job incomplete", extra=_log_fields(job_id, last_success))
 
 
-def _read_last_success(job_id: str) -> datetime | None:
-    seconds = AppSetting.get_int(last_success_key(job_id), default=0)
+def _read_time(key: str) -> datetime | None:
+    seconds = AppSetting.get_int(key, default=0)
     db.session.rollback()  # no open read transaction while the job runs
     return datetime.fromtimestamp(seconds, UTC) if seconds else None
 
 
-def _is_recent(last_success: datetime | None) -> bool:
+def _write_now(key: str) -> None:
+    AppSetting.set_int(key, int(datetime.now(UTC).timestamp()))
+
+
+def _is_within(moment: datetime | None, interval: timedelta) -> bool:
     # A time in the future (clock was wrong) does not count as recent.
-    return last_success is not None and timedelta(0) <= datetime.now(UTC) - last_success < MIN_INTERVAL
+    return moment is not None and timedelta(0) <= datetime.now(UTC) - moment < interval
 
 
 def _log_fields(job_id: str, last_success: datetime | None) -> dict[str, str | None]:

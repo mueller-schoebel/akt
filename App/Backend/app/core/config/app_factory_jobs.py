@@ -1,15 +1,27 @@
 """Background-job registration, split out of app_factory_helpers.py to keep it under 200 lines."""
 
 import os
+from collections.abc import Callable
 from datetime import UTC, datetime, timedelta
 
 from flask import Flask
 
-DAILY_JOB_IDS = ("purge_expired_usage_events", "purge_stale_pii")
-
 # CLI commands (``flask db upgrade`` and others) build the app and start the
 # scheduler too; the delay keeps the daily jobs out of these short processes.
 DAILY_JOB_START_DELAY = timedelta(minutes=5)
+
+
+def daily_jobs() -> dict[str, Callable[[Flask], bool | None]]:
+    """Return the jobs that run about once a day, by scheduler id (see ``run_daily_job``)."""
+    from app.core.shared.jobs.pii_retention import run_purge_stale_pii
+    from app.features.membership.organization.domain.usage_event_service import (
+        UsageEventService,
+    )
+
+    return {
+        "purge_expired_usage_events": UsageEventService.purge_expired,
+        "purge_stale_pii": run_purge_stale_pii,
+    }
 
 
 def register_background_jobs(app: Flask, config_name: str | None) -> None:
@@ -19,7 +31,7 @@ def register_background_jobs(app: Flask, config_name: str | None) -> None:
     their 30-day retention window, demo-org 24h expiry, the HAP-28
     push-notification trigger, the DSGVO-17-01 PII retention purge,
     the DSGVO-17-02 stale export-file purge, and the deletion of files with
-    full client IPs. The jobs in ``DAILY_JOB_IDS`` are checked every hour and run
+    full client IPs. The jobs from ``daily_jobs`` are checked every hour and run
     when their last success is a day old (see ``run_daily_job``).
     Guarded against:
     - test config: pytest constructs the app many times per session; a
@@ -58,20 +70,16 @@ def register_background_jobs(app: Flask, config_name: str | None) -> None:
     from app.core.shared.jobs.org_retention import (
         run_hard_delete_expired_organizations,
     )
-    from app.core.shared.jobs.pii_retention import run_purge_stale_pii
-    from app.features.membership.organization.domain.usage_event_service import (
-        UsageEventService,
-    )
 
     scheduler = BackgroundScheduler()
-    daily_jobs = (UsageEventService.purge_expired, run_purge_stale_pii)
-    for job_id, job in zip(DAILY_JOB_IDS, daily_jobs, strict=True):
+    for job_id, job in daily_jobs().items():
         scheduler.add_job(
             lambda job_id=job_id, job=job: run_daily_job(app, job_id, job),
             "interval",
             hours=1,
             next_run_time=datetime.now(UTC) + DAILY_JOB_START_DELAY,
-            misfire_grace_time=None,  # a late check still runs
+            misfire_grace_time=None,  # a late check still runs,
+            coalesce=True,  # but only once, however many were missed
             id=job_id,
         )
     scheduler.add_job(

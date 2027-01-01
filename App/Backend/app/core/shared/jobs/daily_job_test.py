@@ -9,9 +9,13 @@ import pytest
 
 from app import db
 from app.core.anonymize.config import APP_SETTINGS_ALLOWLIST
-from app.core.config.app_factory_jobs import DAILY_JOB_IDS, register_background_jobs
+from app.core.config.app_factory_jobs import daily_jobs, register_background_jobs
 from app.core.shared.jobs import daily_job
-from app.core.shared.jobs.daily_job import last_success_key, run_daily_job
+from app.core.shared.jobs.daily_job import (
+    last_attempt_key,
+    last_success_key,
+    run_daily_job,
+)
 from app.features.membership.organization.domain.app_setting_model import AppSetting
 from app.features.tombola.draw.domain.pii_retention_service import PiiRetentionService
 
@@ -32,15 +36,15 @@ class _Job:
         return self.outcome
 
 
-def _last_success() -> datetime | None:
+def _stored(key: str) -> datetime | None:
     db.session.rollback()
     db.session.expire_all()
-    value = AppSetting.get_int(last_success_key(JOB_ID), default=0)
+    value = AppSetting.get_int(key, default=0)
     return datetime.fromtimestamp(value, UTC) if value else None
 
 
-def _record(age: timedelta) -> None:
-    AppSetting.set_int(last_success_key(JOB_ID), int((datetime.now(UTC) - age).timestamp()))
+def _record(key: str, age: timedelta) -> None:
+    AppSetting.set_int(key, int((datetime.now(UTC) - age).timestamp()))
 
 
 def test_first_run_records_the_success(app, caplog):
@@ -50,7 +54,7 @@ def test_first_run_records_the_success(app, caplog):
         run_daily_job(app, JOB_ID, job)
 
     assert job.runs == 1
-    assert abs(_last_success() - datetime.now(UTC)) < timedelta(minutes=1)
+    assert abs(_stored(last_success_key(JOB_ID)) - datetime.now(UTC)) < timedelta(minutes=1)
     assert [r.job_id for r in caplog.records if r.levelno == logging.INFO] == [JOB_ID]
 
 
@@ -65,7 +69,7 @@ def test_first_run_records_the_success(app, caplog):
     ],
 )
 def test_runs_only_when_the_last_success_is_a_day_old(app, age, expected_runs):
-    _record(age)
+    _record(last_success_key(JOB_ID), age)
     job = _Job()
 
     run_daily_job(app, JOB_ID, job)
@@ -74,23 +78,36 @@ def test_runs_only_when_the_last_success_is_a_day_old(app, age, expected_runs):
 
 
 @pytest.mark.parametrize("outcome", [RuntimeError("boom"), False])
-def test_failed_run_keeps_the_old_record_and_is_retried(app, caplog, outcome):
+def test_failed_run_keeps_the_old_record_and_is_retried_later(app, caplog, outcome):
     """Neither an exception nor an incomplete run counts as a success."""
-    _record(timedelta(days=3))
-    before = _last_success()
+    _record(last_success_key(JOB_ID), timedelta(days=3))
+    before = _stored(last_success_key(JOB_ID))
 
     with caplog.at_level(logging.ERROR, logger=daily_job.logger.name):
         run_daily_job(app, JOB_ID, _Job(outcome))
 
-    assert _last_success() == before
+    assert _stored(last_success_key(JOB_ID)) == before
     [record] = [r for r in caplog.records if r.levelno == logging.ERROR]
     assert record.job_id == JOB_ID
     assert record.last_success == before.isoformat()
 
     retry = _Job()
     run_daily_job(app, JOB_ID, retry)
+    assert retry.runs == 0  # e.g. the second worker, moments later
+
+    _record(last_attempt_key(JOB_ID), timedelta(hours=1))
+    run_daily_job(app, JOB_ID, retry)
     assert retry.runs == 1
-    assert _last_success() > before
+    assert _stored(last_success_key(JOB_ID)) > before
+
+
+def test_attempt_is_recorded_before_the_job_runs(app):
+    """A process that dies during the job counts as an attempt as well."""
+    seen = []
+
+    run_daily_job(app, JOB_ID, lambda _app: seen.append(_stored(last_attempt_key(JOB_ID))))
+
+    assert abs(seen[0] - datetime.now(UTC)) < timedelta(minutes=1)
 
 
 def test_second_worker_skips_while_the_first_one_runs(app):
@@ -129,11 +146,12 @@ def test_daily_jobs_are_checked_hourly_and_soon_after_start(app):
     """Soon, but not at once: CLI commands such as migrations build the app too."""
     jobs = _registered_jobs(app)
 
-    assert set(DAILY_JOB_IDS) == {"purge_expired_usage_events", "purge_stale_pii"}
-    for job_id in DAILY_JOB_IDS:
+    assert set(daily_jobs()) == {"purge_expired_usage_events", "purge_stale_pii"}
+    for job_id in daily_jobs():
         kwargs = jobs[job_id].kwargs
         assert kwargs["hours"] == 1
         assert kwargs["misfire_grace_time"] is None
+        assert kwargs["coalesce"] is True
         delay = kwargs["next_run_time"] - datetime.now(UTC)
         assert timedelta(minutes=1) < delay <= timedelta(minutes=5)
 
@@ -141,12 +159,11 @@ def test_daily_jobs_are_checked_hourly_and_soon_after_start(app):
 def test_registered_daily_jobs_record_their_success(app):
     jobs = _registered_jobs(app)
 
-    for job_id in DAILY_JOB_IDS:
-        call = jobs[job_id]
-        call.args[0]()
+    for job_id in daily_jobs():
+        jobs[job_id].args[0]()
 
     db.session.expire_all()
-    for job_id in DAILY_JOB_IDS:
+    for job_id in daily_jobs():
         assert AppSetting.get_int(last_success_key(job_id), default=0) > 0
 
 
@@ -164,4 +181,5 @@ def test_purge_with_failed_orgs_is_not_recorded(app, test_organization, monkeypa
 
 def test_anonymizer_knows_the_record_keys():
     """The anonymizer aborts on unknown app_settings keys."""
-    assert {last_success_key(job_id) for job_id in DAILY_JOB_IDS} <= APP_SETTINGS_ALLOWLIST
+    keys = {key(job_id) for key in (last_attempt_key, last_success_key) for job_id in daily_jobs()}
+    assert keys <= APP_SETTINGS_ALLOWLIST

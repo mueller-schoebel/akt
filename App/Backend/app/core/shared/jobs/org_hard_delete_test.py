@@ -2,6 +2,7 @@
 
 import logging
 from collections.abc import Callable
+from concurrent.futures import ThreadPoolExecutor
 from datetime import UTC, datetime, timedelta
 
 import pytest
@@ -75,3 +76,34 @@ def test_one_failing_org_does_not_stop_the_others(
 
     run_job(app)
     assert not _remaining() & org_ids
+
+
+@pytest.mark.parametrize(
+    ("run_job", "is_demo"),
+    [(run_hard_delete_expired_organizations, False), (run_expire_demo_org, True)],
+)
+def test_second_worker_during_a_deletion_causes_no_failure(
+    app, monkeypatch, caplog, run_job: Callable[[Flask], None], is_demo: bool
+):
+    """The second worker starts after the first commit of the running deletion and skips."""
+    org_id = _expired_org("two-workers", is_demo)
+    real_remove = organization_deletion_service.remove_org_logos
+    calls: list[str] = []
+
+    def remove_while_second_worker_runs(organization_id):
+        calls.append(str(organization_id))
+        if len(calls) == 1:
+            with ThreadPoolExecutor(1) as second_worker:
+                second_worker.submit(run_job, app).result(timeout=60)
+        real_remove(organization_id)
+
+    monkeypatch.setattr(
+        organization_deletion_service, "remove_org_logos", remove_while_second_worker_runs
+    )
+
+    with caplog.at_level(logging.ERROR, logger=org_hard_delete.logger.name):
+        run_job(app)
+
+    assert calls == [org_id]
+    assert org_id not in _remaining()
+    assert not caplog.records

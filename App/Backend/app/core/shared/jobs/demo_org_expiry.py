@@ -3,8 +3,8 @@
 Runs inside APScheduler's BackgroundScheduler (registered in
 app/__init__.py's create_app()) — polling every 5 minutes to catch
 expiries promptly (AT-169). Each gunicorn worker runs its own instance of
-this job on its own schedule; OrganizationDeletionService's
-hard_delete_organization is idempotent to make that safe.
+this job on its own schedule; job_lock lets one of them work at a time, the
+others skip the run.
 
 The lifetime itself is a Super-Admin-configurable setting (AT-215,
 ``demo_org_lifetime_minutes`` on ``AppSetting``, default 60 minutes — the
@@ -23,6 +23,7 @@ from datetime import UTC, datetime, timedelta
 
 from flask import Flask
 
+from app.core.shared.jobs.job_lock import job_lock
 from app.core.shared.jobs.org_hard_delete import hard_delete_each
 from app.features.membership.organization.domain.app_setting_model import AppSetting
 from app.features.membership.organization.domain.organization_model import (
@@ -46,7 +47,9 @@ def run_expire_demo_org(app: Flask) -> None:
         app: The Flask application (needed for an app context — this runs
             outside any request).
     """
-    with app.app_context():
+    with app.app_context(), job_lock("expire_demo_org") as acquired:
+        if not acquired:
+            return
         lifetime_minutes = AppSetting.get_int(
             "demo_org_lifetime_minutes", default=DEFAULT_DEMO_ORG_LIFETIME_MINUTES
         )
