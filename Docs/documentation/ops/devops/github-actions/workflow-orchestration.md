@@ -92,7 +92,7 @@ ci-status:
 No check in `tests.yml` may be silently non-blocking:
 
 - **`continue-on-error: true`** is only allowed with an inline comment giving the justification and a ticket. Currently there is none (the docs link check is blocking).
-- **`pip-audit --ignore-vuln`** needs an inline comment `# expires YYYY-MM-DD, Ticket #<n>` (for a private ticket `Refs mueller-schoebel/akt-audits#<n>`) and must be removed once the date passes or a fix exists. Currently there are two: CVE-2026-137940 (Pillow, no fix available, not reachable), expires 2027-01-31, #1162; and GHSA-g75f-g53v-794x (bleach, no fix available, not reachable), expires 2027-01-31, Refs mueller-schoebel/akt-audits#127. (CVE-2026-4539 was dropped: not in `requirements.txt`, no findings without it.)
+- **`pip-audit --ignore-vuln`** needs an inline comment `# expires YYYY-MM-DD, Ticket #<n>` (for a private ticket `Refs mueller-schoebel/akt-audits#<n>`) and must be removed once the date passes or a fix exists. Currently there is one: CVE-2026-137940 (Pillow, no fix available, not reachable), expires 2027-01-31, #1162. (CVE-2026-4539 was dropped: not in `requirements.txt`, no findings without it.)
 - **Codecov upload** fails the job when `CODECOV_TOKEN` is available; without a token (forks, dependabot) it stays best-effort.
 - **Backend coverage** is a global `--cov-fail-under` threshold, not diff-based. The target value is a team decision.
 - `npm run type-check` is identical to `tsc --noEmit` and is what CI runs.

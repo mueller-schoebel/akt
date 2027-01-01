@@ -74,7 +74,7 @@
       "noqa:C901": 1
     },
     "App/Backend/app/core/shared/utils/validation.py": {
-      "noqa:F401": 6
+      "noqa:F401": 5
     },
     "App/Backend/app/features/audit_broker/api/audit_token_guard.py": {
       "noqa:BLE001": 1

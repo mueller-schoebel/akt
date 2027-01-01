@@ -55,16 +55,6 @@ All user inputs are validated through specialized validation functions:
 
 - Type-safe conversion with min/max boundaries, prevents overflow
 
-### HTML Sanitization (XSS Protection)
-
-```python
-sanitize_html(value, allowed_tags)
-```
-
-- Uses `bleach` library
-- Removes dangerous HTML tags
-- Prevents XSS attacks
-
 ## Email Validation
 
 ```python

@@ -9,7 +9,6 @@
 - [x] **Password strength** - Complexity requirements
 - [x] **Text input sanitization** - Null bytes, control chars, length limits
 - [x] **Integer validation** - Type safety, boundaries
-- [x] **HTML sanitization** - XSS protection with bleach
 - [x] **Email validation** - RFC compliance
 - [x] **Input length limits** - Buffer overflow prevention
 
