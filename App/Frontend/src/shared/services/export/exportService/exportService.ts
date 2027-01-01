@@ -5,7 +5,7 @@
  */
 
 import axios from 'axios'
-import { getEnvConfig, getFilenameFromContentDisposition, saveBlob } from '@shared/utils'
+import { getEnvConfig, saveBlob } from '@shared/utils'
 import { getAccessToken } from '@shared/services/auth/tokenStoreService'
 import apiService from '@shared/services/api/apiService'
 import {
@@ -17,6 +17,9 @@ import {
 } from '@shared/constants/api'
 
 const config = getEnvConfig()
+
+/** Building the sheets can take longer than the default API timeout. */
+const NO_TIMEOUT = { timeout: 0 }
 
 /**
  * Represents an available export document type.
@@ -34,7 +37,7 @@ export interface ExportType {
  * Automatically triggers browser download with appropriate filename.
  * @param {number} [year] - Optional year filter; if omitted, exports all available years
  * @returns {Promise<void>}
- * @throws {Error} If download fails or network error occurs
+ * @throws {ApiError} If the download fails, e.g. `auth.rate_limited`
  * @example
  * ```typescript
  * await downloadDrawExports(2025);
@@ -42,23 +45,9 @@ export interface ExportType {
  * ```
  */
 export async function downloadDrawExports(year?: number): Promise<void> {
-  const url =
-    year !== undefined
-      ? `${config.apiBaseUrl}${EXPORTS_DRAWS(year)}`
-      : `${config.apiBaseUrl}${EXPORTS_DRAWS_ALL}`
-  const token = getAccessToken()
-
-  const response = await axios.get(url, {
-    responseType: 'blob',
-    headers: token ? { Authorization: `Bearer ${token}` } : undefined,
-  })
-
-  const blob = new Blob([response.data], { type: 'application/zip' })
-  const cd = response.headers['content-disposition']
-  const filename =
-    getFilenameFromContentDisposition(typeof cd === 'string' ? cd : undefined) ??
-    `tombola_${year ?? 'export'}.zip`
-  saveBlob(blob, filename)
+  const url = year !== undefined ? EXPORTS_DRAWS(year) : EXPORTS_DRAWS_ALL
+  const { blob, filename } = await apiService.getBlob(url, NO_TIMEOUT)
+  saveBlob(blob, filename ?? `tombola_${year ?? 'export'}.zip`)
 }
 
 /**
@@ -82,32 +71,18 @@ export async function getExportTypes(year: number, lang: string): Promise<Export
  * @param year - The tombola year
  * @param type - The export type ID (e.g. 'tuerchen', 'shipping')
  * @param lang - The language locale (e.g. 'de', 'en')
+ * @throws {ApiError} If the download fails, e.g. `auth.rate_limited`
  */
 export async function downloadIndividualExport(
   year: number,
   type: string,
   lang: string
 ): Promise<void> {
-  const url = `${config.apiBaseUrl}${EXPORTS_DOWNLOAD(year, type)}?lang=${lang}`
-  const token = getAccessToken()
-
-  const response = await axios.get(url, {
-    responseType: 'blob',
-    headers: token ? { Authorization: `Bearer ${token}` } : undefined,
-  })
-
-  // Determine standard Excel MIME type (or fall back to server content-type)
-  const contentType = response.headers['content-type']
-  const mimeType =
-    typeof contentType === 'string'
-      ? contentType
-      : 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
-  const blob = new Blob([response.data], { type: mimeType })
-  const cd = response.headers['content-disposition']
-  const filename =
-    getFilenameFromContentDisposition(typeof cd === 'string' ? cd : undefined) ??
-    `tombola_${year}_${type}.xlsx`
-  saveBlob(blob, filename)
+  const { blob, filename } = await apiService.getBlob(
+    `${EXPORTS_DOWNLOAD(year, type)}?lang=${lang}`,
+    NO_TIMEOUT
+  )
+  saveBlob(blob, filename ?? `tombola_${year}_${type}.xlsx`)
 }
 
 /**

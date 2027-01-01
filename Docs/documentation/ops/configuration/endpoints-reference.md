@@ -4,7 +4,7 @@ Complete catalog of all REST API endpoints used by AdventskalenderTombola fronte
 
 **Last updated:** 2026-04-19  
 **Total endpoints:** 55  
-**Authentication:** All endpoints except `/api` (health) and `/api/exports/draws/{year}` require JWT token
+**Authentication:** All endpoints except `/api` (health) require JWT token
 
 ---
 
@@ -132,6 +132,11 @@ Complete catalog of all REST API endpoints used by AdventskalenderTombola fronte
 | Endpoint                    | Method | Purpose                      |
 | --------------------------- | ------ | ---------------------------- |
 | `/api/exports/draws/{year}` | GET    | Download draw results as ZIP |
+
+The year exports (`/api/exports/draws/{year}`, `/api/exports/draws/{year}/{type}`,
+`/api/exports/print-shop/{year}` and `/api/exports/print-shop/{year}/qr-zip`) share a budget of 20
+requests per minute per user; above it they answer 429 `auth.rate_limited`. The list of export types
+(`/api/exports/draws/{year}/types`) is not limited.
 
 ---
 

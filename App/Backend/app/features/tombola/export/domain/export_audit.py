@@ -8,7 +8,8 @@ counts only, as the signal for an outflow threshold:
 - ``record_count``: domain records that left the system, comparable across
   types: draw assignments, items or tickets of a sheet, QR codes, or the
   person, account, org-customer, winning-number, draw-assignment, item and
-  push-subscription records of a JSON export. An empty export counts 0.
+  push-subscription records of a JSON export. An empty export counts 0. The
+  ticket list counts the rows of the returned page, not all matching tickets.
 - ``row_count``: raw spreadsheet rows (header, title and total rows
   included; an empty sheet counts 1); None for non-spreadsheet exports.
 - ``year``, ``variant``, ``subject_type``, ``subject_id``: optional context
@@ -29,8 +30,8 @@ as a callable): a logging failure never changes the response.
 Independently of the log line, the export is counted as one person-free
 usage event (organization, year, time) for the Super-Admin metrics page. The
 export type and the exported person are deliberately not stored there. Not
-counted: the QR preview (shown on screen, not exported) and exports by super
-admins and customer accounts, which belong to no organization.
+counted: the ticket list and the QR preview (shown on screen, not exported), and exports by
+super admins and customer accounts, which belong to no organization.
 """
 
 from collections.abc import Callable, Sequence
@@ -59,9 +60,13 @@ EXPORT_PRINT_SHOP = "print_shop"
 EXPORT_PRINT_SHOP_QR_ZIP = "print_shop_qr_zip"
 EXPORT_TICKET_QR = "ticket_qr"
 EXPORT_TICKET_QR_PREVIEW = "ticket_qr_preview"
+EXPORT_TICKET_LIST = "ticket_list"
 EXPORT_PERSON = "person"
 EXPORT_CUSTOMER_ACCOUNT_SELF = "customer_account_self"
 EXPORT_CUSTOMER_ACCOUNT_ADMIN = "customer_account_admin"
+
+# Shown on screen: logged, but no usage event.
+_SCREEN_VIEWS = frozenset({EXPORT_TICKET_LIST, EXPORT_TICKET_QR_PREVIEW})
 
 
 @dataclass(frozen=True)
@@ -142,7 +147,7 @@ def log_export_created(
         lambda: _write(export_type, size(), year, variant, subject_type, subject_id),
         LOG_EVENT_EXPORT_CREATED,
     )
-    if export_type != EXPORT_TICKET_QR_PREVIEW:
+    if export_type not in _SCREEN_VIEWS:
         emit_safely(lambda: _count(year), "usage_event")
 
 
