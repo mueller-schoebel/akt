@@ -101,7 +101,7 @@ class UserPermissionService:
 
         if any(f not in PERMISSION_KEYS for f in features):
             raise ValidationError(
-                "Unknown permission feature(s)",
+                f"Unknown permission feature(s). Allowed: {', '.join(PERMISSION_KEYS)}",
                 error_code="user.invalid_permission_feature",
             )
 

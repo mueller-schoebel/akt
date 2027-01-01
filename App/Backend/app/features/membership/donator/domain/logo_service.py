@@ -128,7 +128,8 @@ class DonatorLogoService:
         ext = filename.rsplit(".", 1)[-1].lower() if "." in filename else ""
         if ext not in ALLOWED_EXTENSIONS:
             raise ValidationError(
-                "Unsupported file extension", error_code="donator.logo_invalid_format"
+                f"Unsupported file extension. Allowed: {', '.join(sorted(ALLOWED_EXTENSIONS))}",
+                error_code="donator.logo_invalid_format",
             )
 
         if ext == "svg":
