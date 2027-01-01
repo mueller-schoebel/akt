@@ -8,6 +8,7 @@ import io
 import json
 import logging
 import os
+import socket
 
 import pytest
 from flask import Flask
@@ -17,7 +18,7 @@ from sqlalchemy.exc import IntegrityError, OperationalError, PendingRollbackErro
 
 from app.core.config.logging import configure_logging
 from app.core.shared.exceptions import AlreadyExistsError, DatabaseError
-from app.core.shared.utils.db_error_log import describe_error, log_text
+from app.core.shared.utils.db_error_log import describe_db_error, log_text
 from app.core.shared.utils.errors import register_api_error_handlers
 
 SUBMITTED = "qzx-submitted@example.com"
@@ -56,6 +57,24 @@ def _insert_too_long(conn):
 
 def _cast_invalid(conn):
     conn.execute(text("SELECT CAST(:value AS integer)"), {"value": SUBMITTED})
+
+
+def _missing_column(conn):
+    conn.execute(text("SELECT missing_column FROM log_probe WHERE email = :email"), {"email": SUBMITTED})
+
+
+def _missing_table(conn):
+    conn.execute(text("SELECT 1 FROM missing_table WHERE email = :email"), {"email": SUBMITTED})
+
+
+def _terminated_by_server(conn):
+    conn.execute(text("SELECT pg_terminate_backend(pg_backend_pid()), :email"), {"email": SUBMITTED})
+
+
+def _dropped_connection(conn):
+    with socket.socket(fileno=os.dup(conn.connection.driver_connection.fileno())) as sock:
+        sock.shutdown(socket.SHUT_RDWR)
+    _insert_duplicate(conn)
 
 
 def _wrapped(conn):
@@ -112,6 +131,10 @@ def _request_log(log_format, action, conn):
         (_insert_null, 500, ["IntegrityError", "sqlstate=23502", "table=log_probe", "column=amount"]),
         (_insert_too_long, 400, ["DataError", "sqlstate=22001"]),
         (_cast_invalid, 400, ["DataError", "sqlstate=22P02"]),
+        (_missing_column, 500, ["sqlstate=42703", 'reason=column "missing_column" does not exist']),
+        (_missing_table, 500, ["sqlstate=42P01", 'reason=relation "missing_table" does not exist']),
+        (_terminated_by_server, 500, ["sqlstate=57P01", "reason=terminating connection"]),
+        (_dropped_connection, 500, ["OperationalError", "sqlalchemy_code=e3q8", "reason="]),
         (
             _wrapped,
             500,
@@ -124,6 +147,8 @@ def _request_log(log_format, action, conn):
 def test_logged_request_names_the_error(connection, log_format, action, status, expected):
     """Type, SQLSTATE, constraint and stack are logged, in every record of the request."""
     response, output = _request_log(log_format, action, connection)
+    if log_format == "json":
+        output = output.replace('\\"', '"')
 
     assert response.status_code == status
     assert SUBMITTED not in output
@@ -210,7 +235,7 @@ def test_session_state_error_is_described_by_its_code():
     """SQLAlchemy errors without a driver error name the documented error code."""
     error = PendingRollbackError(f"rolled back: {SUBMITTED}", code="7s2a")
 
-    assert describe_error(error) == "sqlalchemy.exc.PendingRollbackError sqlalchemy_code=7s2a"
+    assert describe_db_error(error) == "sqlalchemy.exc.PendingRollbackError sqlalchemy_code=7s2a"
 
 
 def test_cyclic_chain_ends():

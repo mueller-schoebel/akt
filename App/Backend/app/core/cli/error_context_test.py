@@ -10,6 +10,7 @@ from sqlalchemy.exc import IntegrityError
 from app.core.cli.commands import create_admin_command, delete_user_command
 from app.core.cli.error_context import describe_error
 from app.core.cli.export_commands import export_draws_command
+from app.core.cli.token_commands import cleanup_tokens_command
 from app.core.shared.exceptions import DatabaseError
 from app.features.membership.auth.domain.user_service import UserService
 
@@ -32,6 +33,30 @@ def test_context_code_and_constraint_are_appended():
     assert describe_error(_delete_failed(), username="anna") == (
         "Failed to delete user (username: anna, error_code: user.delete_failed, constraint: fk_example)"
     )
+
+
+def test_database_error_is_described_by_type_and_constraint():
+    """An unwrapped database error is described like in the log, without the driver text."""
+    assert describe_error(_delete_failed().__cause__, username="anna") == (
+        "sqlalchemy.exc.IntegrityError constraint=fk_example sqlalchemy_code=gkpj (username: anna)"
+    )
+
+
+def test_cleanup_tokens_describes_a_database_error(app, monkeypatch):
+    """A failed token cleanup ends with the description instead of a traceback."""
+
+    def _fail():
+        raise _delete_failed().__cause__
+
+    monkeypatch.setattr("app.core.cli.token_commands.cleanup_expired_tokens", _fail)
+
+    with app.app_context():
+        result = CliRunner().invoke(cleanup_tokens_command, [])
+
+    assert result.exit_code == 1
+    assert isinstance(result.exception, SystemExit)
+    assert "constraint=fk_example" in result.output
+    assert "driver text" not in result.output
 
 
 @pytest.mark.parametrize("args", [["--year", "2031"], []])

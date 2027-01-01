@@ -2,8 +2,10 @@
 
 import click
 from flask.cli import with_appcontext
+from sqlalchemy.exc import SQLAlchemyError
 
 from app.core.shared.utils.cleanup import cleanup_expired_tokens, get_blacklist_stats
+from app.core.shared.utils.db_error_log import log_text
 
 
 @click.command("cleanup-tokens")
@@ -11,7 +13,10 @@ from app.core.shared.utils.cleanup import cleanup_expired_tokens, get_blacklist_
 def cleanup_tokens_command():
     """Clean up expired tokens from the blacklist."""
     click.echo("Starting token cleanup...")
-    count = cleanup_expired_tokens()
+    try:
+        count = cleanup_expired_tokens()
+    except SQLAlchemyError as error:
+        raise click.ClickException(log_text(error)) from error
     click.echo(f"✓ Cleanup complete: {count} token(s) removed")
 
 
