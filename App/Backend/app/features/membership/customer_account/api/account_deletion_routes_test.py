@@ -122,6 +122,30 @@ class TestDeleteOrgData:
         with app.app_context():
             assert db.session.get(CustomerAccount, account_id) is not None
 
+    def test_only_the_deletion_works_while_the_pwa_is_switched_off(
+        self, client, app, test_organization
+    ):
+        """The other endpoints of the org keep answering organization.pwa_disabled."""
+        headers, _ = _register_and_get_headers(client, email="pwaoff@example.com")
+        slug = test_organization["slug"]
+        with app.app_context():
+            db.session.get(Organization, test_organization["id"]).pwa_enabled = False
+            db.session.commit()
+        base = "/api/public/customer-portal"
+
+        response = client.delete(f"{base}/account/account/org-data/{slug}", headers=headers)
+
+        assert response.status_code == 200
+        for path in (
+            f"calendar/{slug}",
+            f"organization/{slug}",
+            f"account/contact/{slug}",
+            f"account/assignments/{slug}",
+        ):
+            blocked = client.get(f"{base}/{path}", headers=headers)
+            assert blocked.status_code == 403, path
+            assert blocked.get_json()["error_code"] == "organization.pwa_disabled"
+
     def test_is_rate_limited(self, client, test_organization):
         """Each call scans every organization's schema: 10 per minute."""
         headers, _ = _register_and_get_headers(client, email="limit84@example.com")

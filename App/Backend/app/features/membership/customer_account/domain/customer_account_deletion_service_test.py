@@ -13,7 +13,7 @@ from app.core.shared.db.org_engine import (
     get_org_session,
 )
 from app.core.shared.db.org_migrations import apply_org_migrations
-from app.core.shared.exceptions import NotFoundError, PermissionError
+from app.core.shared.exceptions import NotFoundError
 from app.core.shared.utils.claim_secret_crypto import hash_claim_secret
 from app.features.membership.customer.domain.customer_deletion import (
     delete_or_anonymize_customer,
@@ -251,27 +251,37 @@ class TestDeleteOrgData:
 
             assert exc_info.value.error_code == "organization.not_found"
 
-    def test_pwa_disabled_org_raises_permission_error(self, app, test_organization):
-        """An org with the PWA feature disabled (HAP-49) blocks this too."""
+    @pytest.mark.parametrize("drawn", [False, True])
+    def test_works_while_the_org_has_its_pwa_switched_off(self, app, test_organization, drawn):
+        """The PWA switch does not stop people from deleting their own data."""
+        org_id = test_organization["id"]
         with app.app_context():
-            from app.features.membership.organization.domain.organization_model import (
-                Organization,
-            )
-
-            org = db.session.get(Organization, test_organization["id"])
-            org.pwa_enabled = False
-            db.session.commit()
-
             account = CustomerAccountService.register(
                 email="pwadisabled@example.com", password="SecurePass123!"
             )
+            account_id = account.id
+            customer_id = _link_customer(org_id, test_organization["slug"], account_id)
+            if drawn:
+                _seed_won_prize(org_id, customer_id)
+            db.session.get(Organization, org_id).pwa_enabled = False
+            db.session.commit()
 
-            with pytest.raises(PermissionError) as exc_info:
-                CustomerAccountDeletionService.delete_org_data(
-                    account.id, test_organization["slug"]
-                )
+            result = CustomerAccountDeletionService.delete_org_data(
+                account_id, test_organization["slug"]
+            )
 
-            assert exc_info.value.error_code == "organization.pwa_disabled"
+            assert result == {
+                "deleted": not drawn,
+                "anonymized": drawn,
+                "account_deleted": True,
+            }
+            with _org_session(org_id) as session:
+                customer = session.get(Customer, customer_id)
+                if drawn:
+                    assert customer.last_name != "Muster"
+                    assert customer.portal_account_id is None
+                else:
+                    assert customer is None
 
 
 DRAWN, OPEN = 2024, 2025
