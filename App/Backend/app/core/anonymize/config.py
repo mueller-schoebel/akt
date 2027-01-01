@@ -88,6 +88,8 @@ APP_SETTINGS_ALLOWLIST = frozenset(
     {
         "demo_feature_enabled",
         "demo_org_lifetime_minutes",
+        "job_last_success_purge_expired_usage_events",
+        "job_last_success_purge_stale_pii",
         "org_retention_days",
         "retention_default_customer_months",
         "retention_default_donor_months",

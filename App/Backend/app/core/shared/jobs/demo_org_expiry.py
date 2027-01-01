@@ -23,10 +23,8 @@ from datetime import UTC, datetime, timedelta
 
 from flask import Flask
 
+from app.core.shared.jobs.org_hard_delete import hard_delete_each
 from app.features.membership.organization.domain.app_setting_model import AppSetting
-from app.features.membership.organization.domain.organization_deletion_service import (
-    OrganizationDeletionService,
-)
 from app.features.membership.organization.domain.organization_model import (
     Organization,
 )
@@ -41,7 +39,8 @@ def run_expire_demo_org(app: Flask) -> None:
     a manually soft-deleted demo org (Super-Admin deletion, AT-151's
     existing lifecycle) is invisible to this query and handled entirely
     by the existing 30-day org_retention job instead; the two paths never
-    race against each other.
+    race against each other. A failing organization is logged and retried on
+    the next run.
 
     Args:
         app: The Flask application (needed for an app context — this runs
@@ -57,5 +56,4 @@ def run_expire_demo_org(app: Flask) -> None:
             Organization.deleted_at.is_(None),
             Organization.created_at < cutoff,
         ).all()
-        for organization in expired:
-            OrganizationDeletionService.hard_delete_organization(organization.id)
+        hard_delete_each(expired)

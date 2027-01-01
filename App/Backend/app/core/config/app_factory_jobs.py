@@ -1,9 +1,15 @@
 """Background-job registration, split out of app_factory_helpers.py to keep it under 200 lines."""
 
 import os
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 
 from flask import Flask
+
+DAILY_JOB_IDS = ("purge_expired_usage_events", "purge_stale_pii")
+
+# CLI commands (``flask db upgrade`` and others) build the app and start the
+# scheduler too; the delay keeps the daily jobs out of these short processes.
+DAILY_JOB_START_DELAY = timedelta(minutes=5)
 
 
 def register_background_jobs(app: Flask, config_name: str | None) -> None:
@@ -13,7 +19,9 @@ def register_background_jobs(app: Flask, config_name: str | None) -> None:
     their 30-day retention window, demo-org 24h expiry, the HAP-28
     push-notification trigger, the DSGVO-17-01 PII retention purge,
     the DSGVO-17-02 stale export-file purge, and the deletion of files with
-    full client IPs. Guarded against:
+    full client IPs. The jobs in ``DAILY_JOB_IDS`` are checked every hour and run
+    when their last success is a day old (see ``run_daily_job``).
+    Guarded against:
     - test config: pytest constructs the app many times per session; a
       real background thread per app-construction would leak threads and
       could race against test schema drops.
@@ -41,6 +49,7 @@ def register_background_jobs(app: Flask, config_name: str | None) -> None:
         log_effective_push_hosts()  # #993: which push hosts the sender may POST to
 
     from app.core.shared.jobs.client_ip_log_retention import run_purge_client_ip_logs
+    from app.core.shared.jobs.daily_job import run_daily_job
     from app.core.shared.jobs.demo_org_expiry import run_expire_demo_org
     from app.core.shared.jobs.export_cleanup import run_purge_stale_export_files
     from app.core.shared.jobs.notification_trigger import (
@@ -55,12 +64,16 @@ def register_background_jobs(app: Flask, config_name: str | None) -> None:
     )
 
     scheduler = BackgroundScheduler()
-    scheduler.add_job(
-        lambda: UsageEventService.purge_expired(app),
-        "interval",
-        hours=24,
-        id="purge_expired_usage_events",
-    )
+    daily_jobs = (UsageEventService.purge_expired, run_purge_stale_pii)
+    for job_id, job in zip(DAILY_JOB_IDS, daily_jobs, strict=True):
+        scheduler.add_job(
+            lambda job_id=job_id, job=job: run_daily_job(app, job_id, job),
+            "interval",
+            hours=1,
+            next_run_time=datetime.now(UTC) + DAILY_JOB_START_DELAY,
+            misfire_grace_time=None,  # a late check still runs
+            id=job_id,
+        )
     scheduler.add_job(
         lambda: run_hard_delete_expired_organizations(app),
         "interval",
@@ -78,12 +91,6 @@ def register_background_jobs(app: Flask, config_name: str | None) -> None:
         "interval",
         minutes=1,
         id="check_and_send_notifications",
-    )
-    scheduler.add_job(
-        lambda: run_purge_stale_pii(app),
-        "interval",
-        hours=24,
-        id="purge_stale_pii",
     )
     scheduler.add_job(
         lambda: run_purge_stale_export_files(app),

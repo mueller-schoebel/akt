@@ -11,6 +11,7 @@ Global Constraints).
 
 from flask import Flask
 
+from app.core.shared.jobs.org_hard_delete import hard_delete_each
 from app.features.membership.organization.domain.organization_deletion_service import (
     OrganizationDeletionService,
 )
@@ -19,10 +20,11 @@ from app.features.membership.organization.domain.organization_deletion_service i
 def run_hard_delete_expired_organizations(app: Flask) -> None:
     """Hard-delete every organization whose 30-day retention window has elapsed.
 
+    A failing organization is logged and retried on the next run.
+
     Args:
         app: The Flask application (needed for an app context — this runs
             outside any request).
     """
     with app.app_context():
-        for organization in OrganizationDeletionService.find_organizations_pending_hard_delete():
-            OrganizationDeletionService.hard_delete_organization(organization.id)
+        hard_delete_each(OrganizationDeletionService.find_organizations_pending_hard_delete())
