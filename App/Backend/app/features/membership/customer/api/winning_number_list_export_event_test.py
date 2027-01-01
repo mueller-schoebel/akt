@@ -60,6 +60,29 @@ def test_list_emits_one_event_with_the_rows_of_the_page(
 
 
 @pytest.mark.grant_permissions("customers")
+@pytest.mark.parametrize(
+    ("query", "expected"),
+    [
+        ("", (1, 50, False, False)),
+        ("&page=2&per_page=2", (2, 2, False, False)),
+        ("&status=all&search=%20", (1, 50, False, False)),
+        ("&status=unassigned", (1, 50, False, True)),
+        ("&search=needle-4711", (1, 50, True, False)),
+    ],
+)
+def test_list_event_tells_the_page_and_which_filters_were_set(
+    client, auth_headers, claim_secrets, caplog, query, expected
+):
+    with caplog.at_level("INFO"):
+        response = client.get(URL + query, headers=auth_headers)
+
+    assert response.status_code == 200
+    [record] = _events(caplog)
+    assert (record.page, record.per_page, record.has_search, record.has_status_filter) == expected
+    assert "needle" not in str(record.__dict__)
+
+
+@pytest.mark.grant_permissions("customers")
 def test_list_is_not_counted_as_a_usage_event(client, auth_headers, claim_secrets):
     """Opening or paging the list on screen must not raise the export count of the metrics page."""
     assert client.get(URL, headers=auth_headers).status_code == 200

@@ -18,7 +18,7 @@ import {
 
 const config = getEnvConfig()
 
-/** Building the sheets can take longer than the default API timeout. */
+/** Building the files can take longer than the default API timeout. */
 const NO_TIMEOUT = { timeout: 0 }
 
 /**
@@ -91,7 +91,7 @@ export async function downloadIndividualExport(
  * @throws {ApiError} E.g. `export.public_base_url_not_configured`
  */
 export async function downloadPrintShopExport(year: number): Promise<void> {
-  const { blob, filename } = await apiService.getBlob(EXPORTS_PRINT_SHOP(year))
+  const { blob, filename } = await apiService.getBlob(EXPORTS_PRINT_SHOP(year), NO_TIMEOUT)
   saveBlob(blob, filename ?? `tombola_${year}_druckerei.xlsx`)
 }
 
@@ -101,7 +101,10 @@ export async function downloadPrintShopExport(year: number): Promise<void> {
  * @throws {ApiError} E.g. `export.no_winning_numbers`
  */
 export async function downloadPrintShopQrZip(year: number): Promise<void> {
-  const { blob, filename } = await apiService.getBlob(`${EXPORTS_PRINT_SHOP(year)}/qr-zip`)
+  const { blob, filename } = await apiService.getBlob(
+    `${EXPORTS_PRINT_SHOP(year)}/qr-zip`,
+    NO_TIMEOUT
+  )
   saveBlob(blob, filename ?? `tombola_${year}_qr_codes.zip`)
 }
 

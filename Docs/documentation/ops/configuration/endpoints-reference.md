@@ -4,7 +4,10 @@ Complete catalog of all REST API endpoints used by AdventskalenderTombola fronte
 
 **Last updated:** 2026-04-19  
 **Total endpoints:** 55  
-**Authentication:** All endpoints except `/api` (health) require JWT token
+**Authentication:** Endpoints require a JWT access token unless they are public or use another credential.
+Public: the health checks, `/api/auth/login` and `/register`, `/api/demo/status` and `/start`, and parts of
+`/api/public/customer-portal`. Refresh and logout accept the refresh cookie. The full list of `/api` routes that answer
+without credentials is pinned in [`unauthenticated_api_audit_test.py`](../../../../App/Backend/app/core/shared/utils/unauthenticated_api_audit_test.py).
 
 ---
 
@@ -135,7 +138,9 @@ Complete catalog of all REST API endpoints used by AdventskalenderTombola fronte
 
 The year exports (`/api/exports/draws/{year}`, `/api/exports/draws/{year}/{type}`,
 `/api/exports/print-shop/{year}` and `/api/exports/print-shop/{year}/qr-zip`) share a budget of 20
-requests per minute per user; above it they answer 429 `auth.rate_limited`. The list of export types
+requests per minute per user and worker process; above it they answer 429 `auth.rate_limited`. Each
+worker counts on its own, so with the default of 2 workers (`GUNICORN_WORKERS`) a user can reach up
+to 40 requests per minute. The list of export types
 (`/api/exports/draws/{year}/types`) is not limited.
 
 ---
