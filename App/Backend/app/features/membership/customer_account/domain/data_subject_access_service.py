@@ -11,11 +11,17 @@ from app.features.membership.customer_account.domain.models import (
     CustomerAccount,
     CustomerAccountOrgLink,
 )
-from app.features.membership.customer_account.domain.push_subscription_model import (
-    PushSubscription,
-)
 from app.features.membership.organization.domain.organization_model import (
     Organization,
+)
+from app.features.tombola.export.domain.person_export_schema import (
+    CUSTOMER,
+    CUSTOMER_ACCOUNT,
+)
+from app.features.tombola.export.domain.person_export_serializers import (
+    serialize_customer_prizes,
+    serialize_push_subscriptions,
+    serialize_row,
 )
 
 
@@ -23,10 +29,10 @@ class DataSubjectAccessService:
     """Assembles a self-contained JSON export of one CustomerAccount's data.
 
     Covers every org this account has ever claimed a prize in (contact
-    details + winning numbers, via `CustomerAccountOrgLink`) and every
-    captured push subscription — the same three data sources
-    `CustomerAccountDeletionService` touches when deleting this account,
-    just read instead of erased.
+    details, winning numbers and draw assignments, via
+    `CustomerAccountOrgLink`) and every captured push subscription. Which
+    columns are exported is decided in `person_export_schema.py`, shared
+    with the per-person export of the organizer app.
     """
 
     @staticmethod
@@ -38,8 +44,9 @@ class DataSubjectAccessService:
 
         Returns:
             A dict with `account`, `organizations` (one entry per linked
-            org, each with that org's `customer` contact/winning-number
-            data), and `push_subscriptions`.
+            org, each with that org's `customer` record including its
+            `winning_numbers` and `draw_assignments`), and
+            `push_subscriptions`.
 
         Raises:
             NotFoundError: If no CustomerAccount with this id exists
@@ -100,7 +107,10 @@ class DataSubjectAccessService:
                     {
                         "organization_name": organization.name,
                         "organization_slug": organization.slug,
-                        "customer": customer.to_dict(include_winning_numbers=True)
+                        "customer": {
+                            **serialize_row(CUSTOMER, customer),
+                            **serialize_customer_prizes(session, customer.id),
+                        }
                         if customer
                         else None,
                     }
@@ -109,20 +119,9 @@ class DataSubjectAccessService:
             finally:
                 session.close()
 
-        push_subscriptions = PushSubscription.query.filter_by(
-            customer_account_id=customer_account_id
-        ).all()
-
         data = {
-            "account": account.to_dict(),
+            "account": serialize_row(CUSTOMER_ACCOUNT, account),
             "organizations": organizations_data,
-            "push_subscriptions": [
-                {
-                    "endpoint": subscription.endpoint,
-                    "created_at": subscription.created_at.isoformat(),
-                    "consent_timestamp": subscription.consent_timestamp.isoformat(),
-                }
-                for subscription in push_subscriptions
-            ],
+            "push_subscriptions": serialize_push_subscriptions(account.id),
         }
         return data, organization_ids
