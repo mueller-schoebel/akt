@@ -199,3 +199,18 @@ def test_matches_the_per_person_export(export, app, account, admin_auth_headers)
     assert {**data["account"], "push_subscriptions": data["push_subscriptions"]} == person[
         "portal_account"
     ]
+
+
+def test_timestamps_carry_the_utc_offset_and_dates_do_not(export):
+    data = export.get_json()
+    customer = data["organizations"][0]["customer"]
+    [subscription] = data["push_subscriptions"]
+
+    for timestamp in (
+        data["account"]["created_at"],
+        customer["updated_at"],
+        customer["winning_numbers"][0]["created_at"],
+        subscription["consent_timestamp"],
+    ):
+        assert timestamp.endswith("+00:00")
+    assert [a["draw_date"] for a in customer["draw_assignments"]] == ["2026-12-01", "2026-12-02"]

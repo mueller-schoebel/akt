@@ -24,9 +24,11 @@ Manual process for answering a request from a customer or donor for a copy of th
 
 - **Customer**: master data (name, email, phone, address, notes, preferred delivery method, timestamps), a pending self-service contact change, all winning numbers (every year), all draw assignments for those numbers (item name, draw date, status, delivery method, notes, address snapshot, pending change request), and facts about a linked PWA login (email, name, notification settings, push consent timestamps and device description).
 - **Donor**: master data (name, address, phone, email, website, notes, timestamps), whether a logo is stored, and every donated item with year, quantity, value, raffle days and notes.
-- **Customer PWA account** (`export-me` and the Super-Admin export): the login (email, name, notification settings, timestamps), the push subscriptions (device description, consent timestamps), and for every organization the account is linked to the same customer data as above: master data, winning numbers and draw assignments. Both exports take their columns from the same schema. It is returned as a JSON response without the envelope of the customer export.
+- **Customer PWA account** (`export-me` and the Super-Admin export): the login (email, name, notification settings, timestamps), the push subscriptions (device description, consent timestamps), and for every organization that has a customer record for the account the same customer data as above: master data, winning numbers and draw assignments. Both exports take their columns from the same schema. It is returned as a JSON response without the envelope of the customer export.
 
 Draw assignments of a draw that was later repeated are included and marked with `superseded: true`; only assignments with `superseded: false` are valid.
+
+Timestamps are in UTC and carry their offset.
 
 The authoritative list of personal columns is the [PII inventory](pii-inventory/README.md). The export schema for all exports lives in `person_export_schema.py`; a test fails when a column of an exported table is neither exported nor explicitly excluded, so a new column forces a decision.
 
@@ -36,7 +38,7 @@ The authoritative list of personal columns is the [PII inventory](pii-inventory/
 - A donor's uploaded logo file (only the fact that one exists). Hand it over separately on request.
 - Data in database backups, server logs and the audit log. These are covered by the retention periods in the backup and operations documentation and are not searched per person.
 - Data of other people that merely appears in free-text notes (read the notes before sending). The self-service account export returns the notes on the customer and on the draw assignments as stored, without this check.
-- Data held by other organizations on the platform; the customer and donor exports only cover the organization of the logged-in user. The account export covers every organization linked to the account.
+- Data held by other organizations on the platform; the customer and donor exports only cover the organization of the logged-in user. The account export covers every organization that has a customer record for the account. If one of them cannot be read, the export fails with a conflict (409) instead of leaving it out; repeat it later.
 
 ## Limits and logging
 

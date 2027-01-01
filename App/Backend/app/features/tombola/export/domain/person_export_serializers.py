@@ -4,19 +4,19 @@ Both exports build their records here, from the column decisions in
 `person_export_schema.py`, so that they hold the same data.
 """
 
-from datetime import date, datetime
+from datetime import UTC, date, datetime
 from decimal import Decimal
 from typing import Any
 from uuid import UUID
 
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, joinedload
 
 from app.features.membership.customer.domain.models import WinningNumber
 from app.features.membership.customer_account.domain.push_subscription_model import (
     PushSubscription,
 )
 from app.features.tombola.draw.domain.draw_assignment_model import DrawAssignment
-from app.features.tombola.draw.domain.draw_supersession import is_current_draw
+from app.features.tombola.draw.domain.draw_supersession import current_draw_ids
 from app.features.tombola.export.domain.person_export_schema import (
     DRAW_ASSIGNMENT,
     PUSH_SUBSCRIPTION,
@@ -26,7 +26,12 @@ from app.features.tombola.export.domain.person_export_schema import (
 
 
 def _value(raw: Any) -> Any:
-    """Convert a column value into its JSON representation."""
+    """Convert a column value into its JSON representation.
+
+    Timestamps are stored in UTC without an offset; the offset is added here.
+    """
+    if isinstance(raw, datetime) and raw.tzinfo is None:
+        raw = raw.replace(tzinfo=UTC)
     if isinstance(raw, datetime | date):
         return raw.isoformat()
     if isinstance(raw, Decimal):
@@ -82,10 +87,12 @@ def serialize_customer_prizes(session: Session, customer_id: int) -> dict[str, A
         .order_by(WinningNumber.year, WinningNumber.number)
         .all()
     )
+    current_draws = set(session.scalars(current_draw_ids()))
     assignments: list[dict[str, Any]] = []
     for wn in numbers:
         rows = (
             session.query(DrawAssignment)
+            .options(joinedload(DrawAssignment.item))
             .filter(
                 DrawAssignment.winning_number == wn.number,
                 DrawAssignment.draw_date >= date(wn.year, 1, 1),
@@ -98,7 +105,7 @@ def serialize_customer_prizes(session: Session, customer_id: int) -> dict[str, A
             entry = serialize_row(DRAW_ASSIGNMENT, row)
             entry["item_name"] = row.item.name if row.item else None
             # Kept for completeness, but recognizable as no longer valid.
-            entry["superseded"] = not is_current_draw(session, row.draw_result_id)
+            entry["superseded"] = row.draw_result_id not in current_draws
             assignments.append(entry)
     return {
         "winning_numbers": [serialize_row(WINNING_NUMBER, wn) for wn in numbers],

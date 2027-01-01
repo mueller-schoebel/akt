@@ -1,6 +1,7 @@
 import { describe, it, expect, vi } from 'vitest'
 import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
+import i18n from '@shared/i18n/i18n'
 import { NotesCell } from './NotesCell'
 
 describe('NotesCell', () => {
@@ -41,6 +42,18 @@ describe('NotesCell', () => {
     // Find buttons by their text content
     expect(screen.getByRole('button', { name: /Speichern/i })).toBeInTheDocument()
     expect(screen.getByRole('button', { name: /Abbrechen/i })).toBeInTheDocument()
+  })
+
+  it('explains in edit mode that the winner receives the notes', async () => {
+    const user = userEvent.setup()
+
+    render(<NotesCell value="Test note" onSave={vi.fn()} isLoading={false} />)
+
+    const description = i18n.t('help.draw.notes', { ns: 'shared' })
+    expect(screen.queryByRole('button', { description })).not.toBeInTheDocument()
+    await user.click(screen.getByText('Test note'))
+
+    expect(screen.getByRole('button', { description })).toBeInTheDocument()
   })
 
   it('saves changes when save button is clicked', async () => {

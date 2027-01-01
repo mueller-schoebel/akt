@@ -267,6 +267,7 @@
       "invalid_credentials": "Email address or password is incorrect.",
       "not_found": "Customer account not found.",
       "password_too_weak": "The password must be at least 8 characters long and contain uppercase and lowercase letters, a number and a special character.",
+      "export_incomplete": "The data export could not be created because not all organizations could be checked. Please try again later.",
       "release_pending": "The deletion is not finished yet because the customer's portal account could not be released. Please repeat the deletion later."
     },
     "delivery_method": {
@@ -1337,7 +1338,7 @@
       "dataOrigin": "Who created the customer: the organizer in this admin area, or the customer in the app. Later changes do not alter this. \"Unknown\": the record is older than this marker.",
       "winningNumbers": "This customer's ticket numbers in the selected year. Click a number to remove it (with confirmation); \"Add\" assigns another number. \"Claimed after the draw\": the customer claimed the ticket in the app when the year already had a draw.",
       "winningNumberYear": "Year the ticket number applies to. Each number can belong to only one customer per year.",
-      "notes": "Visible internally only. Do not enter sensitive personal data – notes are part of this person's data export."
+      "notes": "The customer receives these notes with their data export, including when they request it themselves. Do not enter sensitive personal data or information about other people."
     },
     "donators": {
       "logo": "PNG, JPG or SVG. The logo appears in lists and reports. Uploading is only possible while the virus scanner is available.",
@@ -1350,6 +1351,7 @@
     "draw": {
       "acceptChange": "Accept the winner's change request: the shipping method or address of this assignment is overwritten.",
       "pendingFilter": "Shows only assignments for which winners requested a change of shipping method or address that has not been accepted or rejected yet.",
+      "notes": "The winner receives these notes with their data export, including when they request it themselves. Do not enter sensitive personal data or information about other people.",
       "reexecute": "Drawing again discards all previous assignments of this year, including status, shipping method and notes. This cannot be undone.",
       "rejectChange": "Reject the winner's change request. The assignment stays unchanged.",
       "statAssignedItems": "Number of individual prizes drawn: a prize with several units counts once per unit.",

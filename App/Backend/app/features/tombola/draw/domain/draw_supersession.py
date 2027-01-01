@@ -4,7 +4,9 @@ A forced re-draw keeps the earlier ``DrawResult`` rows and their assignments
 as history and marks them with ``superseded_at``. Everything that shows,
 announces or exports prizes must read the current draw only, through the
 helpers here. History views, year locks and privacy clean-ups deliberately
-cover every draw and do not use them.
+cover every draw and do not use them. Data subject access exports (Art. 15/20
+GDPR) cover every draw too, and use ``current_draw_ids`` only to mark the
+superseded assignments.
 """
 
 from datetime import UTC, datetime
