@@ -93,20 +93,23 @@ class RetentionService:
             One result per successfully processed organization.
         """
         results = []
-        organizations = Organization.query.filter(
+        # Ids, not objects: every commit or rollback below expires loaded objects, and
+        # reading one again fails if its organization was deleted in the meantime.
+        organizations = db.session.query(Organization.id).filter(
             Organization.deleted_at.is_(None), Organization.is_demo.is_(False)
-        ).all()
-        for organization in organizations:
+        )
+        for organization_id in [row[0] for row in organizations]:
             try:
                 results.append(
-                    RetentionService.run_for_org(organization.id, execute, today)
+                    RetentionService.run_for_org(organization_id, execute, today)
                 )
             except Exception:
+                db.session.rollback()  # a failed transaction would fail every later organization
                 if failed is not None:
-                    failed.append(organization.id)
+                    failed.append(organization_id)
                 audit_logger.exception(
                     "retention failed for one org",
-                    extra={"organization_id": str(organization.id)},
+                    extra={"organization_id": str(organization_id)},
                 )
         return results
 

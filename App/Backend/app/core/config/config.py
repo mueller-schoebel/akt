@@ -17,6 +17,7 @@ from app.core.config.demo_settings import DemoSettings
 from app.core.config.error_response_settings import ErrorResponseSettings
 from app.core.config.local_secret_defaults import LocalSecretDefaults
 from app.core.config.request_limit_settings import RequestLimitSettings
+from app.core.config.retention_settings import RetentionSettings
 
 # Load .env from Backend directory
 backend_dir = Path(__file__).resolve().parent.parent.parent.parent
@@ -24,7 +25,7 @@ dotenv_path = backend_dir / ".env"
 load_dotenv(dotenv_path=dotenv_path)
 
 
-class Config(settings_mixins.AuthSessionSettings, settings_mixins.AuditBrokerSettings, DemoSettings, RequestLimitSettings, ErrorResponseSettings, DbLockSettings):
+class Config(settings_mixins.AuthSessionSettings, settings_mixins.AuditBrokerSettings, DemoSettings, RequestLimitSettings, ErrorResponseSettings, DbLockSettings, RetentionSettings):
     """Base configuration."""
 
     # Secrets have no fallback here: production inherits this class (see LocalSecretDefaults).

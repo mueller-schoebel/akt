@@ -32,13 +32,10 @@ def apply_retention_command(execute, dry_run):
     if no other organization refers to it). A dry run prints the same
     counts as "would be" numbers. Soft-deleted and demo
     organizations are skipped.
-    Not scheduled automatically (a deployment decision). Example cron entry,
-    daily at 03:30, after a dry run has been reviewed::
 
-        30 3 * * * cd /srv/tombola/App/Backend && flask apply-retention --execute
-
-    Or a systemd timer (OnCalendar=daily) whose service runs the same
-    ``flask apply-retention --execute`` command.
+    The backend does the same about once a day (job ``apply_retention``), as a
+    dry run unless ``RETENTION_EXECUTE=true`` is set. This command does not read
+    that variable; only its own ``--execute`` flag counts here.
     """
     if execute and dry_run:
         raise click.UsageError("--execute and --dry-run are mutually exclusive.")
