@@ -71,7 +71,7 @@ def test_failure_while_counting_or_building_is_swallowed(app, caplog):
 
 
 def test_person_and_account_counts_use_the_same_record_kinds():
-    """Person record, its winning numbers and push subscriptions count alike in both JSON exports."""
+    """Person record, its winning numbers, assignments and push subscriptions count alike in both JSON exports."""
     person = {
         "customer": {"first_name": "x"},
         "winning_numbers": [{}, {}],
@@ -80,9 +80,12 @@ def test_person_and_account_counts_use_the_same_record_kinds():
     }
     account = {
         "account": {},
-        "organizations": [{"customer": {"winning_numbers": [{}, {}]}}, {"customer": None}],
+        "organizations": [
+            {"customer": {"winning_numbers": [{}, {}], "draw_assignments": [{}]}},
+            {"customer": None},
+        ],
         "push_subscriptions": [{}],
     }
     assert export_audit.count_person_records(person) == 1 + 2 + 1 + 1 + 1
-    assert export_audit.count_account_records(account) == 1 + 1 + 1 + 2
+    assert export_audit.count_account_records(account) == 1 + 1 + 1 + 2 + 1
     assert export_audit.count_person_records({"donor": {}, "items": []}) == 1

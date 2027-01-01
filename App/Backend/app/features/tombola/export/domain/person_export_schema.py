@@ -22,7 +22,8 @@ from app.features.membership.donator.domain.models import Donator
 from app.features.tombola.draw.domain.draw_assignment_model import DrawAssignment
 from app.features.tombola.item.domain.item_model import Item
 
-EXPORT_SCHEMA_VERSION = 1
+# 2: timestamps carry their UTC offset.
+EXPORT_SCHEMA_VERSION = 2
 
 
 @dataclass(frozen=True)

@@ -6,6 +6,7 @@
 import { useState } from 'react'
 import { Button, Input, Space } from 'antd'
 import { useTranslation } from 'react-i18next'
+import { HelpTooltip } from '@components/HelpTooltip'
 import { styles } from './NotesCell.styles'
 
 const { TextArea } = Input
@@ -74,6 +75,7 @@ export function NotesCell({ value, onSave, isLoading }: NotesCellProps) {
           <Button size="small" onClick={handleCancel} disabled={isLoading}>
             {t('draw.results.notes_cancel')}
           </Button>
+          <HelpTooltip helpKey="help.draw.notes" />
         </Space>
       </Space>
     )

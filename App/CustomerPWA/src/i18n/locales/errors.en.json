@@ -1,6 +1,7 @@
 {
   "errors": {
     "auth": {
+      "rate_limited": "Too many requests. Please wait a minute and try again.",
       "token_expired": "Your session has expired. Please log in again.",
       "token_invalid": "Your session is invalid. Please log in again.",
       "token_missing": "You're not logged in. Please log in.",
@@ -21,6 +22,7 @@
     "customer_account": {
       "busy": "Your account is being changed elsewhere right now. Please try again in a moment.",
       "deletion_pending": "Your account could not be deleted yet because not all events could be checked. Please try again later.",
+      "export_incomplete": "Your data export could not be created because not all events could be checked. Please try again later.",
       "release_pending": "Your data in this event has been deleted or anonymized, but your account could not be fully checked yet. Please repeat the deletion later.",
       "email_exists": "This email address is already registered.",
       "invalid_credentials": "Email address or password is incorrect.",

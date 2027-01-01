@@ -105,13 +105,14 @@ def count_account_records(data: dict[str, Any]) -> int:
 
     Returns:
         int: The account, its push subscriptions, and per organization the
-            customer record with its winning numbers.
+            customer record with its winning numbers and draw assignments.
     """
     count = 1 + len(data["push_subscriptions"])
     for entry in data["organizations"]:
         customer = entry["customer"]
         if customer:
             count += 1 + len(customer.get("winning_numbers") or [])
+            count += len(customer.get("draw_assignments") or [])
     return count
 
 

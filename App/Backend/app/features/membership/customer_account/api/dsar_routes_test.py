@@ -67,7 +67,11 @@ class TestExportMe:
         assert data["organizations"][0]["customer"]["first_name"] == "Erika"
         assert len(data["organizations"][0]["customer"]["winning_numbers"]) == 1
         assert len(data["push_subscriptions"]) == 1
-        assert data["push_subscriptions"][0]["endpoint"] == "https://fcm.googleapis.com/fcm/send/dsar"
+        assert set(data["push_subscriptions"][0]) == {
+            "user_agent",
+            "created_at",
+            "consent_timestamp",
+        }
 
     def test_unauthenticated_gets_401(self, client):
         """No Authorization header at all gets 401."""

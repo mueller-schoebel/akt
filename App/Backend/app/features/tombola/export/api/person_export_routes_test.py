@@ -148,7 +148,7 @@ def test_customer_export_contains_all_personal_data(client, admin_auth_headers, 
     assert response.status_code == 200
     data = json.loads(response.data)
     assert data["export"]["subject_type"] == "customer"
-    assert data["export"]["schema_version"] == 1
+    assert data["export"]["schema_version"] == 2
     assert data["customer"]["email"] == "erika@example.com"
     assert data["customer"]["notes"] == "Lieblingskundin"
     assert data["customer"]["pending_contact_change"]["street"] == "Neustr. 2"
