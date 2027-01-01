@@ -2,10 +2,6 @@
 
 from typing import Any
 
-from app.core.shared.utils.sanitization import (
-    sanitize_html as sanitize_html,  # noqa: F401
-)
-
 # Re-export sanitization utilities to maintain backward compatibility
 from app.core.shared.utils.sanitization import (
     sanitize_string as sanitize_string,  # noqa: F401
