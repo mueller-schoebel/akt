@@ -782,12 +782,17 @@ jobs:
         run: |
           # pip-audit exits with code 1 on findings.
           # No --ignore-vuln without expiry date and ticket (AT-249): document each new
-          # exception as `--ignore-vuln CVE-… # expires YYYY-MM-DD, AT-xxx`
-          # and add it to Docs/…/ci-gates.md.
+          # exception as `--ignore-vuln CVE-… # expires YYYY-MM-DD, <ticket>` on its own
+          # line of the array (a comment after a `\` continuation breaks the command)
+          # and add it to workflow-orchestration.md and security-scanning.md (Docs/documentation/ops).
           # Pillow CVE-2026-137940: no fix available, not reachable (ImageMath unused).
-          # Same exception in security-scans.yml (backend-audit).
-          pip-audit -r requirements.txt -f json -o pip-audit-report.json \
+          # bleach GHSA-g75f-g53v-794x: no fix available, not reachable (only bleach.clean() is used, never linkify).
+          # Same exceptions in security-scans.yml (backend-audit).
+          ignores=(
             --ignore-vuln CVE-2026-137940 # expires 2027-01-31, Ticket #1162
+            --ignore-vuln GHSA-g75f-g53v-794x # expires 2027-01-31, Refs mueller-schoebel/akt-audits#127
+          )
+          pip-audit -r requirements.txt -f json -o pip-audit-report.json "${ignores[@]}"
         continue-on-error: false
 
       - name: Upload pip-audit report
