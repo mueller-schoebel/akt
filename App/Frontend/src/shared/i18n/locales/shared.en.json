@@ -1277,8 +1277,7 @@
       "load_error": "Default retention could not be loaded",
       "preview_error": "Could not check the effect – the default retention was not changed",
       "confirm_title": "Shorten the default retention?",
-      "confirm_body": "With the new values, {{customers}} customers and {{donors}} donors in {{organizations}} organizations without their own period are due now. Another {{spared}} customers are waiting because of open prizes.",
-      "confirm_note": "If anonymization is switched on, the next daily run anonymizes the people who are due without asking again. This cannot be undone.",
+      "confirm_body": "With the new values, {{customers}} customers and {{donors}} donors in {{organizations}} organizations without their own period are due at the next daily run. Another {{spared}} customers are waiting because of open prizes.",
       "confirm_unchecked": "{{organizations}} organizations could not be checked and are missing from these numbers.",
       "confirm_ok": "Shorten period"
     }
@@ -1322,8 +1321,11 @@
       "load_error": "Retention periods could not be loaded",
       "preview_error": "Could not check the effect – the retention periods were not changed",
       "confirm_title": "Shorten the retention period?",
-      "confirm_body": "With the new periods, {{customers}} customers and {{donors}} donors are due now. Another {{spared}} customers are waiting because of open prizes.",
-      "confirm_note": "If the operator has switched anonymization on, the next daily run anonymizes the people who are due without asking again. This cannot be undone.",
+      "confirm_body": "With the new periods, {{customers}} customers and {{donors}} donors are due at the next daily run. Another {{spared}} customers are waiting because of open prizes.",
+      "confirm_note": "If anonymization is switched on, that run anonymizes the people who are due without asking again. It also removes their links to customer accounts of the app, customer accounts that are no longer needed, and the logos of the donors. This cannot be undone.",
+      "confirm_from": "{{group}}: {{old}} → {{new}} months",
+      "confirm_from_never": "{{group}}: unlimited → {{new}} months",
+      "confirm_additional": "This change newly adds {{customers}} customers and {{donors}} donors.",
       "confirm_ok": "Shorten period",
       "preview": "Would currently affect {{customers}} customers and {{donors}} donors.",
       "preview_note": "Preview based on the saved values; no data is changed. A further {{spared}} customers are waiting because of open prizes."

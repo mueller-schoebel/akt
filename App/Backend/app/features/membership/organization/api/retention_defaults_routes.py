@@ -86,10 +86,7 @@ class RetentionDefaultsPreview(Resource):
             validate_months(request.args.get("donor_retention_months", type=int), "donor"),
         )
         return {
-            "shortened": preview.shortened,
+            **preview.to_dict(),
             "affected_organizations": preview.organizations,
-            "affected_customers": preview.customers,
-            "affected_donors": preview.donators,
-            "spared_customers_open_prize": preview.customers_blocked_open_prize,
             "unchecked_organizations": preview.organizations_unchecked,
         }, 200

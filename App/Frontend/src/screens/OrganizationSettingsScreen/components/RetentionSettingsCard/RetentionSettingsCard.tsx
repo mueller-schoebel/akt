@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Alert, App, Button, Card, Space, Typography } from 'antd'
 import { useTranslation } from 'react-i18next'
+import { RetentionEffect } from '@shared/components/RetentionEffect'
 import { organizationSettingsService } from '@shared/services/organizationSettings'
 import type { OrganizationRetention, OrganizationRetentionUpdate } from '@shared/types/organization'
 import { translateApiError } from '@shared/utils'
@@ -69,16 +70,13 @@ export function RetentionSettingsCard() {
     return modal.confirm({
       title: t('settings.retention.confirm_title'),
       content: (
-        <>
-          <p>
-            {t('settings.retention.confirm_body', {
-              customers: preview.affected_customers,
-              donors: preview.affected_donors,
-              spared: preview.spared_customers_open_prize,
-            })}
-          </p>
-          <p>{t('settings.retention.confirm_note')}</p>
-        </>
+        <RetentionEffect preview={preview}>
+          {t('settings.retention.confirm_body', {
+            customers: preview.affected_customers,
+            donors: preview.affected_donors,
+            spared: preview.spared_customers_open_prize,
+          })}
+        </RetentionEffect>
       ),
       okText: t('settings.retention.confirm_ok'),
       okButtonProps: { danger: true },

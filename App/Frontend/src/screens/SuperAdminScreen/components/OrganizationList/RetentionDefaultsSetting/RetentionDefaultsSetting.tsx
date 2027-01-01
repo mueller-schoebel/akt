@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { App, InputNumber, Space, Typography } from 'antd'
 import { useTranslation } from 'react-i18next'
+import { RetentionEffect } from '@shared/components/RetentionEffect'
 import { retentionDefaultsService } from '@shared/services/organization/retentionDefaultsService'
 import type { RetentionDefaults } from '@shared/types/organization'
 import { translateApiError } from '@shared/utils'
@@ -20,10 +21,22 @@ export function RetentionDefaultsSetting() {
   const { message, modal } = App.useApp()
   const [values, setValues] = useState<RetentionDefaults | null>(null)
   const [saving, setSaving] = useState(false)
+  // What the inputs show. Blur can change the number (limit to `max`) and save in the same
+  // event, before the next render, so saving must not rely on the `values` state.
+  const shown = useRef<RetentionDefaults | null>(null)
   // Last value the backend confirmed; inputs edit `values` optimistically.
   const saved = useRef<RetentionDefaults | null>(null)
   // Blocks a second save while a preview, dialog or request is open (blur can fire twice).
   const busy = useRef(false)
+
+  /**
+   * Shows values in the inputs and remembers them for the next save.
+   * @param next - The values to show.
+   */
+  const show = (next: RetentionDefaults | null) => {
+    shown.current = next
+    setValues(next)
+  }
 
   useEffect(() => {
     let cancelled = false
@@ -32,7 +45,7 @@ export function RetentionDefaultsSetting() {
       .then((loaded) => {
         if (!cancelled) {
           saved.current = loaded
-          setValues(loaded)
+          show(loaded)
         }
       })
       .catch((error: unknown) => {
@@ -63,24 +76,18 @@ export function RetentionDefaultsSetting() {
     return modal.confirm({
       title: t('organizations.retention_defaults.confirm_title'),
       content: (
-        <>
-          <p>
-            {t('organizations.retention_defaults.confirm_body', {
-              customers: preview.affected_customers,
-              donors: preview.affected_donors,
-              organizations: preview.affected_organizations,
-              spared: preview.spared_customers_open_prize,
-            })}
-          </p>
-          {preview.unchecked_organizations > 0 && (
-            <p>
-              {t('organizations.retention_defaults.confirm_unchecked', {
-                organizations: preview.unchecked_organizations,
-              })}
-            </p>
-          )}
-          <p>{t('organizations.retention_defaults.confirm_note')}</p>
-        </>
+        <RetentionEffect preview={preview}>
+          {t('organizations.retention_defaults.confirm_body', {
+            customers: preview.affected_customers,
+            donors: preview.affected_donors,
+            organizations: preview.affected_organizations,
+            spared: preview.spared_customers_open_prize,
+          })}
+          {preview.unchecked_organizations > 0 &&
+            ` ${t('organizations.retention_defaults.confirm_unchecked', {
+              organizations: preview.unchecked_organizations,
+            })}`}
+        </RetentionEffect>
       ),
       okText: t('organizations.retention_defaults.confirm_ok'),
       okButtonProps: { danger: true },
@@ -102,15 +109,15 @@ export function RetentionDefaultsSetting() {
     setSaving(true)
     try {
       if (!(await confirmEffect(next))) {
-        setValues(saved.current)
+        show(saved.current)
         return
       }
       const confirmed = await retentionDefaultsService.setRetentionDefaults(next)
       saved.current = confirmed
-      setValues(confirmed)
+      show(confirmed)
       message.success(t('organizations.retention_defaults.save_success'))
     } catch (error: unknown) {
-      setValues(saved.current)
+      show(saved.current)
       message.error(translateApiError(error, t('organizations.retention_defaults.save_error')))
     } finally {
       busy.current = false
@@ -125,18 +132,22 @@ export function RetentionDefaultsSetting() {
    * @returns The input element.
    */
   const input = (key: keyof RetentionDefaults, label: string) => (
-    <InputNumber
-      min={0}
-      max={MAX_MONTHS}
-      precision={0}
-      value={values?.[key] ?? null}
-      disabled={saving || values === null}
-      addonBefore={label}
-      onChange={(value) => values && value !== null && setValues({ ...values, [key]: value })}
-      onPressEnter={(e) => (e.target as HTMLInputElement).blur()}
-      onBlur={() => values && void save(values)}
-      aria-label={label}
-    />
+    // Not `onBlur` of InputNumber: that fires before it limits the number to `max`.
+    <div onBlur={() => shown.current && void save(shown.current)}>
+      <InputNumber
+        min={0}
+        max={MAX_MONTHS}
+        precision={0}
+        value={values?.[key] ?? null}
+        disabled={saving || values === null}
+        addonBefore={label}
+        onChange={(value) => {
+          if (shown.current && value !== null) show({ ...shown.current, [key]: value })
+        }}
+        onPressEnter={(e) => (e.target as HTMLInputElement).blur()}
+        aria-label={label}
+      />
+    </div>
   )
 
   return (

@@ -15,6 +15,8 @@ from app.features.membership.organization.domain.retention_policy import (
     platform_defaults,
 )
 from app.features.membership.organization.domain.retention_preview import (
+    ShortenedPeriod,
+    next_run_date,
     preview_defaults,
     preview_overrides,
 )
@@ -44,6 +46,32 @@ def _set(org_id, **fields):
     db.session.commit()
 
 
+def _unreadable(_organization_id):
+    """Stand-in for ``get_org_session`` that fails."""
+    raise RuntimeError("boom")
+
+
+class TestNextRunDate:
+    """The preview looks at the next run, not at today."""
+
+    def test_is_tomorrow(self):
+        """On New Year's Eve the next run already sees the new year."""
+        assert next_run_date(datetime(2026, 12, 31, 12, tzinfo=UTC)) == date(2027, 1, 1)
+
+    def test_year_boundary_is_counted(self, org_id, monkeypatch):
+        """A season whose period ends tonight is due, although it is not due today."""
+        session = get_org_session(org_id)
+        customer = session.query(Customer).one()
+        customer.updated_at = datetime(2025, 12, 31, tzinfo=UTC).replace(tzinfo=None)
+        session.commit()
+        session.close()
+        assert preview_overrides(org_id, 12, None, today=date(2026, 12, 31)).customers == 0
+
+        monkeypatch.setattr(retention_preview, "next_run_date", lambda: date(2027, 1, 1))
+        assert preview_overrides(org_id, 12, None).customers == 1
+        assert preview_defaults(12, 72).customers == 1
+
+
 class TestPreviewOverrides:
     """Effect of new values for one organization."""
 
@@ -51,6 +79,7 @@ class TestPreviewOverrides:
         """A shorter customer period covers the customer, the donor stays."""
         result = preview_overrides(org_id, 12, None, today=TODAY)
         assert (result.shortened, result.customers, result.donators) == (True, 1, 0)
+        assert result.periods == [ShortenedPeriod("customers", 36, 12)]
 
     def test_unchanged_periods_are_not_shortened(self, org_id):
         """Choosing the default's own value explicitly changes nothing."""
@@ -61,6 +90,30 @@ class TestPreviewOverrides:
         """Leaving a longer own period for the default is a shortening."""
         _set(org_id, customer_retention_months=60)
         assert preview_overrides(org_id, None, None, today=TODAY).shortened
+
+    def test_tells_how_many_are_additionally_due(self, org_id):
+        """People who are due under the old period already are not additional."""
+        _set(org_id, customer_retention_months=13)
+        result = preview_overrides(org_id, 12, 12, today=TODAY)
+        assert (result.customers, result.additional_customers) == (1, 0)
+        assert (result.donators, result.additional_donators) == (1, 1)
+        assert result.periods == [
+            ShortenedPeriod("customers", 13, 12),
+            ShortenedPeriod("donors", 72, 12),
+        ]
+
+    def test_counts_nothing_if_no_period_is_shortened(self, org_id, monkeypatch):
+        """Without a shorter period the organization's data is not even read."""
+        _set(org_id, customer_retention_months=12)
+        monkeypatch.setattr(retention_preview, "get_org_session", _unreadable)
+        result = preview_overrides(org_id, 13, 0, today=TODAY)
+        assert (result.shortened, result.customers) == (False, 0)
+
+    def test_demo_organization_has_nobody_due(self, org_id):
+        """The daily run skips demo organizations."""
+        _set(org_id, is_demo=True)
+        result = preview_overrides(org_id, 12, 12, today=TODAY)
+        assert (result.shortened, result.customers, result.donators) == (True, 0, 0)
 
     def test_changes_nothing(self, org_id):
         """Neither the stored periods nor the people change."""
@@ -84,6 +137,11 @@ class TestPreviewDefaults:
         assert result.shortened
         assert (result.organizations, result.customers, result.donators) == (1, 1, 1)
         assert result.organizations_unchecked == 0
+        assert (result.additional_customers, result.additional_donators) == (1, 1)
+        assert result.periods == [
+            ShortenedPeriod("customers", 36, 12),
+            ShortenedPeriod("donors", 72, 12),
+        ]
 
     def test_own_period_is_not_affected_per_field(self, org_id):
         """An own customer period shields the customers, not the donors."""
@@ -91,9 +149,11 @@ class TestPreviewDefaults:
         result = preview_defaults(12, 12, today=TODAY)
         assert (result.organizations, result.customers, result.donators) == (1, 0, 1)
 
-    def test_longer_default_is_not_shortened(self, org_id):
-        """Never (0) is longer than any period."""
-        assert not preview_defaults(0, 84, today=TODAY).shortened
+    def test_longer_default_is_not_shortened(self, org_id, monkeypatch):
+        """Never (0) is longer than any period; then no organization is read."""
+        monkeypatch.setattr(retention_preview, "get_org_session", _unreadable)
+        result = preview_defaults(0, 84, today=TODAY)
+        assert (result.shortened, result.organizations_unchecked) == (False, 0)
 
     def test_skips_demo_and_deleted_organizations(self, org_id):
         """The same organizations as in the daily run are counted."""

@@ -35,6 +35,9 @@ function recordRequests(preview: Record<string, unknown>) {
       previews.push(new URL(request.url).search)
       return HttpResponse.json({
         shortened: true,
+        periods: [{ group: 'customers', old_months: 36, new_months: 24 }],
+        additional_customers: 4,
+        additional_donors: 0,
         affected_organizations: 2,
         affected_customers: 5,
         affected_donors: 1,
@@ -74,6 +77,10 @@ describe('RetentionDefaultsSetting', () => {
     expect(
       await screen.findByText(/5 Kunden und 1 Spender in 2 Organisationen ohne eigene Frist/)
     ).toBeInTheDocument()
+    expect(screen.getByText('Kunden: 36 → 24 Monate')).toBeInTheDocument()
+    expect(screen.queryByText(/Spender: /)).not.toBeInTheDocument()
+    expect(screen.getByText(/Neu hinzu kommen .* 4 Kunden und 0 Spender/)).toBeInTheDocument()
+    expect(screen.getByText(/Kundenkonten.*Logos/)).toBeInTheDocument()
     expect(screen.queryByText(/konnten nicht geprüft werden/)).not.toBeInTheDocument()
     expect(previews).toEqual(['?customer_retention_months=24&donor_retention_months=72'])
     expect(saves).toHaveLength(0)
@@ -94,6 +101,31 @@ describe('RetentionDefaultsSetting', () => {
     await waitFor(() => expect(input).toHaveValue('36'))
     expect(input).toBeEnabled()
     expect(saves).toHaveLength(0)
+  })
+
+  it('saves the value the field shows after it was limited to the maximum', async () => {
+    const { previews, saves } = recordRequests({ shortened: false, periods: [] })
+    render(<RetentionDefaultsSetting />, { wrapper: TestWrapper })
+    const input = screen.getByLabelText('Kunden')
+    await waitFor(() => expect(input).toHaveValue('36'))
+    for (const value of ['5', '50', '500']) fireEvent.change(input, { target: { value } })
+    fireEvent.blur(input)
+
+    await waitFor(() =>
+      expect(saves).toEqual([{ customer_retention_months: 120, donor_retention_months: 72 }])
+    )
+    expect(previews).toEqual(['?customer_retention_months=120&donor_retention_months=72'])
+    expect(input).toHaveValue('120')
+  })
+
+  it('saves the maximum if only a too large value was entered', async () => {
+    const { saves } = recordRequests({ shortened: false, periods: [] })
+    const input = await changeCustomers('500')
+
+    await waitFor(() =>
+      expect(saves).toEqual([{ customer_retention_months: 120, donor_retention_months: 72 }])
+    )
+    expect(input).toHaveValue('120')
   })
 
   it('says when organizations are missing in the numbers', async () => {

@@ -153,11 +153,16 @@ class TestOrganizationRetentionPreview:
     URL = "/api/organizations/me/retention/preview"
 
     @pytest.mark.parametrize(
-        ("customer", "donor", "shortened"),
-        [("24", "default", True), ("default", "default", False), ("0", "0", False), ("36", "60", True)],
+        ("customer", "donor", "periods"),
+        [
+            ("24", "default", [{"group": "customers", "old_months": 36, "new_months": 24}]),
+            ("default", "default", []),
+            ("0", "0", []),
+            ("36", "60", [{"group": "donors", "old_months": 72, "new_months": 60}]),
+        ],
     )
     def test_previews_new_values(
-        self, client, admin_auth_headers, test_organization, customer, donor, shortened
+        self, client, admin_auth_headers, test_organization, customer, donor, periods
     ):
         """The answer tells whether a period gets shorter and how many people are due."""
         response = client.get(
@@ -167,9 +172,12 @@ class TestOrganizationRetentionPreview:
 
         assert response.status_code == 200
         assert response.get_json() == {
-            "shortened": shortened,
+            "shortened": bool(periods),
+            "periods": periods,
             "affected_customers": 0,
             "affected_donors": 0,
+            "additional_customers": 0,
+            "additional_donors": 0,
             "spared_customers_open_prize": 0,
         }
 
@@ -210,9 +218,12 @@ class TestRetentionDefaultsPreview:
         assert response.status_code == 200
         assert response.get_json() == {
             "shortened": True,
+            "periods": [{"group": "customers", "old_months": 36, "new_months": 24}],
             "affected_organizations": 0,
             "affected_customers": 0,
             "affected_donors": 0,
+            "additional_customers": 0,
+            "additional_donors": 0,
             "spared_customers_open_prize": 0,
             "unchecked_organizations": 0,
         }

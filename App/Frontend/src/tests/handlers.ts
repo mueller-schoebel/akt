@@ -21,6 +21,9 @@ export const handlers = [
   http.get('*/api/organizations/me/retention/preview', async () => {
     return HttpResponse.json({
       shortened: false,
+      periods: [],
+      additional_customers: 0,
+      additional_donors: 0,
       affected_customers: 0,
       affected_donors: 0,
       spared_customers_open_prize: 0,
@@ -29,6 +32,9 @@ export const handlers = [
   http.get('*/api/admin/settings/retention-defaults/preview', async () => {
     return HttpResponse.json({
       shortened: false,
+      periods: [],
+      additional_customers: 0,
+      additional_donors: 0,
       affected_organizations: 0,
       affected_customers: 0,
       affected_donors: 0,

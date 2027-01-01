@@ -168,12 +168,27 @@ export interface RetentionDefaults {
   donor_retention_months: number
 }
 
-/** Read-only effect of new retention periods; the counts are people due under the new values. */
+/** A retention period that gets shorter, in months (`old_months` 0 means never). */
+export interface ShortenedRetentionPeriod {
+  group: 'customers' | 'donors'
+  old_months: number
+  new_months: number
+}
+
+/**
+ * Read-only effect of new retention periods. The counts are people due at the
+ * next daily run; all are 0 if no period gets shorter.
+ */
 export interface RetentionPreview {
   /** True if at least one period gets shorter than the one in force. */
   shortened: boolean
+  /** The periods that get shorter. */
+  periods: ShortenedRetentionPeriod[]
   affected_customers: number
   affected_donors: number
+  /** Of the affected people, those not due under the old period. */
+  additional_customers: number
+  additional_donors: number
   spared_customers_open_prize: number
 }
 

@@ -171,9 +171,4 @@ class OrganizationRetentionPreview(Resource):
         preview = preview_overrides(
             get_current_organization().id, months["customer"], months["donor"]
         )
-        return {
-            "shortened": preview.shortened,
-            "affected_customers": preview.customers,
-            "affected_donors": preview.donators,
-            "spared_customers_open_prize": preview.customers_blocked_open_prize,
-        }, 200
+        return preview.to_dict(), 200
