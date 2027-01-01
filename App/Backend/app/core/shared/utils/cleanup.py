@@ -7,30 +7,24 @@ from app.core.shared.utils.db_error_log import log_text
 from app.features.membership.auth.domain.token_blacklist_model import TokenBlacklist
 from app.features.membership.auth.domain.user_model import User
 
+# Expired rows stay a little longer. Stored times have no time zone, so a daylight
+# saving change (if the database session is not in UTC) or a clock step can move the
+# cutoff, and a refresh that overlaps a family revocation can issue a token that
+# expires just after the family's marker row.
+EXPIRED_TOKEN_MARGIN = timedelta(days=1)
+
 
 def cleanup_expired_tokens():
-    """Delete expired tokens from the blacklist.
+    """Delete tokens from the blacklist that expired more than ``EXPIRED_TOKEN_MARGIN`` ago.
 
     Returns:
         int: Number of tokens deleted.
     """
     try:
-        # Find all tokens that have expired
-        expired_tokens = TokenBlacklist.query.filter(
-            TokenBlacklist.expires_at < datetime.now(UTC)
-        ).all()
-
-        count = len(expired_tokens)
-
-        if count > 0:
-            # Delete expired tokens
-            TokenBlacklist.query.filter(
-                TokenBlacklist.expires_at < datetime.now(UTC).replace(tzinfo=None)
-            ).delete()
-            db.session.commit()
-            print(f"Deleted {count} expired token(s) from blacklist")
-        else:
-            print("No expired tokens to clean up")
+        cutoff = datetime.now(UTC) - EXPIRED_TOKEN_MARGIN
+        count = TokenBlacklist.query.filter(TokenBlacklist.expires_at < cutoff).delete(synchronize_session=False)
+        db.session.commit()
+        print(f"Deleted {count} expired token(s) from blacklist")
     except Exception as e:
         db.session.rollback()
         print(f"Error during token cleanup: {log_text(e)}")

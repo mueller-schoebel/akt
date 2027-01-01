@@ -165,11 +165,3 @@ class AuthService:
     def is_token_revoked(jti):
         """Check if token is revoked."""
         return TokenBlacklist.is_jti_blacklisted(jti)
-
-    @staticmethod
-    def cleanup_expired_tokens():
-        """Remove expired tokens from blacklist (cleanup job)."""
-        TokenBlacklist.query.filter(
-            TokenBlacklist.expires_at < datetime.now(UTC)
-        ).delete()
-        db.session.commit()
