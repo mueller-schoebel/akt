@@ -125,7 +125,7 @@ class DonatorService:
         """Update donator information."""
         donator = DonatorService.get_donator(donator_id)
         if not donator:
-            raise NotFoundError(f"Donator with ID {donator_id} not found", error_code="donator.not_found")
+            raise NotFoundError("Donator not found", error_code="donator.not_found")
 
         if email:
             validate_email(email)
@@ -175,7 +175,7 @@ class DonatorService:
         """
         donator = DonatorService.get_donator(donator_id)
         if not donator:
-            raise NotFoundError(f"Donator with ID {donator_id} not found", error_code="donator.not_found")
+            raise NotFoundError("Donator not found", error_code="donator.not_found")
 
         if donator.logo_path:
             # Local import: logo_service.py doesn't import from this module,

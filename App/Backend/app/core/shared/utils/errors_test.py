@@ -4,10 +4,19 @@ import jwt as pyjwt
 import pytest
 from flask import Flask
 from flask_restx import Api, Resource
+from sqlalchemy.exc import IntegrityError
 
 from app.core.config.config import Config, DevelopmentConfig, ProductionConfig
-from app.core.shared.exceptions import ValidationError
+from app.core.shared.exceptions import (
+    AlreadyExistsError,
+    DatabaseError,
+    ValidationError,
+)
 from app.core.shared.utils.errors import register_api_error_handlers
+from app.features.membership.auth.domain.user_integrity_errors import user_write_error
+from app.features.membership.organization.domain.organization_service import (
+    OrganizationService,
+)
 
 
 @pytest.fixture
@@ -92,3 +101,112 @@ class TestNoLibraryTextInErrors:
 
         assert body["error_code"] == "item.name_required"
         assert body["message"] == "Name is required"
+
+
+_PORTAL = "/api/public/customer-portal"
+
+
+def _assert_static_message(response, caplog, submitted, error_code):
+    """The response and its log line carry the error_code, but not the submitted value."""
+    body = response.get_json()
+    assert body["error_code"] == error_code
+    records = [r for r in caplog.records if getattr(r, "error_code", None) == error_code]
+    assert records
+    for text in (body["error"], body["message"], *(r.getMessage() for r in records)):
+        assert text
+        assert submitted.lower() not in text.lower()
+
+
+class TestStaticDomainMessages:
+    """Domain messages are static; the ``error_code`` identifies the case."""
+
+    @pytest.mark.parametrize(
+        ("method", "path", "payload", "submitted", "error_code"),
+        [
+            (
+                "post",
+                "/api/auth/register",
+                {"username": "testuser", "email": "other@example.com", "password": "NewPass123!"},
+                "testuser",
+                "user.username_exists",
+            ),
+            (
+                "post",
+                "/api/auth/register",
+                {"username": "other", "email": "testuser@example.com", "password": "NewPass123!"},
+                "testuser@example.com",
+                "user.email_exists",
+            ),
+            ("get", "/api/auth/users?role=qzxrole", None, "qzxrole", "user.invalid_role_filter"),
+            ("get", "/api/customers?sort_by=qzxsort", None, "qzxsort", "pagination.invalid_sort_by"),
+            ("get", "/api/customers/987654", None, "987654", "customer.not_found"),
+            ("put", "/api/blocks/987654", {"name": "x"}, "987654", "block.not_found"),
+            ("get", "/api/draws/2087/latest", None, "2087", "draw.not_found"),
+            (
+                "get",
+                f"{_PORTAL}/calendar/qzx-unknown-org",
+                None,
+                "qzx-unknown-org",
+                "organization.not_found",
+            ),
+        ],
+    )
+    def test_submitted_value_is_not_repeated(
+        self, client, test_user, admin_auth_headers, caplog, method, path, payload, submitted, error_code
+    ):
+        """A rejected request keeps its error_code and gets a fixed message."""
+        with caplog.at_level("WARNING"):
+            response = client.open(path, method=method.upper(), json=payload, headers=admin_auth_headers)
+
+        _assert_static_message(response, caplog, submitted, error_code)
+
+    def test_duplicate_customer_account(self, client, caplog):
+        """The second registration of an email answers with a fixed message."""
+        payload = {
+            "email": "buyer@example.com",
+            "password": "NewPass123!",
+            "first_name": "Test",
+            "last_name": "Buyer",
+        }
+        client.post(f"{_PORTAL}/account/register", json=payload)
+
+        with caplog.at_level("WARNING"):
+            response = client.post(f"{_PORTAL}/account/register", json=payload)
+
+        assert response.status_code == 409
+        _assert_static_message(response, caplog, payload["email"], "customer_account.email_exists")
+
+    def test_duplicate_block_name(self, client, admin_auth_headers, caplog):
+        """A block name that is taken is not repeated in the message."""
+        payload = {"name": "Qzx Block", "start_day": 1, "end_day": 5}
+        client.post("/api/blocks", json=payload, headers=admin_auth_headers)
+
+        with caplog.at_level("WARNING"):
+            response = client.post("/api/blocks", json=payload, headers=admin_auth_headers)
+
+        assert response.status_code == 409
+        _assert_static_message(response, caplog, payload["name"], "block.already_exists")
+
+    def test_duplicate_organization_slug(self, app, test_organization):
+        """The slug check names the case, not the slug."""
+        with app.app_context(), pytest.raises(AlreadyExistsError) as exc:
+            OrganizationService.create_organization(
+                name="Other",
+                slug=test_organization["slug"],
+                admin_username="otheradmin",
+                admin_email="otheradmin@example.com",
+                admin_password="NewPass123!",
+            )
+
+        assert exc.value.error_code == "organization.slug_exists"
+        assert str(exc.value) == "Organization slug already exists"
+
+    def test_database_error_message_has_no_statement_parameters(self):
+        """A failed user write keeps the driver error as its cause, not in its message."""
+        cause = IntegrityError("UPDATE user SET email=%s", {"email": "new@example.com"}, Exception("constraint"))
+
+        error = user_write_error(cause, message="Failed to update user", error_code="user.update_failed")
+
+        assert isinstance(error, DatabaseError)
+        assert error.error_code == "user.update_failed"
+        assert str(error) == "Failed to update user"

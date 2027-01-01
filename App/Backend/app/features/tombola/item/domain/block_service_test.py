@@ -98,7 +98,7 @@ class TestBlockService:
         )
         assert response.status_code == 409
         assert (
-            "A block named 'Duplicate Block' already exists"
+            "A block with this name already exists"
             in response.get_json()["error"]
         )
 
@@ -186,7 +186,7 @@ class TestBlockService:
             "/api/blocks/99999", json={"name": "New Name"}, headers=auth_headers
         )
         assert response.status_code == 400
-        assert "Block with ID 99999 not found" in response.get_json()["error"]
+        assert "Block not found" in response.get_json()["error"]
 
     def test_update_block_empty_name(self, client, auth_headers):
         """Test updating block with empty name raises a validation error."""
@@ -224,7 +224,7 @@ class TestBlockService:
         )
         assert response.status_code == 409
         assert (
-            "Another block named 'Block One' already exists"
+            "Another block with this name already exists"
             in response.get_json()["error"]
         )
 

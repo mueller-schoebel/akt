@@ -105,7 +105,7 @@ class BlockDetail(Resource):
         """Get block by ID."""
         block = BlockService.get_block_by_id(block_id)
         if not block:
-            raise NotFoundError(f"Block with ID {block_id} not found", error_code="block.not_found")
+            raise NotFoundError("Block not found", error_code="block.not_found")
         return block.to_dict(include_items=True), 200
 
     @block_ns.doc("update_block", security="jwt")

@@ -51,12 +51,12 @@ class UserService:
         if User.query.filter(
             func.lower(User.username) == username, User.organization_id == organization_id
         ).first():
-            raise AlreadyExistsError(f"Username '{username}' already exists", error_code="user.username_exists")
+            raise AlreadyExistsError("Username already exists", error_code="user.username_exists")
 
         if User.query.filter_by(
             email=validated_email, organization_id=organization_id
         ).first():
-            raise AlreadyExistsError(f"Email '{validated_email}' already exists", error_code="user.email_exists")
+            raise AlreadyExistsError("Email already exists", error_code="user.email_exists")
 
         user = User(
             username=username,
@@ -144,7 +144,7 @@ class UserService:
         """
         user = UserQueries.get_user_by_id(user_id, organization_id=organization_id)
         if not user:
-            raise NotFoundError(f"User with id {user_id} not found", error_code="user.not_found")
+            raise NotFoundError("User not found", error_code="user.not_found")
 
         user.set_password(new_password)
         if commit:
@@ -182,6 +182,6 @@ class UserService:
             db.session.commit()
         except IntegrityError as e:
             db.session.rollback()
-            raise DatabaseError(f"Failed to delete user: {str(e)}", error_code="user.delete_failed") from e
+            raise DatabaseError("Failed to delete user", error_code="user.delete_failed") from e
         else:
             return True

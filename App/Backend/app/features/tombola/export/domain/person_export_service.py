@@ -103,7 +103,7 @@ class PersonExportService:
         customer = session.get(Customer, customer_id)
         if customer is None:
             raise NotFoundError(
-                f"Customer with ID {customer_id} not found",
+                "Customer not found",
                 error_code="customer.not_found",
             )
         numbers = (
@@ -155,7 +155,7 @@ class PersonExportService:
         donator = session.get(Donator, donator_id)
         if donator is None:
             raise NotFoundError(
-                f"Donator with ID {donator_id} not found",
+                "Donator not found",
                 error_code="donator.not_found",
             )
         items = (
