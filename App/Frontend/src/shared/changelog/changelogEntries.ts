@@ -26,6 +26,18 @@ export interface ChangelogEntry {
 export const changelogEntries: ChangelogEntry[] = [
   {
     date: '2027-01-01',
+    type: 'fix',
+    title: {
+      de: 'Ziehung hält die Gewinnlimits immer ein',
+      en: 'The draw always keeps the winner limits',
+    },
+    description: {
+      de: 'Gibt es zu wenige Gewinnnummern oder zu niedrige Limits für Doppel- und Dreifachgewinner, startet die Ziehung nicht mehr und sagt Ihnen, was Sie ändern können. Bisher konnte eine Nummer zu oft gewinnen oder ein Preis ohne Gewinner bleiben.',
+      en: 'If there are too few winning numbers or the limits for double and triple winners are too low, the draw no longer runs and tells you what to change. Until now, a number could win too often or a prize could end up without a winner.',
+    },
+  },
+  {
+    date: '2027-01-01',
     type: 'feature',
     title: {
       de: 'Links auf eine Ansicht teilen',

@@ -306,6 +306,7 @@
       "no_items": "No prizes found for this year. Cannot execute the draw.",
       "not_found": "Draw result not found.",
       "year_busy": "This year's data is currently being changed. Please start the draw again shortly.",
+      "winner_limits_too_low": "The prizes cannot all be drawn with the available winning numbers and winner limits. Please raise the highest winning number or the number of double and triple winners in the year metadata, or reduce the number of prizes.",
       "year_metadata_missing": "Please fill in the year metadata completely before starting the draw."
     },
     "draw_assignment": {

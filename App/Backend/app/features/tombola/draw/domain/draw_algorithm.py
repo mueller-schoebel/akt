@@ -11,6 +11,7 @@ import random
 from typing import Any
 
 from app.features.tombola.draw.domain.draw_algorithm_helpers import DrawAlgorithmHelpers
+from app.features.tombola.draw.domain.draw_winner_limits import WinningNumberPool
 
 
 class DrawAlgorithm:
@@ -40,7 +41,12 @@ class DrawAlgorithm:
         max_triple_winners: int,
         highest_winnumber: int,
     ) -> dict[str, Any]:
-        """Execute the draw algorithm."""
+        """Execute the draw algorithm.
+
+        Raises:
+            ValidationError: ``draw.winner_limits_too_low`` if the numbers and
+                winner limits do not permit any assignment of all prizes.
+        """
         if not items:
             return {"assignments": []}
 
@@ -111,16 +117,15 @@ class DrawAlgorithm:
         highest_winnum = year_metadata["highest_ticket_number"]
         twos = year_metadata["max_double_winners"]
         threes = year_metadata["max_triple_winners"]
-        winnum_list = self._create_winnum_list(highest_winnum)
         chunks = DrawAlgorithmHelpers.create_chunks(items, block_assignments)
+        units = sum(item["quantity"] for chunk in chunks for item in chunk)
+        numbers = WinningNumberPool(units, highest_winnum, twos, threes, self.rng)
         day_list = DrawAlgorithmHelpers.create_day_list(items, chunks, rng=self.rng)
-        return self._create_draws(twos, threes, day_list, winnum_list, chunks)
+        return self._create_draws(day_list, numbers, chunks)
 
-    def _create_draws(self, twos, threes, day_list, winnum_list, chunks):
+    def _create_draws(self, day_list, numbers, chunks):
         """Erstellt die Auslosungen für alle Chunks."""
         draws = []
-        actual_twos = 0
-        actual_threes = 0
 
         for chunk in chunks:
             chunk_size = sum(item["quantity"] for item in chunk)
@@ -149,46 +154,10 @@ class DrawAlgorithm:
 
             for item in chunk:
                 for _ in range(item["quantity"]):
-                    random_winnum_is_viable = False
-                    attempts = 0
-                    max_attempts = 10000
-
-                    while not random_winnum_is_viable and attempts < max_attempts:
-                        if not winnum_list:
-                            random_winnum = [0, 0]
-                            random_winnum_is_viable = True
-                            break
-
-                        random_winnum = self.rng.choice(winnum_list)
-
-                        if random_winnum[1] == 0:
-                            random_winnum[1] += 1
-                            random_winnum_is_viable = True
-                        elif random_winnum[1] == 1:
-                            if actual_twos >= twos and actual_threes >= threes:
-                                winnum_list.remove(random_winnum)
-                            elif actual_twos < twos:
-                                random_winnum[1] += 1
-                                actual_twos += 1
-                                random_winnum_is_viable = True
-                        elif random_winnum[1] == 2:
-                            if actual_threes >= threes:
-                                winnum_list.remove(random_winnum)
-                            else:
-                                random_winnum[1] += 1
-                                actual_threes += 1
-                                actual_twos -= 1
-                                winnum_list.remove(random_winnum)
-                                random_winnum_is_viable = True
-                        else:
-                            winnum_list.remove(random_winnum)
-
-                        attempts += 1
-
                     draw = {
                         "item_id": item["item_id"],
                         "draw_day": selected_day,
-                        "winning_number": random_winnum[0],
+                        "winning_number": numbers.pick(),
                     }
 
                     if "block_id" in item and item["block_id"] is not None:
@@ -197,7 +166,3 @@ class DrawAlgorithm:
                     draws.append(draw)
 
         return draws
-
-    def _create_winnum_list(self, highest_winnum):
-        """Create list of all winning numbers: [[1, 0], [2, 0], ..., [highest_winnum, 0]]."""
-        return [[i, 0] for i in range(1, highest_winnum + 1)]
