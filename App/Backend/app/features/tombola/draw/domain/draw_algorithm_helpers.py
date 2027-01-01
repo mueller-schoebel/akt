@@ -2,6 +2,7 @@
 
 from typing import Any
 
+from app.features.tombola.draw.domain.draw_donator_day import donator_day_chunks
 from app.features.tombola.draw.domain.draw_single_block import single_block_chunks
 
 
@@ -36,18 +37,24 @@ class DrawAlgorithmHelpers:
                     "raffle_end_day": item["raffle_end_day"],
                     "block_assignments": item.get("block_assignments", []),
                     "raffle_as_single_block": item.get("raffle_as_single_block", False),
+                    "single_day_donator_id": item.get("single_day_donator_id"),
                 }
             )
 
+        # First: the donor switch takes precedence over the item switch.
+        chunks.extend(donator_day_chunks(items_copy))
         chunks.extend(single_block_chunks(items_copy))
 
         # Process block assignments first
         for item in items_copy:
             item_id = item["id"]
             item_quantity = item["quantity"]
+            is_implicit_block = (
+                item["raffle_as_single_block"] or item["single_day_donator_id"] is not None
+            )
 
             for block in block_assignments:
-                if block["item_id"] == item_id and not item["raffle_as_single_block"]:
+                if block["item_id"] == item_id and not is_implicit_block:
                     created_new_chunk = False
                     for chunk in chunks:
                         if chunk[0].get("block_id") == block["block_id"]:

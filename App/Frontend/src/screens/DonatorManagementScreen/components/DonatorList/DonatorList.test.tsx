@@ -40,6 +40,7 @@ const mockDonators: Donator[] = [
     email: 'firma1@example.de',
     website_url: 'https://firma1.example.de',
     has_logo: false,
+    raffle_items_on_single_day: false,
     created_at: '2025-01-01',
     updated_at: '2025-01-01',
   },
@@ -164,33 +165,38 @@ describe('DonatorList', () => {
   it.each([
     ['desktop', false],
     ['mobile', true],
-  ])('shows an unsafe stored website as plain text, never as a link (%s, audit F-15)', async (_label, isMobile) => {
-    mockUseIsMobile.mockReturnValue({ isMobile, isTablet: false })
-    server.use(
-      http.get('*/api/donators', () =>
-        HttpResponse.json({
-          donators: [{ ...mockDonators[0], website_url: 'javascript:alert(1)' }],
-          total: 1,
-          page: 1,
-          per_page: 10,
-          total_pages: 1,
-        })
+  ])(
+    'shows an unsafe stored website as plain text, never as a link (%s, audit F-15)',
+    async (_label, isMobile) => {
+      mockUseIsMobile.mockReturnValue({ isMobile, isTablet: false })
+      server.use(
+        http.get('*/api/donators', () =>
+          HttpResponse.json({
+            donators: [{ ...mockDonators[0], website_url: 'javascript:alert(1)' }],
+            total: 1,
+            page: 1,
+            per_page: 10,
+            total_pages: 1,
+          })
+        )
       )
-    )
 
-    render(
-      <TestWrapper>
-        <DonatorList />
-      </TestWrapper>
-    )
+      render(
+        <TestWrapper>
+          <DonatorList />
+        </TestWrapper>
+      )
 
-    await waitFor(() => expect(screen.getByText('Firma 1')).toBeInTheDocument())
-    await waitForSpinnerToFinish()
-    if (isMobile) fireEvent.click(screen.getByText('Firma 1'))
-    await waitFor(() => expect(screen.getAllByText('javascript:alert(1)').length).toBeGreaterThan(0))
-    expect(document.querySelector('a[href^="javascript"]')).not.toBeInTheDocument()
-    expect(screen.queryByRole('link', { name: 'javascript:alert(1)' })).not.toBeInTheDocument()
-  })
+      await waitFor(() => expect(screen.getByText('Firma 1')).toBeInTheDocument())
+      await waitForSpinnerToFinish()
+      if (isMobile) fireEvent.click(screen.getByText('Firma 1'))
+      await waitFor(() =>
+        expect(screen.getAllByText('javascript:alert(1)').length).toBeGreaterThan(0)
+      )
+      expect(document.querySelector('a[href^="javascript"]')).not.toBeInTheDocument()
+      expect(screen.queryByRole('link', { name: 'javascript:alert(1)' })).not.toBeInTheDocument()
+    }
+  )
 
   it('shows the import button once the org-readable xlsx-import status resolves true', async () => {
     server.use(http.get('*/api/donators/import/status', () => HttpResponse.json({ enabled: true })))
@@ -276,7 +282,9 @@ describe('DonatorList', () => {
     server.use(
       http.get('*/api/donators', () =>
         HttpResponse.json({
-          donators: [{ ...mockDonators[0], name: 'Blumenladen Müller GmbH', notes: 'Nur vormittags' }],
+          donators: [
+            { ...mockDonators[0], name: 'Blumenladen Müller GmbH', notes: 'Nur vormittags' },
+          ],
           total: 1,
           page: 1,
           per_page: 10,

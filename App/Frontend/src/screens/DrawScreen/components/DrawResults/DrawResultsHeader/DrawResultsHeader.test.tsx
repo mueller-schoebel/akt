@@ -47,6 +47,26 @@ describe('DrawResultsHeader', () => {
     expect(screen.getByText('Auslosung 2025')).toBeInTheDocument()
   })
 
+  it.each([
+    [[{ id: 1, name: 'Bäckerei' }, { id: 2, name: 'Blumen' }], true],
+    [[], false],
+    [null, false],
+  ])('names the donors whose prizes were drawn on one day (%#)', (donators, shown) => {
+    render(
+      <App>
+        <DrawResultsHeader
+          year={2025}
+          latestDraw={{ ...mockDraw, single_day_donators: donators }}
+          executing={false}
+          onExecuteDraw={vi.fn()}
+        />
+      </App>
+    )
+    const line = screen.queryByText(/Alle Preise an einem Tag verlost/)
+    if (shown) expect(line).toHaveTextContent('verlost: Bäckerei, Blumen')
+    else expect(line).toBeNull()
+  })
+
   it('displays draw date when draw exists', () => {
     const mockOnExecuteDraw = vi.fn()
     render(

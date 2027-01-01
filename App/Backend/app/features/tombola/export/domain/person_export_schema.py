@@ -77,6 +77,7 @@ DONATOR = PersonExportTable(
         "email",
         "notes",
         "website_url",
+        "raffle_items_on_single_day",
         "created_at",
         "updated_at",
     ),

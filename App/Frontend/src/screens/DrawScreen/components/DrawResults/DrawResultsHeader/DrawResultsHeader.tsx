@@ -50,6 +50,8 @@ export function DrawResultsHeader({
     ? new Date(latestDraw.draw_at).toLocaleString(i18n.language.startsWith('de') ? 'de-DE' : 'en-US')
     : ''
 
+  const singleDayDonators = (latestDraw?.single_day_donators ?? []).map((d) => d.name).join(', ')
+
   const executeButton = (
     <Button
       type="primary"
@@ -73,6 +75,11 @@ export function DrawResultsHeader({
               <span style={styles.subtitle}>
                 {t('draw.results.header_subtitle', { date: formattedDate })}
               </span>
+            )}
+            {singleDayDonators && (
+              <Text type="secondary">
+                {t('draw.results.header_single_day', { donators: singleDayDonators })}
+              </Text>
             )}
           </Space>
         </Col>

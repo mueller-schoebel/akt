@@ -20,6 +20,7 @@ class DrawAlgorithm:
     Strategie:
     - Schwierige Chunks (enge Date-Ranges, hohe Quantität) zuerst
     - Blocks am selben Tag ziehen (je Einheit eine eigene Gewinnzahl)
+    - Alle Preise eines Spenders mit Tages-Schalter am selben Tag ziehen (#47)
     - Double/Triple Winner Limits beachten
     - Gleichmäßige Verteilung über 24 Tage.
     """
@@ -61,27 +62,15 @@ class DrawAlgorithm:
         for item in items:
             for ba in item.get("block_assignments", []):
                 b_id = ba["block_id"]
+                entry: dict[str, Any] = {
+                    "id": len(block_assignments) + 1,
+                    "block_id": b_id,
+                    "item_id": item["id"],
+                    "quantity": ba["quantity"],
+                }
                 if b_id in block_periods:
-                    s_day, e_day = block_periods[b_id]
-                    block_assignments.append(
-                        {
-                            "id": len(block_assignments) + 1,
-                            "block_id": b_id,
-                            "item_id": item["id"],
-                            "quantity": ba["quantity"],
-                            "start_day": s_day,
-                            "end_day": e_day,
-                        }
-                    )
-                else:
-                    block_assignments.append(
-                        {
-                            "id": len(block_assignments) + 1,
-                            "block_id": b_id,
-                            "item_id": item["id"],
-                            "quantity": ba["quantity"],
-                        }
-                    )
+                    entry["start_day"], entry["end_day"] = block_periods[b_id]
+                block_assignments.append(entry)
         algo_items = [
             {
                 "id": item["id"],
@@ -89,6 +78,7 @@ class DrawAlgorithm:
                 "raffle_start_day": item["min_day"],
                 "raffle_end_day": item["max_day"],
                 "raffle_as_single_block": item.get("raffle_as_single_block", False),
+                "single_day_donator_id": item.get("single_day_donator_id"),
                 "block_assignments": item.get("block_assignments", []),
             }
             for item in items

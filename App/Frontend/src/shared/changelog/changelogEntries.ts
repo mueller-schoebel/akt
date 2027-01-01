@@ -40,6 +40,18 @@ export const changelogEntries: ChangelogEntry[] = [
     date: '2027-01-01',
     type: 'feature',
     title: {
+      de: 'Alle Preise eines Spenders an einem Tag verlosen',
+      en: 'Draw all prizes of a donor on one day',
+    },
+    description: {
+      de: 'Im Spenderformular gibt es einen neuen Schalter: Ist er an, werden alle Preise des Spenders gemeinsam an einem Tag verlost, ohne dass Sie einen Block anlegen müssen. Jede Einheit erhält weiterhin ihre eigene Gewinnzahl.',
+      en: 'The donor form has a new switch: when it is on, all prizes of the donor are drawn together on one day, without you having to create a block. Each unit still gets its own winning number.',
+    },
+  },
+  {
+    date: '2027-01-01',
+    type: 'feature',
+    title: {
       de: 'Links auf eine Ansicht teilen',
       en: 'Share a link to a view',
     },

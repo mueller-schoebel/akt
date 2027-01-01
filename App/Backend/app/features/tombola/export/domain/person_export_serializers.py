@@ -16,6 +16,7 @@ from app.features.membership.customer_account.domain.push_subscription_model imp
     PushSubscription,
 )
 from app.features.tombola.draw.domain.draw_assignment_model import DrawAssignment
+from app.features.tombola.draw.domain.draw_model import DrawResult
 from app.features.tombola.draw.domain.draw_supersession import current_draw_ids
 from app.features.tombola.export.domain.person_export_schema import (
     DRAW_ASSIGNMENT,
@@ -111,3 +112,22 @@ def serialize_customer_prizes(session: Session, customer_id: int) -> dict[str, A
         "winning_numbers": [serialize_row(WINNING_NUMBER, wn) for wn in numbers],
         "draw_assignments": assignments,
     }
+
+
+def serialize_single_day_draws(session: Session, donator_id: int) -> list[dict[str, Any]]:
+    """List the draws that put all prizes of a donor on one day (#47), oldest first.
+
+    Args:
+        session: Session of the donor's organization.
+        donator_id: Donator id within that organization's schema.
+    """
+    draws = (
+        session.query(DrawResult)
+        .filter(DrawResult.single_day_donator_ids.is_not(None))
+        .order_by(DrawResult.draw_at, DrawResult.id)
+    )
+    return [
+        {"year": draw.year, "draw_at": _value(draw.draw_at)}
+        for draw in draws
+        if donator_id in draw.single_day_donator_ids
+    ]

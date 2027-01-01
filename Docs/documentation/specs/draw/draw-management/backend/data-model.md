@@ -1,6 +1,6 @@
 # Data Model
 
-Draw results are stored relationally across two tables: `draw_result` (one row per executed draw) and `draw_assignments` (one row per individual prize assignment within that draw). There is no JSON blob column — the nested JSON shown below is assembled on read by `DrawResult.to_dict()`.
+Draw results are stored relationally across two tables: `draw_result` (one row per executed draw) and `draw_assignments` (one row per individual prize assignment within that draw). The assignments are not stored as a JSON blob — the nested JSON shown below is assembled on read by `DrawResult.to_dict()`.
 
 ## DrawResult Table
 
@@ -12,6 +12,7 @@ CREATE TABLE draw_result (
     total_items INTEGER NOT NULL DEFAULT 0,
     total_assigned INTEGER NOT NULL DEFAULT 0,
     superseded_at DATETIME,  -- NULL = current draw of the year
+    single_day_donator_ids JSON,  -- NULL = not recorded (older draws)
     created_at DATETIME NOT NULL,
     updated_at DATETIME NOT NULL
 );
@@ -20,6 +21,8 @@ CREATE INDEX ix_draw_result_year ON draw_result(year);
 ```
 
 **Note on `superseded_at`:** A re-draw (`force=true`) does not delete the year's earlier draw. It stores a new `draw_result` row and sets `superseded_at` on the older ones in the same transaction. Customer-facing reads, notifications, sheets, dashboards and the open-prize check of the retention run use only the current draw: the newest unmarked draw of the year (helpers in `draw_supersession.py`; do not check `superseded_at` directly). Superseded draws stay available as history (`GET /api/draws/<year>/all`, `GET /api/draws/id/<id>`), and privacy clean-ups and year locks still cover them. New queries on `draw_assignments` must restrict to the current draw unless they need the history.
+
+**Note on `single_day_donator_ids`:** The ids of the donors whose prizes this draw put on one day (`donators.raffle_items_on_single_day`). The switch can change later; this list does not. `to_dict()` returns it as `single_day_donators` with the current names.
 
 ## DrawAssignment Table
 
@@ -86,6 +89,7 @@ CREATE INDEX ix_draw_assignments_winning_number ON draw_assignments(winning_numb
     }
   },
   "superseded_at": null,
+  "single_day_donators": [{ "id": 5, "name": "Bäckerei Mustermann" }],
   "created_at": "2025-11-24T10:30:00.123456",
   "updated_at": "2025-11-24T10:30:00.123456"
 }

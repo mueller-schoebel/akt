@@ -15,6 +15,7 @@
 3. **Block Items Must Be Drawn Together**
    - Items with the same `block_id` must be drawn on the same day
    - Same day only: each unit still draws its own winning number (max. 3 wins per number); a block does not mean the same winner
+   - Two switches create such a block without a `Block` row, also for the same day only: `items.raffle_as_single_block` (all units of one prize) and `donators.raffle_items_on_single_day` (all units of all prizes of a donor; takes precedence). See [block-refactoring](../../../block-refactoring.md)
 
 4. **Win Limit Per Customer**
    - Default: Maximum 3 wins per winning number

@@ -77,6 +77,8 @@ export interface DrawResult {
   year: number
   draw_at: string
   results: DrawResultsDetail
+  /** Donors whose prizes were all drawn on one day; null if the draw did not record it. */
+  single_day_donators?: { id: number; name: string }[] | null
   created_at: string
   updated_at: string
 }
