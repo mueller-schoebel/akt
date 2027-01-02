@@ -77,7 +77,12 @@ export default function WinningNumberForm({
       scrollToFirstError={{ behavior: 'smooth', block: 'center' }}
     >
       <Form.Item
-        label={t('customers.winning_number_form.winning_number_label')}
+        label={
+          <>
+            {t('customers.winning_number_form.winning_number_label')}{' '}
+            <HelpTooltip helpKey="help.customers.winningNumber" />
+          </>
+        }
         name="number"
         rules={[
           { required: true, message: t('customers.winning_number_form.winning_number_required') },

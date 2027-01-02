@@ -410,6 +410,7 @@
       "bulk_already_generated": "Für dieses Jahr wurden bereits Gewinnnummern generiert.",
       "bulk_count_invalid": "Die Anzahl muss mindestens 1 sein.",
       "bulk_generation_failed": "Die Gewinnnummern konnten nicht generiert werden.",
+      "busy": "Dieses Los wird gerade von jemand anderem bearbeitet. Bitte versuchen Sie es in Kürze erneut.",
       "claim_secret_not_found": "Dieser Code wurde nicht gefunden.",
       "customer_not_found": "Kein Kunde mit dieser Gewinnzahl gefunden.",
       "invalid_claim_secret": "Dieser Code ist ungültig.",
@@ -1366,6 +1367,7 @@
     "customers": {
       "dataOrigin": "Wer den Kunden angelegt hat: der Veranstalter hier in der Verwaltung oder der Kunde selbst über die App. Spätere Änderungen ändern diese Angabe nicht. „Unbekannt“: Der Eintrag ist älter als diese Anzeige.",
       "winningNumbers": "Losnummern dieses Kunden im gewählten Jahr. Auf eine Nummer klicken, um sie zu entfernen (mit Rückfrage); „Hinzufügen“ ordnet eine weitere Nummer zu. „Nach der Ziehung eingelöst“: Der Kunde hat das Los erst in der App eingelöst, als es für das Jahr schon eine Ziehung gab.",
+      "winningNumber": "Nummer auf dem Los. Ein freies Los wird diesem Kunden zugeordnet und kann danach nicht mehr über den QR-Code eingelöst werden. Gehört die Nummer schon einem Kunden, wird sie abgelehnt.",
       "winningNumberYear": "Jahr, für das die Losnummer gilt. Jede Nummer kann pro Jahr nur einem Kunden gehören.",
       "notes": "Der Kunde erhält diese Notizen mit seiner Datenauskunft, auch wenn er sie selbst abruft. Keine sensiblen personenbezogenen Daten und keine Angaben über andere Personen eintragen."
     },

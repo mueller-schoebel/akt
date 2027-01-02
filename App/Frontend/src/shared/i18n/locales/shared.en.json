@@ -410,6 +410,7 @@
       "bulk_already_generated": "Winning numbers have already been generated for this year.",
       "bulk_count_invalid": "Count must be at least 1.",
       "bulk_generation_failed": "Failed to generate the winning numbers.",
+      "busy": "This ticket is currently in use by someone else. Please try again shortly.",
       "claim_secret_not_found": "This code was not found.",
       "customer_not_found": "No customer found with this winning number.",
       "invalid_claim_secret": "This code is invalid.",
@@ -1366,6 +1367,7 @@
     "customers": {
       "dataOrigin": "Who created the customer: the organizer in this admin area, or the customer in the app. Later changes do not alter this. \"Unknown\": the record is older than this marker.",
       "winningNumbers": "This customer's ticket numbers in the selected year. Click a number to remove it (with confirmation); \"Add\" assigns another number. \"Claimed after the draw\": the customer claimed the ticket in the app when the year already had a draw.",
+      "winningNumber": "Number on the ticket. A blank ticket is assigned to this customer and can then no longer be claimed with its QR code. A number that already belongs to a customer is refused.",
       "winningNumberYear": "Year the ticket number applies to. Each number can belong to only one customer per year.",
       "notes": "The customer receives these notes with their data export, including when they request it themselves. Do not enter sensitive personal data or information about other people."
     },

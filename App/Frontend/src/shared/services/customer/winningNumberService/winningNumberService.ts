@@ -19,7 +19,7 @@ export const winningNumberService = {
   /**
    * Assign a winning lottery number to a customer.
    *
-   * Creates a new WinningNumber entry linking the customer to a ticket number.
+   * Takes over the blank ticket with this number, or creates a new entry if there is none.
    * Automatically fetches and returns the updated customer object.
    * @param {number} customerId - The customer to assign number to
    * @param {Partial<WinningNumber>} data - Winning number data (number and year required)

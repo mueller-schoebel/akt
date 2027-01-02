@@ -5,13 +5,16 @@ from typing import Literal, cast
 from flask_sqlalchemy.pagination import SelectPagination
 from sqlalchemy import String, false, select
 from sqlalchemy import cast as sql_cast
-from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import selectinload
 
 from app.core.shared.db.org_context import get_current_org_session
-from app.core.shared.exceptions import AlreadyExistsError, NotFoundError
+from app.core.shared.exceptions import NotFoundError
 from app.core.shared.utils.sorting import SortableFields, apply_sort
 from app.features.membership.customer.domain.models import Customer, WinningNumber
+from app.features.membership.customer.domain.winning_number_assignment import (
+    assign_number,
+    assignment_transaction,
+)
 from app.features.membership.customer.domain.winning_number_lock import (
     raise_if_adding_locked,
     raise_if_number_locked,
@@ -109,28 +112,18 @@ class WinningNumberService:
 
     @staticmethod
     def add_winning_number(customer_id: int, number: int, year: int) -> WinningNumber:
-        """Add a winning number to a customer."""
+        """Add a winning number to a customer, taking over a blank ticket (#234).
+
+        Refused for an already assigned number and for a year with a draw (#965).
+        """
         session = get_current_org_session()
         customer = session.get(Customer, customer_id)
         if not customer:
             raise NotFoundError("Customer not found", error_code="customer.not_found")
 
         raise_if_adding_locked(year)
-        winning_number = WinningNumber(
-            customer_id=customer_id, number=number, year=year
-        )
-
-        session.add(winning_number)
-
-        try:
-            session.commit()
-        except IntegrityError as e:
-            session.rollback()
-            raise AlreadyExistsError(
-                "Winning number is already assigned for this year",
-                error_code="winning_number.already_assigned",
-            ) from e
-
+        with assignment_transaction(session):
+            winning_number = assign_number(session, customer, number, year)
         return winning_number
 
     @staticmethod
