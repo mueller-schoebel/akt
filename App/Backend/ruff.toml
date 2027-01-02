@@ -69,6 +69,7 @@ ignore = [
 "app/conftest.py" = ["ARG", "BLE", "E501"]  # Conftest can have unused fixtures, broad exceptions, etc.
 ".ruff_cache/*" = ["E501"]  # Cache files can have long lines
 "app/core/cli/*" = ["ARG"]  # CLI commands have unused args
+"app/core/shared/utils/validation.py" = ["TRY004"]  # Validation utilities raise TypeError intentionally
 
 [format]
 quote-style = "double"  # Prefer double quotes (Python standard)
