@@ -73,6 +73,9 @@ async function createCustomer(page: Page, lastName: string) {
   const saveButton = page.getByRole('button', { name: /Save|Speichern|Erstellen|Create/i })
   await expect(saveButton).toBeVisible()
   await saveButton.click()
+  // While the save runs the dialog keeps the keyboard focus: Enter would hit its close
+  // button instead of the search box.
+  await expect(page.locator('input#first_name')).toBeHidden()
 
   // The seeded year has many customers sorted by name, so the new one may sit
   // on a later page: narrow the list to it via the search box.

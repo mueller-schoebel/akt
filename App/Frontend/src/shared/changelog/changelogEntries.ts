@@ -28,6 +28,18 @@ export const changelogEntries: ChangelogEntry[] = [
     date: '2027-01-02',
     type: 'fix',
     title: {
+      de: 'Keine überflüssige Rückfrage nach dem Speichern',
+      en: 'No leftover question after saving',
+    },
+    description: {
+      de: 'Die Frage „Änderungen verwerfen?“ verschwindet jetzt von selbst, wenn das Speichern inzwischen fertig ist.',
+      en: 'The question "Discard changes?" now goes away by itself once saving has finished.',
+    },
+  },
+  {
+    date: '2027-01-02',
+    type: 'fix',
+    title: {
       de: 'Bedienung mit der Tastatur und besser lesbare Fehler',
       en: 'Keyboard operation and easier to read errors',
     },

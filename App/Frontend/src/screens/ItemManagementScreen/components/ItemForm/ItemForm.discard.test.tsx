@@ -3,7 +3,7 @@
  */
 
 import { describe, it, expect, vi, beforeEach } from 'vitest'
-import { render, screen, waitFor, fireEvent } from '@testing-library/react'
+import { render, screen, waitFor, fireEvent, within } from '@testing-library/react'
 import { App } from 'antd'
 import { http, HttpResponse } from 'msw'
 import { server } from '@/tests/mswServer'
@@ -52,6 +52,7 @@ async function renderDialog() {
   return onCancel
 }
 
+const DONOR_PLACEHOLDER = 'z.B. Bäckerei Müller'
 const cancel = () => fireEvent.click(screen.getByRole('button', { name: /Abbrechen/ }))
 
 describe('ItemForm in its dialog', () => {
@@ -79,6 +80,43 @@ describe('ItemForm in its dialog', () => {
     cancel()
 
     await waitFor(() => expect(screen.getAllByText('Änderungen verwerfen?')).not.toHaveLength(0))
+    expect(onCancel).not.toHaveBeenCalled()
+  })
+
+  it('takes back only the question of the donor dialog when its slow save succeeds', async () => {
+    const save = { finish: () => {} }
+    const saving = new Promise<void>((resolve) => {
+      save.finish = resolve
+    })
+    server.use(
+      http.post('*/api/donators', async () => {
+        await saving
+        return HttpResponse.json({ id: 2, name: 'Neu' }, { status: 201 })
+      })
+    )
+    const onCancel = await renderDialog()
+    const keepEditing = () => screen.queryByRole('button', { name: 'Weiter bearbeiten' })
+    fireEvent.click(screen.getByRole('button', { name: /Block-Zuordnung hinzufügen/ }))
+    fireEvent.mouseDown(document.querySelector('#donator_id')!)
+    fireEvent.click(await screen.findByText(/Neuen Spender/))
+    const donorName = await screen.findByPlaceholderText(DONOR_PLACEHOLDER)
+    fireEvent.change(donorName, { target: { value: 'Neu' } })
+    const donorForm = donorName.closest('form')!
+    fireEvent.submit(donorForm)
+    // Not Escape: in tests antd gives all dialogs one id and would ask the outer one.
+    fireEvent.click(within(donorForm).getByRole('button', { name: /Abbrechen/ }))
+    await waitFor(() => expect(keepEditing()).toBeInTheDocument())
+
+    save.finish()
+
+    await waitFor(() => expect(keepEditing()).not.toBeInTheDocument())
+    expect(onCancel).not.toHaveBeenCalled()
+    await waitFor(() =>
+      expect(screen.queryByPlaceholderText(DONOR_PLACEHOLDER)).not.toBeInTheDocument()
+    )
+    // The prize dialog still has its own changes to ask about.
+    cancel()
+    await waitFor(() => expect(keepEditing()).toBeInTheDocument())
     expect(onCancel).not.toHaveBeenCalled()
   })
 })
