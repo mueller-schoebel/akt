@@ -86,26 +86,26 @@ export const changelogEntries: ChangelogEntry[] = [
   },
   {
     date: '2027-01-02',
-    type: 'fix',
+    type: 'feature',
     title: {
-      de: 'Datenauskunft für Kunden ist vollständig',
-      en: 'Customer data export is complete',
+      de: 'Hinweis an den Notizfeldern',
+      en: 'Hint at the notes fields',
     },
     description: {
-      de: 'Die Datenauskunft eines Kundenkontos enthält jetzt auch die Gewinne samt Notizen und Lieferstatus. Ein Hinweis an den Notizfeldern erinnert daran, dass der Kunde diese Notizen erhält.',
-      en: 'The data export of a customer account now also contains the prizes won, with notes and delivery status. A hint at the notes fields reminds you that the customer receives these notes.',
+      de: 'Beim Kunden und in den Ziehungsergebnissen steht jetzt an den Notizen, dass die Person sie mit ihrer Datenauskunft erhält. Tragen Sie dort nichts Sensibles und nichts über andere Personen ein.',
+      en: 'The notes of customers and in the draw results now say that the person receives them with their data export. Do not enter anything sensitive or anything about other people there.',
     },
   },
   {
     date: '2027-01-02',
     type: 'fix',
     title: {
-      de: 'Abgeschaltete Kunden-App: keine Nachrichten, Löschen bleibt möglich',
-      en: 'Customer app switched off: no messages, deletion still possible',
+      de: 'Abgeschaltete Kunden-App: keine Nachrichten, Löschen jetzt möglich',
+      en: 'Customer app switched off: no messages, deletion now possible',
     },
     description: {
-      de: 'Ist die Kunden-App für einen Verein abgeschaltet, erhalten Kunden keine Benachrichtigungen mehr. Ihre Daten bei diesem Verein können sie trotzdem weiterhin selbst löschen.',
-      en: 'If the customer app is switched off for an organization, customers no longer get notifications. They can still delete their data at this organization themselves.',
+      de: 'Ist die Kunden-App für einen Verein abgeschaltet, erhalten Kunden keine Benachrichtigungen mehr. Ihre Daten bei diesem Verein können sie jetzt auch dann selbst löschen.',
+      en: 'If the customer app is switched off for an organization, customers no longer get notifications. They can now delete their data at this organization themselves even then.',
     },
   },
   {
