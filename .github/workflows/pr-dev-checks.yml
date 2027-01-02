@@ -92,12 +92,7 @@ jobs:
 
       - name: Install dependencies
         working-directory: App/Frontend
-        run: |
-          npm ci --prefer-offline --no-optional
-          # Native binaries skipped by --no-optional (same set as tests.yml)
-          npm install --no-save @rollup/rollup-linux-x64-gnu || true
-          npm install --no-save @rolldown/binding-linux-x64-gnu || true
-          npm install --no-save @fallow-cli/linux-x64-gnu || true
+        run: npm ci --prefer-offline
 
       # `npm run lint` = eslint + fallow audit + lint:structure + lint:arch
       - name: Lint (eslint, fallow, component structure, architecture)
@@ -236,6 +231,10 @@ jobs:
       # #192: draft handling of this workflow (live draft state, fail closed).
       - name: Test PR check draft handling
         run: python3 -m unittest scripts/ci/pr_dev_checks_test.py
+
+      # #79: the pre-push hook runs its checks in parallel; each failure must still block.
+      - name: Test pre-push hook
+        run: python3 -m unittest scripts/ci/pre_push_test.py
 
       - name: Test merge-dev gate
         run: python3 -m unittest scripts/merge_dev_pr_test.py

@@ -47,7 +47,7 @@ The selection has no coverage gate and can miss an indirect effect between modul
 ## Runtime budget
 
 - **Target: under 5 minutes wall-clock** per PR run; each job has `timeout-minutes: 5`.
-- Local timings of the commands: frontend lint, i18n and type-check about 10 s combined, backend `make lint` plus checks about 5 s (warm caches). On a cold runner, dependency install (npm ci, pip install) dominates: expected 2 to 3 minutes per job, running in parallel.
+- Local `pre-push` hook (#79): the quick Python checks run first, then frontend lint, type-check and backend `make lint` in parallel, about 20 s on a 12-core box (about 57 s one after another). On a cold CI runner, dependency install (npm ci, pip install) is a large part of each job.
 - Rule: if a step threatens the budget, move it to `tests.yml` rather than raising the budget. Never add a test suite, database service or build to this workflow without revisiting AT-203.
 
 ## Required check for dev (AT-241)
