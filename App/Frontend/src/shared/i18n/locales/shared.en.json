@@ -403,9 +403,11 @@
       "username_too_short": "The username must be at least 3 characters long."
     },
     "winning_number": {
+      "above_highest": "This winning number is above the highest winning number of this year and could never be drawn.",
       "add_locked_after_draw": "A draw has already been run for this year. Winning numbers can no longer be added.",
       "already_assigned": "This winning number has already been assigned for this year.",
       "already_claimed": "This winning number has already been claimed.",
+      "bulk_above_highest": "The count is above the highest winning number of this year.",
       "bulk_already_generated": "Winning numbers have already been generated for this year.",
       "bulk_count_invalid": "Count must be at least 1.",
       "bulk_generation_failed": "Failed to generate the winning numbers.",
@@ -424,6 +426,7 @@
     },
     "year_metadata": {
       "already_exists": "Metadata already exists for this year.",
+      "busy": "The year settings are in use right now. Please try again in a moment.",
       "create_failed": "Failed to create the metadata.",
       "delete_failed": "Failed to delete the metadata.",
       "invalid_year_range": "Year must be between 2020 and 2100.",
@@ -448,6 +451,8 @@
     }
   },
   "year_metadata": {
+    "above_highest_title": "Winning numbers above the highest winning number",
+    "above_highest_desc": "These winning numbers cannot be drawn: {{numbers}}. Please remove them from the customer.",
     "no_year_selected": "No year selected",
     "select_year_desc": "Please select a year to manage metadata.",
     "title": "Year Metadata",

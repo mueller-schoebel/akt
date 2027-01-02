@@ -3,10 +3,15 @@
 from flask import request
 from flask_restx import Namespace, Resource
 
+from app.core.shared.db.org_context import get_current_org_session
 from app.core.shared.exceptions import NotFoundError
 from app.core.shared.utils.auth import feature_permission_required
+from app.features.membership.customer.domain.winning_number_limit import (
+    numbers_above_highest,
+)
 from app.features.tombola.year.api.api_models import (
     year_metadata_create,
+    year_metadata_detail_response,
     year_metadata_error_response,
     year_metadata_response,
     year_metadata_update,
@@ -22,7 +27,7 @@ class YearMetadataResource(Resource):
     """Year metadata resource for managing metadata for a specific year."""
 
     @year_metadata_ns.doc("get_year_metadata", security="jwt")
-    @year_metadata_ns.response(200, "Success", year_metadata_response)
+    @year_metadata_ns.response(200, "Success", year_metadata_detail_response)
     @year_metadata_ns.response(404, "Metadata not found")
     @feature_permission_required("draws")
     def get(self, year):
@@ -31,7 +36,8 @@ class YearMetadataResource(Resource):
         if not metadata:
             raise NotFoundError("Metadata for this year not found", error_code="year_metadata.not_found")
 
-        return metadata.to_dict(), 200
+        above = numbers_above_highest(get_current_org_session(), metadata)
+        return {**metadata.to_dict(), "numbers_above_highest": above}, 200
 
     @year_metadata_ns.doc("create_year_metadata", security="jwt")
     @year_metadata_ns.expect(year_metadata_create, validate=True)
@@ -49,6 +55,7 @@ class YearMetadataResource(Resource):
     @year_metadata_ns.response(200, "Metadata updated", year_metadata_response)
     @year_metadata_ns.response(400, "Validation error", year_metadata_error_response)
     @year_metadata_ns.response(404, "Metadata not found")
+    @year_metadata_ns.response(409, "Settings are in use by another request")
     @feature_permission_required("draws")
     def put(self, year):
         """Update metadata for a specific year."""

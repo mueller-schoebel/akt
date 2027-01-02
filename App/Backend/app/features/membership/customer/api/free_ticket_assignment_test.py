@@ -20,6 +20,7 @@ from app.features.tombola.year.domain.year_metadata_model import YearMetadata
 
 YEAR = 2040
 TICKETS = 5
+HIGHEST = 100
 WAIT_SECONDS = 15
 
 pytestmark = pytest.mark.grant_permissions("customers")
@@ -37,7 +38,7 @@ def _reset_rate_limiter():
 def org_id(test_organization):
     """Set up YEAR with the free tickets 1..TICKETS, as the year settings do."""
     session = get_org_session(test_organization["id"])
-    session.add(YearMetadata(year=YEAR, highest_ticket_number=TICKETS))
+    session.add(YearMetadata(year=YEAR, highest_ticket_number=HIGHEST))
     session.add_all(WinningNumber(number=n, year=YEAR) for n in range(1, TICKETS + 1))
     session.commit()
     session.close()
