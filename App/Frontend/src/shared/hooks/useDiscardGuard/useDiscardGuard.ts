@@ -3,7 +3,7 @@ import { App } from 'antd'
 import { useTranslation } from 'react-i18next'
 
 /** Parameters of {@link useDiscardGuard}. */
-export interface UseDiscardGuardParams {
+interface UseDiscardGuardParams {
   /** Whether the dialog is open */
   open: boolean
   /** Closes the dialog and drops the input */

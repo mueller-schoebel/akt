@@ -5,7 +5,7 @@ import { useTranslation } from 'react-i18next'
 import * as styles from './DeleteConfirm.styles'
 
 /** What a delete does: fixed text, or loaded when the confirmation opens. */
-export type DeleteConsequence = string | (() => Promise<string>)
+type DeleteConsequence = string | (() => Promise<string>)
 
 /** The record a delete confirmation is about. */
 export interface DeleteDescription {
@@ -89,5 +89,3 @@ export function DeleteConfirm({
     </Popconfirm>
   )
 }
-
-export default DeleteConfirm
