@@ -28,6 +28,18 @@ export const changelogEntries: ChangelogEntry[] = [
     date: '2027-01-02',
     type: 'fix',
     title: {
+      de: 'Jahres-Metadaten: Fehler mit Grund',
+      en: 'Year metadata: errors state the reason',
+    },
+    description: {
+      de: 'Ist die höchste Gewinnnummer zu niedrig, steht der Grund jetzt am Feld. Lassen sich die Werte nicht laden, sehen Sie eine Fehlermeldung statt eines leeren Formulars. Der Knopf „Zurücksetzen“ ohne Wirkung entfällt.',
+      en: 'If the highest winning number is too low, the reason now appears at the field. If the values cannot be loaded, you see an error instead of an empty form. The “Reset” button, which had no effect, is gone.',
+    },
+  },
+  {
+    date: '2027-01-02',
+    type: 'fix',
+    title: {
       de: 'Uhrzeiten stimmen wieder',
       en: 'Times are shown correctly',
     },
