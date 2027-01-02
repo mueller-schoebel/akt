@@ -121,7 +121,7 @@ export default defineConfig(({ mode }) => {
         // Anchored to the measured baseline (2026-08-17: statements 64.28%,
         // branches 56.02%, functions 63.39%, lines 65.45%), each with a couple
         // points of headroom so today's suite stays green while still catching
-        // a real regression — analogous to the backend's --cov-fail-under=75.
+        // a real regression — analogous to the backend's --cov-fail-under.
         thresholds: {
           statements: 62,
           branches: 54,
