@@ -28,6 +28,18 @@ export const changelogEntries: ChangelogEntry[] = [
     date: '2027-01-02',
     type: 'fix',
     title: {
+      de: 'Klare Meldung beim Löschen eines Spenders mit Preisen',
+      en: 'Clear message when deleting a donor with prizes',
+    },
+    description: {
+      de: 'Hat ein Spender noch Preise, sagt die App das jetzt und erklärt, was zu tun ist. Spender und Logo bleiben dabei unverändert.',
+      en: 'If a donor still has prizes, the app now says so and explains what to do. The donor and the logo stay unchanged.',
+    },
+  },
+  {
+    date: '2027-01-02',
+    type: 'fix',
+    title: {
       de: 'Uhrzeiten stimmen wieder',
       en: 'Times are shown correctly',
     },
