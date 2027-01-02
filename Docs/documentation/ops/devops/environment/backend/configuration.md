@@ -50,7 +50,7 @@ REGISTRATION_ENABLED=True
 
 ## Environment Profiles
 
-The backend determines its profile via `FLASK_ENV`:
+The backend determines its profile via `FLASK_ENV`. Only the three names below are accepted, in exactly this spelling. Any other value, including an empty one, stops the start with an error. If the variable is not set at all, the backend uses `development`, so every deployment must set `FLASK_ENV=production` (`App/docker-compose.yml` does this for the backend container).
 
 ### Development (`development`)
 

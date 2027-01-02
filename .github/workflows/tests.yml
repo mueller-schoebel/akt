@@ -866,7 +866,7 @@ jobs:
           flask migrate-org-schemas
         env:
           FLASK_APP: app.py
-          FLASK_ENV: integration
+          FLASK_ENV: development
           SECRET_KEY: integration-test-secret-${{ github.run_id }}
           JWT_SECRET_KEY: integration-test-jwt-secret-${{ github.run_id }}
           DATABASE_URL: postgresql://tombola:ci-db-${{ github.run_id }}@localhost:5432/tombola_test
@@ -892,7 +892,7 @@ jobs:
           sleep 5 # give Flask time to start
         env:
           FLASK_APP: app.py
-          FLASK_ENV: integration # must match the database initialisation
+          FLASK_ENV: development # must match the database initialisation
           SECRET_KEY: integration-test-secret-${{ github.run_id }}
           JWT_SECRET_KEY: integration-test-jwt-secret-${{ github.run_id }}
           DATABASE_URL: postgresql://tombola:ci-db-${{ github.run_id }}@localhost:5432/tombola_test
@@ -938,7 +938,7 @@ jobs:
         # and their local default carries no password, so it must be set too.
         run: npm run integration-test
         env:
-          FLASK_ENV: integration
+          FLASK_ENV: development
           SECRET_KEY: integration-test-secret-${{ github.run_id }}
           JWT_SECRET_KEY: integration-test-jwt-secret-${{ github.run_id }}
           DATABASE_URL: postgresql://tombola:ci-db-${{ github.run_id }}@localhost:5432/tombola_test
