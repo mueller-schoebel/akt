@@ -21,7 +21,7 @@ CMD ["python", "app.py"]
 ### Frontend Dockerfile
 
 ```dockerfile
-FROM node:22-alpine
+FROM node:24-alpine
 # npm ci (install dependencies)
 # COPY source code
 EXPOSE 5173

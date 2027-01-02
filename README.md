@@ -65,7 +65,7 @@ cd App/Backend && python -m venv venv
 pip install -r requirements.txt && flask db upgrade && flask seed --force
 flask run  # http://localhost:5000
 
-# Frontend (Node 22, see .nvmrc; new terminal)
+# Frontend (Node 24, see .nvmrc; new terminal)
 cd App/Frontend && npm install && npm run dev  # http://localhost:5173
 ```
 

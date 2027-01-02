@@ -12,7 +12,7 @@ Common issues when setting up or running the React frontend.
 # Check current version
 node --version
 
-# Install Node 22 (version from .nvmrc)
+# Install Node 24 (version from .nvmrc)
 nvm install
 ```
 
