@@ -28,6 +28,18 @@ export const changelogEntries: ChangelogEntry[] = [
     date: '2027-01-02',
     type: 'fix',
     title: {
+      de: 'Ein Doppelklick legt nichts mehr doppelt an',
+      en: 'A double click no longer creates things twice',
+    },
+    description: {
+      de: 'Während des Speicherns zählt nur der erste Klick, und die Lösch-Abfrage lässt sich jetzt direkt mit der Tastatur beantworten.',
+      en: 'While saving, only the first click counts, and the delete question can now be answered with the keyboard right away.',
+    },
+  },
+  {
+    date: '2027-01-02',
+    type: 'fix',
+    title: {
       de: 'Keine überflüssige Rückfrage nach dem Speichern',
       en: 'No leftover question after saving',
     },
