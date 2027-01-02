@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react'
-import { Layout } from 'antd'
+import { Grid, Layout } from 'antd'
 import { InstallPrompt } from '@shared/components/InstallPrompt'
 import { ThemeToggle } from '@shared/components/ThemeToggle'
 import { AppHeaderBrand } from '../AppHeaderBrand'
@@ -25,9 +25,11 @@ interface AppHeaderProps {
  * @returns The application header.
  */
 export function AppHeader({ isMobile, children }: AppHeaderProps) {
+  // Below `sm` the title would push the controls, and with them the menu button, off screen.
+  const isPhone = Grid.useBreakpoint().sm === false
   return (
     <Header style={isMobile ? styles.headerMobile : styles.header}>
-      <AppHeaderBrand showVersion={!isMobile} compact={isMobile} />
+      <AppHeaderBrand showVersion={!isMobile} compact={isMobile} showTitle={!isPhone} />
       <div style={headerControls}>
         <InstallPrompt />
         <ThemeToggle />
