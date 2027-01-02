@@ -39,8 +39,10 @@ def load_config(app: Flask, config_name: str) -> None:
 
     Args:
         app: The Flask application instance to configure.
-        config_name: One of ``"production"``, ``"testing"``, or anything
-            else (treated as development).
+        config_name: ``"production"``, ``"testing"`` or ``"development"``.
+
+    Raises:
+        ValueError: For any other name.
     """
     if config_name == "production":
         from app.core.config.config import ProductionConfig
@@ -51,10 +53,14 @@ def load_config(app: Flask, config_name: str) -> None:
         from app.core.config.config import TestingConfig
 
         app.config.from_object(TestingConfig)
-    else:
+    elif config_name == "development":
         from app.core.config.config import DevelopmentConfig
 
         app.config.from_object(DevelopmentConfig)
+    else:
+        raise ValueError(
+            f"Unknown FLASK_ENV {config_name!r}: use 'production', 'testing' or 'development'"
+        )
 
 
 def register_shared_models() -> None:
