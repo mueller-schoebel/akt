@@ -120,5 +120,5 @@ Keep the switch on for at least one release cycle, then remove the variable to r
 
 ## Remaining
 
-- AT-288: offline behaviour beyond the fallback page.
+- AT-288: offline behaviour beyond the fallback page, see the [concept](../../specs/platform/admin-offline/2027-01-02-admin-offline-design.md) (proposal, not built).
 - Optionally the official CI logo for the icons; optional `screenshots` in the manifest for the richer install UI.
