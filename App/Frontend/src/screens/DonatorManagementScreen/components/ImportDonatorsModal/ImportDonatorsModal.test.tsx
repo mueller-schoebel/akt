@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
-import { render, screen, waitFor, fireEvent } from '@testing-library/react'
+import { render, screen, waitFor, fireEvent, act } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import type { ReactNode } from 'react'
 import { http, HttpResponse } from 'msw'
@@ -8,7 +8,6 @@ import { App } from 'antd'
 import i18n from '@shared/i18n/i18n'
 import { ImportDonatorsModal } from './ImportDonatorsModal'
 import donatorImportService from '@shared/services/donatorImport/donatorImportService'
-import { expectSubmittedOnce } from '@/tests/expectSubmittedOnce'
 
 /**
  * Wraps ImportDonatorsModal with the antd App context it needs for App.useApp() (message API).
@@ -226,6 +225,12 @@ describe('ImportDonatorsModal double submit (#265)', () => {
     fireEvent.click(screen.getByRole('button', { name: /Vorschau/ }))
     const button = await screen.findByRole('button', { name: 'Importieren' })
 
-    await expectSubmittedOnce(commit, () => fireEvent.click(button))
+    commit.mockReturnValue(new Promise(() => {}))
+    fireEvent.click(button)
+    await waitFor(() => expect(commit).toHaveBeenCalled(), { timeout: 3000 })
+    // The second click of a double click, while the first save is still open.
+    fireEvent.click(button)
+    await act(() => new Promise((resolve) => setTimeout(resolve, 100)))
+    expect(commit).toHaveBeenCalledTimes(1)
   })
 })

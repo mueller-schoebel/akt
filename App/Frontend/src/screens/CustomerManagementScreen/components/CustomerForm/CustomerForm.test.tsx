@@ -1,11 +1,10 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor, act } from '@testing-library/react'
 import { App } from 'antd'
 import { analyticsService } from '@shared/services/analytics'
 import i18n from '@shared/i18n/i18n'
 import CustomerForm from './CustomerForm'
 import { customerService } from '@shared/services/customer'
-import { expectSubmittedOnce } from '@/tests/expectSubmittedOnce'
 
 afterEach(() => vi.restoreAllMocks())
 
@@ -56,7 +55,15 @@ describe('CustomerForm double submit (#265)', () => {
     fireEvent.change(screen.getByLabelText(/Nachname/), { target: { value: 'Lovelace' } })
     const button = screen.getByRole('button', { name: /Erstellen/ })
 
-    await expectSubmittedOnce(create, () => fireEvent.click(button))
+    let fail = () => {}
+    create.mockImplementation(() => new Promise((_, reject) => (fail = () => reject(new Error()))))
+    fireEvent.click(button)
+    await waitFor(() => expect(create).toHaveBeenCalled(), { timeout: 3000 })
+    // The second click of a double click, while the first save is still open.
+    fireEvent.click(button)
+    await act(() => new Promise((resolve) => setTimeout(resolve, 100)))
+    expect(create).toHaveBeenCalledTimes(1)
+    await act(async () => fail())
 
     fireEvent.click(button)
     await waitFor(() => expect(create).toHaveBeenCalledTimes(2))

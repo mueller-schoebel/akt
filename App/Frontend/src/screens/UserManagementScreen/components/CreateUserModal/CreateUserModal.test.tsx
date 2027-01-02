@@ -1,8 +1,7 @@
 import { describe, it, expect, vi } from 'vitest'
-import { fireEvent, render, screen } from '@testing-library/react'
+import { fireEvent, render, screen, act, waitFor } from '@testing-library/react'
 import i18n from '@shared/i18n/i18n'
 import { CreateUserModal } from './CreateUserModal'
-import { expectSubmittedOnce } from '@/tests/expectSubmittedOnce'
 
 const t = i18n.t.bind(i18n)
 const TOO_LONG =
@@ -31,6 +30,12 @@ describe('CreateUserModal double submit (#265)', () => {
     fireEvent.change(screen.getByLabelText('Passwort'), { target: { value: 'Aa1!aaaaaaaaaa' } })
     const button = screen.getByRole('button', { name: /OK/ })
 
-    await expectSubmittedOnce(onCreate, () => fireEvent.click(button))
+    onCreate.mockReturnValue(new Promise(() => {}))
+    fireEvent.click(button)
+    await waitFor(() => expect(onCreate).toHaveBeenCalled(), { timeout: 3000 })
+    // The second click of a double click, while the first save is still open.
+    fireEvent.click(button)
+    await act(() => new Promise((resolve) => setTimeout(resolve, 100)))
+    expect(onCreate).toHaveBeenCalledTimes(1)
   })
 })

@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeAll, beforeEach } from 'vitest'
-import { render, screen, waitFor, fireEvent, within } from '@testing-library/react'
+import { render, screen, waitFor, fireEvent, within, act } from '@testing-library/react'
 import type { ReactNode } from 'react'
 import { App } from 'antd'
 import { http, HttpResponse } from 'msw'
@@ -12,7 +12,6 @@ import type { DrawResult, DrawAssignment } from '@shared/types/draw'
 import { StaticAuthProvider } from '@/tests/staticAuth'
 import { userWithGrants } from '@/tests/staticAuthUsers'
 import { drawService } from '@shared/services/draw'
-import { expectSubmittedOnce } from '@/tests/expectSubmittedOnce'
 
 vi.mock('@shared/hooks', async (importOriginal) => {
   const actual = await importOriginal<typeof import('@shared/hooks')>()
@@ -419,6 +418,12 @@ describe('DrawResults double submit (#265)', () => {
     fireEvent.click(screen.getByRole('button', { name: /Auslosung starten/ }))
     const button = await screen.findByRole('button', { name: /Ja, jetzt auslosen/ })
 
-    await expectSubmittedOnce(execute, () => fireEvent.click(button))
+    execute.mockReturnValue(new Promise(() => {}))
+    fireEvent.click(button)
+    await waitFor(() => expect(execute).toHaveBeenCalled(), { timeout: 3000 })
+    // The second click of a double click, while the first save is still open.
+    fireEvent.click(button)
+    await act(() => new Promise((resolve) => setTimeout(resolve, 100)))
+    expect(execute).toHaveBeenCalledTimes(1)
   })
 })

@@ -7,7 +7,7 @@
  */
 
 import { describe, it, expect, vi, beforeEach } from 'vitest'
-import { render, screen, waitFor, fireEvent } from '@testing-library/react'
+import { render, screen, waitFor, fireEvent, act } from '@testing-library/react'
 import { App } from 'antd'
 import { http, HttpResponse } from 'msw'
 import { server } from '@/tests/mswServer'
@@ -16,7 +16,6 @@ import { analyticsService } from '@shared/services/analytics'
 import { ItemForm } from './ItemForm'
 import type { Item } from '@shared/types/item'
 import { itemService } from '@shared/services/item'
-import { expectSubmittedOnce } from '@/tests/expectSubmittedOnce'
 
 const mockItem: Item = {
   id: 1,
@@ -253,6 +252,12 @@ describe('ItemForm double submit (#265)', () => {
     await screen.findByDisplayValue('Existing Prize')
     const button = screen.getByRole('button', { name: /Aktualisieren/ })
 
-    await expectSubmittedOnce(update, () => fireEvent.click(button))
+    update.mockReturnValue(new Promise(() => {}))
+    fireEvent.click(button)
+    await waitFor(() => expect(update).toHaveBeenCalled(), { timeout: 3000 })
+    // The second click of a double click, while the first save is still open.
+    fireEvent.click(button)
+    await act(() => new Promise((resolve) => setTimeout(resolve, 100)))
+    expect(update).toHaveBeenCalledTimes(1)
   })
 })

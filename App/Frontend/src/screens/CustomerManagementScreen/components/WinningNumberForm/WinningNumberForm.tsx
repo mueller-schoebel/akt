@@ -6,7 +6,6 @@
 import { Form, InputNumber, App } from 'antd'
 import { useEffect } from 'react'
 import { useTranslation } from 'react-i18next'
-import { useSubmitLock } from '@shared/hooks/useSubmitLock'
 import { useFormTracking } from '@shared/hooks'
 import { customerService } from '@shared/services/customer'
 import { HelpTooltip } from '@components/HelpTooltip'
@@ -30,7 +29,6 @@ interface WinningNumberFormProps {
  * @param root0.onCancel - Callback when form is cancelled
  * @returns Form component with winning number input fields
  */
-// fallow-ignore-next-line unused-export
 export default function WinningNumberForm({
   customerId,
   onSuccess,
@@ -68,13 +66,11 @@ export default function WinningNumberForm({
     }
   }
 
-  const [lockedSubmit, submitting] = useSubmitLock(handleSubmit)
-
   return (
     <Form
       form={form}
       layout="vertical"
-      onFinish={lockedSubmit}
+      onFinish={handleSubmit}
       onFinishFailed={tracking.onFinishFailed}
       initialValues={{ year: currentYear }}
       autoComplete="off"
@@ -133,7 +129,6 @@ export default function WinningNumberForm({
       <Form.Item style={styles.submitFormItem}>
         <FormActionButtons
           onCancel={onCancel}
-          isLoading={submitting}
           createLabel={t('common.add')}
           updateLabel={t('common.update')}
         />

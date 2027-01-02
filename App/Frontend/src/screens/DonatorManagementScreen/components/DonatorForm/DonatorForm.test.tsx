@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
-import { render, screen, waitFor, fireEvent } from '@testing-library/react'
+import { render, screen, waitFor, fireEvent, act } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import type { ReactNode } from 'react'
 import { http, HttpResponse } from 'msw'
@@ -9,7 +9,6 @@ import { analyticsService } from '@shared/services/analytics'
 import { DonatorForm } from './DonatorForm'
 import type { Donator } from '@shared/types/donator'
 import { donatorService } from '@shared/services/donator'
-import { expectSubmittedOnce } from '@/tests/expectSubmittedOnce'
 
 /**
  * Wraps DonatorForm with the antd App context it needs for App.useApp().
@@ -219,6 +218,12 @@ describe('DonatorForm double submit (#265)', () => {
     fireEvent.change(screen.getByLabelText(/^Name/), { target: { value: 'Firma' } })
     const button = screen.getByRole('button', { name: /Erstellen/ })
 
-    await expectSubmittedOnce(create, () => fireEvent.click(button))
+    create.mockReturnValue(new Promise(() => {}))
+    fireEvent.click(button)
+    await waitFor(() => expect(create).toHaveBeenCalled(), { timeout: 3000 })
+    // The second click of a double click, while the first save is still open.
+    fireEvent.click(button)
+    await act(() => new Promise((resolve) => setTimeout(resolve, 100)))
+    expect(create).toHaveBeenCalledTimes(1)
   })
 })

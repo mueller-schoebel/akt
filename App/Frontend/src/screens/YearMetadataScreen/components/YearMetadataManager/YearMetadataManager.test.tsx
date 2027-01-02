@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from 'vitest'
-import { fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor, act } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { http, HttpResponse } from 'msw'
 import { App } from 'antd'
@@ -8,7 +8,6 @@ import { StaticAuthProvider } from '@/tests/staticAuth'
 import { YearProvider } from '@shared/context'
 import { YearMetadataManager } from './YearMetadataManager'
 import { yearMetadataService } from '@shared/services/yearMetadata'
-import { expectSubmittedOnce } from '@/tests/expectSubmittedOnce'
 
 const METADATA = {
   id: 1,
@@ -122,6 +121,12 @@ describe('YearMetadataManager double submit (#265)', () => {
     await renderManager()
     const button = screen.getByRole('button', { name: /Erstellen/ })
 
-    await expectSubmittedOnce(create, () => fireEvent.click(button))
+    create.mockReturnValue(new Promise(() => {}))
+    fireEvent.click(button)
+    await waitFor(() => expect(create).toHaveBeenCalled(), { timeout: 3000 })
+    // The second click of a double click, while the first save is still open.
+    fireEvent.click(button)
+    await act(() => new Promise((resolve) => setTimeout(resolve, 100)))
+    expect(create).toHaveBeenCalledTimes(1)
   })
 })

@@ -4,16 +4,14 @@
  */
 
 import { describe, it, expect, vi, beforeEach } from 'vitest'
-import { render, screen, fireEvent } from '@testing-library/react'
+import { render, screen, fireEvent, act, waitFor } from '@testing-library/react'
 import { BlockCreationModal } from './BlockCreationModal'
 import { blockService } from '@shared/services/block'
 import type { Block } from '@shared/types/block'
 import { App } from 'antd'
-import { waitFor } from '@testing-library/react'
 import { analyticsService } from '@shared/services/analytics'
 import userEvent from '@testing-library/user-event'
 import i18n from '@shared/i18n/i18n'
-import { expectSubmittedOnce } from '@/tests/expectSubmittedOnce'
 
 /**
  * Hovers an element and waits until a tooltip with the given text is shown.
@@ -217,6 +215,12 @@ describe('BlockCreationModal double submit (#265)', () => {
     })
     const button = screen.getByRole('button', { name: /Erstellen/ })
 
-    await expectSubmittedOnce(create, () => fireEvent.click(button))
+    create.mockReturnValue(new Promise(() => {}))
+    fireEvent.click(button)
+    await waitFor(() => expect(create).toHaveBeenCalled(), { timeout: 3000 })
+    // The second click of a double click, while the first save is still open.
+    fireEvent.click(button)
+    await act(() => new Promise((resolve) => setTimeout(resolve, 100)))
+    expect(create).toHaveBeenCalledTimes(1)
   })
 })

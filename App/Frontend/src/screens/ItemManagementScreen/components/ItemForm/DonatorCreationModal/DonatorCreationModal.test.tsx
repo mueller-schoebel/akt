@@ -4,12 +4,11 @@
  */
 
 import { describe, it, expect, vi, beforeEach } from 'vitest'
-import { render, screen, fireEvent, waitFor } from '@testing-library/react'
+import { render, screen, fireEvent, waitFor, act } from '@testing-library/react'
 import { App } from 'antd'
 import { DonatorCreationModal } from './DonatorCreationModal'
 import { donatorService } from '@shared/services/donator'
 import type { Donator } from '@shared/types/donator'
-import { expectSubmittedOnce } from '@/tests/expectSubmittedOnce'
 
 const mockDonators: Donator[] = [
   {
@@ -149,7 +148,13 @@ describe('DonatorCreationModal double submit (#265)', () => {
     })
     const button = screen.getByRole('button', { name: /Erstellen/ })
 
-    await expectSubmittedOnce(create, () => fireEvent.click(button))
+    create.mockReturnValue(new Promise(() => {}))
+    fireEvent.click(button)
+    await waitFor(() => expect(create).toHaveBeenCalled(), { timeout: 3000 })
+    // The second click of a double click, while the first save is still open.
+    fireEvent.click(button)
+    await act(() => new Promise((resolve) => setTimeout(resolve, 100)))
+    expect(create).toHaveBeenCalledTimes(1)
   })
 
   it('gives its fields ids of their own, so they cannot clash with the prize form', () => {

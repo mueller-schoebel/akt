@@ -1,5 +1,5 @@
 import { afterEach, describe, it, expect, vi, beforeAll } from 'vitest'
-import { act, render, screen, waitFor } from '@testing-library/react'
+import { act, render, screen, waitFor, fireEvent } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import type { ReactNode } from 'react'
 import { I18nextProvider } from 'react-i18next'
@@ -8,9 +8,7 @@ import i18n from '@shared/i18n/i18n'
 import { http, HttpResponse } from 'msw'
 import { server } from '@/tests/mswServer'
 import { CreateOrganizationModal } from './CreateOrganizationModal'
-import { fireEvent } from '@testing-library/react'
 import { organizationService } from '@shared/services/organization'
-import { expectSubmittedOnce } from '@/tests/expectSubmittedOnce'
 
 /**
  * Test wrapper providing the i18n and Ant Design `App` context the modal
@@ -48,7 +46,13 @@ describe('CreateOrganizationModal double submit (#265)', () => {
     const button = screen.getByRole('button', { name: /OK/ })
 
     // The slug check waits 400 ms before it asks the server.
-    await expectSubmittedOnce(create, () => fireEvent.click(button), 700)
+    create.mockReturnValue(new Promise(() => {}))
+    fireEvent.click(button)
+    await waitFor(() => expect(create).toHaveBeenCalled(), { timeout: 3000 })
+    // The second click of a double click, while the first save is still open.
+    fireEvent.click(button)
+    await act(() => new Promise((resolve) => setTimeout(resolve, 700)))
+    expect(create).toHaveBeenCalledTimes(1)
   })
 
   it('stays usable when the slug is edited while the click is still being checked', async () => {

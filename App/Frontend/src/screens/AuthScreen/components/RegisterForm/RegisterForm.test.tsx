@@ -1,14 +1,12 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
-import { render, screen, waitFor } from '@testing-library/react'
+import { render, screen, waitFor, act, fireEvent } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { http, HttpResponse } from 'msw'
 import { server } from '@/tests/mswServer'
 import { RegisterForm } from './RegisterForm'
 import { AuthProvider } from '@shared/context'
 import { ThemeProvider } from '@shared/context/ThemeContext'
-import { fireEvent } from '@testing-library/react'
 import { authService } from '@shared/services/auth'
-import { expectSubmittedOnce } from '@/tests/expectSubmittedOnce'
 
 describe('RegisterForm Component', () => {
   const mockOnSwitchToLogin = vi.fn()
@@ -221,6 +219,12 @@ describe('RegisterForm double submit (#265)', () => {
     })
     const button = screen.getByRole('button', { name: /Registrieren/ })
 
-    await expectSubmittedOnce(register, () => fireEvent.click(button))
+    register.mockReturnValue(new Promise(() => {}))
+    fireEvent.click(button)
+    await waitFor(() => expect(register).toHaveBeenCalled(), { timeout: 3000 })
+    // The second click of a double click, while the first save is still open.
+    fireEvent.click(button)
+    await act(() => new Promise((resolve) => setTimeout(resolve, 100)))
+    expect(register).toHaveBeenCalledTimes(1)
   })
 })
