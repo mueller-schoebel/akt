@@ -28,6 +28,30 @@ export const changelogEntries: ChangelogEntry[] = [
     date: '2027-01-02',
     type: 'fix',
     title: {
+      de: 'Lösch-Abfragen sagen, was passiert',
+      en: 'Delete questions say what happens',
+    },
+    description: {
+      de: 'Vor dem Löschen stehen jetzt der Name und die Folgen da, bei Kunden auch die Zahl noch nicht verteilter Gewinne; auch die Abfrage zum neuen Auslosen nennt, was verloren geht.',
+      en: 'Before deleting you now see the name and the consequences, for customers also the number of prizes not yet handed out; the question before drawing again also says what is lost.',
+    },
+  },
+  {
+    date: '2027-01-02',
+    type: 'fix',
+    title: {
+      de: 'Eingaben gehen nicht mehr versehentlich verloren',
+      en: 'Input is no longer lost by accident',
+    },
+    description: {
+      de: 'Wer in einem Dialog etwas geändert hat und ihn schließt, wird erst gefragt, ob die Eingaben verworfen werden sollen.',
+      en: 'If you changed something in a dialog and close it, you are now asked whether to discard your input.',
+    },
+  },
+  {
+    date: '2027-01-02',
+    type: 'fix',
+    title: {
       de: 'Menü auf dem Handy wieder erreichbar',
       en: 'Menu reachable on phones again',
     },
