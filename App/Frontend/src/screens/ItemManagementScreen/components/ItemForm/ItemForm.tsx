@@ -53,8 +53,8 @@ export function ItemForm({ item, onSuccess, onCancel }: ItemFormProps) {
     setBlocks,
     blockAssignments,
     maxQuantity,
-    isBlockModalOpen,
-    setIsBlockModalOpen,
+    blockCreationRowKey,
+    setBlockCreationRowKey,
     isDonatorModalOpen,
     setIsDonatorModalOpen,
     handleQuantityChange,
@@ -108,7 +108,7 @@ export function ItemForm({ item, onSuccess, onCancel }: ItemFormProps) {
           onAdd={handleAddBlockAssignment}
           onUpdate={handleBlockAssignmentChange}
           onRemove={handleRemoveBlockAssignment}
-          onCreateBlockClick={() => setIsBlockModalOpen(true)}
+          onCreateBlockClick={setBlockCreationRowKey}
           raffleStartDay={raffleStartDay}
           raffleEndDay={raffleEndDay}
         />
@@ -124,9 +124,15 @@ export function ItemForm({ item, onSuccess, onCancel }: ItemFormProps) {
       </Form.Item>
 
       <BlockCreationModal
-        open={isBlockModalOpen}
-        onClose={() => setIsBlockModalOpen(false)}
-        onSuccess={() => {}}
+        open={blockCreationRowKey !== null}
+        onClose={() => setBlockCreationRowKey(null)}
+        onSuccess={(block) => {
+          if (blockCreationRowKey) {
+            handleBlockAssignmentChange(blockCreationRowKey, 'block_id', block.id)
+          }
+        }}
+        defaultStartDay={raffleStartDay ?? undefined}
+        defaultEndDay={raffleEndDay ?? undefined}
         blocks={blocks}
         onBlocksChange={setBlocks}
       />

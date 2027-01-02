@@ -16,6 +16,8 @@ import {
 } from '@shared/constants/api'
 import { unwrapApiResponse } from '@shared/utils'
 
+const MAX_PAGE_SIZE = 100 // backend maximum for `per_page`
+
 const blockService = {
   /**
    * Get blocks with pagination, optional search and sort (AT-176).
@@ -56,6 +58,21 @@ const blockService = {
 
     const response = await apiService.get<BlockListResponse>(`${BLOCKS_LIST}?${params.toString()}`)
     return unwrapApiResponse<BlockListResponse>(response)
+  },
+
+  /**
+   * Get every block by walking all pages (blocks are not year-scoped and accumulate).
+   * @returns {Promise<Block[]>} All blocks in the backend's default order
+   */
+  getAllBlocksUnpaged: async (): Promise<Block[]> => {
+    const all: Block[] = []
+    let totalPages = 1
+    for (let page = 1; page <= totalPages; page += 1) {
+      const response = await blockService.getAllBlocks(page, MAX_PAGE_SIZE)
+      all.push(...(response.blocks || []))
+      totalPages = response.total_pages ?? 1
+    }
+    return all
   },
 
   /**

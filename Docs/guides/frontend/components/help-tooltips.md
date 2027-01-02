@@ -54,3 +54,7 @@ automatically. Give custom icon-only actions an `aria-label`; unlabelled ones ge
 /** Form field explanation as a standalone info icon. */
 <Form.Item label={<>{t('year.label')} <HelpTooltip helpKey="help.year.label" /></>}>
 ```
+
+With a `Popconfirm`, put `HelpTooltip` outside and give the button its own `aria-label`:
+`<HelpTooltip …><Popconfirm …><Button aria-label=… /></Popconfirm></HelpTooltip>`. The other way
+round the click never reaches the `Popconfirm`, because `HelpTooltip` does not pass on injected props.

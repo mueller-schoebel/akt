@@ -335,7 +335,7 @@
       "not_found": "Prize not found.",
       "quantity_below_assigned": "The new quantity is less than the already assigned amount.",
       "quantity_invalid": "Quantity must be at least 1.",
-      "single_block_assignments_locked": "Block assignments are locked while the prize is drawn as one block.",
+      "single_block_assignments_locked": "Block assignments are locked while all units of the prize are drawn on one day.",
       "unit_price_negative": "The unit price cannot be negative.",
       "update_failed": "Failed to update the prize."
     },
@@ -798,13 +798,14 @@
       "notes_label": "Notes",
       "notes_placeholder": "Optional notes for the prize",
       "blocks_section_title": "Block Assignments (optional)",
+      "missing_block_error": "Please select a block in every block assignment or remove the row.",
       "incompatible_block_error": "The block '{{blockName}}' is incompatible with the selected raffle period.",
       "new_donator_option": "Create new donator",
-      "single_block_label": "Draw all units in one block",
-      "single_block_help": "All units of this prize are drawn together on one day within the raffle period, as if a block containing all units had been created. Each unit draws its own winning number. Manual block assignments are not possible then.",
+      "single_block_label": "Draw all units on one day",
+      "single_block_help": "All units of this prize are drawn together on one day within the raffle period. Each unit gets its own winning number, so there are usually several winners. Block assignments are not needed then and are locked.",
       "single_block_remove_notice": "{{count}} existing block assignments will be removed when saving.",
       "single_block_removed": "{{count}} block assignments were removed",
-      "single_block_locked_notice": "Block assignments are locked while all units are drawn in one block.",
+      "single_block_locked_notice": "Block assignments are locked while all units are drawn on one day.",
       "single_block_donator_managed": "Managed by the donor: all prizes of this donor are drawn on one day. The switch on the prize has no effect then, and block assignments are locked."
     },
     "donator_modal": {
@@ -833,7 +834,7 @@
       "overlimit_warning": "⚠️ Assignments exceed prize quantity!",
       "empty_text": "No block assignments",
       "add_btn": "Add block assignment",
-      "no_blocks_tip": "💡 No blocks available. Click \"Add block assignment\" and select \"Create new block\"."
+      "no_blocks_tip": "💡 No blocks available. Click \"Add block assignment\" and select \"Create new block\" in the row."
     },
     "block_modal": {
       "title": "Create New Block",
@@ -841,7 +842,7 @@
       "name_label": "Block Name",
       "name_placeholder": "e.g. Day 1, Week 1-7, Premium Prizes",
       "name_required": "Please enter block name",
-      "name_max": "Maximum 255 characters",
+      "name_max": "Maximum 100 characters",
       "start_day_label": "Start Day (1-24)",
       "start_day_required": "Please enter start day",
       "end_day_label": "End Day (1-24)",
@@ -955,6 +956,7 @@
     "blocks": {
       "empty": "No blocks",
       "more": "+{{count}} more",
+      "all_on_one_day": "All on one day",
       "fallback_name": "Block {{id}}"
     },
     "prices": {
