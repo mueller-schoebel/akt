@@ -382,6 +382,16 @@ describe('OrganizationList', () => {
     await waitForReloadSettles()
   })
 
+  it('says that a demo organization is deleted at once', async () => {
+    setupDefaultHandlers([{ ...activeOrg, is_demo: true }])
+    render(<OrganizationList />, { wrapper: TestWrapper })
+    await waitForTableLoad()
+
+    fireEvent.click(screen.getAllByRole('button', { name: /Organisation löschen/ })[0])
+
+    expect(await screen.findByText(/Demo-Organisation wird sofort/)).toBeInTheDocument()
+  })
+
   it('shows the "Demo" tag only for the organization with is_demo: true', async () => {
     const demoOrg = {
       ...activeOrg,

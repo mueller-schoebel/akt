@@ -15,9 +15,10 @@ vi.mock('@shared/hooks/useIsMobile', () => ({
  * A form as the entity forms are built: pre-filled, reporting user edits.
  * @param props - Form props.
  * @param props.onCancel - The Cancel button's handler.
+ * @param props.onSuccess - Called when saved.
  * @returns The form.
  */
-function TestForm({ onCancel }: { onCancel: () => void }) {
+function TestForm({ onCancel, onSuccess }: { onCancel: () => void; onSuccess: () => void }) {
   const markDirty = useMarkDirty()
   const [form] = Form.useForm()
   return (
@@ -28,6 +29,9 @@ function TestForm({ onCancel }: { onCancel: () => void }) {
       <button type="button" onClick={onCancel}>
         form-cancel
       </button>
+      <button type="button" onClick={onSuccess}>
+        form-save
+      </button>
     </Form>
   )
 }
@@ -36,7 +40,7 @@ function TestForm({ onCancel }: { onCancel: () => void }) {
  * Renders the shared form dialog of the entity lists.
  * @returns The cancel callback.
  */
-function renderModal() {
+function renderModal(onSuccess = vi.fn()) {
   const onCancel = vi.fn()
   render(
     <I18nextProvider i18n={i18n}>
@@ -48,7 +52,7 @@ function renderModal() {
           width={500}
           FormComponent={TestForm}
           formEntityPropName="entity"
-          onSuccess={vi.fn()}
+          onSuccess={onSuccess}
         />
       </App>
     </I18nextProvider>
@@ -110,12 +114,36 @@ describe('useDiscardGuard', () => {
     const onCancel = renderModal()
     type()
     pressEscape()
-    pressEscape()
 
-    const discard = await screen.findAllByRole('button', { name: 'Verwerfen' })
-    expect(discard).toHaveLength(1)
-    fireEvent.click(discard[0])
+    fireEvent.click(await screen.findByRole('button', { name: 'Verwerfen' }))
 
     await waitFor(() => expect(onCancel).toHaveBeenCalledTimes(1))
+  })
+
+  it('asks again after the user kept editing', async () => {
+    const onCancel = renderModal()
+    type()
+    pressEscape()
+    fireEvent.click(await screen.findByRole('button', { name: 'Weiter bearbeiten' }))
+    await waitFor(() =>
+      expect(screen.queryByRole('button', { name: 'Weiter bearbeiten' })).not.toBeInTheDocument()
+    )
+
+    fireEvent.click(screen.getByText('form-cancel'))
+
+    expect(await screen.findByRole('button', { name: 'Verwerfen' })).toBeInTheDocument()
+    expect(onCancel).not.toHaveBeenCalled()
+  })
+
+  it('does not ask when a changed form is saved', () => {
+    const onSuccess = vi.fn()
+    const onCancel = renderModal(onSuccess)
+    type()
+
+    fireEvent.click(screen.getByText('form-save'))
+
+    expect(onSuccess).toHaveBeenCalled()
+    expect(onCancel).not.toHaveBeenCalled()
+    expect(screen.queryByText('Änderungen verwerfen?')).not.toBeInTheDocument()
   })
 })

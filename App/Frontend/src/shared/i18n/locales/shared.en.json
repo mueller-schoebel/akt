@@ -1480,7 +1480,7 @@
     "customer_open_prizes": "Caution: prizes not handed out yet: {{count}}. The winner can no longer be reached afterwards.",
     "customer_unknown": "The consequences could not be checked. A customer with a drawn winning number is anonymized, otherwise the customer is deleted with all winning numbers. Neither can be undone.",
     "item": "The prize and its block assignments are permanently deleted. The donor stays.",
-    "block": "The block is permanently deleted. Its prizes stay but lose their assignment to this block, also in earlier draws.",
+    "block": "The block is permanently deleted. Its prizes stay but lose their assignment to this block, in all years, also in earlier draws.",
     "donator": "The donor is permanently deleted with contact details and logo.",
     "user": "The user account is permanently deleted. Signing in with it is no longer possible.",
     "organization": "All users are signed out and locked out at once. The organization can be restored for {{days}} days, after which it is permanently deleted with all its data.",

@@ -1480,7 +1480,7 @@
     "customer_open_prizes": "Achtung: Noch nicht verteilte Gewinne: {{count}}. Der Gewinner kann danach nicht mehr erreicht werden.",
     "customer_unknown": "Die Folgen konnten nicht geprüft werden. Ein Kunde mit einer ausgelosten Gewinnzahl wird anonymisiert, sonst wird er mit allen Gewinnzahlen gelöscht. Beides lässt sich nicht rückgängig machen.",
     "item": "Der Preis und seine Block-Zuordnungen werden endgültig gelöscht. Der Spender bleibt erhalten.",
-    "block": "Der Block wird endgültig gelöscht. Seine Preise bleiben erhalten, verlieren aber die Zuordnung zu diesem Block, auch in früheren Auslosungen.",
+    "block": "Der Block wird endgültig gelöscht. Seine Preise bleiben erhalten, verlieren aber die Zuordnung zu diesem Block, in allen Jahren, auch in früheren Auslosungen.",
     "donator": "Der Spender wird mit Kontaktdaten und Logo endgültig gelöscht.",
     "user": "Das Benutzerkonto wird endgültig gelöscht. Eine Anmeldung damit ist nicht mehr möglich.",
     "organization": "Alle Benutzer werden sofort abgemeldet und gesperrt. Die Organisation kann {{days}} Tage lang wiederhergestellt werden, danach wird sie mit allen Daten endgültig gelöscht.",
