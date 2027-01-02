@@ -34,7 +34,7 @@
       }
     },
     "trivy_ignored_vulnerabilities": {
-      "value": 1,
+      "value": 2,
       "direction": "lower",
       "source": {
         "kind": "regex-count",

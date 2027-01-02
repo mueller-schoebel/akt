@@ -25,3 +25,13 @@ vulnerabilities:
   - id: CVE-2025-47273 # setuptools 70.3.0 (pip vendored)
     statement: 'Vendored in pip, not used by the app at runtime. pip 26.3.1 (latest) still vendors setuptools 70.3.0, no fix available. Re-check on next pip/base-image bump. Tracked in #1116.'
     expired_at: 2027-03-27
+  # gosu in the official postgres:16-alpine image. gosu only switches the user
+  # when the container starts and then replaces itself with postgres; the
+  # crypto/tls package this entry is about is not linked into the binary.
+  # The newest 16-alpine image (16.16, scanned on 2027-01-02) still ships it.
+  # Re-check before the date below. Refs mueller-schoebel/akt-audits#73
+  - id: CVE-2025-68121
+    paths:
+      - 'usr/local/bin/gosu'
+    statement: 'gosu in the upstream postgres image, no TLS code linked. No rebuilt upstream image yet. Tracked in mueller-schoebel/akt-audits#73.'
+    expired_at: 2027-02-07
