@@ -38,6 +38,7 @@ function TestForm({ onCancel, onSuccess }: { onCancel: () => void; onSuccess: ()
 
 /**
  * Renders the shared form dialog of the entity lists.
+ * @param onSuccess - Save callback.
  * @returns The cancel callback.
  */
 function renderModal(onSuccess = vi.fn()) {
