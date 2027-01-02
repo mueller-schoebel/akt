@@ -315,6 +315,21 @@ sync_caddyfile() {
   fi
 }
 
+# Optional collector for security events (profile `security-log`, docs: security-event-log.md): a deploy
+# never starts it, but updates it where it is in use. Same single-file mount as the Caddyfile. A failure
+# is only a warning: the app does not depend on it, and its own timer reports a stopped collector.
+sync_vector() {
+  local id args=()
+  id="$(docker ps -a -q --filter "label=com.docker.compose.service=vector" \
+    --filter "label=com.docker.compose.project=$(label "$(cid backend)" com.docker.compose.project)")"
+  [ -n "$id" ] || return 0
+  chmod a+r vector/vector.yaml
+  [ "$(docker exec "$id" sha256sum /etc/vector/vector.yaml 2>/dev/null | cut -d' ' -f1)" = "$(file_sha vector/vector.yaml)" ] \
+    || args=(--force-recreate)
+  compose --profile security-log up -d --no-deps ${args[@]+"${args[@]}"} vector \
+    || echo "::warning::The security event collector (vector) could not be updated."
+}
+
 cmd_release() {
   compose up -d backend
   if [ "$DEPLOY_ENV" = production ]; then
@@ -322,6 +337,7 @@ cmd_release() {
     chmod a+r Caddyfile
     compose up -d frontend customer-pwa caddy
     sync_caddyfile
+    sync_vector
   else
     compose up -d frontend customer-pwa
   fi

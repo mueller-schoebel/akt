@@ -14,6 +14,7 @@ Every service in `App/docker-compose.yml` and `App/docker-compose.prod.yml` runs
 | `backend`                  | none                                            | `/tmp` (256 MB, uploads above 500 KB)             | `/data`, `/var/log/akt/client-ip` |
 | `frontend`, `customer-pwa` | CHOWN, SETGID, SETUID                           | `/run`, `/var/cache/nginx`                        | none                             |
 | `caddy` (production)       | none                                            | none                                              | `/data`, `/config`, `/var/log/caddy` |
+| `vector` (production, optional) | none                                       | none                                              | `/var/lib/vector`, `/var/log/security-events`; no network |
 | `clamav`                   | CHOWN, DAC_OVERRIDE, FOWNER, SETGID, SETUID     | `/run`, `/tmp`, `/var/log/clamav`                 | `/var/lib/clamav`                |
 | `docker-proxy`             | none                                            | none                                              | none                             |
 
@@ -24,7 +25,7 @@ Consequences:
 
 - **Root in a container cannot bypass file modes** (except in `clamav`). Files that are copied into a volume by
   hand must be readable for the user of the service; files of `backend_data` belong to root. `deploy.sh release`
-  makes `App/Caddyfile` readable for Caddy.
+  makes `App/Caddyfile` readable for Caddy and `App/vector/vector.yaml` for the collector.
 - **The frontend writes its runtime files to `/run/akt-web`** (`runtime-config.js` and `sw.js`), not next to the build.
 - **`docker cp` into a container works only for volumes.** For `/tmp` use `docker exec -i <container> sh -c 'cat > /tmp/file'`.
 - **`deploy.sh rollback` starts the previous images without `read_only`**, because they may be older than this
@@ -46,6 +47,7 @@ Check the ClamAV log too: its health check passes even when the signature update
 | Image                                | Pinned by                       | Update                                                                     |
 | ------------------------------------ | ------------------------------- | -------------------------------------------------------------------------- |
 | `postgres` in `docker-compose.yml`   | patch version and digest        | monthly Dependabot PR; major versions are ignored                          |
+| `vector` in `docker-compose.prod.yml` | version and digest             | monthly Dependabot PR; `security_log_test.sh` must pass                    |
 | `caddy`, `docker-proxy`              | digest                          | by hand, for example after a finding in the weekly image scan              |
 | `clamav`                             | floating tag `stable`           | `docker compose pull clamav`; the signatures update themselves every day   |
 | base images of the three Dockerfiles | minor version                   | rebuilt with every release; monthly Dependabot PR                          |

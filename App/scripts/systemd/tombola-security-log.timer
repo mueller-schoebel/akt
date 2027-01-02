@@ -1,0 +1,10 @@
+# Shortly after midnight, so that the key changes with the month.
+[Unit]
+Description=Daily upkeep of the security event log
+
+[Timer]
+OnCalendar=*-*-* 00:10:00 UTC
+Persistent=true
+
+[Install]
+WantedBy=timers.target

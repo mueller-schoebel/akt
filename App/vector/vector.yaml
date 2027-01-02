@@ -1,0 +1,109 @@
+# Collector for security events. Off unless the compose profile `security-log` is used.
+# Reads the short-lived files with full client IPs (read-only) and writes one file per UTC day without them.
+# Only the fields listed below are written, so a field added to a log line later cannot leak by itself.
+# Key rotation and deletion after 90 days: App/scripts/ops/security_log_maintenance.sh
+# Test: App/scripts/ops/security_log_test.sh. Docs: Docs/documentation/ops/security/security-event-log.md
+data_dir: /var/lib/vector
+
+secret:
+  host:
+    type: directory
+    path: /run/security-log-key
+    remove_trailing_whitespace: true
+
+sources:
+  # Only the current file: after the hourly rename Vector reads it to the end through the open handle.
+  caddy:
+    type: file
+    include: [/var/log/caddy/client-ip.log]
+    read_from: beginning
+    max_line_bytes: 65536
+  backend:
+    type: file
+    include: [/var/log/akt/client-ip/*.jsonl]
+    read_from: beginning
+    max_line_bytes: 65536
+
+transforms:
+  # Both `*_events` steps build a new event from the listed fields; `client_ip` is still the full address.
+  caddy_events:
+    type: remap
+    inputs: [caddy]
+    drop_on_error: true
+    drop_on_abort: true
+    source: |
+      line = object(parse_json(string(.message) ?? "") ?? {}) ?? {}
+      # Error lines of other loggers can name the client address in free text.
+      if !starts_with(string(line.logger) ?? "", "http.log.access") { abort }
+      status = int(line.status) ?? 0
+      if status < 400 { abort }
+      # Caddy has cut the query string and the claim secret. On PWA paths the prefix is enough.
+      uri = replace(string(line.request.uri) ?? "", r'\?.*$', "")
+      uri = replace(uri, r'(?i)^(/+kunde)(?:/|%2f).*$', "$1/")
+      if !starts_with(uri, "/") { uri = "" }
+      method = string(line.request.method) ?? ""
+      if !match(method, r'^[A-Z]{1,10}$') { method = "other" }
+      . = {
+        "event": "http.request", "status": status, "method": method, "uri": truncate(uri, 200),
+        "client_ip": line.request.client_ip,
+        "timestamp": from_unix_timestamp(to_int((to_float(line.ts) ?? 0.0) * 1000.0), unit: "milliseconds") ?? now(),
+      }
+  backend_events:
+    type: remap
+    inputs: [backend]
+    drop_on_error: true
+    drop_on_abort: true
+    source: |
+      line = object(parse_json(string(.message) ?? "") ?? {}) ?? {}
+      event = string(line.event) ?? ""
+      if !match(event, r'^(?:audit|auth|config|customer_auth|demo|jwt)\.') && event != "customer_claim.failed" { abort }
+      # Identifiers, enumerations and numbers only. Left out on purpose: `message`, `path`, `request_id`.
+      out = {}
+      for_each([
+        "event", "level", "environment", "client_ip", "user_id", "organization_id", "org_id", "org_slug",
+        "principal_type", "principal_id", "actor_id", "target_id", "role", "action", "outcome", "error_code", "reason",
+        "persona", "previous_value", "new_value", "method", "route", "endpoint", "family_id", "jti",
+        "ua_family", "ua_major", "ua_os",
+      ]) -> |_index, name| {
+        value = get(line, [name]) ?? null
+        if value != null { out = set!(out, [name], value) }
+      }
+      # Some events carry the slug as the client typed it.
+      if !match(string(out.org_slug) ?? "", r'^[A-Za-z0-9][A-Za-z0-9_-]{0,199}$') { del(out.org_slug) }
+      out.timestamp = parse_timestamp(replace(string(line.timestamp) ?? "", ",", "."), "%Y-%m-%d %H:%M:%S%.3f") ?? now()
+      . = out
+
+  # Requests need no login: limit what one client can write to the disk, and all clients together.
+  caddy_per_client:
+    type: throttle
+    inputs: [caddy_events]
+    key_field: '{{ client_ip }}'
+    threshold: 300
+    window_secs: 300
+  caddy_total:
+    type: throttle
+    inputs: [caddy_per_client]
+    threshold: 10000
+    window_secs: 3600
+
+  # The only way to the sink: no event passes with an address.
+  pseudonymize:
+    type: remap
+    inputs: [caddy_total, backend_events]
+    drop_on_error: true
+    source: |
+      # A short key could be guessed, and with it every address.
+      key = "SECRET[host.ip_hmac_key]"
+      assert!(length(key) >= 64, "the HMAC key is too short")
+      ip = string(del(.client_ip)) ?? ""
+      if is_ipv4(ip) || is_ipv6(ip) { .client_ip_hmac = encode_base16(hmac(ip, key)) }
+
+sinks:
+  day_files:
+    type: file
+    inputs: [pseudonymize]
+    # By the time of the event (UTC), so the name tells the age of the content.
+    path: /var/log/security-events/security-%Y-%m-%d.jsonl
+    encoding:
+      codec: json
+      timestamp_format: rfc3339

@@ -222,6 +222,19 @@ def test_without_directory_only_the_masked_ip_is_logged(tmp_path):
     assert len(app.logger.handlers) == 1
 
 
+@pytest.mark.parametrize(("enabled", "expected"), [(True, ["security"]), (False, [])])
+def test_security_event_files_are_opt_in(tmp_path, enabled, expected):
+    app = Flask(__name__)
+    app.config.update(LOG_FORMAT="json", CLIENT_IP_LOG_DIR=str(tmp_path), SECURITY_EVENT_LOG=enabled)
+    configure_logging(app, "production")
+    app.logger.warning("x", extra={"event": "audit.admin_reauth_failed", "actor_id": "a1"})
+
+    assert [path.name.split("-")[0] for path in tmp_path.iterdir()] == expected
+    for path in tmp_path.iterdir():
+        line = json.loads(path.read_text())
+        assert (line["event"], line["actor_id"], line["environment"]) == ("audit.admin_reauth_failed", "a1", "production")
+
+
 def test_unusable_directory_does_not_stop_the_app(tmp_path):
     """The main stream must stay up, and still masked, if the volume is broken."""
     blocker = tmp_path / "file"

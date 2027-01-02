@@ -105,6 +105,8 @@ chmod -R a+rX "$T/www"
   done
   printf '  caddy:\n    image: %s\n    environment:\n      SITE_ADDRESS: %s:%s\n' "$CADDY" "$SITE" "$PORT"
   printf '    ports:\n      - "127.0.0.1:%s:%s"\n    volumes:\n      - ./Caddyfile:/etc/caddy/Caddyfile:ro\n      - caddy_data:/data\n' "$PORT" "$PORT"
+  # Stand-in for the optional collector: off unless its profile is used.
+  printf '  vector:\n    profiles: [security-log]\n    image: %s\n    volumes:\n      - ./vector/vector.yaml:/etc/vector/vector.yaml:ro\n' "$BASE"
   echo "volumes:"
   echo "  caddy_data:"
 } >"$T/app/compose.yml"
@@ -147,6 +149,17 @@ check "the wrong routing is reported" grep -q "not answered by the backend" "$T/
 run rollback; check "rollback restores (exit 0)" test $? -eq 0
 check "App/Caddyfile is the previous one" cmp -s "$T/Caddyfile.good" "$T/app/Caddyfile"
 run healthcheck; check "caddy routes correctly after rollback" test $? -eq 0
+
+# Optional collector: a deploy never starts it, but brings a running one up to date.
+vector_sees() { docker exec "$($COMPOSE --profile security-log ps -q vector)" cat /etc/vector/vector.yaml 2>/dev/null; }
+mkdir -p "$T/app/vector" && echo one >"$T/app/vector/vector.yaml"
+run release; check "release without the collector passes" test $? -eq 0
+check "release does not start the collector" test -z "$($COMPOSE --profile security-log ps -a -q vector)"
+$COMPOSE --profile security-log up -d --no-deps vector >/dev/null 2>&1
+rm "$T/app/vector/vector.yaml"; (umask 077; echo two >"$T/app/vector/vector.yaml")
+run release; check "release with the collector passes" test $? -eq 0
+check "collector runs with the new configuration" test "$(vector_sees)" = two
+check "configuration stays readable without capabilities" test "$(stat -c %A "$T/app/vector/vector.yaml" | cut -c8)" = r
 
 echo; [ "$fails" -eq 0 ] && echo "all passed" || echo "$fails failed"
 exit "$fails"

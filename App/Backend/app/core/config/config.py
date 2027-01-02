@@ -151,6 +151,7 @@ class Config(settings_mixins.AuthSessionSettings, settings_mixins.AuditBrokerSet
     LOG_LEVEL = os.getenv("LOG_LEVEL", "INFO")
     LOG_FORMAT = os.getenv("LOG_FORMAT", "json")
     CLIENT_IP_LOG_DIR = os.getenv("CLIENT_IP_LOG_DIR", "")  # see core/shared/utils/client_ip_log.py
+    SECURITY_EVENT_LOG = os.getenv("SECURITY_EVENT_LOG", "").strip().lower() == "true"  # same module
 
 
 class DevelopmentConfig(LocalSecretDefaults, Config):

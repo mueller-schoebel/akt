@@ -336,7 +336,7 @@ jobs:
           BASE_SHA: ${{ github.event.pull_request.base.sha }}
         run: |
           if git diff --name-only "$BASE_SHA"...HEAD -- App/Caddyfile 'App/docker-compose*.yml' \
-              App/scripts/check_prod_compose.sh | grep -q .; then
+              App/scripts/check_prod_compose.sh App/vector 'App/scripts/ops/security_log_*' | grep -q .; then
             echo "run=true" >> "$GITHUB_OUTPUT"
           else
             echo "run=false" >> "$GITHUB_OUTPUT"
@@ -350,6 +350,10 @@ jobs:
           DOCKER_NETWORK: proxy-tier
           SITE_ADDRESS: ci.example.test
         run: bash scripts/check_prod_compose.sh
+
+      - name: Run security event log tests
+        if: steps.changes.outputs.run == 'true'
+        run: bash App/scripts/ops/security_log_test.sh
 
   # Stable, single check name for branch protection (AT-241). Always runs so
   # the check is reported even when the jobs above are skipped (Dependabot, drafts).

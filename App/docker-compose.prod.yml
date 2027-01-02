@@ -73,10 +73,53 @@ services:
       edge:
         ipv4_address: 172.31.250.10
 
+  # Collector for security events, off by default: a plain `up` does not start it. Turn on, keys and
+  # deletion: Docs/documentation/ops/security/security-event-log.md
+  vector:
+    profiles: [security-log]
+    # Version and digest belong together; Dependabot raises both.
+    image: timberio/vector:0.64.0-alpine@sha256:27d3b143120b514d456d5bb0efbce544971321cbefe158c57995506fe45608c7
+    container_name: advent-vector
+    restart: unless-stopped
+    command: ['--config', '/etc/vector/vector.yaml']
+    read_only: true
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    # Reads full client IPs, so it gets no network at all.
+    network_mode: none
+    mem_limit: 256m
+    environment:
+      VECTOR_LOG: warn
+    logging:
+      driver: json-file
+      options:
+        max-size: 10m
+        max-file: '3'
+    volumes:
+      - ./vector/vector.yaml:/etc/vector/vector.yaml:ro
+      - caddy_client_ip_logs:/var/log/caddy:ro
+      - client_ip_logs:/var/log/akt/client-ip:ro
+      - vector_data:/var/lib/vector # read positions only
+      # Created by scripts/ops/security_log_maintenance.sh --init; without them the start fails.
+      - type: bind
+        source: /etc/tombola/security-log
+        target: /run/security-log-key
+        read_only: true
+        bind:
+          create_host_path: false
+      - type: bind
+        source: /var/lib/tombola/security-events
+        target: /var/log/security-events
+        bind:
+          create_host_path: false
+
 volumes:
   caddy_data:
   caddy_config:
   caddy_client_ip_logs:
+  vector_data:
 
 networks:
   edge:

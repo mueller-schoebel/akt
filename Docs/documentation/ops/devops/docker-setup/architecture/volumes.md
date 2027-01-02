@@ -19,3 +19,7 @@ docker exec advent-backend ls -la /data
 Files with full client IPs, written and deleted (at most 7 days) by the backend and by Caddy
 (production only). They must never be part of a backup. See
 [Client IPs: where and how long](../operations/access-log.md#client-ips-where-and-how-long).
+
+### `vector_data` Volume
+
+Read positions of the optional [security event log](../../../security/security-event-log.md); no log content.

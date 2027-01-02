@@ -10,6 +10,11 @@ disappear after a fixed time may be written there. Security events with a
   (``ClientIpFileHandler``). ``purge_client_ip_logs`` deletes files by the hour
   in their name; ``core/shared/jobs/client_ip_log_retention.py`` runs it hourly.
 
+With ``SECURITY_EVENT_LOG=true``, security events *without* a ``client_ip`` also go
+to an hourly file there (``SecurityEventFileHandler``), so a collector finds every
+security event in the directory and needs no access to the container log. Docs:
+Docs/documentation/ops/security/security-event-log.md
+
 The directory is a volume of its own: ``backend_data`` is part of the backups,
 which are kept much longer. Docs:
 Docs/documentation/ops/devops/docker-setup/operations/access-log.md
@@ -34,6 +39,9 @@ CLIENT_IP_LOG_KEEP = timedelta(days=6)
 MAX_FILE_BYTES = 10 * 1024 * 1024
 
 _FILE_FORMAT = "client-ip-%Y-%m-%dT%H.jsonl"
+_SECURITY_FILE_FORMAT = "security-%Y-%m-%dT%H.jsonl"
+# `event` prefixes of SecurityEventFileHandler (see LOG_EVENT_* in core/config/constants.py).
+SECURITY_EVENT_PREFIXES = ("audit.", "auth.", "config.", "customer_auth.", "demo.", "jwt.")
 _IPV4_PREFIX = 24
 _IPV6_PREFIX = 48
 
@@ -92,6 +100,8 @@ class ClientIpFileHandler(logging.Handler):
     ``MAX_FILE_BYTES`` gets no further lines.
     """
 
+    file_format = _FILE_FORMAT
+
     def __init__(self, directory: Path, now: Callable[[], datetime] = _utc_now) -> None:
         """Create the directory if needed.
 
@@ -109,16 +119,27 @@ class ClientIpFileHandler(logging.Handler):
         self._directory = directory
         self._now = now
 
+    def wants(self, record: logging.LogRecord) -> bool:
+        """Tell whether a record belongs into this handler's files.
+
+        Args:
+            record: The log record.
+
+        Returns:
+            bool: True if the record carries a client IP.
+        """
+        return record.__dict__.get("client_ip") is not None
+
     def emit(self, record: logging.LogRecord) -> None:
         """Write one line; a failure is reported like in every other logging handler.
 
         Args:
             record: The log record.
         """
-        if record.__dict__.get("client_ip") is None:
+        if not self.wants(record):
             return
         try:
-            path = self._directory / self._now().strftime(_FILE_FORMAT)
+            path = self._directory / self._now().strftime(self.file_format)
             line = (self.format(record) + "\n").encode()
             descriptor = os.open(path, os.O_WRONLY | os.O_APPEND | os.O_CREAT, 0o600)
             try:
@@ -130,6 +151,28 @@ class ClientIpFileHandler(logging.Handler):
             self.handleError(record)
 
 
+class SecurityEventFileHandler(ClientIpFileHandler):
+    """Append every security event without a ``client_ip`` to its own file of the current UTC hour.
+
+    Own files and so an own size limit: a flood of events that need no login cannot
+    push out the events of signed-in users.
+    """
+
+    file_format = _SECURITY_FILE_FORMAT
+
+    def wants(self, record: logging.LogRecord) -> bool:
+        """Tell whether a record belongs into this handler's files.
+
+        Args:
+            record: The log record.
+
+        Returns:
+            bool: True for a security event that ``ClientIpFileHandler`` does not write.
+        """
+        event = record.__dict__.get("event")
+        return not super().wants(record) and isinstance(event, str) and event.startswith(SECURITY_EVENT_PREFIXES)
+
+
 def purge_client_ip_logs(directory: Path, now: datetime | None = None) -> int:
     """Delete every hourly file that is older than ``CLIENT_IP_LOG_KEEP``.
 
@@ -138,7 +181,7 @@ def purge_client_ip_logs(directory: Path, now: datetime | None = None) -> int:
     as an error and does not keep the others; the next run tries it again.
 
     Args:
-        directory: The directory of ``ClientIpFileHandler``.
+        directory: The directory of ``ClientIpFileHandler`` and ``SecurityEventFileHandler``.
         now: Current time, replaceable in tests.
 
     Returns:
@@ -146,9 +189,10 @@ def purge_client_ip_logs(directory: Path, now: datetime | None = None) -> int:
     """
     cutoff = (now or _utc_now()) - CLIENT_IP_LOG_KEEP
     deleted = 0
-    for path in directory.glob("client-ip-*.jsonl"):
+    for path in directory.glob("*.jsonl"):
+        file_format = _SECURITY_FILE_FORMAT if path.name.startswith("security-") else _FILE_FORMAT
         try:
-            hour = datetime.strptime(path.name, _FILE_FORMAT).replace(tzinfo=UTC)
+            hour = datetime.strptime(path.name, file_format).replace(tzinfo=UTC)
         except ValueError:
             continue
         if hour > cutoff:
