@@ -1,4 +1,4 @@
-import { Form, InputNumber, Button, Space, Row, Col } from 'antd'
+import { Form, InputNumber, Button, Row, Col } from 'antd'
 import type { FormInstance } from 'antd'
 import { SaveOutlined } from '@ant-design/icons'
 import type { TFunction } from 'i18next'
@@ -11,7 +11,6 @@ interface YearMetadataFormProps {
   saving: boolean
   exists: boolean
   onSubmit: (values: YearMetadataFormData) => Promise<void>
-  onReset: () => Promise<void>
   t: TFunction
 }
 
@@ -21,7 +20,7 @@ interface YearMetadataFormProps {
  * @returns React element.
  */
 export function YearMetadataForm(props: YearMetadataFormProps) {
-  const { form, saving, exists, onSubmit, onReset, t } = props
+  const { form, saving, exists, onSubmit, t } = props
   return (
     <Form
       form={form}
@@ -104,22 +103,15 @@ export function YearMetadataForm(props: YearMetadataFormProps) {
       </Row>
 
       <Form.Item>
-        <Space>
-          <Button
-            type="primary"
-            htmlType="submit"
-            icon={<SaveOutlined />}
-            loading={saving}
-            size="large"
-          >
-            {exists ? t('common.update') : t('common.create')}
-          </Button>
-          {exists && (
-            <Button onClick={onReset} disabled={saving} size="large">
-              {t('year_metadata.reset_btn')}
-            </Button>
-          )}
-        </Space>
+        <Button
+          type="primary"
+          htmlType="submit"
+          icon={<SaveOutlined />}
+          loading={saving}
+          size="large"
+        >
+          {exists ? t('common.update') : t('common.create')}
+        </Button>
       </Form.Item>
     </Form>
   )
