@@ -131,7 +131,7 @@ export const colors: ColorTokens = {
   chartPrimary: '#223A52',
   success: '#10b981',
   warning: '#f59e0b',
-  error: '#ef4444',
+  error: '#cf1322', // error texts and danger buttons need >= 4.5:1
   info: '#3b82f6',
   background: '#FBFAF7',
   surface: '#FFFFFF',

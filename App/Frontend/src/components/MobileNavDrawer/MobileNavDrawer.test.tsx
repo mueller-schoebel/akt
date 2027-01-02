@@ -106,7 +106,7 @@ describe('MobileNavDrawer', () => {
         />
       </TestWrapper>
     )
-    await userEvent.click(screen.getByRole('menuitem', { name: /log out|abmelden/i }))
+    await userEvent.click(screen.getByRole('button', { name: /log out|abmelden/i }))
     expect(onLogout).toHaveBeenCalledTimes(1)
   })
 
@@ -134,7 +134,7 @@ describe('MobileNavDrawer', () => {
         <MobileNavDrawer open onClose={vi.fn()} items={items} activeKey="home" onSelect={vi.fn()} onLogout={vi.fn()} />
       </TestWrapper>
     )
-    expect(screen.queryByRole('menuitem', { name: /Mein Profil/ })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /Mein Profil/ })).not.toBeInTheDocument()
 
     rerender(
       <TestWrapper>
@@ -149,7 +149,7 @@ describe('MobileNavDrawer', () => {
         />
       </TestWrapper>
     )
-    await userEvent.click(screen.getByRole('menuitem', { name: /Mein Profil/ }))
+    await userEvent.click(screen.getByRole('button', { name: /Mein Profil/ }))
     expect(onProfile).toHaveBeenCalledTimes(1)
   })
 })

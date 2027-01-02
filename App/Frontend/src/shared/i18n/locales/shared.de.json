@@ -839,7 +839,9 @@
       "overlimit_warning": "⚠️ Zuordnungen überschreiten Preis-Anzahl!",
       "empty_text": "Keine Block-Zuordnungen",
       "add_btn": "Block-Zuordnung hinzufügen",
-      "no_blocks_tip": "💡 Keine Blöcke vorhanden. Klicken Sie auf „Block-Zuordnung hinzufügen“ und wählen Sie in der Zeile „Neuen Block erstellen“."
+      "no_blocks_tip": "💡 Keine Blöcke vorhanden. Klicken Sie auf „Block-Zuordnung hinzufügen“ und wählen Sie in der Zeile „Neuen Block erstellen“.",
+      "block_field_label": "Block, Zeile {{row}}",
+      "quantity_field_label": "Anzahl, Zeile {{row}}"
     },
     "block_modal": {
       "title": "Neuen Block erstellen",
@@ -954,7 +956,9 @@
       "pending_address": "Neue Adresse: {{address}}",
       "pending_requested_at": "Gestellt am {{date}}",
       "pending_alert": "Offene Änderungsanfragen von Gewinnern: {{count}}",
-      "pending_alert_show": "Anzeigen"
+      "pending_alert_show": "Anzeigen",
+      "notes_edit_label": "Notiz bearbeiten: {{notes}}",
+      "notes_field_label": "Notiz"
     }
   },
   "renderers": {
@@ -971,7 +975,11 @@
       "empty": "Keine Gewinnzahlen",
       "remove_confirm_title": "Gewinnzahl entfernen?",
       "remove_confirm_desc": "Gewinnzahl {{number}} ({{year}}) entfernen? Sie wird wieder frei, und ein dafür gedruckter QR-Code funktioniert nicht mehr.",
-      "late_claim": "Nach der Ziehung eingelöst: {{date}}"
+      "late_claim": "Nach der Ziehung eingelöst: {{date}}",
+      "remove_label": "Gewinnzahl {{number}} ({{year}}) entfernen",
+      "add_label": "Gewinnzahl hinzufügen",
+      "add_field_label": "Neue Gewinnzahl",
+      "add_placeholder": "Nummer..."
     },
     "customer_origin": {
       "organizer": "Daten vom Veranstalter",
@@ -1014,7 +1022,9 @@
     },
     "filters": {
       "role_placeholder": "Alle Rollen",
-      "status_placeholder": "Alle Status"
+      "status_placeholder": "Alle Status",
+      "role_label": "Nach Rolle filtern",
+      "status_label": "Nach Status filtern"
     },
     "status_active": "Status aktiv",
     "edit_modal_title": "Benutzer bearbeiten",

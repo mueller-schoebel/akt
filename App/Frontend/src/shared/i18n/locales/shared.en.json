@@ -839,7 +839,9 @@
       "overlimit_warning": "⚠️ Assignments exceed prize quantity!",
       "empty_text": "No block assignments",
       "add_btn": "Add block assignment",
-      "no_blocks_tip": "💡 No blocks available. Click \"Add block assignment\" and select \"Create new block\" in the row."
+      "no_blocks_tip": "💡 No blocks available. Click \"Add block assignment\" and select \"Create new block\" in the row.",
+      "block_field_label": "Block, row {{row}}",
+      "quantity_field_label": "Quantity, row {{row}}"
     },
     "block_modal": {
       "title": "Create New Block",
@@ -954,7 +956,9 @@
       "pending_address": "New address: {{address}}",
       "pending_requested_at": "Requested on {{date}}",
       "pending_alert": "Open change requests from winners: {{count}}",
-      "pending_alert_show": "Show"
+      "pending_alert_show": "Show",
+      "notes_edit_label": "Edit note: {{notes}}",
+      "notes_field_label": "Note"
     }
   },
   "renderers": {
@@ -971,7 +975,11 @@
       "empty": "No winning numbers",
       "remove_confirm_title": "Remove winning number?",
       "remove_confirm_desc": "Remove winning number {{number}} ({{year}})? It becomes free again, and a QR code printed for it stops working.",
-      "late_claim": "Claimed after the draw: {{date}}"
+      "late_claim": "Claimed after the draw: {{date}}",
+      "remove_label": "Remove winning number {{number}} ({{year}})",
+      "add_label": "Add winning number",
+      "add_field_label": "New winning number",
+      "add_placeholder": "Number..."
     },
     "customer_origin": {
       "organizer": "Data from organizer",
@@ -1014,7 +1022,9 @@
     },
     "filters": {
       "role_placeholder": "All roles",
-      "status_placeholder": "All statuses"
+      "status_placeholder": "All statuses",
+      "role_label": "Filter by role",
+      "status_label": "Filter by status"
     },
     "status_active": "Status Active",
     "edit_modal_title": "Edit User",

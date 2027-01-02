@@ -3,7 +3,7 @@
  */
 
 import { describe, it, expect, vi } from 'vitest'
-import { render, screen } from '@testing-library/react'
+import { render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { WinningNumbersRenderer } from './WinningNumbersRenderer'
 
@@ -88,5 +88,93 @@ describe('WinningNumbersRenderer', () => {
     await user.click(cancelButton)
 
     expect(handleRemove).not.toHaveBeenCalled()
+  })
+
+  it('offers numbers and the add action as named buttons', () => {
+    render(
+      <WinningNumbersRenderer
+        winningNumbers={[{ id: 1, number: 5, year: 2024 }]}
+        onRemove={vi.fn()}
+        onAdd={vi.fn()}
+      />
+    )
+
+    expect(screen.getByRole('button', { name: 'Gewinnzahl 5 (2024) entfernen' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Gewinnzahl hinzufügen' })).toBeInTheDocument()
+  })
+
+  it('removes a number with the keyboard only', async () => {
+    const handleRemove = vi.fn()
+    const user = userEvent.setup()
+    render(
+      <WinningNumbersRenderer
+        winningNumbers={[{ id: 1, number: 5, year: 2024 }]}
+        onRemove={handleRemove}
+      />
+    )
+
+    await user.tab()
+    await user.keyboard('{Enter}')
+    await waitFor(() => expect(screen.getByRole('button', { name: /nein/i })).toHaveFocus())
+    await user.tab()
+    await user.keyboard('{Enter}')
+
+    expect(handleRemove).toHaveBeenCalledWith(1)
+  })
+
+  it('closes the confirmation with Escape and returns to the number', async () => {
+    const handleRemove = vi.fn()
+    const user = userEvent.setup()
+    render(
+      <WinningNumbersRenderer
+        winningNumbers={[{ id: 1, number: 5, year: 2024 }]}
+        onRemove={handleRemove}
+      />
+    )
+    const number = screen.getByRole('button', { name: /Gewinnzahl 5/ })
+
+    await user.click(number)
+    await waitFor(() => expect(screen.getByRole('button', { name: /nein/i })).toHaveFocus())
+    await user.keyboard('{Escape}')
+
+    await waitFor(() => expect(number).toHaveFocus())
+    expect(handleRemove).not.toHaveBeenCalled()
+  })
+
+  it.each([
+    ['Enter', ['7']],
+    ['Escape', []],
+  ])('adds with the keyboard and returns to the add button (%s)', async (key, added) => {
+    const handleAdd = vi.fn().mockResolvedValue(undefined)
+    const user = userEvent.setup()
+    render(<WinningNumbersRenderer winningNumbers={[]} onAdd={handleAdd} />)
+
+    await user.tab()
+    await user.keyboard('{Enter}')
+    const input = screen.getByRole('textbox', { name: 'Neue Gewinnzahl' })
+    // At once: keys typed right after Enter must not get lost.
+    expect(input).toHaveFocus()
+    await user.keyboard(`7{${key}}`)
+
+    await waitFor(() =>
+      expect(screen.getByRole('button', { name: 'Gewinnzahl hinzufügen' })).toHaveFocus()
+    )
+    expect(handleAdd.mock.calls.map(([n]) => String(n))).toEqual(added)
+  })
+
+  it('keeps the focus on the add button when the reloaded list has another number', () => {
+    const first = [{ id: 1, number: 5, year: 2024 }]
+    const { rerender } = render(<WinningNumbersRenderer winningNumbers={first} onAdd={vi.fn()} />)
+    const add = screen.getByRole('button', { name: 'Gewinnzahl hinzufügen' })
+    add.focus()
+
+    rerender(
+      <WinningNumbersRenderer
+        winningNumbers={[...first, { id: 2, number: 7, year: 2024 }]}
+        onAdd={vi.fn()}
+      />
+    )
+
+    expect(add).toHaveFocus()
   })
 })

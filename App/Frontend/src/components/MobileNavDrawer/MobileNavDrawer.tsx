@@ -120,40 +120,16 @@ export function MobileNavDrawer({
       {preferences}
 
       {onProfile && (
-        <div
-          role="menuitem"
-          tabIndex={0}
-          style={styles.navItem}
-          onClick={onProfile}
-          onKeyDown={(e) => {
-            if (e.key === 'Enter' || e.key === ' ') {
-              e.preventDefault()
-              onProfile()
-            }
-          }}
-        >
+        <button type="button" style={styles.actionRow} onClick={onProfile}>
           <IdcardOutlined />
           {t('navigation.profile')}
-        </div>
+        </button>
       )}
 
-      <div
-        role="menuitem"
-        tabIndex={0}
-        style={styles.footer}
-        onClick={onLogout}
-        onKeyDown={(e) => {
-          if (e.key === 'Enter' || e.key === ' ') {
-            e.preventDefault()
-            onLogout()
-          }
-        }}
-      >
+      <button type="button" style={styles.footer} onClick={onLogout}>
         <LogoutOutlined />
         {t('navigation.logout')}
-      </div>
+      </button>
     </Drawer>
   )
 }
-
-export default MobileNavDrawer

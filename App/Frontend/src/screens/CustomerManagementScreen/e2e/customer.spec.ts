@@ -91,11 +91,11 @@ async function createCustomer(page: Page, lastName: string) {
  * @param number - The winning number to add.
  */
 async function addInlineNumber(row: ReturnType<Page['locator']>, number: string) {
-  const addTag = row.locator('span.ant-tag:has(.anticon-plus)')
-  await expect(addTag).toBeVisible()
-  await addTag.click()
+  const addButton = row.getByRole('button', { name: /Add winning number|Gewinnzahl hinzufügen/ })
+  await expect(addButton).toBeVisible()
+  await addButton.click()
 
-  const numberInput = row.locator('input[placeholder="Nummer..."]')
+  const numberInput = row.getByRole('textbox', { name: /New winning number|Neue Gewinnzahl/ })
   await expect(numberInput).toBeVisible()
   await numberInput.fill(number)
   await numberInput.press('Enter')

@@ -90,7 +90,7 @@
       "direction": "lower",
       "source": {
         "kind": "a11y-report",
-        "reports": 14
+        "reports": 24
       }
     },
     "semgrep_tenant_findings": {

@@ -28,6 +28,18 @@ export const changelogEntries: ChangelogEntry[] = [
     date: '2027-01-02',
     type: 'fix',
     title: {
+      de: 'Bedienung mit der Tastatur und besser lesbare Fehler',
+      en: 'Keyboard operation and easier to read errors',
+    },
+    description: {
+      de: 'Gewinnzahlen und Notizen zur Ziehung lassen sich jetzt auch mit der Tastatur bearbeiten, mehr Felder haben einen Namen für Vorleseprogramme, und Fehlertexte sind kontrastreicher.',
+      en: 'Winning numbers and draw notes can now be edited with the keyboard, more fields have a name for screen readers, and error texts have more contrast.',
+    },
+  },
+  {
+    date: '2027-01-02',
+    type: 'fix',
+    title: {
       de: 'Lösch-Abfragen sagen, was passiert',
       en: 'Delete questions say what happens',
     },
