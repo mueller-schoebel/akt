@@ -1467,6 +1467,12 @@
       "save_failed": "Das Profil konnte nicht gespeichert werden."
     }
   },
+  "discard_changes": {
+    "title": "Änderungen verwerfen?",
+    "content": "Ihre Eingaben sind noch nicht gespeichert und gehen verloren.",
+    "discard": "Verwerfen",
+    "keep_editing": "Weiter bearbeiten"
+  },
   "delete_consequences": {
     "irreversible": "Das lässt sich nicht rückgängig machen.",
     "customer_deleted": "Der Kunde wird mit allen Gewinnzahlen endgültig gelöscht.",

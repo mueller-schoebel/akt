@@ -1467,6 +1467,12 @@
       "save_failed": "The profile could not be saved."
     }
   },
+  "discard_changes": {
+    "title": "Discard changes?",
+    "content": "Your input has not been saved and will be lost.",
+    "discard": "Discard",
+    "keep_editing": "Keep editing"
+  },
   "delete_consequences": {
     "irreversible": "This cannot be undone.",
     "customer_deleted": "The customer is permanently deleted with all winning numbers.",

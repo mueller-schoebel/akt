@@ -16,7 +16,7 @@ import { useItemForm } from './hooks/useItemForm'
 import * as styles from './ItemForm.styles'
 import type { Item } from '@shared/types/item'
 import { useYear } from '@shared/context'
-import { useAuth, useFormTracking } from '@shared/hooks'
+import { useAuth, useFormTracking, useMarkDirty } from '@shared/hooks'
 
 const { Text } = Typography
 
@@ -38,6 +38,8 @@ export function ItemForm({ item, onSuccess, onCancel }: ItemFormProps) {
   const { t } = useTranslation('shared')
   const { currentYear } = useYear()
   const { user } = useAuth()
+  // Block rows live outside the antd form, so they report their changes themselves.
+  const markDirty = useMarkDirty()
   const tracking = useFormTracking('items', item ? 'edit' : 'create')
   const {
     form,
@@ -67,6 +69,7 @@ export function ItemForm({ item, onSuccess, onCancel }: ItemFormProps) {
   return (
     <Form
       form={form}
+      onValuesChange={markDirty}
       layout="vertical"
       onFinish={handleSubmit}
       onFinishFailed={tracking.onFinishFailed}
@@ -105,9 +108,18 @@ export function ItemForm({ item, onSuccess, onCancel }: ItemFormProps) {
           assignments={blockAssignments}
           blocks={blocks}
           maxQuantity={maxQuantity}
-          onAdd={handleAddBlockAssignment}
-          onUpdate={handleBlockAssignmentChange}
-          onRemove={handleRemoveBlockAssignment}
+          onAdd={() => {
+            markDirty()
+            handleAddBlockAssignment()
+          }}
+          onUpdate={(...change) => {
+            markDirty()
+            handleBlockAssignmentChange(...change)
+          }}
+          onRemove={(key) => {
+            markDirty()
+            handleRemoveBlockAssignment(key)
+          }}
           onCreateBlockClick={setBlockCreationRowKey}
           raffleStartDay={raffleStartDay}
           raffleEndDay={raffleEndDay}
@@ -128,6 +140,7 @@ export function ItemForm({ item, onSuccess, onCancel }: ItemFormProps) {
         onClose={() => setBlockCreationRowKey(null)}
         onSuccess={(block) => {
           if (blockCreationRowKey) {
+            markDirty()
             handleBlockAssignmentChange(blockCreationRowKey, 'block_id', block.id)
           }
         }}
@@ -140,7 +153,10 @@ export function ItemForm({ item, onSuccess, onCancel }: ItemFormProps) {
       <DonatorCreationModal
         open={isDonatorModalOpen}
         onClose={() => setIsDonatorModalOpen(false)}
-        onSuccess={(newDonator) => form.setFieldsValue({ donator_id: newDonator.id })}
+        onSuccess={(newDonator) => {
+          markDirty()
+          form.setFieldsValue({ donator_id: newDonator.id })
+        }}
         donators={donators}
         onDonatorsChange={setDonators}
       />

@@ -8,6 +8,7 @@ import { isApiError, scrollToFirstFormError, translateApiError } from '@shared/u
 import { buildProfilePayload } from './utils/profilePayload'
 import { getProfileFormRules } from './utils/profileRules'
 import type { ProfileFormValues } from './utils/profilePayload'
+import { useDiscardGuard } from '@shared/hooks/useDiscardGuard'
 
 /** Props for {@link ProfileModal}. */
 export interface ProfileModalProps {
@@ -34,6 +35,15 @@ export function ProfileModal({ open, onClose }: ProfileModalProps) {
   const [form] = Form.useForm<ProfileFormValues>()
   const [submitting, setSubmitting] = useState(false)
   const currentEmail = user && !isSuperAdmin(user) ? user.email : ''
+
+  const { markDirty, requestClose } = useDiscardGuard({
+    open,
+    /** Drops the input and closes. */
+    onDiscard: () => {
+      form.resetFields()
+      onClose()
+    },
+  })
 
   useEffect(() => {
     if (open) {
@@ -103,7 +113,7 @@ export function ProfileModal({ open, onClose }: ProfileModalProps) {
     <Modal
       title={t('profile.title')}
       open={open}
-      onCancel={close}
+      onCancel={requestClose}
       onOk={handleOk}
       okText={t('profile.save')}
       cancelText={t('profile.cancel')}
@@ -111,7 +121,7 @@ export function ProfileModal({ open, onClose }: ProfileModalProps) {
       destroyOnHidden
     >
       <Typography.Paragraph type="secondary">{t('profile.intro')}</Typography.Paragraph>
-      <Form form={form} layout="vertical" initialValues={{ email: currentEmail }}>
+      <Form form={form} onValuesChange={markDirty} layout="vertical" initialValues={{ email: currentEmail }}>
         <Form.Item
           name="email"
           label={t('profile.email')}

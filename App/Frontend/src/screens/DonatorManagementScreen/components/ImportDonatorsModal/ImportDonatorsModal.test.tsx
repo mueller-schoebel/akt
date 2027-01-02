@@ -190,3 +190,22 @@ describe('ImportDonatorsModal', () => {
     await waitFor(() => expect(onImported).toHaveBeenCalled())
   })
 })
+
+describe('ImportDonatorsModal discard question', () => {
+  it('asks before a loaded preview is dropped', async () => {
+    server.use(
+      http.post('*/api/donators/import/preview', () => HttpResponse.json({ donors: [] }))
+    )
+    const onCancel = vi.fn()
+    render(<ImportDonatorsModal open onCancel={onCancel} onImported={vi.fn()} />, {
+      wrapper: TestWrapper,
+    })
+    const file = new File(['x'], 'spender.xlsx')
+    await userEvent.upload(document.querySelector('input[type="file"]') as HTMLInputElement, file)
+
+    fireEvent.click(screen.getByRole('button', { name: 'Close' }))
+
+    await waitFor(() => expect(screen.getAllByText('Änderungen verwerfen?')).not.toHaveLength(0))
+    expect(onCancel).not.toHaveBeenCalled()
+  })
+})

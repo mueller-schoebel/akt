@@ -6,6 +6,7 @@ import { organizationService } from '@shared/services/organization/organizationS
 import type { OrganizationCreateResponse, OrganizationFormData } from '@shared/types'
 import { isFormValidationError, scrollToFirstFormError, translateApiError } from '@shared/utils'
 import { HelpTooltip } from '@components/HelpTooltip'
+import { useDiscardGuard } from '@shared/hooks/useDiscardGuard'
 
 const slugHelp = <HelpTooltip helpKey="help.superadmin.orgSlug" />
 
@@ -98,6 +99,8 @@ export function CreateOrganizationModal({ open, onCancel, onSuccess }: CreateOrg
     onCancel()
   }
 
+  const { markDirty, requestClose } = useDiscardGuard({ open, onDiscard: handleCancel })
+
   const handleCloseResult = () => {
     // Discard the temp password from state — it must never outlive this
     // one render, and is never persisted anywhere client-side.
@@ -109,12 +112,12 @@ export function CreateOrganizationModal({ open, onCancel, onSuccess }: CreateOrg
       <Modal
         title={t('organizations.create_modal_title')}
         open={open}
-        onCancel={handleCancel}
+        onCancel={requestClose}
         onOk={handleOk}
         confirmLoading={submitting}
         destroyOnHidden
       >
-        <Form form={form} layout="vertical">
+        <Form form={form} onValuesChange={markDirty} layout="vertical">
           <Form.Item
             name="name"
             label={t('organizations.name')}
