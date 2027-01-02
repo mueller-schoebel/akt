@@ -16,6 +16,7 @@ from app.core.config.db_lock_settings import DbLockSettings
 from app.core.config.demo_settings import DemoSettings
 from app.core.config.error_response_settings import ErrorResponseSettings
 from app.core.config.local_secret_defaults import LocalSecretDefaults
+from app.core.config.logging_settings import LoggingSettings
 from app.core.config.request_limit_settings import RequestLimitSettings
 from app.core.config.retention_settings import RetentionSettings
 
@@ -25,7 +26,7 @@ dotenv_path = backend_dir / ".env"
 load_dotenv(dotenv_path=dotenv_path)
 
 
-class Config(settings_mixins.AuthSessionSettings, settings_mixins.AuditBrokerSettings, DemoSettings, RequestLimitSettings, ErrorResponseSettings, DbLockSettings, RetentionSettings):
+class Config(settings_mixins.AuthSessionSettings, settings_mixins.AuditBrokerSettings, DemoSettings, RequestLimitSettings, ErrorResponseSettings, DbLockSettings, RetentionSettings, LoggingSettings):
     """Base configuration."""
 
     # Secrets have no fallback here: production inherits this class (see LocalSecretDefaults).
@@ -144,13 +145,6 @@ class Config(settings_mixins.AuthSessionSettings, settings_mixins.AuditBrokerSet
     # Generate one with
     # `python -c "from cryptography.fernet import Fernet; print(Fernet.generate_key().decode())"`.
     CLAIM_SECRET_ENCRYPTION_KEY: str | None = os.getenv("CLAIM_SECRET_ENCRYPTION_KEY")
-
-    # Logging Configuration
-    # LOG_LEVEL: standard Python logging level name (DEBUG/INFO/WARNING/ERROR).
-    # LOG_FORMAT: "json" (default, for log aggregation) or "console" (plain text for local dev).
-    LOG_LEVEL = os.getenv("LOG_LEVEL", "INFO")
-    LOG_FORMAT = os.getenv("LOG_FORMAT", "json")
-    CLIENT_IP_LOG_DIR = os.getenv("CLIENT_IP_LOG_DIR", "")  # see core/shared/utils/client_ip_log.py
 
 
 class DevelopmentConfig(LocalSecretDefaults, Config):

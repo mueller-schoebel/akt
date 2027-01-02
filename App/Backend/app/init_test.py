@@ -1,5 +1,7 @@
 """Tests for the app factory's reverse-proxy handling (create_app in app/__init__.py)."""
 
+import json
+
 import pytest
 
 from app import create_app
@@ -54,6 +56,17 @@ class TestProxyFix:
 
         assert isinstance(app.wsgi_app, TrustedProxyFix)
         assert [str(n) for n in app.wsgi_app.networks] == expected_networks
+
+    def test_empty_trusted_proxies_reach_the_security_event_files(self, production_env, tmp_path):
+        """The startup warning is logged after the structured logging is set up."""
+        for name, value in {"TRUSTED_PROXIES": "", "CLIENT_IP_LOG_DIR": str(tmp_path), "SECURITY_EVENT_LOG": True}.items():
+            production_env.setattr(ProductionConfig, name, value)
+
+        create_app("production")
+
+        [path] = tmp_path.glob("security-*.jsonl")
+        line = json.loads(path.read_text().splitlines()[0])
+        assert (line["event"], line["environment"]) == ("config.trusted_proxies_unset", "production")
 
     def test_production_without_trusted_proxies_refuses_to_start(self, production_env):
         """F-10 (#1013): unset in production fails closed instead of trusting any peer's X-Forwarded-For."""

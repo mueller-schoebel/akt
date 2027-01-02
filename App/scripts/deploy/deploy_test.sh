@@ -22,7 +22,7 @@ DEPLOY="$T/app/scripts/deploy/deploy.sh"
 PROJECT="tombola-deploytest-$$"
 export COMPOSE="docker compose -p $PROJECT -f $T/compose.yml" DEPLOY_ENV=test HEALTH_TIMEOUT=4 HEALTH_INTERVAL=1
 cleanup() {
-  $COMPOSE down -v --remove-orphans >/dev/null 2>&1
+  $COMPOSE --profile security-log down -v --remove-orphans >/dev/null 2>&1
   docker images --format '{{.Repository}}:{{.Tag}}' | grep -E "^(tombola-rollback/$PROJECT-|$PROJECT-)" | xargs -r docker rmi -f >/dev/null 2>&1
   rm -rf "$T"
 }
@@ -89,7 +89,7 @@ run release; check "healthy release passes" test $? -eq 0
 
 # Real Caddy + TLS (own CA): a Caddyfile that validates but routes /api to the frontend (#91).
 # The stand-ins serve fixed pages; only the backend answers /api/health with "healthy".
-$COMPOSE down -v --remove-orphans >/dev/null 2>&1
+$COMPOSE --profile security-log down -v --remove-orphans >/dev/null 2>&1
 SITE=adv.example.test
 PORT=$((20000 + $$ % 20000))
 mkdir -p "$T/www/backend/api" "$T/www/frontend" "$T/www/customer-pwa"
@@ -105,6 +105,8 @@ chmod -R a+rX "$T/www"
   done
   printf '  caddy:\n    image: %s\n    environment:\n      SITE_ADDRESS: %s:%s\n' "$CADDY" "$SITE" "$PORT"
   printf '    ports:\n      - "127.0.0.1:%s:%s"\n    volumes:\n      - ./Caddyfile:/etc/caddy/Caddyfile:ro\n      - caddy_data:/data\n' "$PORT" "$PORT"
+  # Stand-in for the optional collector: off unless its profile is used.
+  printf '  vector:\n    profiles: [security-log]\n    image: %s\n    volumes:\n      - ./vector/vector.yaml:/etc/vector/vector.yaml:ro\n' "$BASE"
   echo "volumes:"
   echo "  caddy_data:"
 } >"$T/app/compose.yml"
@@ -147,6 +149,27 @@ check "the wrong routing is reported" grep -q "not answered by the backend" "$T/
 run rollback; check "rollback restores (exit 0)" test $? -eq 0
 check "App/Caddyfile is the previous one" cmp -s "$T/Caddyfile.good" "$T/app/Caddyfile"
 run healthcheck; check "caddy routes correctly after rollback" test $? -eq 0
+
+# Optional collector: a deploy never starts it, but brings a running one up to date.
+vector_sees() { docker exec "$($COMPOSE --profile security-log ps -q vector)" cat /etc/vector/vector.yaml 2>/dev/null; }
+mkdir -p "$T/app/vector" && echo one >"$T/app/vector/vector.yaml"
+run release; check "release without the collector passes" test $? -eq 0
+check "release does not start the collector" test -z "$($COMPOSE --profile security-log ps -a -q vector)"
+$COMPOSE --profile security-log up -d --no-deps vector >/dev/null 2>&1
+rm "$T/app/vector/vector.yaml"; (umask 077; echo two >"$T/app/vector/vector.yaml")
+run release; check "release with the collector passes" test $? -eq 0
+check "collector runs with the new configuration" test "$(vector_sees)" = two
+$COMPOSE --profile security-log stop -t 1 vector >/dev/null 2>&1
+echo stopped >"$T/app/vector/vector.yaml"
+run release; check "release with a stopped collector passes" test $? -eq 0
+check "a stopped collector stays stopped" test -z "$($COMPOSE --profile security-log ps -q --status running vector)"
+$COMPOSE --profile security-log start vector >/dev/null 2>&1
+check "configuration stays readable without capabilities" test "$(stat -c %A "$T/app/vector/vector.yaml" | cut -c8)" = r
+echo three >"$T/app/vector/vector.yaml.new" && mv "$T/app/vector/vector.yaml.new" "$T/app/vector/vector.yaml"
+sed "s/^    profiles: \[security-log\]/&\n    network_mode: container:missing-$$/" "$T/app/compose.yml" >"$T/app/broken.yml"
+COMPOSE="docker compose -p $PROJECT -f $T/app/broken.yml" run release
+check "a collector that cannot be updated does not fail the release" test $? -eq 0
+check "but is reported" grep -q '::warning::The security event collector' "$T/out.log"
 
 echo; [ "$fails" -eq 0 ] && echo "all passed" || echo "$fails failed"
 exit "$fails"

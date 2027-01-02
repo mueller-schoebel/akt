@@ -165,6 +165,8 @@ LOG_EVENT_TRUSTED_PROXIES_UNSET: str = "config.trusted_proxies_unset"
 # #1084 (SD-08) every successful export/download of tombola or person data: export type,
 # record_count and ids only (actor, principal type, organization, client IP); never contents.
 LOG_EVENT_EXPORT_CREATED: str = "export.created"
+# An hourly file of client_ip_log.py has reached a size limit, so events may be missing in it.
+LOG_EVENT_SECURITY_LOG_FULL: str = "audit.log_file_full"
 # Logger of deletion/retention runs, outside the `app` tree; configure_logging wires it (SD-20).
 RETENTION_AUDIT_LOGGER: str = "retention.audit"
 

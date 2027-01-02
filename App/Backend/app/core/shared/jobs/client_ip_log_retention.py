@@ -8,7 +8,7 @@ from pathlib import Path
 
 from flask import Flask
 
-from app.core.shared.utils.client_ip_log import purge_client_ip_logs
+from app.core.shared.utils.client_ip_log_purge import purge_client_ip_logs
 
 
 def run_purge_client_ip_logs(app: Flask) -> None:

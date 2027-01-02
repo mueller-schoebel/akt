@@ -27,7 +27,11 @@ from flask import Flask, Response, g, has_request_context, request
 from flask_jwt_extended import get_jwt
 
 from app.core.config.constants import LOG_EVENT_API_REQUEST, RETENTION_AUDIT_LOGGER
-from app.core.shared.utils.client_ip_log import ClientIpFileHandler, MaskClientIpFilter
+from app.core.shared.utils.client_ip_log import (
+    ClientIpFileHandler,
+    MaskClientIpFilter,
+    SecurityEventFileHandler,
+)
 from app.core.shared.utils.db_error_log import ConsoleLogFormatter, JsonLogFormatter
 
 _CONSOLE_FORMAT = "%(asctime)s %(levelname)s %(name)s: %(message)s"
@@ -134,13 +138,17 @@ def configure_logging(app: Flask, config_name: str | None) -> None:
     client_ip_log_error: OSError | None = None
     if directory := app.config.get("CLIENT_IP_LOG_DIR"):
         try:
-            file_handler = ClientIpFileHandler(Path(directory))
+            collector = bool(app.config.get("SECURITY_EVENT_LOG"))
+            file_handlers = [ClientIpFileHandler(Path(directory), for_collector=collector)]
+            if collector:
+                file_handlers.append(SecurityEventFileHandler(Path(directory), for_collector=True))
         except OSError as error:  # a broken volume must not stop the app
             client_ip_log_error = error
         else:
-            file_handler.setFormatter(json_formatter)
-            file_handler.addFilter(RequestContextFilter())
-            handlers.append(file_handler)
+            for file_handler in file_handlers:
+                file_handler.setFormatter(json_formatter)
+                file_handler.addFilter(RequestContextFilter())
+                handlers.append(file_handler)
 
     # `retention.audit` (deletion/retention runs, ids only) sits outside the `app`
     # tree; without its own handler and level its INFO lines were lost (SD-20, #1069).

@@ -83,12 +83,8 @@ def create_app(config_name: str | None = None) -> Flask:
 
     load_config(app, config_name)
 
-    from app.core.config.app_factory_helpers import apply_proxy_fix
-
-    apply_proxy_fix(app, config_name)
-
-    # Structured logging first, so all subsequent startup logging (admin
-    # seeding, migrations) is already structured.
+    # Structured logging first, so all subsequent startup logging (trusted
+    # proxies, admin seeding, migrations) is already structured.
     from app.core.config.logging import (
         configure_logging,
         register_request_logging_hooks,
@@ -96,6 +92,10 @@ def create_app(config_name: str | None = None) -> Flask:
 
     configure_logging(app, config_name)
     register_request_logging_hooks(app)
+
+    from app.core.config.app_factory_helpers import apply_proxy_fix
+
+    apply_proxy_fix(app, config_name)
 
     # Prometheus /metrics endpoint (request rate/latency + business counters)
     from app.core.config.metrics import init_metrics
