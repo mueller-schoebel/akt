@@ -152,7 +152,10 @@ class ItemService:
         )
         validate_item_for_donator_day(item)
 
-        if raffle_start_day is not None or raffle_end_day is not None:
+        # As for the quantity: replaced assignments are validated by `assign_blocks`.
+        if block_assignments is None and (
+            raffle_start_day is not None or raffle_end_day is not None
+        ):
             for assignment in item.block_assignments:
                 BlockAssignmentService.validate_block_raffle_period_compatibility(
                     block_id=assignment.block_id,
