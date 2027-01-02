@@ -1,4 +1,4 @@
-import { StrictMode } from 'react'
+import { startTransition, StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import { ConfigProvider } from 'antd'
 import deDE from 'antd/locale/de_DE'
@@ -39,16 +39,20 @@ function renderApp() {
     root = createRoot(rootElement)
   }
 
-  root.render(
-    <StrictMode>
-      <ConfigProvider locale={getAntDesignLocale(i18n.language)}>
-        {/* ThemeProvider adds the light/dark Ant Design theme (AT-292) */}
-        <ThemeProvider>
-          <App />
-        </ThemeProvider>
-      </ConfigProvider>
-    </StrictMode>
-  )
+  const currentRoot = root
+  // A transition renders in small slices instead of one long task (#64).
+  startTransition(() => {
+    currentRoot.render(
+      <StrictMode>
+        <ConfigProvider locale={getAntDesignLocale(i18n.language)}>
+          {/* ThemeProvider adds the light/dark Ant Design theme (AT-292) */}
+          <ThemeProvider>
+            <App />
+          </ThemeProvider>
+        </ConfigProvider>
+      </StrictMode>
+    )
+  })
 }
 
 // Initialize and render app when i18next is ready
