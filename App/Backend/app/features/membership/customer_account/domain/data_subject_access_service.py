@@ -8,7 +8,9 @@ from sqlalchemy import or_
 from app import db
 from app.core.shared.db.org_engine import get_org_session
 from app.core.shared.exceptions import NotFoundError, RetryLaterError
-from app.features.membership.customer.domain.models import Customer
+from app.features.membership.customer_account.domain.account_lock import (
+    portal_customer,
+)
 from app.features.membership.customer_account.domain.models import (
     CustomerAccount,
     CustomerAccountOrgLink,
@@ -96,11 +98,7 @@ class DataSubjectAccessService:
         for organization in _covered_organizations(customer_account_id):
             session = get_org_session(organization.id)
             try:
-                customer = (
-                    session.query(Customer)
-                    .filter_by(portal_account_id=customer_account_id)
-                    .first()
-                )
+                customer = portal_customer(session, customer_account_id)
                 organizations_data.append(
                     {
                         "organization_name": organization.name,

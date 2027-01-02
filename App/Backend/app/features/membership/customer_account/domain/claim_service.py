@@ -18,6 +18,7 @@ from app.features.membership.customer_account.domain import late_claim
 from app.features.membership.customer_account.domain.account_lock import (
     account_in_use,
     ensure_org_link,
+    portal_customer,
     usable_portal_customer,
 )
 from app.features.membership.customer_account.domain.models import (
@@ -164,11 +165,7 @@ class WinningNumberClaimService:
                     # Lost the race: another concurrent claim by this same
                     # account already inserted the Customer row for this
                     # portal_account_id — fall back to it instead of 500ing.
-                    customer = (
-                        session.query(Customer)
-                        .filter_by(portal_account_id=customer_account_id)
-                        .first()
-                    )
+                    customer = portal_customer(session, customer_account_id)
                     if customer is None:
                         raise
                 else:

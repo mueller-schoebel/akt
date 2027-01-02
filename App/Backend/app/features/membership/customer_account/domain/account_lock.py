@@ -82,6 +82,19 @@ def account_in_use(customer_account_id: uuid.UUID) -> Iterator[None]:
         db.session.rollback()
 
 
+def portal_customer(session: Session, customer_account_id: uuid.UUID) -> Customer | None:
+    """The login's customer in one organization (at most one: unique column).
+
+    Args:
+        session: Session of the organization.
+        customer_account_id: The login.
+
+    Returns:
+        The customer, or None.
+    """
+    return session.query(Customer).filter_by(portal_account_id=customer_account_id).first()
+
+
 def usable_portal_customer(session: Session, customer_account_id: uuid.UUID) -> Customer | None:
     """The login's customer in one org, for a caller that writes to it.
 
@@ -103,7 +116,7 @@ def usable_portal_customer(session: Session, customer_account_id: uuid.UUID) -> 
         ANONYMIZED_PLACEHOLDER,
     )
 
-    customer = session.query(Customer).filter_by(portal_account_id=customer_account_id).first()
+    customer = portal_customer(session, customer_account_id)
     if customer is None or customer.first_name != ANONYMIZED_PLACEHOLDER:
         return customer
     customer.portal_account_id = None

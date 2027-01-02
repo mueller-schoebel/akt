@@ -18,6 +18,7 @@ from app.features.membership.customer.domain.models import Customer
 from app.features.membership.customer_account.domain.account_lock import (
     ensure_org_link,
     lock_account,
+    portal_customer,
 )
 from app.features.membership.customer_account.domain.models import (
     CustomerAccount,
@@ -120,7 +121,7 @@ class CustomerAccountDeletionService:
         try:
             _anchor_link(session, customer_account_id, organization_id)
             exists = lock_account(customer_account_id, for_deletion=True)
-            customer = _portal_customer(session, customer_account_id)
+            customer = portal_customer(session, customer_account_id)
             if customer is None:
                 # A link may be left from an earlier, failed call. Without one, keep the account.
                 has_link = CustomerAccountOrgLink.query.filter_by(
@@ -143,11 +144,6 @@ class CustomerAccountDeletionService:
             session.close()
 
 
-def _portal_customer(session: Session, customer_account_id: uuid.UUID) -> Customer | None:
-    """The account's customer in one org (at most one: unique column)."""
-    return session.query(Customer).filter_by(portal_account_id=customer_account_id).first()
-
-
 def _anchor_link(
     session: Session, customer_account_id: uuid.UUID, organization_id: uuid.UUID
 ) -> None:
@@ -156,7 +152,7 @@ def _anchor_link(
     Contact self-service creates such customers. Once the customer is
     deleted, only the link tells a repeated call that a release is due.
     """
-    if _portal_customer(session, customer_account_id) is not None and lock_account(
+    if portal_customer(session, customer_account_id) is not None and lock_account(
         customer_account_id, for_deletion=False
     ):
         ensure_org_link(customer_account_id, organization_id)
