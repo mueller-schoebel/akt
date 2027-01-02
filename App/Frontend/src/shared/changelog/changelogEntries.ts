@@ -49,6 +49,78 @@ export const changelogEntries: ChangelogEntry[] = [
     },
   },
   {
+    date: '2027-01-02',
+    type: 'fix',
+    title: {
+      de: 'Export zeigt den Grund, wenn ein Download nicht klappt',
+      en: 'Exports show why a download failed',
+    },
+    description: {
+      de: 'Große Druckerei- und QR-Code-Exporte brechen nicht mehr nach wenigen Sekunden ab. Wenn ein Download nicht möglich ist, nennt die App den Grund, zum Beispiel zu viele Exporte innerhalb einer Minute.',
+      en: 'Large print-shop and QR code exports no longer stop after a few seconds. If a download is not possible, the app tells you the reason, for example too many exports within one minute.',
+    },
+  },
+  {
+    date: '2027-01-02',
+    type: 'feature',
+    title: {
+      de: 'Mehr Hilfetexte in der App',
+      en: 'More help texts in the app',
+    },
+    description: {
+      de: 'Jahreseinstellungen, Benutzerverwaltung und Dashboard erklären jetzt mehr Felder und Zahlen über ein Hilfe-Symbol, auch auf dem Smartphone.',
+      en: 'The year settings, user management, and dashboard now explain more fields and figures with a help icon, also on mobile phones.',
+    },
+  },
+  {
+    date: '2027-01-02',
+    type: 'feature',
+    title: {
+      de: 'Die Anmeldeseite lädt schneller',
+      en: 'The login page loads faster',
+    },
+    description: {
+      de: 'Beim Öffnen der App werden weniger Daten geladen, sodass die Anmeldung früher bereitsteht.',
+      en: 'Less data is loaded when you open the app, so the login is ready sooner.',
+    },
+  },
+  {
+    date: '2027-01-02',
+    type: 'fix',
+    title: {
+      de: 'Datenauskunft für Kunden ist vollständig',
+      en: 'Customer data export is complete',
+    },
+    description: {
+      de: 'Die Datenauskunft eines Kundenkontos enthält jetzt auch die Gewinne samt Notizen und Lieferstatus. Ein Hinweis an den Notizfeldern erinnert daran, dass der Kunde diese Notizen erhält.',
+      en: 'The data export of a customer account now also contains the prizes won, with notes and delivery status. A hint at the notes fields reminds you that the customer receives these notes.',
+    },
+  },
+  {
+    date: '2027-01-02',
+    type: 'fix',
+    title: {
+      de: 'Abgeschaltete Kunden-App: keine Nachrichten, Löschen bleibt möglich',
+      en: 'Customer app switched off: no messages, deletion still possible',
+    },
+    description: {
+      de: 'Ist die Kunden-App für einen Verein abgeschaltet, erhalten Kunden keine Benachrichtigungen mehr. Ihre Daten bei diesem Verein können sie trotzdem weiterhin selbst löschen.',
+      en: 'If the customer app is switched off for an organization, customers no longer get notifications. They can still delete their data at this organization themselves.',
+    },
+  },
+  {
+    date: '2027-01-02',
+    type: 'fix',
+    title: {
+      de: 'Impressum aktualisiert',
+      en: 'Imprint updated',
+    },
+    description: {
+      de: 'Der Hinweis auf die EU-Plattform zur Online-Streitbeilegung ist entfernt, weil es die Plattform nicht mehr gibt.',
+      en: 'The reference to the EU platform for online dispute resolution has been removed, because the platform no longer exists.',
+    },
+  },
+  {
     date: '2027-01-01',
     type: 'fix',
     title: {
