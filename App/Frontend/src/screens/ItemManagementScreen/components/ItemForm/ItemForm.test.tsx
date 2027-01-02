@@ -7,7 +7,7 @@
  */
 
 import { describe, it, expect, vi, beforeEach } from 'vitest'
-import { render, screen, waitFor, fireEvent } from '@testing-library/react'
+import { render, screen, waitFor, fireEvent, act } from '@testing-library/react'
 import { App } from 'antd'
 import { http, HttpResponse } from 'msw'
 import { server } from '@/tests/mswServer'
@@ -15,6 +15,7 @@ import { YearProvider, AuthProvider } from '@shared/context'
 import { analyticsService } from '@shared/services/analytics'
 import { ItemForm } from './ItemForm'
 import type { Item } from '@shared/types/item'
+import { itemService } from '@shared/services/item'
 
 const mockItem: Item = {
   id: 1,
@@ -232,5 +233,31 @@ describe('ItemForm', () => {
     )
     expect(onSuccess).not.toHaveBeenCalled()
     vi.restoreAllMocks()
+  })
+})
+
+describe('ItemForm double submit (#265)', () => {
+  it('saves once on a double click', async () => {
+    setupHandlers()
+    const update = vi.spyOn(itemService, 'updateItem')
+    render(
+      <App>
+        <AuthProvider>
+          <YearProvider>
+            <ItemForm item={mockItem} onSuccess={vi.fn()} onCancel={vi.fn()} />
+          </YearProvider>
+        </AuthProvider>
+      </App>
+    )
+    await screen.findByDisplayValue('Existing Prize')
+    const button = screen.getByRole('button', { name: /Aktualisieren/ })
+
+    update.mockReturnValue(new Promise(() => {}))
+    fireEvent.click(button)
+    await waitFor(() => expect(update).toHaveBeenCalled(), { timeout: 3000 })
+    // The second click of a double click, while the first save is still open.
+    fireEvent.click(button)
+    await act(() => new Promise((resolve) => setTimeout(resolve, 100)))
+    expect(update).toHaveBeenCalledTimes(1)
   })
 })

@@ -55,3 +55,53 @@ describe('DeleteConfirm', () => {
     expect(onConfirm).toHaveBeenCalled()
   })
 })
+
+describe('DeleteConfirm keyboard focus (#265)', () => {
+  /**
+   * Opens the confirmation from a focused trigger, as Enter or a click does.
+   * @returns The trigger and the "No" button, once it has the focus.
+   */
+  async function openFromTrigger() {
+    const onConfirm = vi.fn()
+    render(
+      <I18nextProvider i18n={i18n}>
+        <DeleteConfirm entity="Kunde" onConfirm={onConfirm}>
+          <Button>open</Button>
+        </DeleteConfirm>
+      </I18nextProvider>
+    )
+    const trigger = screen.getByRole('button', { name: 'open' })
+    trigger.focus()
+    fireEvent.click(trigger)
+    const no = await screen.findByRole('button', { name: /Nein/ })
+    await waitFor(() => expect(no).toHaveFocus())
+    return { trigger, no, onConfirm }
+  }
+
+  it('gives the focus back after "No"', async () => {
+    const { trigger, no, onConfirm } = await openFromTrigger()
+
+    fireEvent.click(no)
+
+    expect(trigger).toHaveFocus()
+    expect(onConfirm).not.toHaveBeenCalled()
+  })
+
+  it('closes on Escape and gives the focus back', async () => {
+    const { trigger, no } = await openFromTrigger()
+
+    fireEvent.keyDown(no, { key: 'Escape' })
+
+    expect(trigger).toHaveFocus()
+    await waitFor(() => expect(trigger).not.toHaveClass('ant-popover-open'))
+  })
+
+  it('gives the focus back after "Yes"', async () => {
+    const { trigger, onConfirm } = await openFromTrigger()
+
+    fireEvent.click(screen.getByRole('button', { name: /Ja/ }))
+
+    expect(onConfirm).toHaveBeenCalled()
+    expect(trigger).toHaveFocus()
+  })
+})

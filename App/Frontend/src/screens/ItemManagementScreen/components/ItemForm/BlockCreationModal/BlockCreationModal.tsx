@@ -1,8 +1,9 @@
 /* eslint-disable jsdoc/require-param, jsdoc/require-returns */
-import { useState, useEffect } from 'react'
+import { useEffect } from 'react'
 import { Form, Input, InputNumber, Modal, Space, Button, App, Row, Col } from 'antd'
 import { SaveOutlined, CloseOutlined } from '@ant-design/icons'
 import { useTranslation } from 'react-i18next'
+import { useSubmitLock } from '@shared/hooks/useSubmitLock'
 import { blockService } from '@shared/services/block'
 import { translateApiError } from '@shared/utils'
 import { useFormTracking } from '@shared/hooks'
@@ -51,7 +52,6 @@ export function BlockCreationModal({
   const { t } = useTranslation('shared')
   const [form] = Form.useForm()
   const { message } = App.useApp()
-  const [loading, setLoading] = useState(false)
   const tracking = useFormTracking('blocks', blockToEdit ? 'edit' : 'create', open)
 
   // Populate form values when open state or blockToEdit changes
@@ -80,7 +80,6 @@ export function BlockCreationModal({
       return
     }
 
-    setLoading(true)
     try {
       if (blockToEdit) {
         const updatedBlock = await blockService.updateBlock(blockToEdit.id, values)
@@ -107,10 +106,10 @@ export function BlockCreationModal({
         : t('items.block_modal.error_create')
       const errorMessage = translateApiError(error, defaultError)
       message.error(errorMessage)
-    } finally {
-      setLoading(false)
     }
   }
+
+  const [lockedSubmit, loading] = useSubmitLock(handleSubmit)
 
   /** Closes the modal and resets the form to initial state */
   const handleClose = () => {
@@ -139,7 +138,7 @@ export function BlockCreationModal({
         name="block"
         onValuesChange={markDirty}
         layout="vertical"
-        onFinish={handleSubmit}
+        onFinish={lockedSubmit}
         onFinishFailed={tracking.onFinishFailed}
         autoComplete="off"
         scrollToFirstError={{ behavior: 'smooth', block: 'center' }}

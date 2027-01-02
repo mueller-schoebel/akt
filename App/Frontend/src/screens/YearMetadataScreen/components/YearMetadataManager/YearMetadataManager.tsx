@@ -5,6 +5,7 @@
 
 import { useState, useEffect, useCallback } from 'react'
 import { useTranslation } from 'react-i18next'
+import { useSubmitLock } from '@shared/hooks/useSubmitLock'
 import { Card, Form, Typography, Alert, Button, Spin, App, Space } from 'antd'
 import { TrophyOutlined } from '@ant-design/icons'
 import { yearMetadataService } from '@shared/services/yearMetadata'
@@ -33,7 +34,6 @@ export function YearMetadataManager() {
 
   const [metadata, setMetadata] = useState<YearMetadata | null>(null)
   const [loading, setLoading] = useState(false)
-  const [saving, setSaving] = useState(false)
   const [exists, setExists] = useState(false)
   // Translated reason; empty if there is no specific one. Null without a load error.
   const [loadError, setLoadError] = useState<string | null>(null)
@@ -90,7 +90,6 @@ export function YearMetadataManager() {
       return
     }
 
-    setSaving(true)
     try {
       let result: YearMetadata
       if (exists) {
@@ -110,10 +109,10 @@ export function YearMetadataManager() {
         return
       }
       message.error(t('year_metadata.error_save') + errorMsg)
-    } finally {
-      setSaving(false)
     }
   }
+
+  const [lockedSubmit, saving] = useSubmitLock(handleSubmit)
 
   if (!currentYear) {
     return (
@@ -170,7 +169,7 @@ export function YearMetadataManager() {
                 form={form}
                 saving={saving}
                 exists={exists}
-                onSubmit={handleSubmit}
+                onSubmit={lockedSubmit}
                 t={t}
               />
             )}

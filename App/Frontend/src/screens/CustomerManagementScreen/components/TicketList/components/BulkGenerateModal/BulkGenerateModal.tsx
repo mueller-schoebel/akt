@@ -3,8 +3,8 @@
  * Asks how many blank tickets to create for a year and generates them.
  */
 
-import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import { useSubmitLock } from '@shared/hooks/useSubmitLock'
 import { App, Form, InputNumber, Modal, Typography } from 'antd'
 import { HelpTooltip } from '@components/HelpTooltip'
 import ticketService from '@shared/services/customer/ticketService'
@@ -45,7 +45,6 @@ export function BulkGenerateModal({ open, year, onClose, onGenerated }: BulkGene
   const { t } = useTranslation('shared')
   const { message } = App.useApp()
   const [form] = Form.useForm<{ count: number }>()
-  const [submitting, setSubmitting] = useState(false)
 
   const { markDirty, requestClose } = useDiscardGuard({
     open,
@@ -62,7 +61,6 @@ export function BulkGenerateModal({ open, year, onClose, onGenerated }: BulkGene
    * @param values.count - How many tickets to create.
    */
   const handleSubmit = async ({ count }: { count: number }) => {
-    setSubmitting(true)
     try {
       const created = await ticketService.bulkGenerate(year, count)
       message.success(t('tickets.bulk.success', { count: created }))
@@ -70,10 +68,10 @@ export function BulkGenerateModal({ open, year, onClose, onGenerated }: BulkGene
       onGenerated(created)
     } catch (error: unknown) {
       message.error(translateApiError(error, t('tickets.bulk.error')))
-    } finally {
-      setSubmitting(false)
     }
   }
+
+  const [lockedSubmit, submitting] = useSubmitLock(handleSubmit)
 
   return (
     <Modal
@@ -90,7 +88,7 @@ export function BulkGenerateModal({ open, year, onClose, onGenerated }: BulkGene
         form={form}
         onValuesChange={markDirty}
         layout="vertical"
-        onFinish={handleSubmit}
+        onFinish={lockedSubmit}
         scrollToFirstError={{ behavior: 'smooth', block: 'center' }}
       >
         <Form.Item
@@ -114,5 +112,3 @@ export function BulkGenerateModal({ open, year, onClose, onGenerated }: BulkGene
     </Modal>
   )
 }
-
-export default BulkGenerateModal

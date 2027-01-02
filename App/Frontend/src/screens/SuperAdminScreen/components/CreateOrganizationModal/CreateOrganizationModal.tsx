@@ -1,6 +1,7 @@
 /* eslint-disable jsdoc/require-jsdoc */
 import { useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import { useSubmitLock } from '@shared/hooks/useSubmitLock'
 import { Modal, Form, Input, Alert, Typography, Button, App } from 'antd'
 import { organizationService } from '@shared/services/organization/organizationService'
 import type { OrganizationCreateResponse, OrganizationFormData } from '@shared/types'
@@ -36,9 +37,9 @@ export function CreateOrganizationModal({ open, onCancel, onSuccess }: CreateOrg
   const { t } = useTranslation('shared')
   const { message } = App.useApp()
   const [form] = Form.useForm<OrganizationFormData>()
-  const [submitting, setSubmitting] = useState(false)
   const [result, setResult] = useState<OrganizationCreateResponse | null>(null)
   const slugCheckTimeout = useRef<ReturnType<typeof setTimeout>>(undefined)
+  const dropSlugCheck = useRef<() => void>(undefined)
 
   /**
    * Debounced async validator checking slug availability against the backend.
@@ -55,7 +56,10 @@ export function CreateOrganizationModal({ open, onCancel, onSuccess }: CreateOrg
   const validateSlugAvailable = (_: unknown, value: string) => {
     if (!value || !/^[a-z0-9-]+$/.test(value)) return Promise.resolve()
     if (slugCheckTimeout.current) clearTimeout(slugCheckTimeout.current)
+    // A replaced check fails, not hangs: a waiting validation would keep the dialog locked.
+    dropSlugCheck.current?.()
     return new Promise<void>((resolve, reject) => {
+      dropSlugCheck.current = () => reject(new Error(t('errors.organization.slug_exists')))
       slugCheckTimeout.current = setTimeout(() => {
         organizationService
           .checkSlugAvailable(value)
@@ -81,7 +85,6 @@ export function CreateOrganizationModal({ open, onCancel, onSuccess }: CreateOrg
     }
 
     try {
-      setSubmitting(true)
       const created = await organizationService.create(values)
       message.success(t('organizations.messages.create_success'))
       form.resetFields()
@@ -89,10 +92,10 @@ export function CreateOrganizationModal({ open, onCancel, onSuccess }: CreateOrg
       onSuccess()
     } catch (err: unknown) {
       message.error(translateApiError(err, t('organizations.messages.create_error')))
-    } finally {
-      setSubmitting(false)
     }
   }
+
+  const [lockedOk, submitting] = useSubmitLock(handleOk)
 
   const handleCancel = () => {
     form.resetFields()
@@ -113,7 +116,7 @@ export function CreateOrganizationModal({ open, onCancel, onSuccess }: CreateOrg
         title={t('organizations.create_modal_title')}
         open={open}
         onCancel={requestClose}
-        onOk={handleOk}
+        onOk={lockedOk}
         confirmLoading={submitting}
         destroyOnHidden
       >
@@ -193,5 +196,3 @@ export function CreateOrganizationModal({ open, onCancel, onSuccess }: CreateOrg
     </>
   )
 }
-
-export default CreateOrganizationModal

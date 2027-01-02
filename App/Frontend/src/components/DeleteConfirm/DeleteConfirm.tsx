@@ -1,8 +1,9 @@
 import { useState } from 'react'
-import { Popconfirm, Spin } from 'antd'
+import { Spin } from 'antd'
 import type { PopconfirmProps } from 'antd'
 import { useTranslation } from 'react-i18next'
 import * as styles from './DeleteConfirm.styles'
+import { FocusedPopconfirm } from '@components/FocusedPopconfirm'
 
 /** What a delete does: fixed text, or loaded when the confirmation opens. */
 type DeleteConsequence = string | (() => Promise<string>)
@@ -65,7 +66,7 @@ export function DeleteConfirm({
   }
 
   return (
-    <Popconfirm
+    <FocusedPopconfirm
       {...popconfirmProps}
       title={
         name
@@ -86,6 +87,6 @@ export function DeleteConfirm({
       okButtonProps={{ danger: true, disabled: typeof consequence === 'function' && !text }}
     >
       {children}
-    </Popconfirm>
+    </FocusedPopconfirm>
   )
 }

@@ -1,8 +1,9 @@
 /* eslint-disable jsdoc/require-param, jsdoc/require-returns */
-import { useState, useEffect } from 'react'
+import { useEffect } from 'react'
 import { Form, Input, Modal, Space, Button, App } from 'antd'
 import { SaveOutlined, CloseOutlined } from '@ant-design/icons'
 import { useTranslation } from 'react-i18next'
+import { useSubmitLock } from '@shared/hooks/useSubmitLock'
 import { donatorService } from '@shared/services/donator'
 import { translateApiError } from '@shared/utils'
 import { styles } from './DonatorCreationModal.styles'
@@ -48,7 +49,6 @@ export function DonatorCreationModal({
   const { t } = useTranslation('shared')
   const [form] = Form.useForm()
   const { message } = App.useApp()
-  const [loading, setLoading] = useState(false)
 
   useEffect(() => {
     if (open) form.setFieldsValue({ name: '' })
@@ -58,7 +58,6 @@ export function DonatorCreationModal({
    * Handles form submission to create a donator
    */
   const handleSubmit = async (values: { name: string }) => {
-    setLoading(true)
     try {
       const newDonator = await donatorService.createDonator(values)
       message.success(t('items.donator_modal.success_create'))
@@ -67,10 +66,10 @@ export function DonatorCreationModal({
       onSuccess(newDonator)
     } catch (error: unknown) {
       message.error(translateApiError(error, t('items.donator_modal.error_create')))
-    } finally {
-      setLoading(false)
     }
   }
+
+  const [lockedSubmit, loading] = useSubmitLock(handleSubmit)
 
   /**
    * Closes the modal and resets the form to initial state
@@ -92,9 +91,11 @@ export function DonatorCreationModal({
     >
       <Form
         form={form}
+        // Its own ids: the prize form around it has a field "name" too.
+        name="donator_quick"
         onValuesChange={markDirty}
         layout="vertical"
-        onFinish={handleSubmit}
+        onFinish={lockedSubmit}
         autoComplete="off"
         scrollToFirstError={{ behavior: 'smooth', block: 'center' }}
       >

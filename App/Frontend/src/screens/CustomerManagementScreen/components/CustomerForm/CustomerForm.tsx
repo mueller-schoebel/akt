@@ -6,6 +6,7 @@
 import { useEffect } from 'react'
 import { Form, Input, App } from 'antd'
 import { useTranslation } from 'react-i18next'
+import { useSubmitLock } from '@shared/hooks/useSubmitLock'
 import { useFormTracking, useMarkDirty } from '@shared/hooks'
 import { customerService } from '@shared/services/customer'
 import { HelpTooltip } from '@components/HelpTooltip'
@@ -78,12 +79,14 @@ export default function CustomerForm({ customer, onSuccess, onCancel }: Customer
     }
   }
 
+  const [lockedSubmit, submitting] = useSubmitLock(handleSubmit)
+
   return (
     <Form
       form={form}
       onValuesChange={markDirty}
       layout="vertical"
-      onFinish={handleSubmit}
+      onFinish={lockedSubmit}
       onFinishFailed={tracking.onFinishFailed}
       autoComplete="off"
       scrollToFirstError={{ behavior: 'smooth', block: 'center' }}
@@ -173,7 +176,7 @@ export default function CustomerForm({ customer, onSuccess, onCancel }: Customer
       </Form.Item>
 
       <Form.Item style={styles.submitFormItem}>
-        <FormActionButtons onCancel={onCancel} isEditing={isEditing} />
+        <FormActionButtons onCancel={onCancel} isEditing={isEditing} isLoading={submitting} />
       </Form.Item>
     </Form>
   )

@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from 'vitest'
-import { render, screen, waitFor } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor, act } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { http, HttpResponse } from 'msw'
 import { App } from 'antd'
@@ -7,6 +7,7 @@ import { server } from '@/tests/mswServer'
 import { StaticAuthProvider } from '@/tests/staticAuth'
 import { YearProvider } from '@shared/context'
 import { YearMetadataManager } from './YearMetadataManager'
+import { yearMetadataService } from '@shared/services/yearMetadata'
 
 const METADATA = {
   id: 1,
@@ -105,5 +106,27 @@ describe('YearMetadataManager', () => {
 
     expect(screen.getByRole('button', { name: /Aktualisieren/ })).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Zurücksetzen' })).not.toBeInTheDocument()
+  })
+})
+
+describe('YearMetadataManager double submit (#265)', () => {
+  it('creates the settings once on a double click', async () => {
+    server.use(
+      http.get('*/api/year', () =>
+        HttpResponse.json({ current_year: 2025, updated_at: '2025-01-01T00:00:00Z' })
+      ),
+      http.get(METADATA_URL, () => new HttpResponse(null, { status: 404 }))
+    )
+    const create = vi.spyOn(yearMetadataService, 'createMetadata')
+    await renderManager()
+    const button = screen.getByRole('button', { name: /Erstellen/ })
+
+    create.mockReturnValue(new Promise(() => {}))
+    fireEvent.click(button)
+    await waitFor(() => expect(create).toHaveBeenCalled(), { timeout: 3000 })
+    // The second click of a double click, while the first save is still open.
+    fireEvent.click(button)
+    await act(() => new Promise((resolve) => setTimeout(resolve, 100)))
+    expect(create).toHaveBeenCalledTimes(1)
   })
 })

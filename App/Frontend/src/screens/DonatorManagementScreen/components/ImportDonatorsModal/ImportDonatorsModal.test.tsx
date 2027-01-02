@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
-import { render, screen, waitFor, fireEvent } from '@testing-library/react'
+import { render, screen, waitFor, fireEvent, act } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import type { ReactNode } from 'react'
 import { http, HttpResponse } from 'msw'
@@ -7,6 +7,7 @@ import { server } from '@/tests/mswServer'
 import { App } from 'antd'
 import i18n from '@shared/i18n/i18n'
 import { ImportDonatorsModal } from './ImportDonatorsModal'
+import donatorImportService from '@shared/services/donatorImport/donatorImportService'
 
 /**
  * Wraps ImportDonatorsModal with the antd App context it needs for App.useApp() (message API).
@@ -207,5 +208,29 @@ describe('ImportDonatorsModal discard question', () => {
 
     await waitFor(() => expect(screen.getAllByText('Änderungen verwerfen?')).not.toHaveLength(0))
     expect(onCancel).not.toHaveBeenCalled()
+  })
+})
+
+describe('ImportDonatorsModal double submit (#265)', () => {
+  it('imports once on a double click', async () => {
+    vi.spyOn(donatorImportService, 'preview').mockResolvedValue([
+      { name: 'Firma', items: [{ name: 'Buch', quantity: 1, unit_price: 1 }] },
+    ] as never)
+    const commit = vi.spyOn(donatorImportService, 'commit')
+    render(<ImportDonatorsModal open onCancel={vi.fn()} onImported={vi.fn()} />, {
+      wrapper: TestWrapper,
+    })
+    const input = document.querySelector('input[type="file"]') as HTMLInputElement
+    fireEvent.change(input, { target: { files: [new File(['x'], 'import.xlsx')] } })
+    fireEvent.click(screen.getByRole('button', { name: /Vorschau/ }))
+    const button = await screen.findByRole('button', { name: 'Importieren' })
+
+    commit.mockReturnValue(new Promise(() => {}))
+    fireEvent.click(button)
+    await waitFor(() => expect(commit).toHaveBeenCalled(), { timeout: 3000 })
+    // The second click of a double click, while the first save is still open.
+    fireEvent.click(button)
+    await act(() => new Promise((resolve) => setTimeout(resolve, 100)))
+    expect(commit).toHaveBeenCalledTimes(1)
   })
 })
