@@ -86,14 +86,12 @@ def get_current_org_session() -> Session:
     return cast(Session, org_session)
 
 
-def resolve_public_org(org_slug: str):
-    """Resolve an active organization by its public slug, without a JWT.
+def resolve_org_ignoring_pwa_switch(org_slug: str):
+    """Resolve an active organization by its public slug, whether or not its PWA is on.
 
-    The single source of truth for the ``organization.not_found`` error
-    code raised by unauthenticated, slug-addressed PWA endpoints. Callers
-    that only need the org's data use :func:`get_public_org_session`;
-    callers that need the org row itself (e.g. its display ``name``) use
-    this directly.
+    Only for what a customer may do even while the organization's PWA is
+    switched off: deleting their own data. Everything else that a customer
+    reaches by slug uses :func:`resolve_public_org`.
 
     This performs its own slug lookup rather than reusing
     ``AuthService._authenticate``'s: that method deliberately returns the
@@ -110,9 +108,8 @@ def resolve_public_org(org_slug: str):
         Organization: The matching active organization.
 
     Raises:
-        NotFoundError: If no active organization matches `org_slug`.
-        PermissionError: If the organization's `pwa_enabled` flag is False
-            (`organization.pwa_disabled`).
+        NotFoundError: If no active organization matches `org_slug`
+            (`organization.not_found`).
     """
     from app.features.membership.organization.domain.organization_model import (
         Organization,
@@ -126,6 +123,28 @@ def resolve_public_org(org_slug: str):
             "No organization found for this slug",
             error_code="organization.not_found",
         )
+    return organization
+
+
+def resolve_public_org(org_slug: str):
+    """Resolve an active organization with its PWA switched on by its public slug, without a JWT.
+
+    Callers that only need the org's data use :func:`get_public_org_session`;
+    callers that need the org row itself (e.g. its display ``name``) use
+    this directly.
+
+    Args:
+        org_slug: The organization's public slug.
+
+    Returns:
+        Organization: The matching active organization.
+
+    Raises:
+        NotFoundError: If no active organization matches `org_slug`.
+        PermissionError: If the organization's `pwa_enabled` flag is False
+            (`organization.pwa_disabled`).
+    """
+    organization = resolve_org_ignoring_pwa_switch(org_slug)
     if not organization.pwa_enabled:
         raise PermissionError(
             "PWA is disabled for this organization",

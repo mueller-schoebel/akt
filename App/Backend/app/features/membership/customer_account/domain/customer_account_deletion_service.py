@@ -7,7 +7,7 @@ from typing import Any
 from sqlalchemy.orm import Session
 
 from app import db
-from app.core.shared.db.org_context import resolve_public_org
+from app.core.shared.db.org_context import resolve_org_ignoring_pwa_switch
 from app.core.shared.db.org_engine import get_org_session
 from app.core.shared.exceptions import NotFoundError
 from app.features.membership.customer.domain.customer_drawn_years import (
@@ -95,6 +95,9 @@ class CustomerAccountDeletionService:
         erasure, and an anonymized row keeps `portal_account_id` until the
         release. An account with neither here is never touched.
 
+        Works also while the org's PWA is switched off: the switch hides the
+        PWA, it does not take away the right to delete one's own data.
+
         Args:
             customer_account_id: The calling account's id.
             org_slug: The organization's public slug.
@@ -108,14 +111,11 @@ class CustomerAccountDeletionService:
         Raises:
             NotFoundError: If `org_slug` doesn't resolve to an active
                 organization (`error_code="organization.not_found"`).
-            PermissionError: If the org's PWA is disabled
-                (`error_code="organization.pwa_disabled"`), raised by
-                `resolve_public_org`.
             RetryLaterError: Data erased, but the login could not be released
                 yet (`error_code="customer_account.release_pending"`).
             LockTimeoutError: The account or a draw year is locked.
         """
-        organization_id = resolve_public_org(org_slug).id
+        organization_id = resolve_org_ignoring_pwa_switch(org_slug).id
         session = get_org_session(organization_id)
         try:
             _anchor_link(session, customer_account_id, organization_id)

@@ -198,7 +198,7 @@ class OrganizationPwaEnabled(Resource):
         """Set the organization's `pwa_enabled` flag (HAP-49); audited with old and new value (#1076).
 
         Enforced in ``resolve_public_org``, through which every slug-addressed
-        PWA endpoint goes; this route is only the Super-Admin control surface.
+        PWA endpoint goes, except a customer's own data deletion; this route is only the Super-Admin control surface.
 
         Raises:
             ValidationError: If `enabled` is missing or not a real boolean
