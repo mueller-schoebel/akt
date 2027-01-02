@@ -40,7 +40,7 @@ python3 scripts/agent_run.py custom -- <cmd> [args]   # beliebiger Befehl, gleic
 
 - Generischer Filter (Head/Tail), keine tool-spezifischen Parser (pytest, ruff, ...).
 - Node/venv werden nicht gewählt: es gilt, was `make`/`npm` aus der aktuellen Shell auflösen
-  (Backend-venv erkennt das Makefile selbst; Node 22 vorab per `nvm use 22`).
+  (Backend-venv erkennt das Makefile selbst; Node 24 vorab per `nvm use 24`).
 - Registrierung des Gate-Fingerprints für den Stop-Hook (AT-313) ist noch nicht umgesetzt.
 - Tests: `python3 -m pytest scripts/agent_run_test.py`.
 
@@ -61,6 +61,6 @@ allow rules do not match commands that start with `PATH=...` or redirect into a 
   `package-lock.json`. On any version drift it does not link the two `node_modules` (the venv is still linked) and
   exits 3: a stale install made tests fail on unchanged `dev` (#1006, antd 6.6.5 installed vs 6.7.1 pinned). Then
   run `make agent-run TARGET=custom ARGS="-- npm ci"` in the worktree, or have a human refresh the main checkout.
-- `make agent-run` puts the Node major from `.nvmrc` (22, same as CI) and the backend venv first on `PATH` for every
+- `make agent-run` puts the Node major from `.nvmrc` (24, same as CI) and the backend venv first on `PATH` for every
   step, so a plain `make agent-run TARGET=lint` or `make agent-run TARGET=custom ARGS="-- npm install --package-lock-only"`
   works without any `PATH=` prefix. The matching allow rule is `Bash(make agent-run:*)` / `Bash(make agent-setup:*)`.

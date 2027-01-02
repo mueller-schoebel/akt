@@ -29,7 +29,7 @@ These guidelines ensure architectural consistency, clean localization (i18n), ro
   - For mutations that trigger a table refresh (e.g. create, edit, delete), wait for the reload transition (`.ant-spin-spinning` appearing and then disappearing) before ending the test. This prevents pending asynchronous network requests from outliving MSW handler cleanup.
 - **MSW Interception**: Bypass JSDOM `pointer-events: none` limitations on loading states by using `fireEvent.click` for table row action buttons.
 
-- **Agent runs**: prefer `make agent-run TARGET=<lint|type-check|docs|test-backend|...>` over raw `make lint`/test runs — same gates and exit code, condensed output, full log in `.agent-logs/` (see `Docs/documentation/strategy/process/ai-optimization/agent-run.md`). In a worktree run `make agent-setup` once (links `node_modules` and the backend venv of the main checkout and installs the git hooks, remove the links with `ARGS=--remove`); `agent-run` already puts Node 22 and the venv on `PATH`, so never prefix commands with `PATH=...` (it defeats the permission allow rules).
+- **Agent runs**: prefer `make agent-run TARGET=<lint|type-check|docs|test-backend|...>` over raw `make lint`/test runs — same gates and exit code, condensed output, full log in `.agent-logs/` (see `Docs/documentation/strategy/process/ai-optimization/agent-run.md`). In a worktree run `make agent-setup` once (links `node_modules` and the backend venv of the main checkout and installs the git hooks, remove the links with `ARGS=--remove`); `agent-run` already puts Node 24 and the venv on `PATH`, so never prefix commands with `PATH=...` (it defeats the permission allow rules).
 
 ## 5. Error Handling
 
