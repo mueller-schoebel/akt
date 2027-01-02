@@ -2,8 +2,9 @@ import i18n from 'i18next'
 import { initReactI18next } from 'react-i18next'
 import LanguageDetector from 'i18next-browser-languagedetector'
 
-import deShared from './locales/shared.de.json'
-import enShared from './locales/shared.en.json'
+// Only the texts needed before sign-in; the rest is added by `./appTexts` (#64).
+import deShared from 'virtual:locales/de/login'
+import enShared from 'virtual:locales/en/login'
 
 // Define supported languages
 export const SUPPORTED_LANGUAGES = {

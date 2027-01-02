@@ -4,6 +4,7 @@ import { loadEnv } from 'vite'
 import path from 'path'
 import os from 'os'
 import { serviceWorkerPlugin, SW_ENTRY } from './vite-plugins/serviceWorker'
+import { localePartsPlugin } from './vite-plugins/localeParts'
 
 // Vitest defaults to one worker per CPU core with no ceiling. On a
 // 12-core WSL2 dev box (2026-08-18) this drove system load to 21-53,
@@ -64,6 +65,7 @@ export default defineConfig(({ mode }) => {
   return {
     plugins: [
       react(),
+      localePartsPlugin(path.resolve(__dirname, 'src/shared/i18n/locales')),
       // Admin service worker (AT-287): production builds only, never in dev/tests.
       serviceWorkerPlugin({
         publicDir: path.resolve(__dirname, 'public'),

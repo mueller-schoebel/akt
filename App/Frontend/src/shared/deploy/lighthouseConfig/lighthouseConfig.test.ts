@@ -19,7 +19,7 @@ const config = JSON.parse(readFileSync(resolve(frontendDir, '.lighthouserc.json'
 describe('lighthouse CI measurement', () => {
   it('keeps the category thresholds unchanged', () => {
     const { assertions } = config.ci.assert
-    expect(assertions['categories:performance']?.[1].minScore).toBe(0.6)
+    expect(assertions['categories:performance']?.[1].minScore).toBe(0.85)
     expect(assertions['categories:accessibility']?.[1].minScore).toBe(0.85)
     expect(assertions['categories:best-practices']?.[1].minScore).toBe(0.9)
   })
