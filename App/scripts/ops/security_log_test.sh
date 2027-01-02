@@ -73,6 +73,7 @@ backend() { printf '{"timestamp": "%s", "level": "WARNING", "logger": "app", "me
   backend "2026-01-31 23:59:59,999" '"event": "demo.start", "client_ip": "203.0.113.77", "org_id": "o1"'
   echo 'broken line 203.0.113.77'
   echo '{"timestamp": 5, "event": ["203.0.113.77"]}'
+  echo '{"timestamp": "203.0.113.77", "event": "jwt.csrf_invalid", "client_ip": ["203.0.113.77"]}'
 } | root 'umask 077; cat >/backend/client-ip-2026-12-29T13.jsonl'
 backend "$DAY 00:00:07,000" '"event": "audit.admin_reauth_failed", "actor_id": "a1", "client_ip": null' |
   root 'umask 077; cat >/backend/security-2026-12-29T13.jsonl'
@@ -86,7 +87,7 @@ root 'rm -f /key/*'
 maintain() { # as root, with a stub for docker; the image has bash and GNU date like the production host
   docker run --rm --network none "${VOLUMES[@]}" -v "$MAINTENANCE:/m.sh:ro" -v "$T/bin:/stub:ro" \
     -e PATH=/stub:/usr/bin:/bin:/usr/sbin:/sbin -e SECURITY_LOG_KEY_DIR=/key -e SECURITY_EVENTS_DIR=/events \
-    -e STUB_STATE -e STUB_STARTED -e STUB_LOG debian:bookworm-slim bash /m.sh "$@" >"$T/out" 2>&1
+    -e STUB_STATE -e STUB_UNREADABLE -e STUB_STARTED -e STUB_LOG debian:bookworm-slim bash /m.sh "$@" >"$T/out" 2>&1
 }
 mkdir "$T/bin"
 cat >"$T/bin/docker" <<'STUB'
@@ -95,6 +96,7 @@ case "$*" in
   restart*) echo restart >>/events/restarts ;;
   *StartedAt*) echo "${STUB_STARTED:-2099-01-01T00:00:00.123456789Z}" ;;
   *State.Status*) [ "${STUB_STATE:-running}" != missing ] || exit 1; echo "${STUB_STATE:-running}" ;;
+  exec*) [ -z "${STUB_UNREADABLE:-}" ] ;;
   logs*) printf '%s\n' "${STUB_LOG:-}" ;;
 esac
 STUB
@@ -139,14 +141,44 @@ check "lines written while it was stopped are read" wait_for /while-stopped
 sleep 2
 check "nothing is written twice" test "$(events | wc -l)" -eq $((before + 1))
 
+limited() { local n; n="$(count "$1")"; [ "$n" -ge 300 ] && [ "$n" -le 330 ]; } # 300 in 5 minutes, one more per second
+
 # --- One client cannot fill the disk, and does not push out others
 { for i in $(seq 400); do access "$now" 198.51.100.9 "/flood/$i" 404; done; access "$now" 203.0.113.77 /after-flood 404; } |
   root 'cat >>/caddy/client-ip.log'
 wait_for /after-flood
-check "flood of one client is limited" test "$(count /flood/)" -eq 300
+check "flood of one client is limited" limited "/flood/"
 check "other clients are still written" test "$(count /after-flood)" -eq 1
 
-no_address() { ! grep -qE '203\.0\.113|198\.51\.100|2001:db8|127\.0\.0|topsecret|ua-probe'; }
+# The backend flood: other events of the same client are still written.
+{ for _ in $(seq 400); do backend "$DAY 00:00:08,000" '"event": "jwt.token_expired", "client_ip": "198.51.100.9"'; done
+  backend "$DAY 00:00:09,000" '"event": "jwt.refresh_reuse", "client_ip": "198.51.100.9", "family_id": "after-backend-flood"'; } |
+  root 'cat >>/backend/client-ip-2026-12-29T13.jsonl'
+check "a flood of one event does not hide another" wait_for after-backend-flood
+check "backend flood of one client is limited" limited "jwt.token_expired"
+{ for i in $(seq 400); do access "$now" "2001:db8:1:2::$(printf %x "$i")" "/six/$i" 404; done; access "$now" 2001:db8:1:3::1 /other-network 404; } |
+  root 'cat >>/caddy/client-ip.log'
+wait_for /other-network
+check "an IPv6 /64 counts as one client" limited "/six/"
+
+# --- Hostile lines
+{
+  access "$now" 203.0.113.77 "/$(head -c 2000000 /dev/zero | tr '\0' x)" 404
+  echo "{\"ts\":\"203.0.113.77\",\"logger\":\"http.log.access\",\"request\":\"203.0.113.77\",\"status\":404}"
+  printf '203.0.113.77 \377\376 no json\n'
+  for path in /%6bunde/verein/claim/topsecret /x/../KUNDE%2Fverein%2Fclaim/topsecret /%256bunde%252fclaim/topsecret //kunde//claim/topsecret; do
+    access "$now" 203.0.113.78 "$path" 404
+  done
+  access "$now" 203.0.113.78 /mail/erika@example.test/x 404
+  access "$now" 203.0.113.78 /mail/erika%40example.test/y 404
+  access "$now" 203.0.113.78 /from/203.0.113.78/2001:db8::78/z 404
+  access "$now" 203.0.113.77 /after-hostile 404
+} | root 'cat >>/caddy/client-ip.log'
+check "lines after an oversized and a broken one are read" wait_for /after-hostile
+check "no spelling of a PWA path gets through" test "$(events | grep -F "$(hmac 203.0.113.78)" | grep -c '"uri":"/kunde/"')" -eq 4
+check "addresses in a path are masked" test "$(events | grep -cE '"uri":"/mail/\[masked\]/[xy]"|"uri":"/from/\[masked\]/\[masked\]/z"')" -eq 3
+
+no_address() { ! grep -qE 'erika|203\.0\.113|198\.51\.100|2001:db8|127\.0\.0|topsecret|ua-probe'; }
 check "no address in the day files" no_address <<<"$(events)"
 check "no address in the log of the collector" no_address <<<"$(docker logs "$PROJECT" 2>&1)"
 check "no error in the log of the collector" test "$(docker logs "$PROJECT" 2>&1 | grep -c ' ERROR ')" -eq 0
@@ -168,6 +200,11 @@ check "new month: new key" test -n "$new" -a "$new" != "$key"
 check "no copy of the old key" test "$(root 'ls -A /key')" = ip_hmac_key
 check "new month: restart" test "$(root 'grep -c restart /events/restarts')" = 1
 STUB_STATE=restarting maintain; check "a collector that does not run fails" test $? -ne 0
+STUB_UNREADABLE=1 maintain; check "unreadable sources fail" test $? -ne 0
+root 'rm -f /events/restarts; touch -t 202601010000 /key/ip_hmac_key'
+STUB_STATE=exited STUB_STARTED=2026-01-02T00:00:00Z maintain; check "a stopped collector is reported" test $? -ne 0
+check "a stopped collector stays stopped" test "$(root 'ls /events | grep -c restarts')" -eq 0
+new="$(root 'cat /key/ip_hmac_key')"
 STUB_STATE=missing maintain; check "a missing collector fails" test $? -ne 0
 STUB_LOG='2027-01-01T00:00:00Z ERROR vector: x' maintain; check "errors in its log fail" test $? -ne 0
 
@@ -179,5 +216,12 @@ check "after the restart the new key is used" grep -qF "$(key="$new"; hmac 203.0
 S="$U/tombola-security-log.service"
 check "unit has a failure hook" grep -qx 'OnFailure=tombola-security-log-alert@%n.service' "$S"
 check "unit runs the script" grep -q '^ExecStart=.*/App/scripts/ops/security_log_maintenance.sh$' "$S"
+
+# The command of the alert unit, as systemd runs it, with a stub for curl that prints the status.
+printf '#!/bin/sh\nprintf %%s "$STUB_HTTP"\n' >"$T/bin/curl"; chmod +x "$T/bin/curl"
+hook="$(sed -n "s/^ExecStart=\/bin\/sh -c '\(.*\)'$/\1/p" "$U/tombola-security-log-alert@.service" | sed 's/%%/%/g; s/%i/unit/g')"
+alert() { PATH="$T/bin:$PATH" STUB_HTTP="$1" NTFY_URL=https://ntfy.invalid/topic /bin/sh -c "$hook" >/dev/null 2>&1; }
+check "alert: 200 is sent" alert 200
+for code in 302 500 000; do alert "$code"; check "alert: $code is not sent" test $? -ne 0; done
 
 [ "$fails" -eq 0 ] && echo "All passed" || { echo "$fails failed"; exit 1; }

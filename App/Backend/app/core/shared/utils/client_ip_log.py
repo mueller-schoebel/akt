@@ -7,7 +7,7 @@ disappear after a fixed time may be written there. Security events with a
 - stdout, with the address cut to its network (``MaskClientIpFilter``). The user
   id and all other fields stay.
 - one file per UTC hour in ``CLIENT_IP_LOG_DIR``, with the full address
-  (``ClientIpFileHandler``). ``purge_client_ip_logs`` deletes files by the hour
+  (``ClientIpFileHandler``). ``client_ip_log_purge.py`` deletes files by the hour
   in their name; ``core/shared/jobs/client_ip_log_retention.py`` runs it hourly.
 
 With ``SECURITY_EVENT_LOG=true``, security events *without* a ``client_ip`` also go
@@ -25,21 +25,23 @@ import ipaddress
 import logging
 import os
 from collections.abc import Callable
-from datetime import UTC, datetime, timedelta
+from datetime import UTC, datetime
 from pathlib import Path
 
-logger = logging.getLogger(__name__)
+from app.core.config.constants import LOG_EVENT_SECURITY_LOG_FULL
 
-# A full client IP may be kept for at most 7 days. The day in between covers the
-# hour a file spans, the interval of the job and a restart of the container.
-CLIENT_IP_LOG_KEEP = timedelta(days=6)
+logger = logging.getLogger(__name__)
 
 # Limit per hourly file, about 1.5 GB in total: some of the events need no login,
 # so a client could otherwise fill the disk. stdout still gets the masked line.
 MAX_FILE_BYTES = 10 * 1024 * 1024
+# With a collector: extra room for the events that alerts depend on. They are behind a
+# rate limit, others (for example `jwt.token_missing`) can be sent without one.
+RESERVED_BYTES = 5 * 1024 * 1024
+RESERVED_EVENT_PREFIXES = ("auth.", "customer_auth.", "jwt.refresh_")
 
-_FILE_FORMAT = "client-ip-%Y-%m-%dT%H.jsonl"
-_SECURITY_FILE_FORMAT = "security-%Y-%m-%dT%H.jsonl"
+CLIENT_IP_FILE_FORMAT = "client-ip-%Y-%m-%dT%H.jsonl"
+SECURITY_FILE_FORMAT = "security-%Y-%m-%dT%H.jsonl"
 # `event` prefixes of SecurityEventFileHandler (see LOG_EVENT_* in core/config/constants.py).
 SECURITY_EVENT_PREFIXES = ("audit.", "auth.", "config.", "customer_auth.", "demo.", "jwt.")
 _IPV4_PREFIX = 24
@@ -97,17 +99,22 @@ class ClientIpFileHandler(logging.Handler):
 
     Opens the file per record, so several gunicorn workers can append to the same
     file without a rollover they would have to agree on. A file that has reached
-    ``MAX_FILE_BYTES`` gets no further lines.
+    ``MAX_FILE_BYTES`` gets no further lines. With ``for_collector``, the events in
+    ``RESERVED_EVENT_PREFIXES`` may use ``RESERVED_BYTES`` more, and reaching either
+    limit adds one ``audit.log_file_full`` line, so the gap is visible.
     """
 
-    file_format = _FILE_FORMAT
+    file_format = CLIENT_IP_FILE_FORMAT
 
-    def __init__(self, directory: Path, now: Callable[[], datetime] = _utc_now) -> None:
+    def __init__(
+        self, directory: Path, now: Callable[[], datetime] = _utc_now, *, for_collector: bool = False
+    ) -> None:
         """Create the directory if needed.
 
         Args:
             directory: Where the hourly files are written.
             now: Clock, replaceable in tests.
+            for_collector: Whether a collector reads the files (``SECURITY_EVENT_LOG``).
 
         Raises:
             OSError: If the directory cannot be created or written to.
@@ -118,6 +125,7 @@ class ClientIpFileHandler(logging.Handler):
             raise OSError(f"{directory} is not writable")
         self._directory = directory
         self._now = now
+        self._for_collector = for_collector
 
     def wants(self, record: logging.LogRecord) -> bool:
         """Tell whether a record belongs into this handler's files.
@@ -143,12 +151,26 @@ class ClientIpFileHandler(logging.Handler):
             line = (self.format(record) + "\n").encode()
             descriptor = os.open(path, os.O_WRONLY | os.O_APPEND | os.O_CREAT, 0o600)
             try:
-                if os.fstat(descriptor).st_size < MAX_FILE_BYTES:
+                if os.fstat(descriptor).st_size < self._limit(record):
                     os.write(descriptor, line)
+                    # Own end position, also with other workers: only one line crosses a limit.
+                    end = os.lseek(descriptor, 0, os.SEEK_CUR)
+                    limits = (MAX_FILE_BYTES, MAX_FILE_BYTES + RESERVED_BYTES)
+                    if self._for_collector and any(end - len(line) < limit <= end for limit in limits):
+                        os.write(descriptor, self._full_line())
             finally:
                 os.close(descriptor)
         except (OSError, TypeError, ValueError):  # disk full, value that cannot be serialized
             self.handleError(record)
+
+    def _limit(self, record: logging.LogRecord) -> int:
+        reserved = self._for_collector and str(record.__dict__.get("event")).startswith(RESERVED_EVENT_PREFIXES)
+        return MAX_FILE_BYTES + (RESERVED_BYTES if reserved else 0)
+
+    def _full_line(self) -> bytes:
+        fields = {"name": logger.name, "levelno": logging.ERROR, "levelname": "ERROR", "event": LOG_EVENT_SECURITY_LOG_FULL}
+        record = logging.makeLogRecord({**fields, "msg": "Log file has reached a size limit, events may be missing"})
+        return (self.format(record) + "\n").encode()
 
 
 class SecurityEventFileHandler(ClientIpFileHandler):
@@ -158,7 +180,7 @@ class SecurityEventFileHandler(ClientIpFileHandler):
     push out the events of signed-in users.
     """
 
-    file_format = _SECURITY_FILE_FORMAT
+    file_format = SECURITY_FILE_FORMAT
 
     def wants(self, record: logging.LogRecord) -> bool:
         """Tell whether a record belongs into this handler's files.
@@ -171,36 +193,3 @@ class SecurityEventFileHandler(ClientIpFileHandler):
         """
         event = record.__dict__.get("event")
         return not super().wants(record) and isinstance(event, str) and event.startswith(SECURITY_EVENT_PREFIXES)
-
-
-def purge_client_ip_logs(directory: Path, now: datetime | None = None) -> int:
-    """Delete every hourly file that is older than ``CLIENT_IP_LOG_KEEP``.
-
-    The age comes from the hour in the file name, i.e. from the oldest possible line.
-    Safe to run in several workers at once. A file that cannot be deleted is logged
-    as an error and does not keep the others; the next run tries it again.
-
-    Args:
-        directory: The directory of ``ClientIpFileHandler`` and ``SecurityEventFileHandler``.
-        now: Current time, replaceable in tests.
-
-    Returns:
-        int: The number of deleted files.
-    """
-    cutoff = (now or _utc_now()) - CLIENT_IP_LOG_KEEP
-    deleted = 0
-    for path in directory.glob("*.jsonl"):
-        file_format = _SECURITY_FILE_FORMAT if path.name.startswith("security-") else _FILE_FORMAT
-        try:
-            hour = datetime.strptime(path.name, file_format).replace(tzinfo=UTC)
-        except ValueError:
-            continue
-        if hour > cutoff:
-            continue
-        try:
-            path.unlink(missing_ok=True)
-        except OSError:
-            logger.exception("Expired client IP log file %s could not be deleted", path.name)
-        else:
-            deleted += 1
-    return deleted

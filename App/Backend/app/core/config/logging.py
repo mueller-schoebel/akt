@@ -138,9 +138,10 @@ def configure_logging(app: Flask, config_name: str | None) -> None:
     client_ip_log_error: OSError | None = None
     if directory := app.config.get("CLIENT_IP_LOG_DIR"):
         try:
-            file_handlers = [ClientIpFileHandler(Path(directory))]
-            if app.config.get("SECURITY_EVENT_LOG"):
-                file_handlers.append(SecurityEventFileHandler(Path(directory)))
+            collector = bool(app.config.get("SECURITY_EVENT_LOG"))
+            file_handlers = [ClientIpFileHandler(Path(directory), for_collector=collector)]
+            if collector:
+                file_handlers.append(SecurityEventFileHandler(Path(directory), for_collector=True))
         except OSError as error:  # a broken volume must not stop the app
             client_ip_log_error = error
         else:

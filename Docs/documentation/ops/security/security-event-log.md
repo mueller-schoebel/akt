@@ -18,8 +18,9 @@ User and account ids stay in the events, so the files are still personal data.
 
 - **Backend:** all events named `auth.*`, `customer_auth.*`, `jwt.*`, `audit.*`, `demo.*` and `config.*`, and
   `customer_claim.failed`.
-- **Caddy:** requests answered with 4xx or 5xx, as event `http.request` with status, method and path. The query string is
-  removed, and paths below `/kunde` are cut to `/kunde/`.
+- **Caddy:** requests answered with 4xx or 5xx, as event `http.request` with status, method and path. The path is
+  decoded, the query string is removed, PWA paths are cut to `/kunde/`, and anything that looks like an email or IP
+  address is masked.
 
 `App/vector/vector.yaml` lists the fields that are copied. Everything else is dropped, for example the message
 text, the request id, headers and the user agent. To add an event or a field, change that list.
@@ -67,6 +68,8 @@ systemctl start 'tombola-security-log-alert@test.service' # must arrive as an nt
 
 On the first start the collector also reads the files of the last days. A plain `docker compose up` and a deploy
 never start it. Once it exists, `deploy.sh release` updates it when the image or `vector.yaml` has changed.
+A collector that you have stopped (`docker stop advent-vector`) stays stopped in a deploy and in the daily upkeep, which reports it.
+Start it again with the command of step 3 plus `--force-recreate`.
 
 ## Copy to the home server
 
@@ -94,8 +97,14 @@ Never copy the key `/etc/tombola/security-log/ip_hmac_key` and never add its dir
 
 ## Limits
 
-- **Flood:** at most 300 Caddy lines per address in 5 minutes and 10,000 in total per hour are kept. A backend
-  file ends at 10 MiB per hour; events with and without a client IP have separate files.
+- **Flood, one client:** at most 300 lines per client and event in 5 minutes are kept. An IPv6 /64 counts as one client.
+- **Flood, many clients:** at most 10,000 Caddy lines per hour are kept. A backend file ends at 10 MiB per hour;
+  login and refresh events may use 5 MiB more, and events without a client IP have their own file. When a file reaches
+  a limit, the event `audit.log_file_full` is written once, because later events of that hour may be missing.
+- **Disk:** there is no limit for the total size. If many clients kept every limit reached for 90 days, the day files
+  would grow to about 60 GB (estimate). Watch the free space: `du -sh /var/lib/tombola/security-events`.
+- **Oversized lines:** a log line above 1 MiB (only huge request headers make one) is dropped without a message,
+  because Vector would print its start with the address.
 - **Collector stopped:** it continues where it stopped. Lines that Caddy wrote before an hourly file change in
   that time are lost, because only the current Caddy file is read. Backend files are all read.
 - **Time zone:** the backend container must run in UTC, as it does by default. Its log lines name no time zone,

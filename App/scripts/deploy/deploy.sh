@@ -322,6 +322,10 @@ sync_vector() {
   local id args=()
   id="$(compose --profile security-log ps -a -q vector 2>/dev/null | head -n1)"
   [ -n "$id" ] || return 0
+  case "$(docker inspect -f '{{.State.Status}}' "$id")" in
+    running | restarting) ;;
+    *) log "release: the security event collector is stopped, left as is."; return 0 ;;
+  esac
   chmod a+r vector/vector.yaml || return 1
   [ "$(docker exec "$id" sha256sum /etc/vector/vector.yaml 2>/dev/null | cut -d' ' -f1)" = "$(file_sha vector/vector.yaml)" ] \
     || args=(--force-recreate)

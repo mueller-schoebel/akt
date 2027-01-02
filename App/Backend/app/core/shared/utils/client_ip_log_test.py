@@ -1,21 +1,17 @@
 """Tests for the client IP log (short-lived full IPs, masked elsewhere)."""
 
-import json
 import logging
 import stat
-from datetime import UTC, datetime, timedelta
-from pathlib import Path
+from datetime import UTC, datetime
 
 import pytest
 
 from app.core.shared.utils import client_ip_log
 from app.core.shared.utils.client_ip_log import (
-    CLIENT_IP_LOG_KEEP,
     ClientIpFileHandler,
     MaskClientIpFilter,
     SecurityEventFileHandler,
     mask_client_ip,
-    purge_client_ip_logs,
 )
 
 NOW = datetime(2026, 12, 29, 13, 30, tzinfo=UTC)
@@ -105,47 +101,16 @@ def test_file_handler_stops_at_the_size_limit(tmp_path, monkeypatch):
     assert path.read_text() == "msg\nmsg\n"
 
 
-@pytest.mark.parametrize("prefix", ["client-ip", "security"])
-def test_purge_deletes_by_the_hour_in_the_name_and_keeps_other_files(tmp_path, prefix):
-    def touch(age: timedelta):
-        path = tmp_path / f"{prefix}-{NOW - age:%Y-%m-%dT%H}.jsonl"
-        path.write_text(json.dumps({"client_ip": "203.0.113.77"}))
-        return path
+def test_with_a_collector_a_full_file_is_marked_and_keeps_room_for_logins(tmp_path, monkeypatch):
+    """A flood of events without a rate limit must neither hide the gap nor push out logins."""
+    monkeypatch.setattr(client_ip_log, "MAX_FILE_BYTES", 60)
+    monkeypatch.setattr(client_ip_log, "RESERVED_BYTES", 100)
+    handler = ClientIpFileHandler(tmp_path, now=lambda: NOW, for_collector=True)
+    handler.setFormatter(logging.Formatter("%(event)s"))
+    for event in ["jwt.token_missing"] * 9 + ["auth.login_failed"] * 9 + ["jwt.refresh_reuse"]:
+        handler.emit(_record(client_ip="203.0.113.77", event=event))
 
-    # Freshly written files: the mtime must not matter.
-    expired = touch(CLIENT_IP_LOG_KEEP)
-    kept = touch(CLIENT_IP_LOG_KEEP - timedelta(hours=1))
-    foreign = tmp_path / f"{prefix}-notes.jsonl"
-    foreign.write_text("x")
-
-    assert purge_client_ip_logs(tmp_path, now=NOW) == 1
-    assert not expired.exists()
-    assert kept.exists() and foreign.exists()
-
-
-def test_purge_continues_after_a_file_that_cannot_be_deleted(tmp_path, monkeypatch, caplog):
-    names = [f"client-ip-{NOW - timedelta(days=day):%Y-%m-%dT%H}.jsonl" for day in (7, 8, 9)]
-    for name in names:
-        (tmp_path / name).touch()
-    unlink = Path.unlink
-
-    def failing_unlink(path, missing_ok=False):
-        if path.name == names[1]:
-            raise PermissionError("read-only")
-        unlink(path, missing_ok=missing_ok)
-
-    monkeypatch.setattr(Path, "unlink", failing_unlink)
-
-    assert purge_client_ip_logs(tmp_path, now=NOW) == 2
-    assert [path.name for path in tmp_path.iterdir()] == [names[1]]
-    [record] = [r for r in caplog.records if r.levelno == logging.ERROR]
-    assert names[1] in record.getMessage()
-
-
-def test_purge_without_directory_is_a_no_op(tmp_path):
-    assert purge_client_ip_logs(tmp_path / "missing", now=NOW) == 0
-
-
-def test_keep_time_leaves_room_below_seven_days():
-    """The first line of a file is as old as its hour; the job runs hourly."""
-    assert CLIENT_IP_LOG_KEEP + timedelta(hours=2) < timedelta(days=7)
+    [path] = tmp_path.iterdir()
+    lines = path.read_text().splitlines()
+    assert lines[:5] == ["jwt.token_missing"] * 4 + ["audit.log_file_full"]
+    assert lines[5:] == ["auth.login_failed"] * 4 + ["audit.log_file_full"]

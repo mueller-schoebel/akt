@@ -159,6 +159,11 @@ $COMPOSE --profile security-log up -d --no-deps vector >/dev/null 2>&1
 rm "$T/app/vector/vector.yaml"; (umask 077; echo two >"$T/app/vector/vector.yaml")
 run release; check "release with the collector passes" test $? -eq 0
 check "collector runs with the new configuration" test "$(vector_sees)" = two
+$COMPOSE --profile security-log stop -t 1 vector >/dev/null 2>&1
+echo stopped >"$T/app/vector/vector.yaml"
+run release; check "release with a stopped collector passes" test $? -eq 0
+check "a stopped collector stays stopped" test -z "$($COMPOSE --profile security-log ps -q --status running vector)"
+$COMPOSE --profile security-log start vector >/dev/null 2>&1
 check "configuration stays readable without capabilities" test "$(stat -c %A "$T/app/vector/vector.yaml" | cut -c8)" = r
 echo three >"$T/app/vector/vector.yaml.new" && mv "$T/app/vector/vector.yaml.new" "$T/app/vector/vector.yaml"
 sed "s/^    profiles: \[security-log\]/&\n    network_mode: container:missing-$$/" "$T/app/compose.yml" >"$T/app/broken.yml"

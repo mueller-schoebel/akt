@@ -91,7 +91,9 @@ services:
     network_mode: none
     mem_limit: 256m
     environment:
-      VECTOR_LOG: warn
+      # The file source prints the start of a line that is too long, with the client address. Whether the
+      # sources are readable is checked by security_log_maintenance.sh instead.
+      VECTOR_LOG: warn,vector::internal_events::file::source=off
     logging:
       driver: json-file
       options:

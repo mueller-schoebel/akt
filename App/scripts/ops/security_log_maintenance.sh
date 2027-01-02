@@ -4,7 +4,7 @@
 #   1. Deletes day files (security-YYYY-MM-DD.jsonl) after 90 days, by the date in the name.
 #   2. Replaces the HMAC key in the first run of a month. The old key is gone afterwards, so nobody can
 #      link the pseudonyms of an earlier month to an address any more. Then restarts the collector.
-#   3. Fails if the collector does not run or has logged an error since the last run.
+#   3. Fails if the collector does not run, cannot read its sources or has logged an error since the last run.
 #
 #   security_log_maintenance.sh --init   only create the two directories and the first key
 #
@@ -45,14 +45,18 @@ fi
 [ "${1:-}" != --init ] || exit 0
 
 state() { docker inspect -f '{{.State.Status}}' "$CONTAINER" 2>/dev/null || echo missing; }
-# Compared on every run, so a restart that failed is tried again the next day.
-if [ "$(state)" != missing ] \
+# Compared on every run, so a restart that failed is tried again the next day. A collector that somebody has
+# stopped stays stopped; it reads the new key when it starts.
+if [[ "$(state)" =~ ^(running|restarting)$ ]] \
   && [ "$(date -d "$(docker inspect -f '{{.State.StartedAt}}' "$CONTAINER")" +%s)" -le "$(stat -c %Y "$KEY")" ]; then
   docker restart "$CONTAINER" >/dev/null || problem "Could not restart $CONTAINER with the new key."
   sleep 5 # long enough for a wrong configuration to stop it again
 fi
 if [ "$(state)" != running ]; then
   problem "$CONTAINER is not running ($(state))."
+elif ! docker exec "$CONTAINER" sh -c \
+  'for f in /var/log/caddy/client-ip.log /var/log/akt/client-ip/*.jsonl; do [ ! -e "$f" ] || head -c 1 "$f" >/dev/null || exit 1; done' 2>/dev/null; then
+  problem "$CONTAINER cannot read its sources."
 elif ! log="$(docker logs --since 25h "$CONTAINER" 2>&1)"; then
   problem "The log of $CONTAINER is not readable."
 elif errors="$(grep -c ' ERROR ' <<<"$log")"; then

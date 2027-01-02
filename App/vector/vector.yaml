@@ -11,18 +11,20 @@ secret:
     path: /run/security-log-key
     remove_trailing_whitespace: true
 
+# A longer line (only huge request headers make one) is dropped. Vector would print its start, with the address,
+# so the service turns the log of this step off (VECTOR_LOG in docker-compose.prod.yml).
 sources:
   # Only the current file: after the hourly rename Vector reads it to the end through the open handle.
   caddy:
     type: file
     include: [/var/log/caddy/client-ip.log]
     read_from: beginning
-    max_line_bytes: 65536
+    max_line_bytes: 1048576
   backend:
     type: file
     include: [/var/log/akt/client-ip/*.jsonl]
     read_from: beginning
-    max_line_bytes: 65536
+    max_line_bytes: 1048576
 
 transforms:
   # Both `*_events` steps build a new event from the listed fields; `client_ip` is still the full address.
@@ -37,10 +39,16 @@ transforms:
       if !starts_with(string(line.logger) ?? "", "http.log.access") { abort }
       status = int(line.status) ?? 0
       if status < 400 { abort }
-      # Caddy has cut the query string and the claim secret. On PWA paths the prefix is enough.
-      uri = replace(string(line.request.uri) ?? "", r'\?.*$', "")
-      uri = replace(uri, r'(?i)^(/+kunde)(?:/|%2f).*$', "$1/")
+      # Caddy cuts the query string and the claim secret in the path as it was sent. Decode first (also twice or
+      # three times encoded), so that no spelling hides a PWA path; of those the prefix is enough.
+      uri = string(line.request.uri) ?? ""
+      for_each([1, 2, 3]) -> |_index, _round| { uri = decode_percent(uri) }
+      uri = replace(uri, r'\?.*$', "")
+      if match(uri, r'(?i)kunde[/\\]') { uri = "/kunde/" }
       if !starts_with(uri, "/") { uri = "" }
+      uri = replace(uri, r'[^/]*@[^/]*', "[masked]")
+      uri = replace(uri, r'\d{1,3}(?:\.\d{1,3}){3}', "[masked]")
+      uri = replace(uri, r'(?i)[0-9a-f]{0,4}(?::[0-9a-f]{0,4}){2,}', "[masked]")
       method = string(line.request.method) ?? ""
       if !match(method, r'^[A-Z]{1,10}$') { method = "other" }
       . = {
@@ -73,28 +81,41 @@ transforms:
       out.timestamp = parse_timestamp(replace(string(line.timestamp) ?? "", ",", "."), "%Y-%m-%d %H:%M:%S%.3f") ?? now()
       . = out
 
-  # Requests need no login: limit what one client can write to the disk, and all clients together.
-  caddy_per_client:
+  # Most of these events need no login: limit what one client can write to the disk. One client can use a whole
+  # IPv6 /64. Counted per event name, so that a flood of one event does not hide the others.
+  client_key:
+    type: remap
+    inputs: [caddy_events, backend_events]
+    drop_on_error: true
+    source: |
+      ip = string(.client_ip) ?? ""
+      if is_ipv6(ip) { ip = ip_subnet(ip, "/64") ?? ip }
+      if ip != "" { .client_key = ip + " " + (string(.event) ?? "") }
+  per_client:
     type: throttle
-    inputs: [caddy_events]
-    key_field: '{{ client_ip }}'
+    inputs: [client_key]
+    key_field: '{{ client_key }}'
+    exclude: '!exists(.client_key)'
     threshold: 300
     window_secs: 300
-  caddy_total:
+  # And all clients together. The backend limits its own files.
+  requests_total:
     type: throttle
-    inputs: [caddy_per_client]
+    inputs: [per_client]
+    exclude: '.event != "http.request"'
     threshold: 10000
     window_secs: 3600
 
   # The only way to the sink: no event passes with an address.
   pseudonymize:
     type: remap
-    inputs: [caddy_total, backend_events]
+    inputs: [requests_total]
     drop_on_error: true
     source: |
       # A short key could be guessed, and with it every address.
       key = "SECRET[host.ip_hmac_key]"
       assert!(length(key) >= 64, "the HMAC key is too short")
+      del(.client_key)
       ip = string(del(.client_ip)) ?? ""
       if is_ipv4(ip) || is_ipv6(ip) { .client_ip_hmac = encode_base16(hmac(ip, key)) }
 
