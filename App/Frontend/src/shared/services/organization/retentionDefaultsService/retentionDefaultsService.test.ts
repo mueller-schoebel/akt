@@ -27,4 +27,21 @@ describe('retentionDefaultsService (AT-208)', () => {
     expect(captured).toEqual({ customer_retention_months: 48, donor_retention_months: 0 })
     expect(saved.donor_retention_months).toBe(0)
   })
+
+  it('GETs the preview with both values, also 0', async () => {
+    let query = ''
+    server.use(
+      http.get('*/api/admin/settings/retention-defaults/preview', ({ request }) => {
+        query = new URL(request.url).search
+        return HttpResponse.json({ shortened: false })
+      })
+    )
+
+    const preview = await retentionDefaultsService.previewRetentionDefaults({
+      customer_retention_months: 48,
+      donor_retention_months: 0,
+    })
+    expect(query).toBe('?customer_retention_months=48&donor_retention_months=0')
+    expect(preview.shortened).toBe(false)
+  })
 })

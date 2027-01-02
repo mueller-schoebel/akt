@@ -13,6 +13,7 @@ from app.features.membership.organization.domain.retention_policy import (
     DEFAULT_DONOR_RETENTION_MONTHS,
     effective_months,
     is_expired,
+    is_shortened,
     platform_defaults,
     validate_months,
 )
@@ -53,6 +54,18 @@ class TestIsExpired:
         """31 Dec + 14 months lands on the last day of February."""
         assert not is_expired(date(2024, 12, 31), 14, date(2026, 2, 28))
         assert is_expired(date(2024, 12, 31), 14, date(2026, 3, 1))
+
+
+class TestIsShortened:
+    """is_shortened treats 0 as longer than any period."""
+
+    @pytest.mark.parametrize(
+        ("old", "new", "expected"),
+        [(36, 24, True), (24, 36, False), (36, 36, False), (0, 120, True), (36, 0, False), (0, 0, False)],
+    )
+    def test_compares_periods(self, old, new, expected):
+        """Only a real reduction counts as shortened."""
+        assert is_shortened(old, new) is expected
 
 
 class TestDefaults:

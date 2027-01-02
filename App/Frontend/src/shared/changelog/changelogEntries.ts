@@ -25,6 +25,18 @@ export interface ChangelogEntry {
 
 export const changelogEntries: ChangelogEntry[] = [
   {
+    date: '2027-01-02',
+    type: 'feature',
+    title: {
+      de: 'Neu: Vorschau beim Verkürzen der Aufbewahrungsfrist',
+      en: 'New: Preview when shortening the retention period',
+    },
+    description: {
+      de: 'Wer die Aufbewahrungsfrist für Kunden- oder Spenderdaten verkürzt, sieht vor dem Speichern, wie viele Personen damit fällig sind, und muss die Änderung bestätigen.',
+      en: 'When you shorten the retention period for customer or donor data, you see how many people are due before saving, and have to confirm the change.',
+    },
+  },
+  {
     date: '2027-01-01',
     type: 'fix',
     title: {

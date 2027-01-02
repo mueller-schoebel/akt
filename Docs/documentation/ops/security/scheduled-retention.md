@@ -16,9 +16,9 @@ so it starts only after an operator sets `RETENTION_EXECUTE=true`.
 Organizations marked as deleted and demo organizations are skipped. Customers with an open prize are kept and
 counted. The command line does not read the variable: there, only `--execute` counts.
 
-> **Shortened periods act without a preview.** Once the real run is on, a shorter period (an organization
-> setting or the platform default) anonymizes everybody it newly covers at the next daily run. Nobody is asked
-> again. This must be solved before the real run is switched on; until then, leave it off.
+> **Shortened periods act at the next daily run.** Once the real run is on, a shorter period (an organization
+> setting or the platform default) anonymizes everybody it newly covers. Before a shorter period is saved, the
+> screens show how many people are due and ask for confirmation. There is no waiting time or dry run in between.
 
 ## Review the dry run
 

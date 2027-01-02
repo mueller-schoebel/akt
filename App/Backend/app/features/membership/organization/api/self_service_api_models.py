@@ -50,3 +50,27 @@ organization_retention_response = api.model(
         "spared_customers_open_prize": fields.Integer(),
     },
 )
+
+organization_retention_period = api.model(
+    "ShortenedRetentionPeriod",
+    {
+        "group": fields.String(enum=["customers", "donors"]),
+        "old_months": fields.Integer(description="Months in force (0 = never)"),
+        "new_months": fields.Integer(description="New months"),
+    },
+)
+
+organization_retention_preview = api.model(
+    "OrganizationRetentionPreview",
+    {
+        "shortened": fields.Boolean(description="At least one period gets shorter, otherwise all counts are 0"),
+        "periods": fields.List(
+            fields.Nested(organization_retention_period), description="The periods that get shorter"
+        ),
+        "affected_customers": fields.Integer(description="Customers due at the next run"),
+        "affected_donors": fields.Integer(description="Donors due at the next run"),
+        "additional_customers": fields.Integer(description="Of these, not due under the old period"),
+        "additional_donors": fields.Integer(description="Of these, not due under the old period"),
+        "spared_customers_open_prize": fields.Integer(),
+    },
+)

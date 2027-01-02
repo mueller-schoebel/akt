@@ -4,7 +4,7 @@ from dataclasses import dataclass, field
 from datetime import UTC, date, datetime
 
 from sqlalchemy import func
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Query, Session
 
 from app.features.membership.customer.domain.models import Customer, WinningNumber
 from app.features.membership.donator.domain.models import Donator
@@ -48,9 +48,9 @@ def _last_activity(season_year: int | None, updated_at: datetime | None) -> date
     return max(dates) if dates else None
 
 
-def _customer_ids_with_open_prize(session: Session) -> set[int]:
-    """Customers owning an open or disputed assignment in a year's current draw."""
-    rows = (
+def open_prize_customers(session: Session) -> Query:
+    """Query the ids of customers with an open or disputed assignment in a year's current draw."""
+    query: Query = (
         session.query(WinningNumber.customer_id)
         .join(
             DrawResult,
@@ -68,7 +68,12 @@ def _customer_ids_with_open_prize(session: Session) -> set[int]:
         )
         .distinct()
     )
-    return {row[0] for row in rows}
+    return query
+
+
+def _customer_ids_with_open_prize(session: Session) -> set[int]:
+    """Load the ids of ``open_prize_customers``."""
+    return {row[0] for row in open_prize_customers(session)}
 
 
 def find_candidates(

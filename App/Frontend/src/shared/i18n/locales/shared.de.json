@@ -1274,7 +1274,12 @@
       "donors": "Spender",
       "save_success": "Standard-Aufbewahrung gespeichert",
       "save_error": "Standard-Aufbewahrung konnte nicht gespeichert werden",
-      "load_error": "Standard-Aufbewahrung konnte nicht geladen werden"
+      "load_error": "Standard-Aufbewahrung konnte nicht geladen werden",
+      "preview_error": "Die Auswirkung konnte nicht geprüft werden – die Standard-Aufbewahrung wurde nicht geändert",
+      "confirm_title": "Standard-Aufbewahrung verkürzen?",
+      "confirm_body": "Mit den neuen Werten sind {{customers}} Kunden und {{donors}} Spender in {{organizations}} Organisationen ohne eigene Frist beim nächsten täglichen Lauf fällig. Weitere {{spared}} Kunden warten wegen offener Gewinne.",
+      "confirm_unchecked": "{{organizations}} Organisationen konnten nicht geprüft werden und fehlen in diesen Zahlen.",
+      "confirm_ok": "Frist verkürzen"
     }
   },
   "environment_banner": {
@@ -1314,6 +1319,14 @@
       "save_success": "Aufbewahrungsfristen gespeichert",
       "save_error": "Aufbewahrungsfristen konnten nicht gespeichert werden",
       "load_error": "Aufbewahrungsfristen konnten nicht geladen werden",
+      "preview_error": "Die Auswirkung konnte nicht geprüft werden – die Fristen wurden nicht geändert",
+      "confirm_title": "Aufbewahrungsfrist verkürzen?",
+      "confirm_body": "Mit den neuen Fristen sind {{customers}} Kunden und {{donors}} Spender beim nächsten täglichen Lauf fällig. Weitere {{spared}} Kunden warten wegen offener Gewinne.",
+      "confirm_note": "Ist die Anonymisierung eingeschaltet, anonymisiert dieser Lauf die fälligen Personen ohne weitere Rückfrage. Er entfernt auch ihre Verknüpfungen mit Kundenkonten der App, nicht mehr benötigte Kundenkonten und die Logos der Spender. Das ist nicht umkehrbar.",
+      "confirm_from": "{{group}}: {{old}} → {{new}} Monate",
+      "confirm_from_never": "{{group}}: unbegrenzt → {{new}} Monate",
+      "confirm_additional": "Neu hinzu kommen durch diese Änderung {{customers}} Kunden und {{donors}} Spender.",
+      "confirm_ok": "Frist verkürzen",
       "preview": "Würde aktuell {{customers}} Kunden und {{donors}} Spender betreffen.",
       "preview_note": "Vorschau auf Basis der gespeicherten Werte, ohne Änderung der Daten. Weitere {{spared}} Kunden warten wegen offener Gewinne."
     }
@@ -1401,7 +1414,7 @@
       "unitPrice": "Wert einer einzelnen Einheit. Der Gesamtwert ergibt sich aus Einzelpreis × Anzahl und fließt in Berichte ein."
     },
     "organization": {
-      "retentionPeriod": "Nach wie vielen Monaten ab Saisonende personenbezogene Daten anonymisiert werden. „Plattform-Standard“ übernimmt den Wert des Betreibers, „Unbegrenzt“ behält die Daten. Speichern anonymisiert nichts sofort – das erledigt ein vom Betreiber gestarteter Job; die Anonymisierung ist nicht umkehrbar."
+      "retentionPeriod": "Nach wie vielen Monaten ab Saisonende personenbezogene Daten anonymisiert werden. „Plattform-Standard“ übernimmt den Wert des Betreibers, „Unbegrenzt“ behält die Daten. Speichern anonymisiert nichts sofort – das erledigt ein täglicher Lauf, sobald der Betreiber ihn eingeschaltet hat; die Anonymisierung ist nicht umkehrbar."
     },
     "superadmin": {
       "deleteOrg": "Organisation löschen – sie wird gesperrt und nach Ablauf der Wiederherstellungsfrist endgültig mit allen Daten entfernt",

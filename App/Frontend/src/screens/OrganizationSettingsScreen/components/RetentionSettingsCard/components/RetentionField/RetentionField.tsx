@@ -16,6 +16,8 @@ export interface RetentionFieldProps {
   min: number
   /** Largest allowed custom value in months. */
   max: number
+  /** Locks the field, e.g. while its value is being saved. */
+  disabled?: boolean
   /** Called with the new stored value. */
   onChange: (value: number | null) => void
 }
@@ -28,6 +30,7 @@ export interface RetentionFieldProps {
  * @param props.defaultMonths - Platform default in months.
  * @param props.min - Smallest custom value.
  * @param props.max - Largest custom value.
+ * @param props.disabled - Locks the field.
  * @param props.onChange - Called with the new stored value.
  * @returns React element.
  */
@@ -37,6 +40,7 @@ export function RetentionField({
   defaultMonths,
   min,
   max,
+  disabled = false,
   onChange,
 }: RetentionFieldProps) {
   const { t } = useTranslation('shared')
@@ -62,6 +66,7 @@ export function RetentionField({
         <Select
           value={mode}
           onChange={handleMode}
+          disabled={disabled}
           style={{ minWidth: 260 }}
           aria-label={label}
           options={[
@@ -79,6 +84,7 @@ export function RetentionField({
             max={max}
             precision={0}
             value={value}
+            disabled={disabled}
             onChange={(months) => months !== null && onChange(months)}
             addonAfter={t('settings.retention.months_unit')}
             aria-label={`${label} ${t('settings.retention.months_unit')}`}
