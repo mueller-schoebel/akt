@@ -31,3 +31,4 @@ dist-ssr
 /a11y-report/
 /playwright/.cache/
 eslint-report.json
+dead-code-report.json

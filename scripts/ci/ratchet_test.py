@@ -65,6 +65,28 @@ class RatchetTest(unittest.TestCase):
         self.assertEqual(code, 0)
         self.assertIn("skip", out)
 
+    def dead(self, report, base=1):
+        file = self.tmp / "dead.json"
+        file.write_text(json.dumps(report))
+        self.write_baseline({"dead": {"value": base, "direction": "lower", "source": {"kind": "fallow-json"}}})
+        return self.check("--fallow-json", str(file))
+
+    @staticmethod
+    def report(*paths):
+        empty = {k: [] for k in ratchet.DEAD_CODE_KINDS}
+        return {"kind": "dead-code", "entry_points": {"total": 1}, **empty,
+                "unused_exports": [{"path": p} for p in paths]}
+
+    def test_dead_code_ignores_barrels_and_test_helpers(self):
+        self.assertEqual(self.dead(self.report("src/a.ts", "src/x/index.ts", "src/tests/setup.ts"))[0], 0)
+
+    def test_dead_code_growth_fails(self):
+        self.assertEqual(self.dead(self.report("src/a.ts", "src/b.ts"))[0], 1)
+
+    def test_dead_code_unusable_report_is_an_error(self):
+        self.assertEqual(self.dead({"error": True})[0], 2)
+        self.assertEqual(self.dead({**self.report(), "entry_points": {"total": 0}})[0], 2)
+
     def test_equal_passes(self):
         self.cov(0.9)
         self.assertEqual(self.check("--coverage-xml", str(self.xml))[0], 0)

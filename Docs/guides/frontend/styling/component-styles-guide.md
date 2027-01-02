@@ -21,12 +21,14 @@ src/components/MyComponent/
 **MyComponent.styles.ts:**
 
 ```typescript
-import { createComponentStyles, getSpacing, getColor, flexCenter } from '@/shared/styles'
+import { createComponentStyles, getSpacing, getColor } from '@/shared/styles'
 
 export const styles = createComponentStyles({
   // Semantic naming - not element names
   container: {
-    ...flexCenter('column'),
+    display: 'flex',
+    flexDirection: 'column',
+    alignItems: 'center',
     padding: getSpacing('md'),
     backgroundColor: getColor('background'),
   },
@@ -125,6 +127,6 @@ A: Rebuild: `npm run build`
 
 ## Next Steps
 
-- [Style Composition Utilities](./style-composition-guide.md) - Advanced patterns
+- [Style Composition](./style-composition-guide.md) - Advanced patterns
 - [Design Tokens Guide](./design-tokens-guide.md) - Token reference
 - [Import Patterns](../architecture/import-patterns.md) - Import guidelines

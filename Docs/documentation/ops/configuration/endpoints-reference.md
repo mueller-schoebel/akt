@@ -172,7 +172,6 @@ to 40 requests per minute. The list of export types
 
 ## Code References
 
-- **Backend constants:** [`app/utils/api_endpoints.py`](../../../../App/Backend/app/core/shared/utils/api_endpoints.py)
 - **Frontend constants:** [`src/shared/constants/api.ts`](../../../../App/Frontend/src/shared/constants/api.ts)
 - **Backend routes:** [`app/routes/`](../../../../App/Backend/app/features/membership)
 - **Frontend services:** [`src/shared/services/`](../../../../App/Frontend/src/shared/services)

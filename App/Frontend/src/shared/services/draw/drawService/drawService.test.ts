@@ -112,69 +112,6 @@ describe('drawService', () => {
     })
   })
 
-  describe('getAllDraws', () => {
-    it('should retrieve draw history list', async () => {
-      const response = { draws: [mockDrawResult] }
-      let capturedUrl = ''
-      server.use(
-        http.get('*/api/draws/2024/all', ({ request }) => {
-          capturedUrl = request.url
-          return HttpResponse.json(response)
-        })
-      )
-
-      const result = await drawService.getAllDraws(2024)
-
-      expect(capturedUrl).toContain('/api/draws/2024/all')
-      expect(result).toEqual(response)
-    })
-  })
-
-  describe('getDrawById', () => {
-    it('should fetch specific draw result', async () => {
-      let capturedUrl = ''
-      server.use(
-        http.get('*/api/draws/id/1', ({ request }) => {
-          capturedUrl = request.url
-          return HttpResponse.json(mockDrawResult)
-        })
-      )
-
-      const result = await drawService.getDrawById(1)
-
-      expect(capturedUrl).toContain('/api/draws/id/1')
-      expect(result).toEqual(mockDrawResult)
-    })
-
-    it('should return null on 404 error', async () => {
-      server.use(
-        http.get('*/api/draws/id/1', () => {
-          return new HttpResponse(JSON.stringify({ error: 'Not Found' }), {
-            status: 404,
-            headers: { 'Content-Type': 'application/json' },
-          })
-        })
-      )
-
-      const result = await drawService.getDrawById(1)
-
-      expect(result).toBeNull()
-    })
-
-    it('should rethrow other errors', async () => {
-      server.use(
-        http.get('*/api/draws/id/1', () => {
-          return new HttpResponse(JSON.stringify({ error: 'Unauthorized' }), {
-            status: 401,
-            headers: { 'Content-Type': 'application/json' },
-          })
-        })
-      )
-
-      await expect(drawService.getDrawById(1)).rejects.toThrow('Unauthorized')
-    })
-  })
-
   describe('updateAssignment', () => {
     it('should patch draw assignment updates', async () => {
       const updates = { status: 'verteilt' as const, notes: 'Delivered' }

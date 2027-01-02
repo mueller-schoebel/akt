@@ -4,8 +4,6 @@ See ``user_queries.py`` for read-only lookups, split out to stay under
 this project's 200-line-per-file convention.
 """
 
-from datetime import UTC, datetime
-
 from sqlalchemy import func
 from sqlalchemy.exc import IntegrityError
 
@@ -148,15 +146,6 @@ class UserService:
 
         user.set_password(new_password)
         if commit:
-            db.session.commit()
-        return user
-
-    @staticmethod
-    def update_last_login(user_id):
-        """Update user's last login timestamp."""
-        user = db.session.get(User, user_id)
-        if user:
-            user.last_login = datetime.now(UTC)
             db.session.commit()
         return user
 

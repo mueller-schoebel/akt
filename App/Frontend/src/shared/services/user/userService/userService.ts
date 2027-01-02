@@ -9,7 +9,6 @@ import type { User, UserListResponse, UserFormData } from '@shared/types'
 import {
   USERS_LIST,
   USERS_CREATE,
-  USERS_RETRIEVE,
   USERS_UPDATE,
   USERS_DELETE,
   USERS_RESET_PASSWORD,
@@ -58,16 +57,6 @@ export const userService = {
 
     const response = await apiService.get<UserListResponse>(`${USERS_LIST}?${params.toString()}`)
     return unwrapApiResponse<UserListResponse>(response)
-  },
-
-  /**
-   * Get user by ID (admin only).
-   * @param {number} id - User ID.
-   * @returns {Promise<User>} User detail object.
-   */
-  getUserById: async (id: number): Promise<User> => {
-    const response = await apiService.get<User>(USERS_RETRIEVE(id))
-    return unwrapApiResponse<User>(response)
   },
 
   /**

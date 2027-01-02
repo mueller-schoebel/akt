@@ -8,6 +8,7 @@
     "dev": "vite",
     "build": "tsc -p tsconfig.app.json && vite build",
     "lint:eslint-json": "eslint . -f json -o eslint-report.json",
+    "lint:dead-code-json": "fallow dead-code --no-cache --quiet --format json",
     "lint": "eslint . && fallow audit && npm run lint:structure && npm run lint:arch && npm run lint:colors",
     "lint:fix": "eslint . --fix",
     "type-check": "tsc -p tsconfig.app.json --noEmit && tsc -p tsconfig.node.json --noEmit",

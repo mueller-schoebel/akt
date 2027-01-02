@@ -13,7 +13,7 @@ import { describe, it, expect } from 'vitest'
 import { http, HttpResponse } from 'msw'
 import { server } from '@/tests/mswServer'
 import { yearMetadataService } from '@shared/services/yearMetadata'
-import type { YearMetadata, YearMetadataFormData, ApiResponse } from '@shared/types'
+import type { YearMetadata, YearMetadataFormData } from '@shared/types'
 
 describe('Year Metadata Feature Requirements', () => {
   describe('Anforderung: Metadaten können für ein Jahr erstellt werden', () => {
@@ -294,54 +294,6 @@ describe('Year Metadata Feature Requirements', () => {
     })
   })
 
-  describe('Anforderung: Metadaten können gelöscht werden', () => {
-    it('should delete metadata for a year', async () => {
-      const year = 2025
-      const deleteResponse: ApiResponse<null> = {
-        data: null,
-        message: 'Deleted',
-        success: true,
-        timestamp: new Date().toISOString(),
-      }
-
-      let capturedUrl = ''
-      server.use(
-        http.delete('*/api/years/2025/metadata', ({ request }) => {
-          capturedUrl = request.url
-          return HttpResponse.json(deleteResponse)
-        })
-      )
-
-      await yearMetadataService.deleteMetadata(year)
-      const url = new URL(capturedUrl)
-
-      expect(url.pathname).toBe('/api/years/2025/metadata')
-    })
-
-    it('should use correct DELETE endpoint with /api/ prefix', async () => {
-      const year = 2025
-      const deleteResponse: ApiResponse<null> = {
-        data: null,
-        message: 'Deleted',
-        success: true,
-        timestamp: new Date().toISOString(),
-      }
-
-      let capturedUrl = ''
-      server.use(
-        http.delete('*/api/years/2025/metadata', ({ request }) => {
-          capturedUrl = request.url
-          return HttpResponse.json(deleteResponse)
-        })
-      )
-
-      await yearMetadataService.deleteMetadata(year)
-      const url = new URL(capturedUrl)
-
-      expect(url.pathname).toMatch(/^\/api\//)
-    })
-  })
-
   describe('Anforderung: Metadaten für verschiedene Jahre sind unabhängig', () => {
     it('should fetch metadata for different years independently', async () => {
       const metadata2024: YearMetadata = {
@@ -516,26 +468,6 @@ describe('Year Metadata Feature Requirements', () => {
         max_double_winners: 4,
         max_triple_winners: 2,
       })
-      const url = new URL(capturedUrl)
-
-      expect(url.pathname).toMatch(/^\/api\//)
-    })
-
-    it('should use /api/ prefix for DELETE endpoint', async () => {
-      let capturedUrl = ''
-      server.use(
-        http.delete('*/api/years/2025/metadata', ({ request }) => {
-          capturedUrl = request.url
-          return HttpResponse.json({
-            data: undefined,
-            success: true,
-            message: 'Deleted',
-            timestamp: new Date().toISOString(),
-          })
-        })
-      )
-
-      await yearMetadataService.deleteMetadata(2025)
       const url = new URL(capturedUrl)
 
       expect(url.pathname).toMatch(/^\/api\//)

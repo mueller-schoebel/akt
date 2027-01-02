@@ -106,6 +106,14 @@ jobs:
           npm run lint:eslint-json
           python3 ../../scripts/ci/ratchet.py check --only frontend_eslint_warnings --eslint-json eslint-report.json
 
+      # Dead code in the whole project may only shrink (`fallow audit` sees changed files only).
+      # fallow exits 1 when it reports findings; any other non-zero code is a crash.
+      - name: Check dead code ratchet
+        working-directory: App/Frontend
+        run: |
+          npm run --silent lint:dead-code-json > dead-code-report.json || [ $? -eq 1 ]
+          python3 ../../scripts/ci/ratchet.py check --only frontend_dead_code --fallow-json dead-code-report.json
+
       - name: Check i18n key usage
         working-directory: App/Frontend
         run: npm run lint:i18n

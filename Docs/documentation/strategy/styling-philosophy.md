@@ -49,7 +49,7 @@ color: '#1e3c72'
 
 ```typescript
 // ✅ Reusable
-container: flexCenter('column')
+container: centeredColumn // one shared object
 
 // ❌ Boilerplate
 container: {

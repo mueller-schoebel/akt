@@ -51,6 +51,13 @@
         "kind": "eslint-json"
       }
     },
+    "frontend_dead_code": {
+      "value": 124,
+      "direction": "lower",
+      "source": {
+        "kind": "fallow-json"
+      }
+    },
     "migration_known_drift": {
       "value": 2,
       "direction": "lower",

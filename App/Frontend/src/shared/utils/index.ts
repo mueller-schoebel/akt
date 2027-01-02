@@ -19,16 +19,6 @@ export const getEnvConfig = (): EnvConfig => {
 }
 
 /**
- * Validiert eine E-Mail-Adresse
- * @param email - The email address string to validate
- * @returns Boolean indicating whether the email format is valid
- */
-export const isValidEmail = (email: string): boolean => {
-  const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
-  return emailRegex.test(email)
-}
-
-/**
  * Formatiert ein Datum in ein deutsches Format
  * @param date - The Date object to format
  * @returns Formatted date string in German locale (DD.MM.YYYY HH:MM)
@@ -80,29 +70,6 @@ export const debounce = <T extends (...args: unknown[]) => unknown>(
     clearTimeout(timeoutId)
     timeoutId = setTimeout(() => func(...args), delay)
   }
-}
-
-/**
- * Sichere JSON-Parse-Funktion
- * @template T - Type of the parsed value
- * @param json - JSON string to parse
- * @param fallback - Fallback value if parsing fails
- * @returns Parsed object of type T or the fallback value
- */
-export const safeJsonParse = <T>(json: string, fallback: T): T => {
-  try {
-    return JSON.parse(json)
-  } catch {
-    return fallback
-  }
-}
-
-/**
- * Generiert eine zufällige ID
- * @returns Unique random identifier string combining timestamp and random hash
- */
-export const generateId = (): string => {
-  return Date.now().toString(36) + Math.random().toString(36).substr(2)
 }
 
 /**

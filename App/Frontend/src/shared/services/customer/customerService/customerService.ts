@@ -10,7 +10,6 @@ import type { Customer, CustomerFormData, CustomerListResponse, WinningNumber } 
 import {
   CUSTOMERS_LIST,
   CUSTOMERS_CREATE,
-  CUSTOMERS_RETRIEVE,
   CUSTOMERS_UPDATE,
   CUSTOMERS_DELETE,
   CUSTOMERS_ACCEPT_CONTACT_CHANGE,
@@ -66,19 +65,6 @@ const customerService = {
 
     const response = await apiService.get(`${CUSTOMERS_LIST}?${params.toString()}`)
     return unwrapApiResponse<CustomerListResponse>(response)
-  },
-
-  /**
-   * Get a single customer by ID.
-   *
-   * Retrieves complete customer information including all winning numbers.
-   * @param {number} id - The customer ID
-   * @returns {Promise<Customer>} The customer object with profile and winning numbers
-   * @throws {ApiError} If customer not found
-   */
-  getCustomerById: async (id: number): Promise<Customer> => {
-    const response = await apiService.get(CUSTOMERS_RETRIEVE(id))
-    return unwrapApiResponse<Customer>(response)
   },
 
   /**

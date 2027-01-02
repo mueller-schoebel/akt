@@ -7,7 +7,7 @@
  *
  * ### Main API (everything)
  * ```tsx
- * import { theme, getColor, getSpacing, flexCenter } from '@/shared/styles'
+ * import { theme, getColor, getSpacing } from '@/shared/styles'
  * ```
  *
  * ### By Category
@@ -15,8 +15,8 @@
  * // Theme composition and Ant Design integration
  * import { theme, createAntDesignTheme, type Theme } from '@/shared/styles/theme'
  *
- * // Token accessors and style functions
- * import { getColor, getSpacing, mergeStyles, flexCenter } from '@/shared/styles/functions'
+ * // Token accessors and style factories
+ * import { getColor, getSpacing, createComponentStyles } from '@/shared/styles/functions'
  *
  * // Global CSS setup
  * import { injectGlobalStyles, globalStyles } from '@/shared/styles/globals'
@@ -29,7 +29,7 @@
  *
  * - **theme.ts** - Theme composition (main entry point)
  * - **tokens/** - Design system foundation (colors, spacing, typography, etc.)
- * - **functions/** - Style utilities (accessors, composers, factories)
+ * - **functions/** - Style utilities (accessors, factories)
  * - **globals/** - Global CSS setup and injection
  */
 
@@ -43,14 +43,6 @@ export {
   getBorderRadius,
   getComponentSize,
   getShadow,
-  // Style composers
-  mergeStyles,
-  flexCenter,
-  flexSpaceBetween,
-  textTruncate,
-  textTruncateLines,
-  fullscreen,
-  disabledStyle,
   // Component styles
   createComponentStyles,
   type StyleObject,

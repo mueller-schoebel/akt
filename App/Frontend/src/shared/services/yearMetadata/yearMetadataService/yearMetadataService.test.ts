@@ -187,30 +187,6 @@ describe('YearMetadataService', () => {
     })
   })
 
-  describe('deleteMetadata', () => {
-    it('should delete metadata for a specific year', async () => {
-      const response: ApiResponse<null> = {
-        data: null,
-        message: 'Deleted',
-        success: true,
-        timestamp: new Date().toISOString(),
-      }
-
-      let capturedUrl = ''
-      server.use(
-        http.delete('*/api/years/2025/metadata', ({ request }) => {
-          capturedUrl = request.url
-          return HttpResponse.json(response)
-        })
-      )
-
-      await yearMetadataService.deleteMetadata(mockYear)
-      const url = new URL(capturedUrl)
-
-      expect(url.pathname).toBe('/api/years/2025/metadata')
-    })
-  })
-
   describe('API URL validation', () => {
     it('should use correct API paths with /api/ prefix', async () => {
       const getResponse: ApiResponse<YearMetadata> = {
@@ -231,17 +207,10 @@ describe('YearMetadataService', () => {
         success: true,
         timestamp: new Date().toISOString(),
       }
-      const deleteResponse: ApiResponse<null> = {
-        data: null,
-        message: 'Deleted',
-        success: true,
-        timestamp: new Date().toISOString(),
-      }
 
       let getUrl = ''
       let postUrl = ''
       let putUrl = ''
-      let deleteUrl = ''
 
       server.use(
         http.get('*/api/years/2025/metadata', ({ request }) => {
@@ -255,10 +224,6 @@ describe('YearMetadataService', () => {
         http.put('*/api/years/2025/metadata', ({ request }) => {
           putUrl = request.url
           return HttpResponse.json(putResponse)
-        }),
-        http.delete('*/api/years/2025/metadata', ({ request }) => {
-          deleteUrl = request.url
-          return HttpResponse.json(deleteResponse)
         })
       )
 
@@ -270,9 +235,6 @@ describe('YearMetadataService', () => {
 
       await yearMetadataService.updateMetadata(2025, mockFormData)
       expect(new URL(putUrl).pathname).toBe('/api/years/2025/metadata')
-
-      await yearMetadataService.deleteMetadata(2025)
-      expect(new URL(deleteUrl).pathname).toBe('/api/years/2025/metadata')
     })
   })
 })

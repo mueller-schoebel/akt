@@ -9,8 +9,8 @@ This document explains the organizational philosophy behind centralizing variabl
 - **Why:** Avoid hardcoded strings scattered across codebase; maintain single source of truth
 - **How:** Define constants centrally → Import in features → Use in logic
 - **Key Pattern:** Definitions → Logic → Orchestration (separation of concerns)
-- **Backend:** `app/config/constants.py`, `app/utils/api_endpoints.py`
-- **Frontend:** `src/shared/constants/` (app.ts, storage.ts, validation.ts, api.ts)
+- **Backend:** `app/config/constants.py`
+- **Frontend:** `src/shared/constants/` (app.ts, storage.ts, api.ts)
 
 ---
 
@@ -95,7 +95,7 @@ When a constant moves from feature → shared, update relevant imports.
 
 ### API Endpoints
 
-- **Where:** `app/utils/api_endpoints.py` (Backend) | `src/shared/constants/api.ts` (Frontend)
+- **Where:** `src/shared/constants/api.ts` (Frontend); backend paths stay on the route decorators
 - **What:** Request paths (/api/customers, /api/auth/login, etc.)
 - **Pattern:** Organized by resource + HTTP method groupings
 
@@ -107,7 +107,7 @@ When a constant moves from feature → shared, update relevant imports.
 
 ### Validation Constants
 
-- **Where:** `src/shared/constants/validation.ts` (Frontend) | Feature-specific (Backend)
+- **Where:** next to the validator in `src/shared/utils/` (Frontend) | Feature-specific (Backend)
 - **What:** Regex patterns, field length constraints, password rules
 - **Scope:** Shared across validation services
 
