@@ -42,13 +42,12 @@ describe('CreateOrganizationModal', () => {
   })
 
   it('renders name, slug, admin_username, admin_email fields and no password field', () => {
-    render(
-      <CreateOrganizationModal open onCancel={vi.fn()} onSuccess={vi.fn()} />,
-      { wrapper: TestWrapper }
-    )
+    render(<CreateOrganizationModal open onCancel={vi.fn()} onSuccess={vi.fn()} />, {
+      wrapper: TestWrapper,
+    })
 
     expect(screen.getByLabelText('Name')).toBeInTheDocument()
-    expect(screen.getByLabelText('Slug')).toBeInTheDocument()
+    expect(screen.getByLabelText(/^Slug/, { selector: 'input' })).toBeInTheDocument()
     expect(screen.getByLabelText('Admin-Benutzername')).toBeInTheDocument()
     expect(screen.getByLabelText('Admin-E-Mail-Adresse')).toBeInTheDocument()
     expect(screen.queryByLabelText(/passwort/i)).toBeNull()
@@ -84,14 +83,13 @@ describe('CreateOrganizationModal', () => {
     )
 
     const onSuccess = vi.fn()
-    render(
-      <CreateOrganizationModal open onCancel={vi.fn()} onSuccess={onSuccess} />,
-      { wrapper: TestWrapper }
-    )
+    render(<CreateOrganizationModal open onCancel={vi.fn()} onSuccess={onSuccess} />, {
+      wrapper: TestWrapper,
+    })
     const user = userEvent.setup()
 
     await user.type(screen.getByLabelText('Name'), 'Neuer Verein')
-    await user.type(screen.getByLabelText('Slug'), 'neuer-verein')
+    await user.type(screen.getByLabelText(/^Slug/, { selector: 'input' }), 'neuer-verein')
     await user.type(screen.getByLabelText('Admin-Benutzername'), 'neueradmin')
     await user.type(screen.getByLabelText('Admin-E-Mail-Adresse'), 'admin@neuer-verein.example.com')
 
@@ -124,10 +122,9 @@ describe('CreateOrganizationModal', () => {
       })
     )
 
-    render(
-      <CreateOrganizationModal open onCancel={vi.fn()} onSuccess={vi.fn()} />,
-      { wrapper: TestWrapper }
-    )
+    render(<CreateOrganizationModal open onCancel={vi.fn()} onSuccess={vi.fn()} />, {
+      wrapper: TestWrapper,
+    })
     const user = userEvent.setup()
 
     await user.click(screen.getByRole('button', { name: /OK/i }))
@@ -165,14 +162,13 @@ describe('CreateOrganizationModal', () => {
       })
     )
 
-    render(
-      <CreateOrganizationModal open onCancel={vi.fn()} onSuccess={vi.fn()} />,
-      { wrapper: TestWrapper }
-    )
+    render(<CreateOrganizationModal open onCancel={vi.fn()} onSuccess={vi.fn()} />, {
+      wrapper: TestWrapper,
+    })
     const user = userEvent.setup()
 
     await user.type(screen.getByLabelText('Name'), 'X')
-    await user.type(screen.getByLabelText('Slug'), 'x')
+    await user.type(screen.getByLabelText(/^Slug/, { selector: 'input' }), 'x')
     await user.type(screen.getByLabelText('Admin-Benutzername'), 'x')
     await user.type(screen.getByLabelText('Admin-E-Mail-Adresse'), 'x@example.com')
     await user.click(screen.getByRole('button', { name: /OK/i }))
@@ -200,14 +196,13 @@ describe('CreateOrganizationModal', () => {
       })
     )
 
-    render(
-      <CreateOrganizationModal open onCancel={vi.fn()} onSuccess={vi.fn()} />,
-      { wrapper: TestWrapper }
-    )
+    render(<CreateOrganizationModal open onCancel={vi.fn()} onSuccess={vi.fn()} />, {
+      wrapper: TestWrapper,
+    })
     const user = userEvent.setup()
 
     await user.type(screen.getByLabelText('Name'), 'Neuer Verein')
-    await user.type(screen.getByLabelText('Slug'), 'schon-vergeben')
+    await user.type(screen.getByLabelText(/^Slug/, { selector: 'input' }), 'schon-vergeben')
     await user.type(screen.getByLabelText('Admin-Benutzername'), 'neueradmin')
     await user.type(screen.getByLabelText('Admin-E-Mail-Adresse'), 'admin@neuer-verein.example.com')
 

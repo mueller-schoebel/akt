@@ -11,6 +11,7 @@ import type { EntityCardRenderResult } from '@components/EntityList/EntityCardLi
 import { CustomerOriginTag } from '@shared/components/CustomerOriginTag'
 import { LateClaimTag } from '@shared/components/LateClaimTag'
 import type { WinningNumberListItem } from '@shared/types'
+import { HelpTooltip } from '@components/HelpTooltip'
 
 const { Text } = Typography
 
@@ -45,6 +46,12 @@ export function renderTicketMobileCard(
     ),
     expanded: (
       <Space orientation="vertical" size="small" style={{ width: '100%' }}>
+        <Text type="secondary">
+          {t('tickets.columns.status')} <HelpTooltip helpKey="help.tickets.status" />
+        </Text>
+        <Text type="secondary">
+          {t('tickets.columns.claim_url')} <HelpTooltip helpKey="help.tickets.claimUrl" />
+        </Text>
         <Text
           copyable={{ text: record.claim_url }}
           type="secondary"

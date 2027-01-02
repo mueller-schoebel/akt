@@ -3,6 +3,7 @@ import { SortAscendingOutlined, SortDescendingOutlined } from '@ant-design/icons
 import type { ColumnsType } from 'antd/es/table'
 import type { TFunction } from 'i18next'
 import type { SortOrder } from '../EntityList.types'
+import { HelpTooltip } from '@components/HelpTooltip'
 
 /**
  * Sort state and setter, as produced by `useEntityTableSort`.
@@ -55,6 +56,9 @@ export function EntityCardSortSelect<TEntity extends { id: number | string }>({
   }
 
   const isDescending = sortOrder === 'desc'
+  const directionLabel = isDescending
+    ? t('entity_list.sort_descending')
+    : t('entity_list.sort_ascending')
 
   return (
     <Space.Compact style={{ width: '100%', marginBottom: 12 }}>
@@ -67,12 +71,14 @@ export function EntityCardSortSelect<TEntity extends { id: number | string }>({
         options={options}
         onChange={(field?: string) => setSort(field, field ? (sortOrder ?? 'asc') : undefined)}
       />
-      <Button
-        icon={isDescending ? <SortDescendingOutlined /> : <SortAscendingOutlined />}
-        disabled={!sortBy}
-        aria-label={isDescending ? t('entity_list.sort_descending') : t('entity_list.sort_ascending')}
-        onClick={() => setSort(sortBy, isDescending ? 'asc' : 'desc')}
-      />
+      <HelpTooltip text={directionLabel}>
+        <Button
+          icon={isDescending ? <SortDescendingOutlined /> : <SortAscendingOutlined />}
+          disabled={!sortBy}
+          aria-label={directionLabel}
+          onClick={() => setSort(sortBy, isDescending ? 'asc' : 'desc')}
+        />
+      </HelpTooltip>
     </Space.Compact>
   )
 }

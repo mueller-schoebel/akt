@@ -452,21 +452,13 @@
     "select_year_desc": "Bitte wählen Sie ein Jahr aus, um die Metadaten zu verwalten.",
     "title": "Jahres-Metadaten",
     "last_updated": "Zuletzt aktualisiert:",
-    "what_is_title": "Was sind Jahres-Metadaten?",
-    "what_is_desc": "Die Metadaten definieren wichtige Parameter für die Tombola-Auslosung dieses Jahres:",
     "highest_ticket_number_label": "Höchste Gewinnnummer",
-    "highest_ticket_number_desc": "Die maximal gültige Losnummer (z.B. 5000)",
-    "highest_ticket_number_tooltip": "Die höchste gültige Losnummer für dieses Jahr",
     "highest_ticket_number_required": "Bitte höchste Gewinnnummer eingeben",
     "highest_ticket_number_placeholder": "z.B. 5000",
     "max_double_winners_label": "Max. Doppelgewinner",
-    "max_double_winners_desc": "Wie viele unterschiedliche Nummern genau 2x gewinnen dürfen",
-    "max_double_winners_tooltip": "Wie viele unterschiedliche Nummern dürfen genau 2x gewinnen?",
     "max_double_winners_required": "Bitte Anzahl eingeben",
     "max_double_winners_placeholder": "z.B. 3",
     "max_triple_winners_label": "Max. Dreifachgewinner",
-    "max_triple_winners_desc": "Wie viele unterschiedliche Nummern genau 3x gewinnen dürfen",
-    "max_triple_winners_tooltip": "Wie viele unterschiedliche Nummern dürfen genau 3x gewinnen?",
     "max_triple_winners_required": "Bitte Anzahl eingeben",
     "max_triple_winners_placeholder": "z.B. 1",
     "validation_min_0": "Muss >= 0 sein",
@@ -1418,7 +1410,9 @@
     },
     "superadmin": {
       "deleteOrg": "Organisation löschen – sie wird gesperrt und nach Ablauf der Wiederherstellungsfrist endgültig mit allen Daten entfernt",
-      "restoreOrg": "Organisation wiederherstellen – nur bis zum angezeigten Ablaufdatum möglich"
+      "restoreOrg": "Organisation wiederherstellen – nur bis zum angezeigten Ablaufdatum möglich",
+      "orgSlug": "Kurzname der Organisation, z. B. „mein-verein-ev“: nur Kleinbuchstaben, Ziffern und Bindestriche. Beim Anmelden wird er im Feld „Organisation“ eingegeben.",
+      "customerApp": "Kunden-App (PWA) für diese Organisation. Nur wenn sie eingeschaltet ist, lassen sich Lose und QR-Codes erstellen und herunterladen."
     },
     "tickets": {
       "showQr": "QR-Code dieses Loses in der Vorschau anzeigen – genau so wird er gedruckt.",
@@ -1431,7 +1425,19 @@
       "edit": "Benutzer bearbeiten (Name, E-Mail, Rolle, aktiv/inaktiv)",
       "resetPassword": "Passwort zurücksetzen – der Benutzer muss sich danach mit dem neuen Passwort anmelden",
       "permissions": "Berechtigungen festlegen: welche Bereiche dieser Benutzer sehen und bearbeiten darf (Admins haben immer alle Rechte)",
-      "delete": "Benutzer löschen – das eigene Konto kann nicht gelöscht werden"
+      "delete": "Benutzer löschen – das eigene Konto kann nicht gelöscht werden",
+      "role": "Admins haben immer alle Rechte und sehen zusätzlich das Dashboard, die Benutzerverwaltung und die Einstellungen. Alle anderen sehen nur die Bereiche, für die sie eine Berechtigung haben.",
+      "active": "Ausgeschaltet kann sich die Person nicht mehr anmelden und wird sofort abgemeldet.",
+      "permissionReports": "Auswertungen eines Jahres als Datei herunterladen (alle zusammen als ZIP oder einzeln). Dafür genügt „Lesen“. Druckerei-Export und QR-Codes brauchen zusätzlich „Kunden: Bearbeiten“."
+    },
+    "yearMetadata": {
+      "info": "Diese Werte gelten nur für das gewählte Jahr und müssen vor der Ziehung ausgefüllt sein. Sie legen fest, welche Losnummern gewinnen können und wie oft.",
+      "highestTicketNumber": "Größte gültige Losnummer dieses Jahres. Die Ziehung wählt die Gewinnnummern von 1 bis zu dieser Zahl. Beim ersten Speichern werden die Lose 1 bis dahin automatisch angelegt; erhöhen Sie die Zahl später, kommen keine Lose dazu. Kleiner als die höchste schon vorhandene Losnummer geht nicht.",
+      "maxDoubleWinners": "Höchstens so viele verschiedene Losnummern dürfen genau zweimal gewinnen. Reichen die erlaubten Gewinne nicht für alle Preise, bleiben Preise ohne Gewinner.",
+      "maxTripleWinners": "Höchstens so viele verschiedene Losnummern dürfen genau dreimal gewinnen. Öfter als dreimal gewinnt keine Nummer."
+    },
+    "dashboard": {
+      "registrations": "„PWA“: Kunden mit einem Konto in der Kunden-App. „Papier“: Kunden ohne Konto. Gezählt werden alle Kunden, unabhängig vom gewählten Jahr."
     }
   },
   "profile": {

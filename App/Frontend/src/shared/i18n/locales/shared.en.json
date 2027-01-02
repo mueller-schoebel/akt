@@ -452,21 +452,13 @@
     "select_year_desc": "Please select a year to manage metadata.",
     "title": "Year Metadata",
     "last_updated": "Last updated:",
-    "what_is_title": "What is year metadata?",
-    "what_is_desc": "The metadata defines important parameters for the tombola draw of this year:",
     "highest_ticket_number_label": "Highest winning number",
-    "highest_ticket_number_desc": "The maximum valid ticket number (e.g. 5000)",
-    "highest_ticket_number_tooltip": "The highest valid ticket number for this year",
     "highest_ticket_number_required": "Please enter the highest winning number",
     "highest_ticket_number_placeholder": "e.g. 5000",
     "max_double_winners_label": "Max. double winners",
-    "max_double_winners_desc": "How many different numbers are allowed to win exactly twice",
-    "max_double_winners_tooltip": "How many different numbers may win exactly twice?",
     "max_double_winners_required": "Please enter quantity",
     "max_double_winners_placeholder": "e.g. 3",
     "max_triple_winners_label": "Max. triple winners",
-    "max_triple_winners_desc": "How many different numbers are allowed to win exactly three times",
-    "max_triple_winners_tooltip": "How many different numbers may win exactly three times?",
     "max_triple_winners_required": "Please enter quantity",
     "max_triple_winners_placeholder": "e.g. 1",
     "validation_min_0": "Must be >= 0",
@@ -1418,7 +1410,9 @@
     },
     "superadmin": {
       "deleteOrg": "Delete organization – it is locked and permanently removed with all its data once the restore period ends",
-      "restoreOrg": "Restore organization – only possible until the shown expiry date"
+      "restoreOrg": "Restore organization – only possible until the shown expiry date",
+      "orgSlug": "Short name of the organization, e.g. “my-club”: lowercase letters, digits and hyphens only. It is entered in the “Organization” field at sign-in.",
+      "customerApp": "Customer app (PWA) for this organization. Tickets and QR codes can only be created and downloaded while it is switched on."
     },
     "tickets": {
       "showQr": "Preview this ticket's QR code – exactly as it will be printed.",
@@ -1431,7 +1425,19 @@
       "edit": "Edit user (name, email, role, active/inactive)",
       "resetPassword": "Reset password – the user must then sign in with the new password",
       "permissions": "Set permissions: which areas this user may view and edit (admins always have all rights)",
-      "delete": "Delete user – you cannot delete your own account"
+      "delete": "Delete user – you cannot delete your own account",
+      "role": "Admins always have all rights and also see the dashboard, user management and settings. Everyone else sees only the areas they have permission for.",
+      "active": "When switched off, the person can no longer sign in and is signed out immediately.",
+      "permissionReports": "Download a year’s reports as files (all together as a ZIP or one by one). “Read” is enough for this. The print shop export and QR codes also need “Customers: Edit”."
+    },
+    "yearMetadata": {
+      "info": "These values apply to the selected year only and must be filled in before the draw. They decide which ticket numbers can win and how often.",
+      "highestTicketNumber": "Largest valid ticket number of this year. The draw picks winning numbers from 1 up to this number. Saving it for the first time creates tickets 1 to this number automatically; raising it later adds no tickets. It cannot be lower than the highest ticket number that already exists.",
+      "maxDoubleWinners": "At most this many different ticket numbers may win exactly twice. If the allowed wins are not enough for all prizes, some prizes stay without a winner.",
+      "maxTripleWinners": "At most this many different ticket numbers may win exactly three times. No number wins more than three times."
+    },
+    "dashboard": {
+      "registrations": "“PWA”: customers with an account in the customer app. “Paper”: customers without an account. All customers are counted, whatever year is selected."
     }
   },
   "profile": {

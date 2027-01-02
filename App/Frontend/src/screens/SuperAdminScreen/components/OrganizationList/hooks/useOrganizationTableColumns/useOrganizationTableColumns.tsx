@@ -5,6 +5,7 @@ import type { TFunction } from 'i18next'
 import type { Organization } from '@shared/types'
 import { formatCurrency } from '@shared/utils'
 import { XlsxImportOverrideSelect } from '../../XlsxImportOverrideSelect'
+import { HelpTooltip } from '@components/HelpTooltip'
 
 /** Fallback restore window, in days — matches the backend's default before the AT-216 setting loads. */
 export const DEFAULT_RESTORE_WINDOW_DAYS = 30
@@ -136,20 +137,21 @@ export function useOrganizationTableColumns({
     {
       title: t('organizations.columns.pwa_enabled'),
       key: 'pwa_enabled',
-      sorter: (a: Organization, b: Organization) =>
-        Number(a.pwa_enabled) - Number(b.pwa_enabled),
+      sorter: (a: Organization, b: Organization) => Number(a.pwa_enabled) - Number(b.pwa_enabled),
       filters: [
         { text: t('entity_list.yes'), value: true },
         { text: t('entity_list.no'), value: false },
       ],
       onFilter: (value, record: Organization) => record.pwa_enabled === value,
       render: (_: unknown, record: Organization) => (
-        <Switch
-          checked={record.pwa_enabled}
-          loading={togglingPwaEnabledId === record.id}
-          onChange={(checked) => onTogglePwaEnabled(record, checked)}
-          aria-label={t('organizations.pwa_enabled.column_label')}
-        />
+        <HelpTooltip helpKey="help.superadmin.customerApp">
+          <Switch
+            checked={record.pwa_enabled}
+            loading={togglingPwaEnabledId === record.id}
+            onChange={(checked) => onTogglePwaEnabled(record, checked)}
+            aria-label={t('organizations.pwa_enabled.column_label')}
+          />
+        </HelpTooltip>
       ),
     },
     {

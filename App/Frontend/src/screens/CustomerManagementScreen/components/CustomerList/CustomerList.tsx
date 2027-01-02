@@ -82,10 +82,11 @@ export default function CustomerList() {
       record,
       canWrite
         ? {
+            t,
             onAddWinningNumber: handleAddWinningNumber,
             onRemoveWinningNumber: handleRemoveWinningNumber,
           }
-        : {}
+        : { t }
     )
 
   return (

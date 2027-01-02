@@ -3,9 +3,14 @@ import { useState, useEffect } from 'react'
 import { Modal, Form, Input, Select } from 'antd'
 import type { TFunction } from 'i18next'
 import type { UserFormData } from '@shared/types'
-import { exceedsPasswordByteLimit, meetsPasswordPolicy, scrollToFirstFormError } from '@shared/utils'
+import {
+  exceedsPasswordByteLimit,
+  meetsPasswordPolicy,
+  scrollToFirstFormError,
+} from '@shared/utils'
 import { CurrentPasswordField, useReauthField } from '@shared/components/CurrentPasswordField'
 import { PasswordRequirements } from './components/PasswordRequirements'
+import { HelpTooltip } from '@components/HelpTooltip'
 
 export interface CreateUserModalProps {
   open: boolean
@@ -49,7 +54,9 @@ export function CreateUserModal({ open, onCancel, onCreate, t }: CreateUserModal
       // password additionally gets the reason as field error.
       validator: (_: unknown, value: string) => {
         if (!value || meetsPasswordPolicy(value)) return Promise.resolve()
-        return Promise.reject(new Error(exceedsPasswordByteLimit(value) ? t('errors.user.password_too_long') : ''))
+        return Promise.reject(
+          new Error(exceedsPasswordByteLimit(value) ? t('errors.user.password_too_long') : '')
+        )
       },
     },
   ]
@@ -114,7 +121,11 @@ export function CreateUserModal({ open, onCancel, onCreate, t }: CreateUserModal
         <PasswordRequirements value={passwordValue} t={t} />
         <Form.Item
           name="role"
-          label={t('users.role', 'Rolle')}
+          label={
+            <>
+              {t('users.role', 'Rolle')} <HelpTooltip helpKey="help.users.role" />
+            </>
+          }
           rules={[
             {
               required: true,
