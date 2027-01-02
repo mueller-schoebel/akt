@@ -88,11 +88,17 @@ export function DonatorLogoControl({ donator, onLogoChanged }: DonatorLogoContro
         </span>
       </Tooltip>
       {hasLogo && (
-        <Popconfirm title={t('donators.form.logo_delete_confirm_title')} onConfirm={handleDelete}>
-          <HelpTooltip helpKey="help.donators.logoDelete">
-            <Button icon={<DeleteOutlined />} danger type="text" />
-          </HelpTooltip>
-        </Popconfirm>
+        // HelpTooltip outside: it does not pass the click handler of Popconfirm to its child.
+        <HelpTooltip helpKey="help.donators.logoDelete">
+          <Popconfirm title={t('donators.form.logo_delete_confirm_title')} onConfirm={handleDelete}>
+            <Button
+              icon={<DeleteOutlined />}
+              danger
+              type="text"
+              aria-label={t('help.donators.logoDelete')}
+            />
+          </Popconfirm>
+        </HelpTooltip>
       )}
     </Space>
   )

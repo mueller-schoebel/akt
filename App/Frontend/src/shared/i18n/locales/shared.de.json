@@ -298,8 +298,8 @@
       "logo_scan_unavailable": "Der Virenscanner ist vorübergehend nicht verfügbar. Bitte später erneut versuchen.",
       "logo_too_large": "Die Datei überschreitet die maximale Größe von 2 MB.",
       "not_found": "Spender nicht gefunden.",
-      "single_day_assignments_locked": "Block-Zuweisungen sind gesperrt, solange alle Preise dieses Spenders an einem Tag verlost werden.",
-      "single_day_items_permission_required": "Beim Einschalten würden Block-Zuweisungen von Preisen entfernt. Dafür benötigen Sie Schreibrechte für Preise.",
+      "single_day_assignments_locked": "Block-Zuordnungen sind gesperrt, solange alle Preise dieses Spenders an einem Tag verlost werden.",
+      "single_day_items_permission_required": "Beim Einschalten würden Block-Zuordnungen von Preisen entfernt. Dafür benötigen Sie Schreibrechte für Preise.",
       "single_day_no_common_day": "Die Verlosungszeiträume der Preise dieses Spenders haben in mindestens einem Jahr keinen gemeinsamen Tag. Um mehrere Preise zu verschieben, zuerst die Zeiträume erweitern, sodass alte und neue Tage enthalten sind, und sie danach einzeln verkleinern. Oder beim Spender „Alle Preise dieses Spenders an einem Tag verlosen“ ausschalten.",
       "update_failed": "Der Spender konnte nicht aktualisiert werden.",
       "website_url_invalid": "Die Website muss eine vollständige Adresse sein, die mit http:// oder https:// beginnt."
@@ -335,7 +335,7 @@
       "not_found": "Preis nicht gefunden.",
       "quantity_below_assigned": "Die neue Anzahl ist kleiner als die bereits zugewiesene Menge.",
       "quantity_invalid": "Die Anzahl muss mindestens 1 sein.",
-      "single_block_assignments_locked": "Block-Zuweisungen sind gesperrt, solange der Preis als ein Block verlost wird.",
+      "single_block_assignments_locked": "Block-Zuordnungen sind gesperrt, solange alle Einheiten des Preises an einem Tag verlost werden.",
       "unit_price_negative": "Der Einzelpreis darf nicht negativ sein.",
       "update_failed": "Der Preis konnte nicht aktualisiert werden."
     },
@@ -736,10 +736,10 @@
       "success_update": "Spender erfolgreich aktualisiert",
       "success_create": "Spender erfolgreich erstellt",
       "single_day_label": "Alle Preise dieses Spenders an einem Tag verlosen",
-      "single_day_help": "Alle Preise dieses Spenders werden mit allen Einheiten gemeinsam an einem Tag gezogen – so, als wäre ein Block mit allen Preisen angelegt. Der Tag liegt im gemeinsamen Verlosungszeitraum der Preise. Jede Einheit erhält ihre eigene Gewinnzahl. Gilt für jedes Jahr getrennt. Manuelle Block-Zuweisungen sind dann nicht möglich.",
-      "single_day_remove_notice": "Bestehende Block-Zuweisungen der Preise dieses Spenders werden beim Speichern entfernt.",
-      "single_day_remove_count": "{{count}} Block-Zuweisungen der Preise dieses Spenders werden beim Speichern entfernt.",
-      "single_day_redraw_notice": "Jahre mit Ziehung bleiben zunächst unverändert. Wird ein solches Jahr neu ausgelost, gilt der aktuelle Schalter, und gespeicherte Block-Zuweisungen dieser Preise werden ignoriert."
+      "single_day_help": "Alle Preise dieses Spenders werden mit allen Einheiten gemeinsam an einem Tag gezogen – so, als wäre ein Block mit allen Preisen angelegt. Der Tag liegt im gemeinsamen Verlosungszeitraum der Preise. Jede Einheit erhält ihre eigene Gewinnzahl. Gilt für jedes Jahr getrennt. Manuelle Block-Zuordnungen sind dann nicht möglich.",
+      "single_day_remove_notice": "Bestehende Block-Zuordnungen der Preise dieses Spenders werden beim Speichern entfernt.",
+      "single_day_remove_count": "{{count}} Block-Zuordnungen der Preise dieses Spenders werden beim Speichern entfernt.",
+      "single_day_redraw_notice": "Jahre mit Ziehung bleiben zunächst unverändert. Wird ein solches Jahr neu ausgelost, gilt der aktuelle Schalter, und gespeicherte Block-Zuordnungen dieser Preise werden ignoriert."
     },
     "import": {
       "button_label": "Aus Excel importieren",
@@ -798,14 +798,15 @@
       "notes_label": "Notizen",
       "notes_placeholder": "Optionale Notizen zum Preis",
       "blocks_section_title": "Block-Zuordnungen (optional)",
+      "missing_block_error": "Bitte in jeder Block-Zuordnung einen Block auswählen oder die Zeile entfernen.",
       "incompatible_block_error": "Der Block '{{blockName}}' ist mit dem gewählten Verlosungszeitraum des Preises inkompatibel.",
       "new_donator_option": "Neuen Spender erstellen",
-      "single_block_label": "Alle Einheiten in einem Block verlosen",
-      "single_block_help": "Alle Einheiten dieses Preises werden gemeinsam an einem Tag innerhalb des Verlosungszeitraums gezogen – so, als wäre ein Block mit allen Einheiten angelegt. Jede Einheit erhält ihre eigene Gewinnzahl. Manuelle Block-Zuweisungen sind dann nicht möglich.",
-      "single_block_remove_notice": "{{count}} bestehende Block-Zuweisungen werden beim Speichern entfernt.",
-      "single_block_removed": "{{count}} Block-Zuweisungen wurden entfernt",
-      "single_block_locked_notice": "Block-Zuweisungen sind gesperrt, solange alle Einheiten in einem Block verlost werden.",
-      "single_block_donator_managed": "Über den Spender geregelt: Alle Preise dieses Spenders werden an einem Tag verlost. Der Schalter am Preis hat dann keine Wirkung, und Block-Zuweisungen sind gesperrt."
+      "single_block_label": "Alle Einheiten an einem Tag verlosen",
+      "single_block_help": "Alle Einheiten dieses Preises werden gemeinsam an einem Tag innerhalb des Verlosungszeitraums gezogen. Jede Einheit erhält ihre eigene Gewinnzahl, es gibt also in der Regel mehrere Gewinner. Block-Zuordnungen sind dann nicht nötig und gesperrt.",
+      "single_block_remove_notice": "{{count}} bestehende Block-Zuordnungen werden beim Speichern entfernt.",
+      "single_block_removed": "{{count}} Block-Zuordnungen wurden entfernt",
+      "single_block_locked_notice": "Block-Zuordnungen sind gesperrt, solange alle Einheiten an einem Tag verlost werden.",
+      "single_block_donator_managed": "Über den Spender geregelt: Alle Preise dieses Spenders werden an einem Tag verlost. Der Schalter am Preis hat dann keine Wirkung, und Block-Zuordnungen sind gesperrt."
     },
     "donator_modal": {
       "title": "Neuen Spender erstellen",
@@ -833,7 +834,7 @@
       "overlimit_warning": "⚠️ Zuordnungen überschreiten Preis-Anzahl!",
       "empty_text": "Keine Block-Zuordnungen",
       "add_btn": "Block-Zuordnung hinzufügen",
-      "no_blocks_tip": "💡 Keine Blöcke vorhanden. Klicken Sie auf \"Block-Zuordnung hinzufügen\" und wählen Sie \"Neuer Block erstellen\"."
+      "no_blocks_tip": "💡 Keine Blöcke vorhanden. Klicken Sie auf „Block-Zuordnung hinzufügen“ und wählen Sie in der Zeile „Neuen Block erstellen“."
     },
     "block_modal": {
       "title": "Neuen Block erstellen",
@@ -841,7 +842,7 @@
       "name_label": "Block-Name",
       "name_placeholder": "z.B. Tag 1, Woche 1-7, Premium-Preise",
       "name_required": "Bitte Block-Name eingeben",
-      "name_max": "Maximal 255 Zeichen",
+      "name_max": "Maximal 100 Zeichen",
       "start_day_label": "Starttag (1-24)",
       "start_day_required": "Bitte Starttag eingeben",
       "end_day_label": "Endtag (1-24)",
@@ -955,6 +956,7 @@
     "blocks": {
       "empty": "Keine Blöcke",
       "more": "+{{count}} mehr",
+      "all_on_one_day": "Alle an einem Tag",
       "fallback_name": "Block {{id}}"
     },
     "prices": {
@@ -1399,9 +1401,9 @@
       "moreFormats": "Weitere Exporte: einzelne Berichte statt des ZIP-Pakets mit allen Dateien wählen"
     },
     "items": {
-      "blockAssignments": "Ein Block fasst Einheiten zusammen, die am selben Tag gezogen werden – jede mit eigener Gewinnnummer. Die Summe der Blockmengen darf die Anzahl des Preises nicht überschreiten; nicht zugeordnete Einheiten werden einzeln verteilt.",
+      "blockAssignments": "Ein Block fasst Einheiten zusammen, die am selben Tag gezogen werden – jede mit eigener Gewinnzahl. Die Summe der Blockmengen darf die Anzahl des Preises nicht überschreiten; nicht zugeordnete Einheiten werden einzeln verteilt.",
       "donator": "Spender, der den Preis gestiftet hat. Neue Spender lassen sich direkt über die Auswahlliste anlegen.",
-      "quantity": "Anzahl gleicher Einheiten dieses Preises. Jede Einheit wird einzeln gezogen und erhält eine eigene Gewinnnummer.",
+      "quantity": "Anzahl gleicher Einheiten dieses Preises. Jede Einheit wird einzeln gezogen und erhält eine eigene Gewinnzahl.",
       "raffleEnd": "Letzter Dezembertag (1–24), an dem Einheiten dieses Preises gezogen werden dürfen. Muss gleich oder nach dem Starttag liegen.",
       "raffleStart": "Erster Dezembertag (1–24), an dem Einheiten dieses Preises gezogen werden dürfen. Die Ziehung verteilt die Einheiten auf Tage innerhalb dieses Zeitraums.",
       "removeBlockAssignment": "Blockzuordnung entfernen. Die Einheiten werden dann wieder frei auf den Verlosungszeitraum verteilt.",

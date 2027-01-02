@@ -12,8 +12,8 @@ import { DonatorForm } from './DonatorForm'
 import type { Donator } from '@shared/types/donator'
 
 const LABEL = 'Alle Preise dieses Spenders an einem Tag verlosen'
-const REMOVE_NOTICE = /Block-Zuweisungen der Preise dieses Spenders werden/
-const REDRAW_NOTICE = /gilt der aktuelle Schalter, und gespeicherte Block-Zuweisungen/
+const REMOVE_NOTICE = /Block-Zuordnungen der Preise dieses Spenders werden/
+const REDRAW_NOTICE = /gilt der aktuelle Schalter, und gespeicherte Block-Zuordnungen/
 
 const donator: Donator = {
   id: 1,
@@ -81,11 +81,11 @@ describe('DonatorForm single-day switch', () => {
     const onSuccess = renderForm(donator)
     expect(screen.queryByText(REMOVE_NOTICE)).not.toBeInTheDocument()
     fireEvent.click(screen.getByRole('switch', { name: LABEL }))
-    expect(await screen.findByText(/^3 Block-Zuweisungen der Preise/)).toBeInTheDocument()
+    expect(await screen.findByText(/^3 Block-Zuordnungen der Preise/)).toBeInTheDocument()
     expect(screen.getByText(REDRAW_NOTICE)).toBeInTheDocument()
 
     fireEvent.click(screen.getByRole('button', { name: /Aktualisieren/ }))
-    expect(await screen.findByText('3 Block-Zuweisungen wurden entfernt')).toBeInTheDocument()
+    expect(await screen.findByText('3 Block-Zuordnungen wurden entfernt')).toBeInTheDocument()
     expect(bodies[0]).toMatchObject({ raffle_items_on_single_day: true })
     await waitFor(() => expect(onSuccess).toHaveBeenCalled())
   })
@@ -102,7 +102,7 @@ describe('DonatorForm single-day switch', () => {
     server.use(http.get('*/api/donators/1', () => new HttpResponse(null, { status: 403 })))
     renderForm(donator)
     fireEvent.click(screen.getByRole('switch', { name: LABEL }))
-    expect(await screen.findByText(/^Bestehende Block-Zuweisungen/)).toBeInTheDocument()
+    expect(await screen.findByText(/^Bestehende Block-Zuordnungen/)).toBeInTheDocument()
   })
 
   it.each([false, true])('does not send the switch when unchanged (%s)', async (saved) => {
@@ -129,7 +129,7 @@ describe('DonatorForm single-day switch', () => {
     fireEvent.click(screen.getByRole('button', { name: /Aktualisieren/ }))
     await waitFor(() => expect(onSuccess).toHaveBeenCalled())
     expect(bodies[0]).toMatchObject({ raffle_items_on_single_day: false })
-    expect(screen.queryByText(/Block-Zuweisungen wurden entfernt/)).not.toBeInTheDocument()
+    expect(screen.queryByText(/Block-Zuordnungen wurden entfernt/)).not.toBeInTheDocument()
   })
 
   it('translates the error when the prizes share no day', async () => {

@@ -17,6 +17,7 @@ import type { Donator } from '@shared/types/donator'
 import type { Block } from '@shared/types/block'
 import { useBlockAssignmentRows } from '../useBlockAssignmentRows'
 import { useDonatorSingleDay } from '../useDonatorSingleDay'
+import { getBlockAssignmentError } from '../../utils'
 
 /**
  * Encapsulates ItemForm's state, data loading, and submit handling.
@@ -39,24 +40,24 @@ export function useItemForm(item: Item | undefined, currentYear: number, onSucce
   const {
     blockAssignments,
     setBlockAssignments,
-    getTotalAssignedQuantity,
+    blockCreationRowKey,
+    setBlockCreationRowKey,
     handleAddBlockAssignment,
     handleRemoveBlockAssignment,
     handleBlockAssignmentChange,
   } = useBlockAssignmentRows()
   const [maxQuantity, setMaxQuantity] = useState<number>(item?.quantity || 1)
-  const [isBlockModalOpen, setIsBlockModalOpen] = useState(false)
   const [isDonatorModalOpen, setIsDonatorModalOpen] = useState(false)
 
   useEffect(() => {
     const loadData = async () => {
       try {
-        const [allDonators, blocksResponse] = await Promise.all([
+        const [allDonators, allBlocks] = await Promise.all([
           donatorService.getAllDonatorsUnpaged(),
-          blockService.getAllBlocks(1, 100),
+          blockService.getAllBlocksUnpaged(),
         ])
         setDonators(allDonators)
-        setBlocks(blocksResponse.blocks || [])
+        setBlocks(allBlocks)
       } catch {
         message.error(t('items.form.load_error'))
       }
@@ -102,25 +103,11 @@ export function useItemForm(item: Item | undefined, currentYear: number, onSucce
     try {
       const useSingleBlock = !!values.raffle_as_single_block
       const assignmentsLocked = useSingleBlock || donatorSingleDay
-      const totalAssigned = assignmentsLocked ? 0 : getTotalAssignedQuantity()
-      if (totalAssigned > values.quantity) {
-        message.error(t('items.form.overlimit_error', { totalAssigned, quantity: values.quantity }))
-        setLoading(false)
-        return
-      }
-
-      // Validate compatibility of block assignments with the item's raffle range
-      const invalidAssignment = blockAssignments.find((a) => {
-        if (assignmentsLocked || !a.block_id) return false
-        const block = blocks.find((b) => b.id === a.block_id)
-        if (!block) return false
-        return values.raffle_start_day > block.start_day || values.raffle_end_day < block.end_day
-      })
-
-      if (invalidAssignment) {
-        const block = blocks.find((b) => b.id === invalidAssignment.block_id)
-        message.error(t('items.form.incompatible_block_error', { blockName: block?.name }))
-        setLoading(false)
+      const assignmentError = assignmentsLocked
+        ? null
+        : getBlockAssignmentError(t, blockAssignments, blocks, values)
+      if (assignmentError) {
+        message.error(assignmentError)
         return
       }
 
@@ -185,8 +172,8 @@ export function useItemForm(item: Item | undefined, currentYear: number, onSucce
     setBlocks,
     blockAssignments,
     maxQuantity,
-    isBlockModalOpen,
-    setIsBlockModalOpen,
+    blockCreationRowKey,
+    setBlockCreationRowKey,
     isDonatorModalOpen,
     setIsDonatorModalOpen,
     handleQuantityChange,

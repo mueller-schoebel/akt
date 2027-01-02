@@ -93,7 +93,7 @@ describe('ItemForm with a single-day donor', () => {
     fireEvent.click(await screen.findByText('One-Day Donor'))
     expect(await screen.findByText(MANAGED)).toBeInTheDocument()
     expect(
-      screen.getByText('1 bestehende Block-Zuweisungen werden beim Speichern entfernt.')
+      screen.getByText('1 bestehende Block-Zuordnungen werden beim Speichern entfernt.')
     ).toBeInTheDocument()
 
     fireEvent.click(screen.getByRole('button', { name: /Aktualisieren/ }))
@@ -103,6 +103,6 @@ describe('ItemForm with a single-day donor', () => {
       raffle_as_single_block: false,
       block_assignments: [],
     })
-    expect(await screen.findByText('1 Block-Zuweisungen wurden entfernt')).toBeInTheDocument()
+    expect(await screen.findByText('1 Block-Zuordnungen wurden entfernt')).toBeInTheDocument()
   })
 })

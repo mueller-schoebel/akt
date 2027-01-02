@@ -29,6 +29,9 @@ interface BlockCreationModalProps {
   onBlocksChange?: (blocks: Block[]) => void
   /** Optional block to edit. If provided, the modal acts in edit mode. */
   blockToEdit?: Block | null
+  /** Period offered for a new block; defaults to the whole calendar. */
+  defaultStartDay?: number
+  defaultEndDay?: number
 }
 
 /**
@@ -41,6 +44,8 @@ export function BlockCreationModal({
   blocks = [],
   onBlocksChange,
   blockToEdit = null,
+  defaultStartDay = 1,
+  defaultEndDay = 24,
 }: BlockCreationModalProps) {
   const { t } = useTranslation('shared')
   const [form] = Form.useForm()
@@ -60,12 +65,12 @@ export function BlockCreationModal({
       } else {
         form.setFieldsValue({
           name: '',
-          start_day: 1,
-          end_day: 24,
+          start_day: defaultStartDay,
+          end_day: defaultEndDay,
         })
       }
     }
-  }, [open, blockToEdit, form])
+  }, [open, blockToEdit, defaultStartDay, defaultEndDay, form])
 
   /** Handles form submission to create or update a block */
   const handleSubmit = async (values: { name: string; start_day: number; end_day: number }) => {
@@ -130,6 +135,7 @@ export function BlockCreationModal({
     >
       <Form
         form={form}
+        name="block"
         layout="vertical"
         onFinish={handleSubmit}
         onFinishFailed={tracking.onFinishFailed}
@@ -141,10 +147,10 @@ export function BlockCreationModal({
           name="name"
           rules={[
             { required: true, message: t('items.block_modal.name_required') },
-            { max: 255, message: t('items.block_modal.name_max') },
+            { max: 100, message: t('items.block_modal.name_max') },
           ]}
         >
-          <Input placeholder={t('items.block_modal.name_placeholder')} maxLength={255} />
+          <Input placeholder={t('items.block_modal.name_placeholder')} maxLength={100} />
         </Form.Item>
 
         <Row gutter={16}>

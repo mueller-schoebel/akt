@@ -35,7 +35,8 @@ interface BlockAssignmentTableProps {
   onAdd: () => void
   onUpdate: (key: string, field: 'block_id' | 'quantity', value: number | undefined) => void
   onRemove: (key: string) => void
-  onCreateBlockClick: () => void
+  /** Opens the block creation for the row with this key. */
+  onCreateBlockClick: (key: string) => void
   raffleStartDay?: number
   raffleEndDay?: number
   disabled?: boolean
@@ -95,7 +96,7 @@ export function BlockAssignmentTable(props: BlockAssignmentTableProps) {
                     type="text"
                     icon={<PlusOutlined />}
                     block
-                    onClick={onCreateBlockClick}
+                    onClick={() => onCreateBlockClick(record.key)}
                     style={styles.createBlockButton}
                   >
                     {t('items.block_table.new_block_option')}
@@ -141,18 +142,26 @@ export function BlockAssignmentTable(props: BlockAssignmentTableProps) {
       width: 80,
       render: function (_: unknown, record: BlockAssignmentRowData) {
         return (
-          <Popconfirm
-            title={t('items.block_table.remove_confirm_title')}
-            onConfirm={function () {
-              onRemove(record.key)
-            }}
-            okText={t('items.block_table.remove_confirm_yes')}
-            cancelText={t('items.block_table.remove_confirm_no')}
-          >
-            <HelpTooltip helpKey="help.items.removeBlockAssignment">
-              <Button type="text" danger icon={<DeleteOutlined />} disabled={disabled} />
-            </HelpTooltip>
-          </Popconfirm>
+          // HelpTooltip outside: it does not pass the click handler of Popconfirm to its child.
+          <HelpTooltip helpKey="help.items.removeBlockAssignment">
+            <Popconfirm
+              title={t('items.block_table.remove_confirm_title')}
+              disabled={disabled}
+              onConfirm={function () {
+                onRemove(record.key)
+              }}
+              okText={t('items.block_table.remove_confirm_yes')}
+              cancelText={t('items.block_table.remove_confirm_no')}
+            >
+              <Button
+                type="text"
+                danger
+                icon={<DeleteOutlined />}
+                disabled={disabled}
+                aria-label={t('help.items.removeBlockAssignment')}
+              />
+            </Popconfirm>
+          </HelpTooltip>
         )
       },
     },

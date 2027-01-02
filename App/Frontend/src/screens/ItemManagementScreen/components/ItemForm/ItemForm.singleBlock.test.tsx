@@ -65,7 +65,7 @@ describe('ItemForm single-block switch', () => {
   it('shows the switch with its explanation, off by default', async () => {
     renderForm(undefined)
     const toggle = await screen.findByRole('switch', {
-      name: 'Alle Einheiten in einem Block verlosen',
+      name: 'Alle Einheiten an einem Tag verlosen',
     })
     expect(toggle).not.toBeChecked()
     expect(screen.getByText(/gemeinsam an einem Tag/)).toBeInTheDocument()
@@ -90,7 +90,7 @@ describe('ItemForm single-block switch', () => {
     fireEvent.change(screen.getAllByRole('spinbutton').slice(-1)[0], { target: { value: '5' } })
     fireEvent.click(screen.getByRole('switch'))
 
-    expect(await screen.findByText(/Block-Zuweisungen sind gesperrt/)).toBeInTheDocument()
+    expect(await screen.findByText(/Block-Zuordnungen sind gesperrt/)).toBeInTheDocument()
     expect(screen.getByRole('button', { name: /Block-Zuordnung hinzufügen/ })).toBeDisabled()
 
     fireEvent.click(screen.getByRole('button', { name: /Erstellen/ }))
@@ -113,13 +113,13 @@ describe('ItemForm single-block switch', () => {
 
     fireEvent.click(screen.getByRole('switch'))
     expect(
-      await screen.findByText('2 bestehende Block-Zuweisungen werden beim Speichern entfernt.')
+      await screen.findByText('2 bestehende Block-Zuordnungen werden beim Speichern entfernt.')
     ).toBeInTheDocument()
 
     fireEvent.click(screen.getByRole('button', { name: /Aktualisieren/ }))
     await waitFor(() => expect(body).not.toBeNull())
     expect(body).toMatchObject({ raffle_as_single_block: true, block_assignments: [] })
-    expect(await screen.findByText('2 Block-Zuweisungen wurden entfernt')).toBeInTheDocument()
+    expect(await screen.findByText('2 Block-Zuordnungen wurden entfernt')).toBeInTheDocument()
   })
 
   it('pre-fills the switch from the item and keeps assignments locked', async () => {

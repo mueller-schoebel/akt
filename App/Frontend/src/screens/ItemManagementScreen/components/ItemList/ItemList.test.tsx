@@ -83,6 +83,25 @@ describe('ItemList', () => {
     )
   })
 
+  it('shows that all units of a prize are drawn on one day', async () => {
+    server.use(
+      http.get('*/api/items', () =>
+        HttpResponse.json({
+          items: [{ ...mockItem, raffle_as_single_block: true }],
+          total: 1,
+          page: 1,
+          per_page: 10,
+        })
+      )
+    )
+    render(
+      <TestWrapper>
+        <ItemList />
+      </TestWrapper>
+    )
+    expect(await screen.findByText('Alle an einem Tag')).toBeInTheDocument()
+  })
+
   it('does not flash the create button while the draw-status check is still loading', () => {
     render(
       <TestWrapper>

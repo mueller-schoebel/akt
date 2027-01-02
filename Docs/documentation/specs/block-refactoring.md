@@ -83,10 +83,13 @@ each unit draws its own winning number (max. 3 wins per number).
   the implicit block never leaks an id. Changing the quantity needs no extra
   step - the chunk always uses the current quantity.
 - **Manual assignments:** switching the flag on removes the item's existing
-  assignments (the form tells the user how many: "N Block-Zuweisungen wurden
+  assignments (the form tells the user how many: "N Block-Zuordnungen wurden
   entfernt"). While on, adding assignments is rejected with
   `item.single_block_assignments_locked` (create, update, `POST /items/<id>/blocks`);
   the form disables the block table.
+- **Wording (#61):** the switch is labelled "Alle Einheiten an einem Tag verlosen", like the
+  donor switch below, so it is not mistaken for assigning units to a named block. The prize
+  list shows "Alle an einem Tag" instead of "Keine Blöcke" for such prizes.
 - **No admissible day:** there is no special case. As for real blocks, the
   algorithm falls back to a random day inside the chunk's range when no day
   has enough free capacity; no error is raised.
