@@ -74,7 +74,7 @@ services:
         ipv4_address: 172.31.250.10
 
   # Collector for security events, off by default: a plain `up` does not start it. Turn on, keys and
-  # deletion: Docs/documentation/ops/security/security-event-log.md
+  # deletion: Docs/documentation/ops/security/monitoring/security-event-log.md
   vector:
     profiles: [security-log]
     # Version and digest belong together; Dependabot raises both.

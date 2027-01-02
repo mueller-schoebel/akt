@@ -323,6 +323,18 @@ for pair in tombola-backup-check:tombola-db-backup-alert tombola-backup-pull:tom
   check "${pair%%:*} has a failure hook" grep -qx "OnFailure=${pair##*:}@%n.service" "$U/${pair%%:*}.service"
   check "${pair##*:} template exists" test -f "$U/${pair##*:}@.service"
 done
+# The command of every alert unit, as systemd runs it, with a stub for curl that prints the status.
+printf '#!/bin/sh\nprintf %%s "$STUB_HTTP"\n' > "$T/bin/curl"; chmod +x "$T/bin/curl"
+alert() { STUB_HTTP="$1" NTFY_URL="${2-https://ntfy.invalid/topic}" /bin/sh -c "$hook" >/dev/null 2>&1; }
+for f in "$U"/tombola-*-alert@.service; do
+  n="$(basename "$f" @.service)"
+  hook="$(sed -n "s/^ExecStart=\/bin\/sh -c '\(.*\)'$/\1/p" "$f" | sed 's/%%/%/g; s/%i/unit/g; s/%H/host/g')"
+  check "$n: command found" test -n "$hook"
+  check "$n: 200 is sent" alert 200
+  for code in 302 500 000; do alert "$code"; check "$n: $code is not sent" test $? -ne 0; done
+  check "$n: without NTFY_URL it succeeds" alert 000 ""
+done
+rm "$T/bin/curl"
 check "check unit runs the script" grep -q '^ExecStart=.*/App/scripts/ops/check_backups.sh$' "$U/tombola-backup-check.service"
 check "check unit reads the same settings as the backup" grep -qx 'EnvironmentFile=-/etc/tombola/db-backup.env' "$U/tombola-backup-check.service"
 check "check unit does not queue behind a hanging backup" bash -c "! grep -qE '^(After|Requires|Wants)=.*tombola-db-backup' $U/tombola-backup-check.service"

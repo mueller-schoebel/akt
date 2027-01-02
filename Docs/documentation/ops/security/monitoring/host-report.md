@@ -83,7 +83,7 @@ sudo fail2ban-client status sshd
 sudo journalctl _UID=0 SYSLOG_IDENTIFIER=sshd SYSLOG_IDENTIFIER=sshd-session --since '24 hours ago' | grep Accepted
 ```
 
-Logins you cannot explain: follow [incident-response.md](security-practices/incident-response.md).
+Logins you cannot explain: follow [incident-response.md](../security-practices/incident-response.md).
 
 ## Remove
 

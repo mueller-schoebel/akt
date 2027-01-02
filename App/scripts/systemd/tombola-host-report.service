@@ -1,6 +1,6 @@
 # Production host unit: daily numbers from fail2ban and sshd to an ntfy topic (read-only).
 # Adjust ExecStart to the deploy checkout path. Install:
-# Docs/documentation/ops/security/host-report.md
+# Docs/documentation/ops/security/monitoring/host-report.md
 [Unit]
 Description=Report fail2ban bans and SSH logins of the last 24 hours
 After=network-online.target

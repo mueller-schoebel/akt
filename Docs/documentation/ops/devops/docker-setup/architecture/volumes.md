@@ -22,4 +22,4 @@ Files with full client IPs, written and deleted (at most 7 days) by the backend 
 
 ### `vector_data` Volume
 
-Read positions of the optional [security event log](../../../security/security-event-log.md); no log content.
+Read positions of the optional [security event log](../../../security/monitoring/security-event-log.md); no log content.

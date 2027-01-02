@@ -2,7 +2,7 @@
 # Reads the short-lived files with full client IPs (read-only) and writes one file per UTC day without them.
 # Only the fields listed below are written, so a field added to a log line later cannot leak by itself.
 # Key rotation and deletion after 90 days: App/scripts/ops/security_log_maintenance.sh
-# Test: App/scripts/ops/security_log_test.sh. Docs: Docs/documentation/ops/security/security-event-log.md
+# Test: App/scripts/ops/security_log_test.sh. Docs: Docs/documentation/ops/security/monitoring/security-event-log.md
 data_dir: /var/lib/vector
 
 secret:

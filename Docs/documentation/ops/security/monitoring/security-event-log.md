@@ -6,7 +6,7 @@ to one file per UTC day, with a pseudonym instead of the address. These files ar
 
 | Data | Client IP | Kept |
 |---|---|---|
-| [client IP files](../devops/docker-setup/operations/access-log.md#client-ips-where-and-how-long) of Caddy and the backend | full | at most 7 days |
+| [client IP files](../../devops/docker-setup/operations/access-log.md#client-ips-where-and-how-long) of Caddy and the backend | full | at most 7 days |
 | `/var/lib/tombola/security-events/security-<date>.jsonl` | `client_ip_hmac` | 90 days, by the date in the name |
 
 `client_ip_hmac` is HMAC-SHA256 of the address. The key is random, exists only on the host and is replaced in
