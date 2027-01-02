@@ -319,12 +319,13 @@ jobs:
 
   # #1070: a broken Caddyfile takes production down, and docker-checks.yml only runs for PRs into
   # main. Same check as its compose-config job (check_prod_compose.sh, incl. `caddy validate` with
-  # the pinned prod image), but only when the edge config changed.
+  # the pinned prod image), but only when the edge config changed. Runs for Dependabot too (it needs
+  # no secrets): its image updates must pass these tests.
   edge-config:
     name: Edge Config (Caddyfile, prod compose)
     runs-on: ubuntu-latest
     needs: [state]
-    if: github.event.pull_request.user.login != 'dependabot[bot]' && needs.state.outputs.draft == 'false'
+    if: needs.state.outputs.draft == 'false'
     timeout-minutes: 5
 
     steps:

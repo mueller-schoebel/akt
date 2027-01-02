@@ -35,6 +35,7 @@ STUB
 cat > "$T/bin/curl" <<'STUB'
 #!/usr/bin/env bash
 printf '%s\n' "$@" > "$STUB_DIR/sent"
+printf '%s' "${STUB_HTTP:-200}" # stands for -w '%{http_code}'
 exit "${STUB_CURL_RC:-0}"
 STUB
 chmod +x "$T/bin/"*
@@ -110,6 +111,9 @@ STUB_JOURNAL_FAIL=1 run; check "unreadable journal is named" has "WARNING: sshd 
 check "empty sshd journal is not reported as a quiet day" has "WARNING: no sshd entries in the journal"
 
 STUB_CURL_RC=7 run; check "failed delivery fails the unit" test $? -ne 0
+for code in 302 500 000; do
+  STUB_HTTP="$code" run; check "HTTP $code is not a delivery" test $? -ne 0
+done
 NTFY_URL="" run; check "without NTFY_URL the run succeeds" test $? -eq 0
 check "without NTFY_URL nothing is sent" test ! -e "$T/sent"
 check "without NTFY_URL the report is in the journal" grep -q 'fail2ban: 2 active jails' "$T/out"
@@ -120,6 +124,11 @@ check "unit runs the script" grep -q '^ExecStart=.*/App/scripts/ops/host_report.
 for f in "$S" "$U/tombola-host-report-alert@.service"; do
   check "$(basename "$f") reads the settings" grep -qx 'EnvironmentFile=-/etc/tombola/host-report.env' "$f"
 done
+# The command of the alert unit, as systemd runs it, with the stub for curl.
+hook="$(sed -n "s/^ExecStart=\/bin\/sh -c '\(.*\)'$/\1/p" "$U/tombola-host-report-alert@.service" | sed 's/%%/%/g; s/%i/unit/g')"
+alert() { STUB_HTTP="$1" /bin/sh -c "$hook" >/dev/null 2>&1; }
+check "alert: 200 is sent" alert 200
+for code in 302 500 000; do alert "$code"; check "alert: $code is not sent" test $? -ne 0; done
 check "timer runs daily" grep -qx 'OnCalendar=\*-\*-\* 06:30:00 UTC' "$U/tombola-host-report.timer"
 
 [ "$fails" -eq 0 ] && echo "All passed" || { echo "$fails failed"; exit 1; }

@@ -69,5 +69,6 @@ priority=default
 message="$warnings$report"
 printf '%s' "$message"
 [ -n "${NTFY_URL:-}" ] || exit 0
-curl -fsS -m 10 -H "Title: tombola host report (24 h)" -H "Priority: $priority" -d "${message%$'\n'}" "$NTFY_URL" >/dev/null ||
+# Only 2xx counts as delivered: curl -f would accept a redirect.
+curl -sS -m 10 -o /dev/null -w '%{http_code}' -H "Title: tombola host report (24 h)" -H "Priority: $priority" -d "${message%$'\n'}" "$NTFY_URL" | grep -q '^2' ||
   { echo "❌ The report could not be sent." >&2; exit 1; }
