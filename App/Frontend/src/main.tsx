@@ -1,27 +1,16 @@
 import { startTransition, StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import { ConfigProvider } from 'antd'
-import deDE from 'antd/locale/de_DE'
-import enUS from 'antd/locale/en_US'
 import './fonts.css'
 import './index.css'
 import App from './App/App.tsx'
 import { injectGlobalStyles } from './shared/styles'
 import { ThemeProvider } from './shared/context/ThemeContext'
 import i18n from './shared/i18n/i18n'
+import { applyUiLanguage } from './shared/i18n/uiLanguage'
 
 // Inject global application styles (replaces App.css and index.css)
 injectGlobalStyles()
-
-// Map i18next language codes to Ant Design locales
-/**
- * Maps i18next language codes to Ant Design locale objects.
- * @param lang - The language code (e.g., 'de', 'en')
- * @returns The corresponding Ant Design locale object
- */
-const getAntDesignLocale = (lang: string) => {
-  return lang === 'de' ? deDE : enUS
-}
 
 // Store root reference to avoid re-creating root on language change
 let root: ReturnType<typeof createRoot> | null = null
@@ -32,7 +21,7 @@ let root: ReturnType<typeof createRoot> | null = null
  */
 const app = () => (
   <StrictMode>
-    <ConfigProvider locale={getAntDesignLocale(i18n.language)}>
+    <ConfigProvider locale={applyUiLanguage(i18n)}>
       {/* ThemeProvider adds the light/dark Ant Design theme (AT-292) */}
       <ThemeProvider>
         <App />
@@ -80,7 +69,7 @@ if (i18n.isInitialized) {
   }, 100)
 }
 
-// Handle language changes to update Ant Design locale
+// Handle language changes to update the Ant Design locale and the page language
 i18n.on('languageChanged', () => {
   renderApp()
 })
