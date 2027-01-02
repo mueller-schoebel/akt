@@ -94,7 +94,7 @@ export function AuthenticatedShell() {
     return (
       <Layout style={styles.mainLayout}>
         <AppHeader isMobile={isMobile}>
-          <Space size="large">
+          <Space size={isMobile ? 'small' : 'large'}>
             <CopyLinkButton />
             <HeaderMenu username={user.username} onLogout={handleLogoutClick} />
           </Space>
@@ -122,7 +122,7 @@ export function AuthenticatedShell() {
     <YearProvider>
       <Layout style={styles.mainLayout}>
         <AppHeader isMobile={isMobile}>
-          <Space size="large">
+          <Space size={isMobile ? 'small' : 'large'}>
             <CopyLinkButton />
             {isMobile ? (
               <Button
