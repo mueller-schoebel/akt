@@ -13,7 +13,7 @@ disappear after a fixed time may be written there. Security events with a
 With ``SECURITY_EVENT_LOG=true``, security events *without* a ``client_ip`` also go
 to an hourly file there (``SecurityEventFileHandler``), so a collector finds every
 security event in the directory and needs no access to the container log. Docs:
-Docs/documentation/ops/security/security-event-log.md
+Docs/documentation/ops/security/monitoring/security-event-log.md
 
 The directory is a volume of its own: ``backend_data`` is part of the backups,
 which are kept much longer. Docs:

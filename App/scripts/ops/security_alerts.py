@@ -10,7 +10,7 @@ The first run only remembers how far the files are written. Later runs read what
 lines and lines around midnight count too. If the events cannot be read or the collector does not run,
 that is reported like a rule.
 
-Settings (environment, see Docs/documentation/ops/security/security-alerts.md):
+Settings (environment, see Docs/documentation/ops/security/monitoring/security-alerts.md):
   SECURITY_ALERT_R1, _R2, _R5   required, <events>/<minutes>; deliberately no defaults in this repository
   NTFY_URL                      topic URL; without it the messages only go to stdout, i.e. the journal
   SECURITY_EVENTS_DIR, STATE_DIRECTORY, SECURITY_LOG_CONTAINER   paths and name, set for tests

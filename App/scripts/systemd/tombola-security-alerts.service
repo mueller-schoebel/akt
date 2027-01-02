@@ -1,6 +1,6 @@
 # Production host unit: alert rules over the security event log, to an ntfy topic (read-only).
 # Adjust ExecStart to the deploy checkout path. Install:
-# Docs/documentation/ops/security/security-alerts.md
+# Docs/documentation/ops/security/monitoring/security-alerts.md
 [Unit]
 Description=Check the security event log against the alert rules
 After=network-online.target docker.service

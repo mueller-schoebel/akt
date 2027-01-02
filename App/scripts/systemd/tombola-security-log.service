@@ -1,6 +1,6 @@
 # Production host unit: key rotation and deletion for the security event log.
 # Adjust ExecStart to the deploy checkout path. Install:
-# Docs/documentation/ops/security/security-event-log.md
+# Docs/documentation/ops/security/monitoring/security-event-log.md
 [Unit]
 Description=Rotate the key and delete old files of the security event log
 After=docker.service

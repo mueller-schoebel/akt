@@ -91,8 +91,8 @@ sudo jq -c 'select(.event == "jwt.refresh_reuse")' security-"$(date -u +%F)".jso
 ```
 
 Full addresses are only in the client IP files of the last days, see
-[access-log.md](../devops/docker-setup/operations/access-log.md#reading-on-the-host). How to react:
-[incident-response.md](security-practices/incident-response.md).
+[access-log.md](../../devops/docker-setup/operations/access-log.md#reading-on-the-host). How to react:
+[incident-response.md](../security-practices/incident-response.md).
 
 ## Limits
 
