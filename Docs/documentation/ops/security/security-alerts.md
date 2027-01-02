@@ -15,13 +15,20 @@ leaves the host. Each rule sends at most one message per hour. Events in between
 | Rule | Counts | Priority |
 |---|---|---|
 | R1 | `auth.login_failed`, from the limit per address on | default |
+| R1-customer | `customer_auth.login_failed` and `customer_claim.failed` together, with the limit of R1 | default |
 | R2 | `auth.login_failed`, from the limit per organization on (logins without a valid organization are one group) | high |
 | R3 | every `jwt.refresh_reuse` | high |
 | R4 | every `audit.admin_privileged_action` | low |
 | R5 | `audit.admin_reauth_failed`, from the limit per admin on, and every `audit.reauth_rate_limited` | high |
 | R6 | every `audit.access_denied` and `audit.broker_lockout` | default |
 | R7 | every `config.trusted_proxies_unset` in production | high |
+| Log-full | every `audit.log_file_full`: a log file of the backend reached its size limit, so events of that hour may be missing | high |
 | Source | runs in which the events were not readable or the collector did not run | high |
+
+R6 cannot occur in production as long as it is set up as intended: the audit broker is only registered with
+`AUDIT_BROKER_ENABLED`, which belongs to the test environment. A message means that production has it enabled.
+
+Once a group has reached its limit, every further event within the time of the limit counts as well.
 
 The limits are settings on the host and have no defaults here, because this repository is public. A limit is
 `<events>/<minutes>`: so many events of one address, organization or admin within that time. The time of the event
@@ -91,6 +98,9 @@ Full addresses are only in the client IP files of the last days, see
 
 - R5 counts one failed confirmation once per requested action, so a single attempt with several actions can
   count more than once.
+- R1 has a ceiling: the login accepts 5 attempts per address in 15 minutes and backend worker (2 by default), and
+  attempts above that are refused before they can become `auth.login_failed`. A limit for R1 above 10 in 15 minutes
+  would therefore never be reached.
 - If the script fails (missing setting, message not delivered), `tombola-security-alerts-alert@` sends at most one message
   per hour. Undelivered numbers are sent by the next run. No message at all can also mean that the timer, the host
   or ntfy is down.

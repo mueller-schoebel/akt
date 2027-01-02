@@ -15,17 +15,20 @@ Settings (environment, see Docs/documentation/ops/security/security-alerts.md):
   NTFY_URL                      topic URL; without it the messages only go to stdout, i.e. the journal
   SECURITY_EVENTS_DIR, STATE_DIRECTORY, SECURITY_LOG_CONTAINER   paths and name, set for tests
 
+The state is saved before the first message and after each one, so a crash neither loses nor repeats numbers.
 Exits 1 if a setting is missing or a message cannot be delivered (sent again by the next run).
 """
 
 from __future__ import annotations
 
+import http.client
 import json
 import os
 import re
 import subprocess
 import sys
 import time
+import urllib.error
 import urllib.request
 from dataclasses import dataclass
 from datetime import datetime, timezone
@@ -45,10 +48,19 @@ class Rule:
     grouped: frozenset[str] = frozenset()
     key: str = ""
     environment: str = ""  # only events of this environment
+    limit: str = ""  # id of the rule whose limit applies, if not its own
 
 
 RULES = (
     Rule("R1", "Failed logins from one address", "default", grouped=frozenset({"auth.login_failed"}), key="client_ip_hmac"),
+    Rule(
+        "R1-customer",
+        "Failed customer logins and claims from one address",
+        "default",
+        grouped=frozenset({"customer_auth.login_failed", "customer_claim.failed"}),
+        key="client_ip_hmac",
+        limit="R1",
+    ),
     Rule("R2", "Failed logins in one organization", "high", grouped=frozenset({"auth.login_failed"}), key="org_slug"),
     Rule("R3", "Reused refresh tokens", "high", every=frozenset({"jwt.refresh_reuse"})),
     Rule("R4", "Privileged admin actions", "low", every=frozenset({"audit.admin_privileged_action"})),
@@ -60,8 +72,10 @@ RULES = (
         grouped=frozenset({"audit.admin_reauth_failed"}),
         key="actor_id",
     ),
+    # The audit broker exists only in the test environment, so a message means that production has it enabled.
     Rule("R6", "Refused audit access", "default", every=frozenset({"audit.access_denied", "audit.broker_lockout"})),
     Rule("R7", "Trusted proxies not set", "high", every=frozenset({"config.trusted_proxies_unset"}), environment="production"),
+    Rule("Log-full", "Log file full, events may be missing", "high", every=frozenset({"audit.log_file_full"})),
 )
 # Not a rule about events: the source itself. Counts the runs with a problem.
 SOURCE = Rule("Source", "Security events not readable or collector stopped", "high")
@@ -71,13 +85,13 @@ def read_limits() -> dict[str, tuple[int, int]]:
     """Return rule id -> (events, seconds) for the rules with a limit."""
     limits = {}
     for rule in RULES:
-        if rule.grouped:
+        if rule.grouped and not rule.limit:
             name = f"SECURITY_ALERT_{rule.id}"
             match = re.fullmatch(r"([1-9]\d{0,5})/([1-9]\d{0,3})", os.environ.get(name, ""))
             if not match:
                 sys.exit(f"❌ {name} must be set as <events>/<minutes>.")
             limits[rule.id] = (int(match[1]), int(match[2]) * 60)
-    return limits
+    return {rule.id: limits[rule.limit or rule.id] for rule in RULES if rule.grouped}
 
 
 def read_new_events(directory: Path, offsets: dict[str, int], first_run: bool) -> tuple[list[dict], list[str]]:
@@ -129,48 +143,79 @@ def collector_runs(container: str) -> bool:
     return False
 
 
-def count(rule: Rule, events: list[dict], waiting: list[list], limit: tuple[int, int] | None, now: float) -> tuple[int, list[list]]:
-    """Return how many events count for the rule, and the [time, group] pairs still below the limit."""
+def count(rule: Rule, events: list[dict], recent: list[list], limit: tuple[int, int] | None, now: float) -> tuple[int, list[list]]:
+    """Return how many events count for the rule, and the recent [time, group, counted] entries for the next run.
+
+    An event counts if it is one of at least `threshold` events of its group within the window. Entries that were
+    counted before only help to reach the threshold, so an attack that goes on is counted to its last event.
+    """
     if rule.environment:
         events = [event for event in events if event.get("environment") == rule.environment]
     total = sum(event.get("event") in rule.every for event in events)
     if limit is None:
         return total, []
     threshold, window = limit
-    groups: dict[str, list[float]] = {}
-    for at, group in waiting:
-        groups.setdefault(group, []).append(at)
+    groups: dict[str, list[list]] = {}
+    for at, group, counted in recent:
+        groups.setdefault(group, []).append([at, counted])
     for event in events:
         # Without an address there is no "one address"; for the other keys "none" is a group of its own.
         if event.get("event") in rule.grouped and (rule.key != "client_ip_hmac" or event.get(rule.key)):
-            groups.setdefault(str(event.get(rule.key)), []).append(event["at"])
-    waiting = []
-    for group, times in groups.items():
-        times.sort()
-        counted: set[int] = set()
-        for last in range(threshold - 1, len(times)):
-            if times[last] - times[last - threshold + 1] <= window:
-                counted.update(range(last - threshold + 1, last + 1))
-        total += len(counted)
-        # An hour more than the window, for lines that the collector writes late.
-        waiting += [[at, group] for index, at in enumerate(times) if index not in counted and at > now - window - HOUR]
-    return total, waiting
+            groups.setdefault(str(event.get(rule.key)), []).append([event["at"], False])
+    recent = []
+    for group, entries in groups.items():
+        entries.sort()
+        over: set[int] = set()
+        for last in range(threshold - 1, len(entries)):
+            first = last - threshold + 1
+            if entries[last][0] - entries[first][0] <= window:
+                over.update(range(first, last + 1))
+        total += sum(not entries[index][1] for index in over)
+        for index in over:
+            entries[index][1] = True
+        # An hour more than the window, for lines that the collector writes late. Of the counted entries the
+        # newest are enough to recognize the next event, which keeps the state small in a flood.
+        entries = [entry for entry in entries if entry[0] > now - window - HOUR]
+        counted = [entry for entry in entries if entry[1]][-threshold:]
+        recent += [[at, group, flag] for at, flag in [entry for entry in entries if not entry[1]] + counted]
+    return total, recent
+
+
+class NoRedirect(urllib.request.HTTPRedirectHandler):
+    """Treat a redirect as an error: the message would get lost or reach another server."""
+
+    def redirect_request(self, *_args, **_kwargs):
+        """Follow nothing; urllib then raises HTTPError."""
+        return None
 
 
 def send(rule: Rule, number: int) -> bool:
-    """Send one message; returns whether it was delivered."""
+    """Send one message; returns whether it was delivered (2xx)."""
     text = f"{rule.id} {rule.name}: {number}"
     print(text)
     url = os.environ.get("NTFY_URL", "")
     if not url:
         return True
-    request = urllib.request.Request(url, data=text.encode(), headers={"Title": "tombola security", "Priority": rule.priority})
+    reason = ""
     try:
-        with urllib.request.urlopen(request, timeout=10):
-            return True
-    except (OSError, ValueError) as error:  # includes HTTP errors and timeouts; the URL is not printed
-        print(f"❌ {rule.id} could not be sent ({type(error).__name__}).", file=sys.stderr)
-        return False
+        request = urllib.request.Request(url, data=text.encode(), headers={"Title": "tombola security", "Priority": rule.priority})
+        with urllib.request.build_opener(NoRedirect).open(request, timeout=10) as response:
+            if 200 <= (response.status or 0) < 300:
+                return True
+            reason = f"status {response.status}"
+    except urllib.error.HTTPError as error:
+        reason = f"status {error.code}"
+    except (OSError, ValueError, http.client.HTTPException) as error:
+        reason = type(error).__name__  # never the text: it can name the URL, which is a secret
+    print(f"❌ {rule.id} could not be sent ({reason}).", file=sys.stderr)
+    return False
+
+
+def save(state_file: Path, state: dict) -> None:
+    """Replace the state file in one step."""
+    temporary = state_file.with_suffix(".tmp")
+    temporary.write_text(json.dumps(state))
+    temporary.replace(state_file)
 
 
 def main() -> int:
@@ -191,24 +236,26 @@ def main() -> int:
     for problem in sorted(set(problems)):
         print(f"WARNING: {problem}", file=sys.stderr)
 
-    delivered = True
-    for rule in (*RULES, SOURCE):
-        own = state["rules"].setdefault(rule.id, {"pending": 0, "waiting": [], "sent": 0})
+    rules = (*RULES, SOURCE)
+    for rule in rules:
+        own = state["rules"].setdefault(rule.id, {"pending": 0, "recent": [], "sent": 0})
         if rule is SOURCE:
             number = int(bool(problems))
         else:
-            number, own["waiting"] = count(rule, events, own["waiting"], limits.get(rule.id), now)
+            number, own["recent"] = count(rule, events, own["recent"], limits.get(rule.id), now)
         own["pending"] += number
+    save(state_file, state)
+
+    delivered = True
+    for rule in rules:
+        own = state["rules"][rule.id]
         # abs(): a clock that was set back must not silence the rule.
         if own["pending"] and abs(now - own["sent"]) >= HOUR:
             if send(rule, own["pending"]):
                 own.update(pending=0, sent=now)
+                save(state_file, state)
             else:
                 delivered = False
-
-    temporary = state_file.with_suffix(".tmp")
-    temporary.write_text(json.dumps(state))
-    temporary.replace(state_file)
     return 0 if delivered else 1
 
 

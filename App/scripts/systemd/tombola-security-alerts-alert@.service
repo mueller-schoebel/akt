@@ -1,6 +1,7 @@
 # Failure hook (OnFailure=) for tombola-security-alerts.service, which runs every 5 minutes: at most one
 # message per hour. Always logs to the journal; also sends an ntfy message if NTFY_URL is set in
 # /etc/tombola/security-alerts.env (mode 0600).
+# Only a 2xx answer counts as sent: a redirect is not followed and would lose the message.
 [Unit]
 Description=Alert: %i failed
 StartLimitIntervalSec=1h
@@ -9,4 +10,4 @@ StartLimitBurst=1
 [Service]
 Type=oneshot
 EnvironmentFile=-/etc/tombola/security-alerts.env
-ExecStart=/bin/sh -c 'echo "ALERT: %i failed, see journalctl -u %i" >&2; [ -z "$NTFY_URL" ] || curl -fsS -m 10 -H "Title: tombola security alerts failed" -H "Priority: high" -d "%i failed, see journalctl -u %i" "$NTFY_URL"'
+ExecStart=/bin/sh -c 'echo "ALERT: %i failed, see journalctl -u %i" >&2; [ -z "$NTFY_URL" ] || curl -s -m 10 -o /dev/null -w "%%{http_code}" -H "Title: tombola security alerts failed" -H "Priority: high" -d "%i failed, see journalctl -u %i" "$NTFY_URL" | grep -q "^2" || { echo "The alert could not be sent." >&2; exit 1; }'
