@@ -27,32 +27,39 @@ const getAntDesignLocale = (lang: string) => {
 let root: ReturnType<typeof createRoot> | null = null
 
 /**
+ * Builds the application tree for the current i18next language.
+ * @returns The root element
+ */
+const app = () => (
+  <StrictMode>
+    <ConfigProvider locale={getAntDesignLocale(i18n.language)}>
+      {/* ThemeProvider adds the light/dark Ant Design theme (AT-292) */}
+      <ThemeProvider>
+        <App />
+      </ThemeProvider>
+    </ConfigProvider>
+  </StrictMode>
+)
+
+/**
  * Renders the application with the current i18next language.
  */
 function renderApp() {
-  if (!root) {
-    const rootElement = document.getElementById('root')
-    if (!rootElement) {
-      console.error('Root element not found in DOM')
-      return
-    }
-    root = createRoot(rootElement)
+  if (root) {
+    // Language change: update at once, together with the translated texts.
+    root.render(app())
+    return
   }
 
-  const currentRoot = root
-  // A transition renders in small slices instead of one long task (#64).
-  startTransition(() => {
-    currentRoot.render(
-      <StrictMode>
-        <ConfigProvider locale={getAntDesignLocale(i18n.language)}>
-          {/* ThemeProvider adds the light/dark Ant Design theme (AT-292) */}
-          <ThemeProvider>
-            <App />
-          </ThemeProvider>
-        </ConfigProvider>
-      </StrictMode>
-    )
-  })
+  const rootElement = document.getElementById('root')
+  if (!rootElement) {
+    console.error('Root element not found in DOM')
+    return
+  }
+  const newRoot = createRoot(rootElement)
+  root = newRoot
+  // The first render runs as a transition: small slices instead of one long task (#64).
+  startTransition(() => newRoot.render(app()))
 }
 
 // Initialize and render app when i18next is ready
