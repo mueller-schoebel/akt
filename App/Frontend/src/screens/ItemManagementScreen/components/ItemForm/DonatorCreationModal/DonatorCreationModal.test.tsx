@@ -4,7 +4,7 @@
  */
 
 import { describe, it, expect, vi, beforeEach } from 'vitest'
-import { render, screen, fireEvent, waitFor } from '@testing-library/react'
+import { render, screen, fireEvent, waitFor, act } from '@testing-library/react'
 import { App } from 'antd'
 import { DonatorCreationModal } from './DonatorCreationModal'
 import { donatorService } from '@shared/services/donator'
@@ -21,6 +21,7 @@ const mockDonators: Donator[] = [
     phone: '',
     email: '',
     has_logo: false,
+    raffle_items_on_single_day: false,
     created_at: '2025-01-01',
     updated_at: '2025-01-01',
   },
@@ -88,6 +89,7 @@ describe('DonatorCreationModal', () => {
       phone: '',
       email: '',
       has_logo: false,
+      raffle_items_on_single_day: false,
       created_at: '2026-01-01',
       updated_at: '2026-01-01',
     }
@@ -124,5 +126,49 @@ describe('DonatorCreationModal', () => {
       expect(screen.getByText('Fehler beim Erstellen des Spenders')).toBeInTheDocument()
     })
     expect(mockOnSuccess).not.toHaveBeenCalled()
+  })
+})
+
+describe('DonatorCreationModal double submit (#265)', () => {
+  it('creates one donator on a double click', async () => {
+    const create = vi.spyOn(donatorService, 'createDonator')
+    render(
+      <App>
+        <DonatorCreationModal
+          open
+          onClose={vi.fn()}
+          onSuccess={vi.fn()}
+          donators={[]}
+          onDonatorsChange={vi.fn()}
+        />
+      </App>
+    )
+    fireEvent.change(screen.getByLabelText(/Name/, { selector: 'input' }), {
+      target: { value: 'Firma' },
+    })
+    const button = screen.getByRole('button', { name: /Erstellen/ })
+
+    create.mockReturnValue(new Promise(() => {}))
+    fireEvent.click(button)
+    await waitFor(() => expect(create).toHaveBeenCalled(), { timeout: 3000 })
+    // The second click of a double click, while the first save is still open.
+    fireEvent.click(button)
+    await act(() => new Promise((resolve) => setTimeout(resolve, 100)))
+    expect(create).toHaveBeenCalledTimes(1)
+  })
+
+  it('gives its fields ids of their own, so they cannot clash with the prize form', () => {
+    render(
+      <App>
+        <DonatorCreationModal
+          open
+          onClose={vi.fn()}
+          onSuccess={vi.fn()}
+          donators={[]}
+          onDonatorsChange={vi.fn()}
+        />
+      </App>
+    )
+    expect(screen.getByLabelText(/Name/, { selector: 'input' }).id).toBe('donator_quick_name')
   })
 })

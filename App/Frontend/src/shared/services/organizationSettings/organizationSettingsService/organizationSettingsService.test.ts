@@ -75,4 +75,22 @@ describe('organizationSettingsService retention (AT-208)', () => {
     expect(capturedBody).toEqual({ customer_retention_months: 24, donor_retention_months: null })
     expect(result.effective_customer_months).toBe(24)
   })
+
+  it('GETs the preview and keeps 0 (never) apart from null (default)', async () => {
+    let query = ''
+    server.use(
+      http.get('*/api/organizations/me/retention/preview', ({ request }) => {
+        query = new URL(request.url).search
+        return HttpResponse.json({ shortened: true })
+      })
+    )
+
+    const preview = await organizationSettingsService.previewRetention({
+      customer_retention_months: 0,
+      donor_retention_months: null,
+    })
+
+    expect(query).toBe('?customer_retention_months=0&donor_retention_months=default')
+    expect(preview.shortened).toBe(true)
+  })
 })

@@ -45,4 +45,5 @@ ENV GUNICORN_BIND=0.0.0.0:5000 \
 # (mounted at /data in docker-compose.yml) so it survives redeploys.
 ENV INSTANCE_PATH=/data/instance
 
-CMD ["sh", "-c", "gunicorn --bind ${GUNICORN_BIND} --workers ${GUNICORN_WORKERS} --threads ${GUNICORN_THREADS} --timeout ${GUNICORN_TIMEOUT} 'app:create_app()'"]
+# No control socket: nobody uses gunicornc here, and its path (/root/.gunicorn) is read-only in the container.
+CMD ["sh", "-c", "gunicorn --bind ${GUNICORN_BIND} --workers ${GUNICORN_WORKERS} --threads ${GUNICORN_THREADS} --timeout ${GUNICORN_TIMEOUT} --no-control-socket 'app:create_app()'"]

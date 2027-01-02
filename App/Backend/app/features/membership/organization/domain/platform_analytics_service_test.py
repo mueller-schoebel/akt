@@ -69,14 +69,14 @@ class TestGetPlatformStats:
                 name="Org A",
                 slug="org-a",
                 admin_username="admin-a",
-                admin_email="admin-a@test.de",
+                admin_email="admin-a@test.example.com",
                 admin_password="AdminPass123!",
             )
             org_b, _ = OrganizationService.create_organization(
                 name="Org B",
                 slug="org-b",
                 admin_username="admin-b",
-                admin_email="admin-b@test.de",
+                admin_email="admin-b@test.example.com",
                 admin_password="AdminPass123!",
             )
 
@@ -118,7 +118,7 @@ class TestGetPlatformStats:
                     name=slug,
                     slug=slug,
                     admin_username=f"admin-{slug}",
-                    admin_email=f"admin-{slug}@test.de",
+                    admin_email=f"admin-{slug}@test.example.com",
                     admin_password="AdminPass123!",
                 )
                 session = get_org_session(org.id)

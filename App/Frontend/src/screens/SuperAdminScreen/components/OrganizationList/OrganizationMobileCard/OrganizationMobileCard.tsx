@@ -10,6 +10,8 @@ import type { TFunction } from 'i18next'
 import type { EntityCardRenderResult } from '@components/EntityList/EntityCardList'
 import type { Organization } from '@shared/types'
 import { formatCurrency } from '@shared/utils'
+import { XlsxImportOverrideSelect } from '../XlsxImportOverrideSelect'
+import { HelpTooltip } from '@components/HelpTooltip'
 
 const { Text } = Typography
 
@@ -20,19 +22,20 @@ export interface OrganizationMobileCardContext {
   t: TFunction
   onTogglePwaEnabled: (record: Organization, checked: boolean) => void
   togglingPwaEnabledId: string | null
+  onXlsxImportSaved: () => void
 }
 
 /**
  * Builds the compact and expanded card content for an organization record.
  * @param record - The organization to render.
- * @param context - Translation function and PWA-toggle wiring.
- * @returns Compact (name, slug, status) and expanded (stats, PWA toggle) JSX.
+ * @param context - Translation function and PWA and Excel-import wiring.
+ * @returns Compact (name, slug, status) and expanded (stats, PWA and Excel-import switches) JSX.
  */
 export function renderOrganizationMobileCard(
   record: Organization,
   context: OrganizationMobileCardContext
 ): EntityCardRenderResult {
-  const { t, onTogglePwaEnabled, togglingPwaEnabledId } = context
+  const { t, onTogglePwaEnabled, togglingPwaEnabledId, onXlsxImportSaved } = context
   const stats = record.stats
   const rows: Array<[string, string | number]> = [
     [t('organizations.columns.user_count'), stats?.user_count ?? 0],
@@ -84,13 +87,20 @@ export function renderOrganizationMobileCard(
           </div>
         ))}
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-          <Text type="secondary">{t('organizations.columns.pwa_enabled')}</Text>
+          <Text type="secondary">
+            {t('organizations.columns.pwa_enabled')}{' '}
+            <HelpTooltip helpKey="help.superadmin.customerApp" />
+          </Text>
           <Switch
             checked={record.pwa_enabled}
             loading={togglingPwaEnabledId === record.id}
             onChange={(checked) => onTogglePwaEnabled(record, checked)}
             aria-label={t('organizations.pwa_enabled.column_label')}
           />
+        </div>
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+          <Text type="secondary">{t('organizations.columns.xlsx_import')}</Text>
+          <XlsxImportOverrideSelect organization={record} onSaved={onXlsxImportSaved} />
         </div>
       </Space>
     ),

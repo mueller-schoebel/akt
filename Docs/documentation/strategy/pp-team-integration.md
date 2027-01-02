@@ -58,7 +58,7 @@ Since there's no real prod risk, the team works **trunk-based**, not on a long-l
 - Short, small branches directly off `main` (e.g. `feat/pwa-lookup-form`, `feat/pwa-customer-endpoint`), PRs directly against `main`.
 - Every merged PR runs through the same DoD gates (`tests.yml`) as any other mainline PR and automatically triggers the existing deploy — the team sees its work live continuously instead of only at the end of the practicum.
 - No sync/drift problem, because nothing diverges long-term.
-- Since `/kunde` and `App/CustomerPWA/` are entirely new, previously nonexistent paths, unfinished code doesn't endanger the existing organizer UI — no feature flag is needed as long as PRs are cut reasonably small.
+- Since `/kunde` and `App/CustomerPWA/` are entirely new, previously nonexistent paths, unfinished code doesn't endanger the existing organizer UI — no feature flag is needed as long as PRs are cut reasonably small. Which organizations get the finished PWA is a separate question: see [Feature rollout](process/workflows/feature-rollout.md).
 
 ## Commit Convention for PP-Team Work
 

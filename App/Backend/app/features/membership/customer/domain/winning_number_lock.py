@@ -27,7 +27,6 @@ def raise_if_number_locked(year: int, action: str = "removed") -> None:
     """
     raise_if_year_locked(
         year_has_draw_locked(year),
-        year,
         action,
         subject="Winning numbers",
         error_code="winning_number.locked_after_draw",
@@ -46,7 +45,6 @@ def raise_if_adding_locked(year: int, session: Session | None = None) -> None:
     """
     raise_if_year_locked(
         year_has_draw_locked(year, session),
-        year,
         "added",
         subject="Winning numbers",
         error_code="winning_number.add_locked_after_draw",

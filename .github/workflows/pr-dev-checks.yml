@@ -41,7 +41,7 @@ permissions:
   contents: read
 
 env:
-  NODE_VERSION: '22'
+  NODE_VERSION: '24'
   PYTHON_VERSION: '3.13'
 
 jobs:
@@ -92,12 +92,7 @@ jobs:
 
       - name: Install dependencies
         working-directory: App/Frontend
-        run: |
-          npm ci --prefer-offline --no-optional
-          # Native binaries skipped by --no-optional (same set as tests.yml)
-          npm install --no-save @rollup/rollup-linux-x64-gnu || true
-          npm install --no-save @rolldown/binding-linux-x64-gnu || true
-          npm install --no-save @fallow-cli/linux-x64-gnu || true
+        run: npm ci --prefer-offline
 
       # `npm run lint` = eslint + fallow audit + lint:structure + lint:arch
       - name: Lint (eslint, fallow, component structure, architecture)
@@ -110,6 +105,14 @@ jobs:
         run: |
           npm run lint:eslint-json
           python3 ../../scripts/ci/ratchet.py check --only frontend_eslint_warnings --eslint-json eslint-report.json
+
+      # Dead code in the whole project may only shrink (`fallow audit` sees changed files only).
+      # fallow exits 1 when it reports findings; any other non-zero code is a crash.
+      - name: Check dead code ratchet
+        working-directory: App/Frontend
+        run: |
+          npm run --silent lint:dead-code-json > dead-code-report.json || [ $? -eq 1 ]
+          python3 ../../scripts/ci/ratchet.py check --only frontend_dead_code --fallow-json dead-code-report.json
 
       - name: Check i18n key usage
         working-directory: App/Frontend
@@ -154,6 +157,12 @@ jobs:
         run: |
           python3 scripts/sync_skills.py --check
           python3 -m unittest scripts/sync_skills_test.py
+
+      # Tests, fixtures and seeds use reserved e-mail domains only (all directories).
+      - name: Check test e-mail domains
+        run: |
+          python3 scripts/ci/check_test_email_domains.py
+          python3 -m unittest scripts/ci/check_test_email_domains_test.py
 
       # #43: structure of every agent skill; known findings are a shrink-only baseline.
       - name: Check agent skills (frontmatter, paths, Check section)
@@ -237,6 +246,10 @@ jobs:
       - name: Test PR check draft handling
         run: python3 -m unittest scripts/ci/pr_dev_checks_test.py
 
+      # #79: the pre-push hook runs its checks in parallel; each failure must still block.
+      - name: Test pre-push hook
+        run: python3 -m unittest scripts/ci/pre_push_test.py
+
       - name: Test merge-dev gate
         run: python3 -m unittest scripts/merge_dev_pr_test.py
 
@@ -299,6 +312,12 @@ jobs:
           REQUIRE_AGE: '1'
         run: bash App/scripts/backup_encryption_test.sh
 
+      - name: Run host_report.sh tests
+        run: bash App/scripts/ops/host_report_test.sh
+
+      - name: Run security_alerts.py tests
+        run: python3 -m unittest App/scripts/ops/security_alerts_test.py
+
       - name: Run deploy.sh tests
         env:
           REQUIRE_DOCKER: '1'
@@ -308,12 +327,13 @@ jobs:
 
   # #1070: a broken Caddyfile takes production down, and docker-checks.yml only runs for PRs into
   # main. Same check as its compose-config job (check_prod_compose.sh, incl. `caddy validate` with
-  # the pinned prod image), but only when the edge config changed.
+  # the pinned prod image), but only when the edge config changed. Runs for Dependabot too (it needs
+  # no secrets): its image updates must pass these tests.
   edge-config:
     name: Edge Config (Caddyfile, prod compose)
     runs-on: ubuntu-latest
     needs: [state]
-    if: github.event.pull_request.user.login != 'dependabot[bot]' && needs.state.outputs.draft == 'false'
+    if: needs.state.outputs.draft == 'false'
     timeout-minutes: 5
 
     steps:
@@ -328,7 +348,7 @@ jobs:
           BASE_SHA: ${{ github.event.pull_request.base.sha }}
         run: |
           if git diff --name-only "$BASE_SHA"...HEAD -- App/Caddyfile 'App/docker-compose*.yml' \
-              App/scripts/check_prod_compose.sh | grep -q .; then
+              App/scripts/check_prod_compose.sh App/vector 'App/scripts/ops/security_log_*' | grep -q .; then
             echo "run=true" >> "$GITHUB_OUTPUT"
           else
             echo "run=false" >> "$GITHUB_OUTPUT"
@@ -342,6 +362,10 @@ jobs:
           DOCKER_NETWORK: proxy-tier
           SITE_ADDRESS: ci.example.test
         run: bash scripts/check_prod_compose.sh
+
+      - name: Run security event log tests
+        if: steps.changes.outputs.run == 'true'
+        run: bash App/scripts/ops/security_log_test.sh
 
   # Stable, single check name for branch protection (AT-241). Always runs so
   # the check is reported even when the jobs above are skipped (Dependabot, drafts).

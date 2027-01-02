@@ -48,7 +48,7 @@ describe('CustomerList', () => {
     id: 1,
     first_name: 'Ada',
     last_name: 'Lovelace',
-    email: 'ada@test.de',
+    email: 'ada@test.example.com',
     phone: null,
     street: 'Old Street 1',
     city: 'Berlin',
@@ -72,7 +72,7 @@ describe('CustomerList', () => {
     id: 2,
     first_name: 'Grace',
     last_name: 'Hopper',
-    email: 'grace@test.de',
+    email: 'grace@test.example.com',
     phone: null,
     street: 'Compiler Ave 3',
     city: 'Munich',
@@ -347,6 +347,9 @@ describe('CustomerList', () => {
           total_pages: 1,
         })
       ),
+      http.get('*/api/customers/2/deletion-preview', () =>
+        HttpResponse.json({ outcome: 'deleted', open_prizes: 0 })
+      ),
       http.delete('*/api/customers/2', () => {
         deleted = true
         return HttpResponse.json(
@@ -363,7 +366,9 @@ describe('CustomerList', () => {
       expect(document.querySelector('.ant-spin-spinning')).toBeNull()
     })
     fireEvent.click(within(row).getByRole('button', { name: i18n.t('help.entityList.delete') }))
-    fireEvent.click(await screen.findByRole('button', { name: i18n.t('entity_list.yes') }))
+    const confirm = await screen.findByRole('button', { name: i18n.t('entity_list.yes') })
+    await waitFor(() => expect(confirm).toBeEnabled())
+    fireEvent.click(confirm)
 
     expect(await screen.findByText(testCase.text)).toBeInTheDocument()
     expect(screen.queryByText('raw backend text')).not.toBeInTheDocument()
@@ -376,4 +381,96 @@ describe('CustomerList', () => {
       expect(screen.getByText('Grace Hopper')).toBeInTheDocument()
     }
   })
+
+  it.each(['added', 'removed'])(
+    'keeps the search after a winning number was %s',
+    async (change) => {
+      const searches: (string | null)[] = []
+      let writes = 0
+      server.use(
+        http.get('*/api/customers', ({ request }) => {
+          searches.push(new URL(request.url).searchParams.get('search'))
+          return HttpResponse.json({
+            customers: [
+              {
+                ...customerWithoutPendingChange,
+                winning_numbers: [{ id: 7, number: 77, year: 2025 }],
+              },
+            ],
+            total: 1,
+            page: 1,
+            per_page: 50,
+            total_pages: 1,
+          })
+        }),
+        http.get('*/api/year', () =>
+          HttpResponse.json({ current_year: 2025, updated_at: '2025-01-01T00:00:00Z' })
+        ),
+        http.post('*/api/customers/:customerId/winning-numbers', () => {
+          writes += 1
+          return HttpResponse.json({ id: 8, number: 78, year: 2025 }, { status: 201 })
+        }),
+        http.get('*/api/customers/2', () => HttpResponse.json(customerWithoutPendingChange)),
+        http.delete('*/api/customers/winning-numbers/7', () => {
+          writes += 1
+          return HttpResponse.json({ message: 'ok' })
+        })
+      )
+      const idle = () =>
+        waitFor(() => expect(document.querySelector('.ant-spin-spinning')).toBeNull())
+
+      render(<CustomerList />, { wrapper: TestWrapper })
+      await screen.findByText('Grace Hopper')
+      await idle()
+      const search = screen.getByRole('searchbox')
+      fireEvent.change(search, { target: { value: 'Hopper' } })
+      await waitFor(() => expect(searches.at(-1)).toBe('Hopper'))
+      await idle()
+      const loadsBefore = searches.length
+
+      if (change === 'added') {
+        fireEvent.click(screen.getByText('Hinzufügen'))
+        const input = await screen.findByPlaceholderText('Nummer...')
+        fireEvent.change(input, { target: { value: '78' } })
+        fireEvent.keyDown(input, { key: 'Enter', code: 'Enter', keyCode: 13 })
+      } else {
+        fireEvent.click(screen.getByText('77'))
+        fireEvent.click(await screen.findByRole('button', { name: /ja/i }))
+      }
+
+      await waitFor(() => expect(searches.length).toBeGreaterThan(loadsBefore))
+      await idle()
+      expect(screen.getByRole('searchbox')).toHaveValue('Hopper')
+      expect(searches.slice(loadsBefore)).toEqual(['Hopper'])
+      expect(writes).toBe(1)
+    }
+  )
+  it.each([
+    [{ outcome: 'deleted', open_prizes: 0 }, /mit allen Gewinnzahlen endgültig gelöscht/],
+    [{ outcome: 'anonymized', open_prizes: 2 }, /Noch nicht verteilte Gewinne: 2\..*anonymisiert/],
+    [null, /Folgen konnten nicht geprüft werden/],
+  ])('names the customer and the consequence before deleting (%o)', async (preview, expected) => {
+    server.use(
+      http.get('*/api/customers', () =>
+        HttpResponse.json({
+          customers: [customerWithoutPendingChange],
+          total: 1,
+          page: 1,
+          per_page: 10,
+          total_pages: 1,
+        })
+      ),
+      http.get('*/api/customers/2/deletion-preview', () =>
+        preview ? HttpResponse.json(preview) : new HttpResponse(null, { status: 500 })
+      )
+    )
+    render(<CustomerList />, { wrapper: TestWrapper })
+    await screen.findByText('Grace Hopper', { exact: false })
+
+    fireEvent.click(screen.getByRole('button', { name: 'Löschen' }))
+
+    expect(await screen.findByText('Kunde „Grace Hopper“ löschen?')).toBeInTheDocument()
+    expect(await screen.findByText(expected)).toBeInTheDocument()
+  })
+
 })

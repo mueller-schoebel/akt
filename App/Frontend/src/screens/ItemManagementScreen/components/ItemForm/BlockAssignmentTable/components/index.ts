@@ -1,2 +1,2 @@
-export { BlockAssignmentRow } from './BlockAssignmentRow'
 export { BlockQuantitySummary } from './BlockQuantitySummary'
+export { NewBlockOption } from './NewBlockOption'

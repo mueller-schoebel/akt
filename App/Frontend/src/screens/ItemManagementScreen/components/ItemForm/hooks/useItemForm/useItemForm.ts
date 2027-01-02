@@ -7,6 +7,8 @@
 import { useEffect, useState } from 'react'
 import { Form, App } from 'antd'
 import { useTranslation } from 'react-i18next'
+import { useSubmitLock } from '@shared/hooks/useSubmitLock'
+import { LONG_ERROR_SECONDS } from '@shared/constants/app'
 import { itemService } from '@shared/services/item'
 import { donatorService } from '@shared/services/donator'
 import { blockService } from '@shared/services/block'
@@ -15,6 +17,8 @@ import type { Item, ItemFormData } from '@shared/types/item'
 import type { Donator } from '@shared/types/donator'
 import type { Block } from '@shared/types/block'
 import { useBlockAssignmentRows } from '../useBlockAssignmentRows'
+import { useDonatorSingleDay } from '../useDonatorSingleDay'
+import { getBlockAssignmentError } from '../../utils'
 
 /**
  * Encapsulates ItemForm's state, data loading, and submit handling.
@@ -30,30 +34,30 @@ export function useItemForm(item: Item | undefined, currentYear: number, onSucce
   const raffleEndDay = Form.useWatch('raffle_end_day', form)
   const singleBlock: boolean = Form.useWatch('raffle_as_single_block', form) ?? false
   const { message } = App.useApp()
-  const [loading, setLoading] = useState(false)
   const [donators, setDonators] = useState<Donator[]>([])
+  const donatorSingleDay = useDonatorSingleDay(form, donators, item)
   const [blocks, setBlocks] = useState<Block[]>([])
   const {
     blockAssignments,
     setBlockAssignments,
-    getTotalAssignedQuantity,
+    blockCreationRowKey,
+    setBlockCreationRowKey,
     handleAddBlockAssignment,
     handleRemoveBlockAssignment,
     handleBlockAssignmentChange,
   } = useBlockAssignmentRows()
   const [maxQuantity, setMaxQuantity] = useState<number>(item?.quantity || 1)
-  const [isBlockModalOpen, setIsBlockModalOpen] = useState(false)
   const [isDonatorModalOpen, setIsDonatorModalOpen] = useState(false)
 
   useEffect(() => {
     const loadData = async () => {
       try {
-        const [allDonators, blocksResponse] = await Promise.all([
+        const [allDonators, allBlocks] = await Promise.all([
           donatorService.getAllDonatorsUnpaged(),
-          blockService.getAllBlocks(1, 100),
+          blockService.getAllBlocksUnpaged(),
         ])
         setDonators(allDonators)
-        setBlocks(blocksResponse.blocks || [])
+        setBlocks(allBlocks)
       } catch {
         message.error(t('items.form.load_error'))
       }
@@ -95,35 +99,23 @@ export function useItemForm(item: Item | undefined, currentYear: number, onSucce
   }
 
   const handleSubmit = async (values: ItemFormData) => {
-    setLoading(true)
     try {
       const useSingleBlock = !!values.raffle_as_single_block
-      const totalAssigned = useSingleBlock ? 0 : getTotalAssignedQuantity()
-      if (totalAssigned > values.quantity) {
-        message.error(t('items.form.overlimit_error', { totalAssigned, quantity: values.quantity }))
-        setLoading(false)
-        return
-      }
-
-      // Validate compatibility of block assignments with the item's raffle range
-      const invalidAssignment = blockAssignments.find((a) => {
-        if (useSingleBlock || !a.block_id) return false
-        const block = blocks.find((b) => b.id === a.block_id)
-        if (!block) return false
-        return values.raffle_start_day > block.start_day || values.raffle_end_day < block.end_day
-      })
-
-      if (invalidAssignment) {
-        const block = blocks.find((b) => b.id === invalidAssignment.block_id)
-        message.error(t('items.form.incompatible_block_error', { blockName: block?.name }))
-        setLoading(false)
+      const assignmentsLocked = useSingleBlock || donatorSingleDay
+      const assignmentError = assignmentsLocked
+        ? null
+        : getBlockAssignmentError(t, blockAssignments, blocks, values)
+      if (assignmentError) {
+        message.error(assignmentError)
         return
       }
 
       // Manual assignments are overwritten (removed) by the implicit block.
       const removedAssignments =
-        item && useSingleBlock && !item.raffle_as_single_block ? item.block_assignments.length : 0
-      const validBlockAssignments = (useSingleBlock ? [] : blockAssignments)
+        item && assignmentsLocked && !item.raffle_as_single_block
+          ? item.block_assignments.length
+          : 0
+      const validBlockAssignments = (assignmentsLocked ? [] : blockAssignments)
         .filter((a) => a.block_id && a.quantity > 0)
         .map((a) => ({ block_id: a.block_id!, quantity: a.quantity }))
 
@@ -157,18 +149,21 @@ export function useItemForm(item: Item | undefined, currentYear: number, onSucce
       onSuccess()
     } catch (error: unknown) {
       const errorMessage = translateApiError(error, t('items.form.save_error'))
-      message.error(errorMessage)
-    } finally {
-      setLoading(false)
+      message.error(errorMessage, LONG_ERROR_SECONDS)
     }
   }
+
+  const [lockedSubmit, loading] = useSubmitLock(handleSubmit)
 
   return {
     form,
     raffleStartDay,
     raffleEndDay,
     singleBlock,
-    existingAssignmentCount: item?.raffle_as_single_block ? 0 : (item?.block_assignments.length ?? 0),
+    donatorSingleDay,
+    existingAssignmentCount: item?.raffle_as_single_block
+      ? 0
+      : (item?.block_assignments.length ?? 0),
     loading,
     donators,
     setDonators,
@@ -176,14 +171,14 @@ export function useItemForm(item: Item | undefined, currentYear: number, onSucce
     setBlocks,
     blockAssignments,
     maxQuantity,
-    isBlockModalOpen,
-    setIsBlockModalOpen,
+    blockCreationRowKey,
+    setBlockCreationRowKey,
     isDonatorModalOpen,
     setIsDonatorModalOpen,
     handleQuantityChange,
     handleAddBlockAssignment,
     handleRemoveBlockAssignment,
     handleBlockAssignmentChange,
-    handleSubmit,
+    handleSubmit: lockedSubmit,
   }
 }

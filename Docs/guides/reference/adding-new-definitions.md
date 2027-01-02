@@ -22,16 +22,12 @@ Add a constant when:
 ### 1. Choose File
 
 - Business rule → `app/config/constants.py`
-- API endpoint → `app/utils/api_endpoints.py`
 
 ### 2. Add Constant
 
 ```python
 # Business rule with type annotation
 FEATURED_ITEMS_LIMIT: int = 5
-
-# API endpoint
-ITEMS_FEATURED: str = "/api/items/featured"
 ```
 
 ### 3. Use in Code
@@ -48,7 +44,7 @@ def get_featured():
 
 ```bash
 cd App/Backend
-python3 -c "from app.config.constants import *; from app.utils.api_endpoints import *; print('✓')"
+python3 -c "from app.config.constants import *; print('✓')"
 ```
 
 ---
@@ -60,7 +56,6 @@ python3 -c "from app.config.constants import *; from app.utils.api_endpoints imp
 - API endpoints → `src/shared/constants/api.ts`
 - Storage keys → `src/shared/constants/storage.ts`
 - Config values → `src/shared/constants/app.ts`
-- Validation → `src/shared/constants/validation.ts`
 - Feature-specific → `src/features/{feature}/constants.ts`
 
 ### 2. Add Constant

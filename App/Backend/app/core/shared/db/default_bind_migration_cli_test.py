@@ -42,7 +42,7 @@ def _create_fresh_database() -> str:
     conn.autocommit = True
     try:
         with conn.cursor() as cursor:
-            cursor.execute(f'CREATE DATABASE "{db_name}"')  # noqa: S608
+            cursor.execute(f'CREATE DATABASE "{db_name}"')
     finally:
         conn.close()
     return db_name
@@ -54,7 +54,7 @@ def _drop_database(db_name: str) -> None:
     conn.autocommit = True
     try:
         with conn.cursor() as cursor:
-            cursor.execute(f'DROP DATABASE IF EXISTS "{db_name}"')  # noqa: S608
+            cursor.execute(f'DROP DATABASE IF EXISTS "{db_name}"')
     finally:
         conn.close()
 

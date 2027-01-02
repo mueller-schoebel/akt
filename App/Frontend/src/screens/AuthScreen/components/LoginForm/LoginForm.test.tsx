@@ -274,7 +274,7 @@ describe('LoginForm Component', () => {
         await delay(500)
         return HttpResponse.json({
           access_token: 'token',
-          user: { id: 1, username: 'test', email: 'test@test.com', role: 'user' },
+          user: { id: 1, username: 'test', email: 'test@test.example.com', role: 'user' },
         })
       })
     )
@@ -397,7 +397,7 @@ describe('LoginForm Component', () => {
         await delay(500)
         return HttpResponse.json({
           access_token: 'token',
-          user: { id: 1, username: 'test', email: 'test@test.com', role: 'user' },
+          user: { id: 1, username: 'test', email: 'test@test.example.com', role: 'user' },
         })
       })
     )

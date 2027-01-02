@@ -7,6 +7,7 @@ from sqlalchemy import CheckConstraint
 from sqlalchemy.orm import Mapped, relationship
 
 from app import Base, db
+from app.core.shared.utils.utc_iso import utc_iso
 
 if TYPE_CHECKING:
     from app.features.tombola.item.domain.block_model import Block
@@ -68,7 +69,7 @@ class ItemBlockAssignment(Base):
             "item_id": self.item_id,
             "block_id": self.block_id,
             "quantity": self.quantity,
-            "created_at": self.created_at.isoformat() if self.created_at else None,
+            "created_at": utc_iso(self.created_at),
         }
 
         # Always include block name for display purposes

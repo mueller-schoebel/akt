@@ -7,7 +7,7 @@ from typing import Any
 from sqlalchemy.orm import Session
 
 from app import db
-from app.core.shared.db.org_context import resolve_public_org
+from app.core.shared.db.org_context import resolve_org_ignoring_pwa_switch
 from app.core.shared.db.org_engine import get_org_session
 from app.core.shared.exceptions import NotFoundError
 from app.features.membership.customer.domain.customer_drawn_years import (
@@ -18,6 +18,7 @@ from app.features.membership.customer.domain.models import Customer
 from app.features.membership.customer_account.domain.account_lock import (
     ensure_org_link,
     lock_account,
+    portal_customer,
 )
 from app.features.membership.customer_account.domain.models import (
     CustomerAccount,
@@ -95,6 +96,9 @@ class CustomerAccountDeletionService:
         erasure, and an anonymized row keeps `portal_account_id` until the
         release. An account with neither here is never touched.
 
+        Works also while the org's PWA is switched off: the switch hides the
+        PWA, it does not take away the right to delete one's own data.
+
         Args:
             customer_account_id: The calling account's id.
             org_slug: The organization's public slug.
@@ -108,19 +112,16 @@ class CustomerAccountDeletionService:
         Raises:
             NotFoundError: If `org_slug` doesn't resolve to an active
                 organization (`error_code="organization.not_found"`).
-            PermissionError: If the org's PWA is disabled
-                (`error_code="organization.pwa_disabled"`), raised by
-                `resolve_public_org`.
             RetryLaterError: Data erased, but the login could not be released
                 yet (`error_code="customer_account.release_pending"`).
             LockTimeoutError: The account or a draw year is locked.
         """
-        organization_id = resolve_public_org(org_slug).id
+        organization_id = resolve_org_ignoring_pwa_switch(org_slug).id
         session = get_org_session(organization_id)
         try:
             _anchor_link(session, customer_account_id, organization_id)
             exists = lock_account(customer_account_id, for_deletion=True)
-            customer = _portal_customer(session, customer_account_id)
+            customer = portal_customer(session, customer_account_id)
             if customer is None:
                 # A link may be left from an earlier, failed call. Without one, keep the account.
                 has_link = CustomerAccountOrgLink.query.filter_by(
@@ -143,11 +144,6 @@ class CustomerAccountDeletionService:
             session.close()
 
 
-def _portal_customer(session: Session, customer_account_id: uuid.UUID) -> Customer | None:
-    """The account's customer in one org (at most one: unique column)."""
-    return session.query(Customer).filter_by(portal_account_id=customer_account_id).first()
-
-
 def _anchor_link(
     session: Session, customer_account_id: uuid.UUID, organization_id: uuid.UUID
 ) -> None:
@@ -156,7 +152,7 @@ def _anchor_link(
     Contact self-service creates such customers. Once the customer is
     deleted, only the link tells a repeated call that a release is due.
     """
-    if _portal_customer(session, customer_account_id) is not None and lock_account(
+    if portal_customer(session, customer_account_id) is not None and lock_account(
         customer_account_id, for_deletion=False
     ):
         ensure_org_link(customer_account_id, organization_id)

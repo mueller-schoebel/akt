@@ -10,6 +10,8 @@ interface AppHeaderBrandProps {
   showVersion: boolean
   /** Smaller logo and title for narrow viewports. */
   compact?: boolean
+  /** Whether to show the app title next to the logo; narrow phones have no room for it. */
+  showTitle?: boolean
 }
 
 /**
@@ -17,37 +19,44 @@ interface AppHeaderBrandProps {
  * @param props - Component props.
  * @param props.showVersion - Whether to render the version tag (hidden on mobile).
  * @param props.compact - Whether to use the smaller mobile logo and title.
+ * @param props.showTitle - Whether to show the title; without it the logo carries the app name.
  * @returns The header brand block.
  */
-export function AppHeaderBrand({ showVersion, compact = false }: AppHeaderBrandProps) {
+export function AppHeaderBrand({
+  showVersion,
+  compact = false,
+  showTitle = true,
+}: AppHeaderBrandProps) {
   const { t } = useTranslation('shared')
   return (
     <div style={styles.headerBrandColumn}>
       <Space align="center" size={compact ? 'small' : 'middle'}>
         <img
           src="/logo-mark-header-light.svg"
-          alt={t('common.company_name')}
+          alt={showTitle ? t('common.company_name') : t('common.app_title')}
           style={compact ? styles.headerLogoMobile : styles.headerLogo}
         />
-        <div style={styles.headerTitleBlock}>
-          <Title
-            level={3}
-            style={
-              compact
-                ? { ...styles.headerTitle, fontSize: 14, whiteSpace: 'nowrap' }
-                : styles.headerTitle
-            }
-          >
-            {t('common.app_title')}
-            {showVersion && (
-              // eslint-disable-next-line i18next/no-literal-string -- version prefix, not user-facing vocabulary
-              <Text style={{ color: theme.colors.textOnDarkMuted, fontSize: '14px', marginLeft: 8 }}>
-                v{getEnvConfig().appVersion}
-              </Text>
-            )}
-          </Title>
-          {showVersion && <Text style={styles.headerCompany}>{t('common.company_name')}</Text>}
-        </div>
+        {showTitle && (
+          <div style={styles.headerTitleBlock}>
+            <Title
+              level={3}
+              style={
+                compact
+                  ? { ...styles.headerTitle, fontSize: 14, whiteSpace: 'nowrap' }
+                  : styles.headerTitle
+              }
+            >
+              {t('common.app_title')}
+              {showVersion && (
+                // eslint-disable-next-line i18next/no-literal-string -- version prefix, not user-facing vocabulary
+                <Text style={{ color: theme.colors.textOnDarkMuted, fontSize: '14px', marginLeft: 8 }}>
+                  v{getEnvConfig().appVersion}
+                </Text>
+              )}
+            </Title>
+            {showVersion && <Text style={styles.headerCompany}>{t('common.company_name')}</Text>}
+          </div>
+        )}
       </Space>
     </div>
   )

@@ -14,6 +14,7 @@ text instead, since JSON lines are hard to read in a terminal.
 
 A `client_ip` is masked on this stream. The full address goes only to the hourly
 files in `CLIENT_IP_LOG_DIR`, see `app/core/shared/utils/client_ip_log.py`.
+Database errors are formatted by `app/core/shared/utils/db_error_log.py`.
 """
 
 import logging
@@ -24,10 +25,14 @@ from typing import Any
 
 from flask import Flask, Response, g, has_request_context, request
 from flask_jwt_extended import get_jwt
-from pythonjsonlogger.json import JsonFormatter
 
 from app.core.config.constants import LOG_EVENT_API_REQUEST, RETENTION_AUDIT_LOGGER
-from app.core.shared.utils.client_ip_log import ClientIpFileHandler, MaskClientIpFilter
+from app.core.shared.utils.client_ip_log import (
+    ClientIpFileHandler,
+    MaskClientIpFilter,
+    SecurityEventFileHandler,
+)
+from app.core.shared.utils.db_error_log import ConsoleLogFormatter, JsonLogFormatter
 
 _CONSOLE_FORMAT = "%(asctime)s %(levelname)s %(name)s: %(message)s"
 _JSON_FMT = "%(asctime)s %(levelname)s %(name)s %(message)s"
@@ -111,7 +116,7 @@ def configure_logging(app: Flask, config_name: str | None) -> None:
     log_level = app.config.get("LOG_LEVEL", "INFO")
     log_format = app.config.get("LOG_FORMAT", "json")
 
-    json_formatter = JsonFormatter(
+    json_formatter = JsonLogFormatter(
         _JSON_FMT,
         rename_fields={
             "asctime": "timestamp",
@@ -125,7 +130,7 @@ def configure_logging(app: Flask, config_name: str | None) -> None:
         },
     )
     handler = logging.StreamHandler()
-    handler.setFormatter(logging.Formatter(_CONSOLE_FORMAT) if log_format == "console" else json_formatter)
+    handler.setFormatter(ConsoleLogFormatter(_CONSOLE_FORMAT) if log_format == "console" else json_formatter)
     handler.addFilter(RequestContextFilter())
     handler.addFilter(MaskClientIpFilter())
     handlers: list[logging.Handler] = [handler]
@@ -133,13 +138,17 @@ def configure_logging(app: Flask, config_name: str | None) -> None:
     client_ip_log_error: OSError | None = None
     if directory := app.config.get("CLIENT_IP_LOG_DIR"):
         try:
-            file_handler = ClientIpFileHandler(Path(directory))
+            collector = bool(app.config.get("SECURITY_EVENT_LOG"))
+            file_handlers = [ClientIpFileHandler(Path(directory), for_collector=collector)]
+            if collector:
+                file_handlers.append(SecurityEventFileHandler(Path(directory), for_collector=True))
         except OSError as error:  # a broken volume must not stop the app
             client_ip_log_error = error
         else:
-            file_handler.setFormatter(json_formatter)
-            file_handler.addFilter(RequestContextFilter())
-            handlers.append(file_handler)
+            for file_handler in file_handlers:
+                file_handler.setFormatter(json_formatter)
+                file_handler.addFilter(RequestContextFilter())
+                handlers.append(file_handler)
 
     # `retention.audit` (deletion/retention runs, ids only) sits outside the `app`
     # tree; without its own handler and level its INFO lines were lost (SD-20, #1069).
@@ -147,6 +156,12 @@ def configure_logging(app: Flask, config_name: str | None) -> None:
         logger.handlers = list(handlers)
         logger.setLevel(log_level)
         logger.propagate = False
+
+    # APScheduler logs errors that escape a job; same handlers, without its INFO line per run.
+    scheduler_logger = logging.getLogger("apscheduler")
+    scheduler_logger.handlers = list(handlers)
+    scheduler_logger.setLevel(logging.WARNING)
+    scheduler_logger.propagate = False
 
     if client_ip_log_error is not None:
         app.logger.error("CLIENT_IP_LOG_DIR is not usable, full client IPs are not logged: %s", client_ip_log_error)

@@ -85,6 +85,8 @@ export interface UsageStats {
  * default, toggled per org by a Super-Admin. `currency` (AT-200) is the
  * ISO 4217 code used to label this org's monetary amounts — always present,
  * defaulting server-side for orgs created before this setting existed.
+ * `xlsx_import_override` (list endpoint only, #48) overrides the global
+ * Excel-import setting for this org; `null` means the global setting applies.
  */
 export interface Organization {
   id: string
@@ -95,6 +97,7 @@ export interface Organization {
   is_demo: boolean
   pwa_enabled: boolean
   currency: string
+  xlsx_import_override?: boolean | null
   stats?: OrganizationStats
 }
 
@@ -163,4 +166,35 @@ export interface OrganizationRetentionUpdate {
 export interface RetentionDefaults {
   customer_retention_months: number
   donor_retention_months: number
+}
+
+/** A retention period that gets shorter, in months (`old_months` 0 means never). */
+export interface ShortenedRetentionPeriod {
+  group: 'customers' | 'donors'
+  old_months: number
+  new_months: number
+}
+
+/**
+ * Read-only effect of new retention periods. The counts are people due at the
+ * next daily run; all are 0 if no period gets shorter.
+ */
+export interface RetentionPreview {
+  /** True if at least one period gets shorter than the one in force. */
+  shortened: boolean
+  /** The periods that get shorter. */
+  periods: ShortenedRetentionPeriod[]
+  affected_customers: number
+  affected_donors: number
+  /** Of the affected people, those not due under the old period. */
+  additional_customers: number
+  additional_donors: number
+  spared_customers_open_prize: number
+}
+
+/** {@link RetentionPreview} for the platform defaults, across organizations without an own period. */
+export interface RetentionDefaultsPreview extends RetentionPreview {
+  affected_organizations: number
+  /** Organizations that could not be read and are missing in the counts. */
+  unchecked_organizations: number
 }

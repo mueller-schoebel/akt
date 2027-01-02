@@ -39,8 +39,10 @@ def load_config(app: Flask, config_name: str) -> None:
 
     Args:
         app: The Flask application instance to configure.
-        config_name: One of ``"production"``, ``"testing"``, or anything
-            else (treated as development).
+        config_name: ``"production"``, ``"testing"`` or ``"development"``.
+
+    Raises:
+        ValueError: For any other name.
     """
     if config_name == "production":
         from app.core.config.config import ProductionConfig
@@ -51,10 +53,14 @@ def load_config(app: Flask, config_name: str) -> None:
         from app.core.config.config import TestingConfig
 
         app.config.from_object(TestingConfig)
-    else:
+    elif config_name == "development":
         from app.core.config.config import DevelopmentConfig
 
         app.config.from_object(DevelopmentConfig)
+    else:
+        raise ValueError(
+            f"Unknown FLASK_ENV {config_name!r}: use 'production', 'testing' or 'development'"
+        )
 
 
 def register_shared_models() -> None:
@@ -126,6 +132,9 @@ def register_namespaces(api: Api) -> None:
     from app.features.membership.organization.api.dashboard_routes import dashboard_ns
     from app.features.membership.organization.api.demo_routes import demo_ns
     from app.features.membership.organization.api.metrics_routes import metrics_ns
+    from app.features.membership.organization.api.org_feature_flag_routes import (
+        org_feature_flag_ns,
+    )
     from app.features.membership.organization.api.org_retention_routes import (
         org_retention_ns,
     )
@@ -172,6 +181,7 @@ def register_namespaces(api: Api) -> None:
     api.add_namespace(delivery_method_ns, path="/api/delivery-methods")
     api.add_namespace(export_ns, path="/api/exports")
     api.add_namespace(organization_ns, path="/api/admin/organizations")
+    api.add_namespace(org_feature_flag_ns, path="/api/admin/organizations")
     api.add_namespace(organization_self_service_ns, path="/api/organizations/me")
     api.add_namespace(dashboard_ns, path="/api/dashboard")
     api.add_namespace(metrics_ns, path="/api/admin/metrics")

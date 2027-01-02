@@ -72,16 +72,17 @@ class TestTicketList:
             f"http://localhost:5174/kunde/{test_organization['slug']}/claim/{secret}?number=3"
         )
 
-    def test_late_claims_carry_their_utc_timestamp(
+    def test_tickets_carry_their_timestamps_in_utc(
         self, client, auth_headers, test_organization, tickets
     ):
-        """The ticket list and the customer both show when a ticket was claimed late (#85)."""
+        """The ticket list and the customer show creation and late claim (#85) with an offset."""
         from app.features.membership.customer.domain.models import WinningNumber
 
         with client.application.app_context():
             session = get_org_session(test_organization["id"])
             ticket = session.get(WinningNumber, tickets[3][0])
             ticket.late_claimed_at = datetime(YEAR, 12, 20, 23, 30)
+            ticket.created_at = datetime(YEAR, 11, 30, 23, 15)
             customer_id = ticket.customer_id
             session.commit()
             session.close()
@@ -97,6 +98,9 @@ class TestTicketList:
         assert listed[2]["late_claimed_at"] == expected
         assert listed[0]["late_claimed_at"] is None
         assert customer["winning_numbers"][0]["late_claimed_at"] == expected
+        created = f"{YEAR}-11-30T23:15:00+00:00"
+        assert listed[2]["created_at"] == created
+        assert customer["winning_numbers"][0]["created_at"] == created
 
     @pytest.mark.parametrize("origin", ["organizer", "customer", None])
     def test_tickets_carry_the_origin_of_their_customers_data(

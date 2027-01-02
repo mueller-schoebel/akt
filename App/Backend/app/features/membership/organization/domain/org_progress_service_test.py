@@ -84,7 +84,7 @@ def test_delivery_rate_counts_units_and_excludes_assignments_without_winner(org_
         (item, 3, 11, "verteilt"),   # 3 units delivered
         (item, 1, 12, "offen"),
         (item, 1, None, "verteilt"),  # no winner: neither numerator nor denominator
-        (item, 1, None, "offen"),
+        (item, 1, 0, "offen"),  # the draw stores 0 when no number is left
     ])
 
     result = OrgProgressService.get_progress(org_session, 2026)

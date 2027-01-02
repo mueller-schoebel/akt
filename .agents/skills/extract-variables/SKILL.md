@@ -7,7 +7,7 @@ description: Guides moving hardcoded values (API endpoints, storage keys, consta
 
 **Purpose:** Extract scattered hardcoded values (endpoints, keys, constants) into centralized definition files, following the three-layer pattern: Definitions → Logic → Orchestration.
 
-**Scope:** Backend (`App/Backend/app/core/config/constants.py`, `App/Backend/app/core/shared/utils/api_endpoints.py`) and Frontend (`App/Frontend/src/shared/constants/`) constant extraction.
+**Scope:** Backend (`App/Backend/app/core/config/constants.py`) and Frontend (`App/Frontend/src/shared/constants/`) constant extraction.
 
 ---
 
@@ -34,9 +34,6 @@ Pure, immutable constants with NO business logic.
 ```python
 # app/core/config/constants.py
 ITEM_NAME_MAX_LENGTH: int = 200
-
-# app/core/shared/utils/api_endpoints.py
-CUSTOMERS_LIST: str = "/api/customers"
 ```
 
 **Frontend:**
@@ -100,10 +97,10 @@ import { LS_KEY_ACCESS_TOKEN } from '@shared/constants/storage'
 ### Step 2: Determine Constant Type
 
 ```
-API endpoint → app/core/shared/utils/api_endpoints.py (Backend) or src/shared/constants/api.ts (Frontend)
+API endpoint → src/shared/constants/api.ts (Frontend); backend routes stay on the route decorator
 Storage key → src/shared/constants/storage.ts (Frontend only)
 Config value → app/core/config/constants.py (Backend) or src/shared/constants/app.ts (Frontend)
-Validation rule → src/shared/constants/validation.ts (Frontend) or feature-specific (Backend)
+Validation rule → next to the validator in src/shared/utils/ (Frontend) or feature-specific (Backend)
 Business rule → app/core/config/constants.py (Backend)
 Feature-local → Keep in feature module (promote if 2+ features use)
 ```
@@ -113,7 +110,7 @@ Feature-local → Keep in feature module (promote if 2+ features use)
 **Backend:**
 
 ```python
-# app/core/config/constants.py or app/core/shared/utils/api_endpoints.py
+# app/core/config/constants.py
 CONSTANT_NAME: Type = value
 ```
 
@@ -145,7 +142,6 @@ If adding new file or new export:
 // src/shared/constants/index.ts
 export * from './api'
 export * from './storage'
-export * from './validation'
 export * from './app'
 ```
 
@@ -154,7 +150,7 @@ export * from './app'
 **Backend:**
 
 ```bash
-python3 -c "from app.core.config.constants import *; from app.core.shared.utils.api_endpoints import *"
+python3 -c "from app.core.config.constants import *"
 ```
 
 **Frontend:**
@@ -279,14 +275,7 @@ PASSWORD_MIN_LENGTH = 8
 DRAW_ASSIGNMENT_STATUSES = [...]
 ```
 
-**API Endpoints:**
-
-```
-DOMAIN_OPERATION = "/api/path"
-CUSTOMERS_LIST = "/api/customers"
-CUSTOMERS_CREATE = "/api/customers"
-ITEMS_BY_DONATOR = "/api/items/donator/{id}"
-```
+Backend routes have no constants module: declare them with `@<namespace>.route(...)` in the feature's `api/` layer.
 
 ### Frontend
 
@@ -346,7 +335,7 @@ DEFAULT_PAGE_SIZE = 50
 ```bash
 # Backend: Verify constants import
 cd App/Backend
-python3 -c "from app.core.config.constants import *; from app.core.shared.utils.api_endpoints import *; print('✓ Success')"
+python3 -c "from app.core.config.constants import *; print('✓ Success')"
 
 # Frontend: Verify build succeeds
 cd App/Frontend

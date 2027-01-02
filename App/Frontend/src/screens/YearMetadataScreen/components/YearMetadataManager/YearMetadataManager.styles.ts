@@ -4,8 +4,6 @@
  * Colocated styles for the YearMetadataManager component.
  */
 
-import { theme } from '@shared/styles'
-
 /**
  * Main container - full-width to match the draw card below it
  */
@@ -18,21 +16,6 @@ export const container = {
  */
 export const secondaryText = {
   fontSize: '12px',
-} as const
-
-/**
- * Paragraph with bottom margin spacing
- */
-export const paragraphWithMargin = {
-  marginBottom: 8,
-} as const
-
-/**
- * Unordered list - no bottom margin, standard left padding
- */
-export const unorderedList = {
-  marginBottom: 0,
-  paddingLeft: 20,
 } as const
 
 /**
@@ -76,19 +59,4 @@ export const fullWidthField = {
  */
 export const compactNumberField = {
   width: 200,
-} as const
-
-/**
- * Info icon next to the card title, hover-triggers the explanation popover
- */
-export const infoIcon = {
-  color: theme.colors.textMuted,
-  cursor: 'pointer',
-} as const
-
-/**
- * Info popover content - constrained width for readability
- */
-export const infoPopoverContent = {
-  maxWidth: 320,
 } as const

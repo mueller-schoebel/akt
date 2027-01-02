@@ -6,6 +6,7 @@
 import { Form, Row, Col, Typography } from 'antd'
 import { useTranslation } from 'react-i18next'
 import { FormActionButtons } from '@shared/components/FormActionButtons'
+import { DrawLockedAlert } from '@shared/components/DrawLockedAlert'
 import { ItemFormSection } from './ItemFormSection'
 import { BlockAssignmentTable } from './BlockAssignmentTable'
 import { BlockCreationModal } from './BlockCreationModal'
@@ -16,7 +17,7 @@ import { useItemForm } from './hooks/useItemForm'
 import * as styles from './ItemForm.styles'
 import type { Item } from '@shared/types/item'
 import { useYear } from '@shared/context'
-import { useAuth, useFormTracking } from '@shared/hooks'
+import { useAuth, useBlockLock, useFormTracking, useMarkDirty } from '@shared/hooks'
 
 const { Text } = Typography
 
@@ -38,12 +39,16 @@ export function ItemForm({ item, onSuccess, onCancel }: ItemFormProps) {
   const { t } = useTranslation('shared')
   const { currentYear } = useYear()
   const { user } = useAuth()
+  const blockLock = useBlockLock()
+  // Block rows live outside the antd form, so they report their changes themselves.
+  const markDirty = useMarkDirty()
   const tracking = useFormTracking('items', item ? 'edit' : 'create')
   const {
     form,
     raffleStartDay,
     raffleEndDay,
     singleBlock,
+    donatorSingleDay,
     existingAssignmentCount,
     loading,
     donators,
@@ -52,8 +57,8 @@ export function ItemForm({ item, onSuccess, onCancel }: ItemFormProps) {
     setBlocks,
     blockAssignments,
     maxQuantity,
-    isBlockModalOpen,
-    setIsBlockModalOpen,
+    blockCreationRowKey,
+    setBlockCreationRowKey,
     isDonatorModalOpen,
     setIsDonatorModalOpen,
     handleQuantityChange,
@@ -66,6 +71,7 @@ export function ItemForm({ item, onSuccess, onCancel }: ItemFormProps) {
   return (
     <Form
       form={form}
+      onValuesChange={markDirty}
       layout="vertical"
       onFinish={handleSubmit}
       onFinishFailed={tracking.onFinishFailed}
@@ -80,7 +86,11 @@ export function ItemForm({ item, onSuccess, onCancel }: ItemFormProps) {
         currency={user?.currency ?? 'EUR'}
       />
 
-      <SingleBlockSwitch checked={singleBlock} existingAssignmentCount={existingAssignmentCount} />
+      <SingleBlockSwitch
+        checked={singleBlock}
+        donatorManaged={donatorSingleDay}
+        existingAssignmentCount={existingAssignmentCount}
+      />
 
       <Row gutter={16}>
         <Col span={24}>
@@ -92,16 +102,33 @@ export function ItemForm({ item, onSuccess, onCancel }: ItemFormProps) {
       </Row>
 
       <ItemFormSection title={t('items.form.blocks_section_title')}>
-        {singleBlock && <Text type="secondary">{t('items.form.single_block_locked_notice')}</Text>}
+        {singleBlock && !donatorSingleDay && (
+          <Text type="secondary">{t('items.form.single_block_locked_notice')}</Text>
+        )}
+        {blockLock.hasDraw && (
+          <DrawLockedAlert
+            message={t('items.blocks_management.locked_banner', { year: blockLock.year })}
+          />
+        )}
         <BlockAssignmentTable
-          disabled={singleBlock}
+          disabled={singleBlock || donatorSingleDay}
           assignments={blockAssignments}
           blocks={blocks}
           maxQuantity={maxQuantity}
-          onAdd={handleAddBlockAssignment}
-          onUpdate={handleBlockAssignmentChange}
-          onRemove={handleRemoveBlockAssignment}
-          onCreateBlockClick={() => setIsBlockModalOpen(true)}
+          onAdd={() => {
+            markDirty()
+            handleAddBlockAssignment()
+          }}
+          onUpdate={(...change) => {
+            markDirty()
+            handleBlockAssignmentChange(...change)
+          }}
+          onRemove={(key) => {
+            markDirty()
+            handleRemoveBlockAssignment(key)
+          }}
+          onCreateBlockClick={setBlockCreationRowKey}
+          canCreateBlock={!blockLock.isLocked}
           raffleStartDay={raffleStartDay}
           raffleEndDay={raffleEndDay}
         />
@@ -117,9 +144,16 @@ export function ItemForm({ item, onSuccess, onCancel }: ItemFormProps) {
       </Form.Item>
 
       <BlockCreationModal
-        open={isBlockModalOpen}
-        onClose={() => setIsBlockModalOpen(false)}
-        onSuccess={() => {}}
+        open={blockCreationRowKey !== null}
+        onClose={() => setBlockCreationRowKey(null)}
+        onSuccess={(block) => {
+          if (blockCreationRowKey) {
+            markDirty()
+            handleBlockAssignmentChange(blockCreationRowKey, 'block_id', block.id)
+          }
+        }}
+        defaultStartDay={raffleStartDay ?? undefined}
+        defaultEndDay={raffleEndDay ?? undefined}
         blocks={blocks}
         onBlocksChange={setBlocks}
       />
@@ -127,7 +161,10 @@ export function ItemForm({ item, onSuccess, onCancel }: ItemFormProps) {
       <DonatorCreationModal
         open={isDonatorModalOpen}
         onClose={() => setIsDonatorModalOpen(false)}
-        onSuccess={(newDonator) => form.setFieldsValue({ donator_id: newDonator.id })}
+        onSuccess={(newDonator) => {
+          markDirty()
+          form.setFieldsValue({ donator_id: newDonator.id })
+        }}
         donators={donators}
         onDonatorsChange={setDonators}
       />

@@ -5,16 +5,19 @@ from uuid import UUID
 
 from flask import request
 from flask_jwt_extended import get_jwt
-from flask_restx import Namespace, Resource
+from flask_restx import Namespace, Resource, marshal
 
 from app.core.shared.exceptions import NotFoundError, ValidationError
 from app.core.shared.utils.auth import feature_permission_required
+from app.core.shared.utils.feature_permission import has_write_permission
 from app.core.shared.utils.sorting import validate_sort_params
 from app.features.membership.donator.api.api_models import (
     donator_create,
+    donator_detail_response,
     donator_list_response,
     donator_response,
     donator_update,
+    donator_update_response,
 )
 from app.features.membership.donator.domain.services import (
     DONATOR_SORTABLE_FIELDS,
@@ -23,6 +26,9 @@ from app.features.membership.donator.domain.services import (
 from app.features.membership.organization.domain.usage_event_service import (
     EVENT_DONATOR_CREATED,
     UsageEventService,
+)
+from app.features.tombola.item.domain.donator_single_day import (
+    count_removable_assignments,
 )
 
 donator_ns = Namespace("donators", description="Donator operations")
@@ -97,14 +103,17 @@ class Donator(Resource):
     """Donator detail endpoint for retrieving and managing individual donators."""
 
     @donator_ns.doc("get_donator")
-    @donator_ns.marshal_with(donator_response)
+    @donator_ns.marshal_with(donator_detail_response)
     @feature_permission_required("donors")
     def get(self, donator_id):
         """Get a donator by ID."""
         donator = DonatorService.get_donator(donator_id)
         if not donator:
-            raise NotFoundError(f"Donator with ID {donator_id} not found", error_code="donator.not_found")
-        return donator
+            raise NotFoundError("Donator not found", error_code="donator.not_found")
+        return {
+            **marshal(donator, donator_response),
+            "removable_block_assignments": count_removable_assignments(donator_id),
+        }
 
     def options(self, donator_id):
         """Handle OPTIONS request for CORS preflight."""
@@ -112,16 +121,19 @@ class Donator(Resource):
 
     @donator_ns.doc("update_donator")
     @donator_ns.expect(donator_update, validate=True)
-    @donator_ns.marshal_with(donator_response)
+    @donator_ns.marshal_with(donator_update_response)
     @feature_permission_required("donors")
     def put(self, donator_id):
         """Update a donator."""
         data = request.json or {}
         updated_data = {k: v for k, v in data.items() if v is not None}
-        return DonatorService.update_donator(donator_id, **updated_data)
+        updated_data["can_edit_items"] = has_write_permission("items")  # never from the body
+        donator, removed = DonatorService.update_donator(donator_id, **updated_data)
+        return {**marshal(donator, donator_response), "removed_block_assignments": removed}
 
     @donator_ns.doc("delete_donator")
     @donator_ns.response(204, "Donator deleted")
+    @donator_ns.response(409, "Donator still has items")
     @feature_permission_required("donors")
     def delete(self, donator_id):
         """Delete a donator."""

@@ -1,15 +1,20 @@
 """Routes for the donator/item Excel import feature."""
 
 from dataclasses import asdict
+from uuid import UUID
 
 from flask import request
+from flask_jwt_extended import get_jwt
 from flask_restx import Namespace, Resource
 
 from app.core.config.constants import MULTIPART_OVERHEAD_BYTES
 from app.core.shared.exceptions import PermissionError, ValidationError
 from app.core.shared.utils.auth import feature_permission_required
 from app.core.shared.utils.request_body_limit import request_body_limit
-from app.features.membership.organization.domain.app_setting_model import AppSetting
+from app.features.membership.organization.domain.org_feature_flag import (
+    XLSX_IMPORT_FLAG,
+    OrgFeatureFlag,
+)
 from app.features.tombola.donator_import.api.api_models import (
     import_commit_response,
     import_preview_response,
@@ -34,14 +39,19 @@ MAX_UPLOAD_BYTES = 10 * 1024 * 1024
 IMPORT_BODY_LIMIT_BYTES = MAX_UPLOAD_BYTES + MULTIPART_OVERHEAD_BYTES
 
 
+def _is_feature_enabled() -> bool:
+    """Return whether the import is on for the caller's organization (its override, else the global flag)."""
+    return OrgFeatureFlag.is_enabled(XLSX_IMPORT_FLAG, UUID(get_jwt()["organization_id"]))
+
+
 def _require_feature_enabled() -> None:
     """Raise PermissionError with error_code=import.feature_disabled unless the flag is on.
 
     Re-checked independently in both preview and commit — the frontend
     hiding the import button is a convenience, not the enforcement point.
     """
-    if not AppSetting.get_bool("xlsx_import_enabled", default=False):
-        raise PermissionError(  # noqa: TRY003
+    if not _is_feature_enabled():
+        raise PermissionError(
             "Excel import feature is disabled", error_code="import.feature_disabled"
         )
 
@@ -86,7 +96,7 @@ def _drafts_from_payload(donors_payload: list[dict]) -> list[DraftDonator]:
             for d in donors_payload
         ]
     except (KeyError, TypeError, ValueError, AttributeError) as e:
-        raise ValidationError("Malformed donor/item payload", error_code="import.invalid_payload") from e  # noqa: TRY003
+        raise ValidationError("Malformed donor/item payload", error_code="import.invalid_payload") from e
 
 
 def _read_upload() -> bytes:
@@ -97,21 +107,21 @@ def _read_upload() -> bytes:
             an ``.xlsx`` file, or it exceeds ``MAX_UPLOAD_BYTES``.
     """
     if "file" not in request.files:
-        raise ValidationError("No file uploaded", error_code="import.invalid_file")  # noqa: TRY003
+        raise ValidationError("No file uploaded", error_code="import.invalid_file")
 
     upload = request.files["file"]
     filename = (upload.filename or "").lower()
     if not filename.endswith(".xlsx"):
         # The frontend's `accept='.xlsx'` is a convenience, not enforcement —
         # the spec lists a wrong extension as an `import.invalid_file` case.
-        raise ValidationError("Uploaded file must be an .xlsx workbook", error_code="import.invalid_file")  # noqa: TRY003
+        raise ValidationError("Uploaded file must be an .xlsx workbook", error_code="import.invalid_file")
 
     # The whole body is already bounded by @request_body_limit. Read one byte
     # past the cap to check the file alone: Content-Length would also count
     # the multipart boundaries and reject a file of exactly the cap.
     file_bytes: bytes = upload.read(MAX_UPLOAD_BYTES + 1)
     if len(file_bytes) > MAX_UPLOAD_BYTES:
-        raise ValidationError("Uploaded file is too large", error_code="import.invalid_file")  # noqa: TRY003
+        raise ValidationError("Uploaded file is too large", error_code="import.invalid_file")
     return file_bytes
 
 
@@ -123,7 +133,7 @@ class DonatorImportStatus(Resource):
     @donator_import_ns.response(200, "Import feature status", import_status_response)
     @feature_permission_required("donors")
     def get(self):
-        """Return whether the Excel import feature is enabled.
+        """Return whether the Excel import feature is enabled for the caller's organization.
 
         Deliberately gated by the ``donors`` feature permission rather than
         ``@super_admin_required`` (which guards the
@@ -135,7 +145,7 @@ class DonatorImportStatus(Resource):
         Returns:
             tuple: A JSON body with ``enabled``, and the HTTP status code 200.
         """
-        return {"enabled": AppSetting.get_bool("xlsx_import_enabled", default=False)}, 200
+        return {"enabled": _is_feature_enabled()}, 200
 
 
 @donator_import_ns.route("/preview", strict_slashes=False)
@@ -171,11 +181,11 @@ class DonatorImportCommit(Resource):
         donors_payload = data.get("donors")
         year = data.get("year")
         if not isinstance(donors_payload, list) or not donors_payload:
-            raise ValidationError(  # noqa: TRY003
+            raise ValidationError(
                 "'donors' must be a non-empty list", error_code="import.invalid_payload"
             )
         if not isinstance(year, int):
-            raise ValidationError(  # noqa: TRY003
+            raise ValidationError(
                 "'year' must be an integer", error_code="import.invalid_payload"
             )
 

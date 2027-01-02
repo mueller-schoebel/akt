@@ -25,7 +25,7 @@ Rules:
 
 Essential skills:
 
-- **[extract-variables](../../skills/extract-variables.skill.md)**: Extracting hardcoded values into centralized constants (`app/config/constants.py`, `app/utils/api_endpoints.py`)
+- **[extract-variables](../../skills/extract-variables.skill.md)**: Extracting hardcoded values into centralized constants (`app/config/constants.py`)
 
 Common recipes:
 
@@ -56,11 +56,11 @@ Strengthen validation for registration: Password policy (min 10 chars, 1 upperca
 ```python
 if User.query.filter_by(username=username).first():
     raise AlreadyExistsError(
-        f"Username '{username}' already exists",
+        "Username already exists",
         error_code="user.username_exists",
     )
 ```
-Then add `"user": { "username_exists": "Dieser Benutzername existiert bereits." }` (and the English equivalent) under `errors` in both locale files. `register_api_error_handlers` puts `error_code` in the JSON response automatically.
+Then add `"user": { "username_exists": "Dieser Benutzername existiert bereits." }` (and the English equivalent) under `errors` in both locale files. `register_api_error_handlers` puts `error_code` in the JSON response automatically. Keep the message static: no request values and no `str(e)` of a database error.
 
 **Alembic migration:**
 

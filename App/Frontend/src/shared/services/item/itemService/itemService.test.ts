@@ -22,6 +22,7 @@ describe('itemService', () => {
       city: 'Test City',
       postal_code: '12345',
       has_logo: false,
+      raffle_items_on_single_day: false,
       created_at: '2024-01-01T00:00:00Z',
       updated_at: '2024-01-01T00:00:00Z',
     },
@@ -38,7 +39,7 @@ describe('itemService', () => {
     updated_at: '2024-01-01T00:00:00Z',
   }
 
-  describe('getAllItems', () => {
+  describe('getAll', () => {
     it('fetches all items with default parameters', async () => {
       const mockResponse = {
         items: [mockItem],
@@ -57,7 +58,7 @@ describe('itemService', () => {
         })
       )
 
-      const result = await itemService.getAllItems()
+      const result = await itemService.getAll()
       const url = new URL(capturedUrl)
 
       expect(url.pathname + url.search).toBe('/api/items?page=1&per_page=50')
@@ -82,7 +83,7 @@ describe('itemService', () => {
         })
       )
 
-      await itemService.getAllItems(1, 50, 'test')
+      await itemService.getAll(1, 50, 'test')
       const url = new URL(capturedUrl)
 
       expect(url.pathname + url.search).toBe('/api/items?page=1&per_page=50&search=test')
@@ -106,28 +107,10 @@ describe('itemService', () => {
         })
       )
 
-      await itemService.getAllItems(1, 50, undefined, 2023)
+      await itemService.getAll(1, 50, undefined, 2023)
       const url = new URL(capturedUrl)
 
       expect(url.pathname + url.search).toBe('/api/items?page=1&per_page=50&year=2023')
-    })
-  })
-
-  describe('getItemById', () => {
-    it('fetches item by id', async () => {
-      let capturedUrl = ''
-      server.use(
-        http.get('*/api/items/1', ({ request }) => {
-          capturedUrl = request.url
-          return HttpResponse.json(mockItem)
-        })
-      )
-
-      const result = await itemService.getItemById(1)
-      const url = new URL(capturedUrl)
-
-      expect(url.pathname).toBe('/api/items/1')
-      expect(result).toEqual(mockItem)
     })
   })
 
@@ -247,7 +230,7 @@ describe('itemService', () => {
     })
   })
 
-  describe('deleteItem', () => {
+  describe('delete', () => {
     it('deletes item', async () => {
       let capturedUrl = ''
       server.use(
@@ -257,7 +240,7 @@ describe('itemService', () => {
         })
       )
 
-      await itemService.deleteItem(1)
+      await itemService.delete(1)
       const url = new URL(capturedUrl)
 
       expect(url.pathname).toBe('/api/items/1')
@@ -313,50 +296,6 @@ describe('itemService', () => {
       const url = new URL(capturedUrl)
 
       expect(url.pathname).toBe('/api/items/blocks/1')
-    })
-  })
-
-  describe('getItemsByDonator', () => {
-    it('fetches items by donator id', async () => {
-      const mockResponse = {
-        items: [mockItem],
-        total: 1,
-      }
-
-      let capturedUrl = ''
-      server.use(
-        http.get('*/api/items/donator/1', ({ request }) => {
-          capturedUrl = request.url
-          return HttpResponse.json(mockResponse)
-        })
-      )
-
-      const result = await itemService.getItemsByDonator(1)
-      const url = new URL(capturedUrl)
-
-      expect(url.pathname).toBe('/api/items/donator/1')
-      expect(result).toEqual(mockResponse.items)
-    })
-
-    it('fetches items by donator with year filter', async () => {
-      const mockResponse = {
-        items: [mockItem],
-        total: 1,
-      }
-
-      let capturedUrl = ''
-      server.use(
-        http.get('*/api/items/donator/1', ({ request }) => {
-          capturedUrl = request.url
-          return HttpResponse.json(mockResponse)
-        })
-      )
-
-      const result = await itemService.getItemsByDonator(1, 2023)
-      const url = new URL(capturedUrl)
-
-      expect(url.pathname + url.search).toBe('/api/items/donator/1?year=2023')
-      expect(result).toEqual(mockResponse.items)
     })
   })
 })

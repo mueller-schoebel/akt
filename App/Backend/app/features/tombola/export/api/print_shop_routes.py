@@ -12,6 +12,7 @@ from io import BytesIO
 from flask import send_file
 from flask_restx import Resource
 
+from app.core.shared.common_models import error_model
 from app.core.shared.exceptions import NotFoundError
 from app.core.shared.utils.auth import feature_permission_required
 from app.core.shared.utils.http_cache import no_store
@@ -21,6 +22,7 @@ from app.features.membership.customer.domain.winning_number_service import (
 from app.features.membership.organization.domain.current_organization import (
     require_pwa_enabled,
 )
+from app.features.tombola.export.api.export_rate_limit import limit_year_exports
 from app.features.tombola.export.api.routes import XLSX_MIMETYPE, export_ns
 from app.features.tombola.export.domain.claim_url import (
     build_claim_url,
@@ -46,8 +48,10 @@ class ExportPrintShopResource(Resource):
     ticket in the CustomerPWA.
     """
 
+    @export_ns.response(429, "Rate limit exceeded", error_model)
     @feature_permission_required("reports")
     @feature_permission_required("customers", level="write")
+    @limit_year_exports
     def get(self, year: int):
         """Get the print-shop export for a year as an xlsx download."""
         organization = require_pwa_enabled()
@@ -80,8 +84,10 @@ class ExportPrintShopQrZipResource(Resource):
     every QR code embeds its ticket's claim secret.
     """
 
+    @export_ns.response(429, "Rate limit exceeded", error_model)
     @feature_permission_required("reports")
     @feature_permission_required("customers", level="write")
+    @limit_year_exports
     def get(self, year: int):
         """Get a ZIP of `los_<year>_<number>.png` QR codes for all of a year's tickets."""
         org_slug = require_pwa_enabled().slug
@@ -89,7 +95,7 @@ class ExportPrintShopQrZipResource(Resource):
         winning_numbers = WinningNumberService.get_winning_numbers_by_year(year)
         if not winning_numbers:
             raise NotFoundError(
-                f"No winning numbers found for year {year}",
+                "No winning numbers found for this year",
                 error_code="export.no_winning_numbers",
             )
 

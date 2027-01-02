@@ -106,6 +106,8 @@ class TestUserPermissionService:
             )
 
         assert exc_info.value.error_code == "user.invalid_permission_feature"
+        assert "Allowed: " in str(exc_info.value)
+        assert "donors:read" in str(exc_info.value)
         assert UserPermission.query.filter_by(user_id=target_user.id).count() == 0
 
     def test_raises_not_found_for_missing_user(

@@ -1,8 +1,5 @@
 echo "Running pre-push checks (lint + structure + typecheck)..."
 
-npm run --prefix App/Frontend lint || exit 1
-npm run --prefix App/Frontend type-check || exit 1
-
 python3 scripts/check_principles.py || exit 1
 
 python3 scripts/ci/check_make_target_drift.py || exit 1
@@ -11,6 +8,31 @@ python3 scripts/ci/ratchet.py check || exit 1
 
 python3 scripts/ci/check_suppressions.py || exit 1
 
-cd App/Backend && \
-  if [ -d venv ]; then . venv/bin/activate; fi && \
-  make lint || exit 1
+# #79: the three slow checks run in parallel. Each one is waited for by PID (a bare
+# `wait` drops failures); their output is printed afterwards, in a fixed order.
+logs=$(mktemp -d) || exit 1
+trap 'rm -rf "$logs"' EXIT
+trap 'exit 130' INT TERM
+
+backend_lint() { cd App/Backend && if [ -d venv ]; then . venv/bin/activate; fi && make lint; }
+
+npm run --prefix App/Frontend lint >"$logs/lint" 2>&1 &
+lint_pid=$!
+npm run --prefix App/Frontend type-check >"$logs/type-check" 2>&1 &
+types_pid=$!
+backend_lint >"$logs/backend-lint" 2>&1 &
+backend_pid=$!
+
+failed=""
+report() {
+  wait "$2" || failed="$failed $1"
+  cat "$logs/$1"
+}
+report lint "$lint_pid"
+report type-check "$types_pid"
+report backend-lint "$backend_pid"
+
+if [ -n "$failed" ]; then
+  echo "pre-push failed:$failed" >&2
+  exit 1
+fi

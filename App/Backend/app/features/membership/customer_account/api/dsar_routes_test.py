@@ -67,7 +67,32 @@ class TestExportMe:
         assert data["organizations"][0]["customer"]["first_name"] == "Erika"
         assert len(data["organizations"][0]["customer"]["winning_numbers"]) == 1
         assert len(data["push_subscriptions"]) == 1
-        assert data["push_subscriptions"][0]["endpoint"] == "https://fcm.googleapis.com/fcm/send/dsar"
+        assert set(data["push_subscriptions"][0]) == {
+            "user_agent",
+            "created_at",
+            "consent_timestamp",
+        }
+
+    def test_covers_an_org_with_its_pwa_switched_off(self, client, app, test_organization):
+        """The PWA switch of an org does not remove its data from the export."""
+        headers, account_id = _register_and_get_headers(client, email="dsaroff@example.com")
+        with app.app_context():
+            session = get_org_session(test_organization["id"])
+            session.add(
+                Customer(first_name="Erika", last_name="Muster", portal_account_id=account_id)
+            )
+            session.commit()
+            session.close()
+            db.session.get(Organization, test_organization["id"]).pwa_enabled = False
+            db.session.commit()
+
+        response = client.get(
+            "/api/public/customer-portal/account/export-me", headers=headers
+        )
+
+        assert response.status_code == 200
+        (organization,) = response.get_json()["organizations"]
+        assert organization["customer"]["first_name"] == "Erika"
 
     def test_unauthenticated_gets_401(self, client):
         """No Authorization header at all gets 401."""

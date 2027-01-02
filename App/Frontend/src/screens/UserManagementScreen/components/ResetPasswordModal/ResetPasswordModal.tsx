@@ -6,6 +6,7 @@ import type { User } from '@shared/types'
 import { exceedsPasswordByteLimit, meetsPasswordPolicy, scrollToFirstFormError } from '@shared/utils'
 import { CurrentPasswordField, useReauthField } from '@shared/components/CurrentPasswordField'
 import { PasswordRequirements } from './components'
+import { useDiscardGuard } from '@shared/hooks/useDiscardGuard'
 
 export interface ResetPasswordModalProps {
   open: boolean
@@ -19,6 +20,13 @@ export interface ResetPasswordModalProps {
 
 export function ResetPasswordModal({ open, user, currentUser, onCancel, onReset, t }: ResetPasswordModalProps) {
   const [form] = Form.useForm()
+  const { markDirty, requestClose } = useDiscardGuard({
+    open,
+    onDiscard: () => {
+      form.resetFields()
+      onCancel()
+    },
+  })
   const [passwordValue, setPasswordValue] = useState('')
   const { handleReauthError } = useReauthField(form, open)
   const isSelf = !!user && !!currentUser && currentUser.id === user.id
@@ -64,16 +72,13 @@ export function ResetPasswordModal({ open, user, currentUser, onCancel, onReset,
           : t('users.reset_password_modal_title', 'Passwort zurücksetzen')
       }
       open={open}
-      onCancel={() => {
-        form.resetFields()
-        onCancel()
-      }}
+      onCancel={requestClose}
       onOk={handleOk}
       okButtonProps={{ disabled: isSelf }}
       destroyOnHidden
     >
       {isSelf && <Alert type="info" showIcon style={{ marginBottom: 16 }} message={t('users.self_credentials_hint')} />}
-      <Form form={form} layout="vertical" disabled={isSelf}>
+      <Form form={form} onValuesChange={markDirty} layout="vertical" disabled={isSelf}>
         <Form.Item
           name="password"
           label={t('users.new_password', 'Neues Passwort')}

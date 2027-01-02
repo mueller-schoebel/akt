@@ -6,6 +6,7 @@
  */
 
 import { Space, Typography } from 'antd'
+import type { TFunction } from 'i18next'
 import { UserOutlined } from '@ant-design/icons'
 import {
   ContactRenderer,
@@ -15,6 +16,7 @@ import {
 import { CustomerOriginTag } from '@shared/components/CustomerOriginTag'
 import type { EntityCardRenderResult } from '@components/EntityList/EntityCardList'
 import type { Customer } from '@shared/types'
+import { HelpTooltip } from '@components/HelpTooltip'
 
 const { Text } = Typography
 
@@ -22,6 +24,8 @@ const { Text } = Typography
  * Record-scoped handlers needed to render a customer's mobile card.
  */
 export interface CustomerMobileCardHandlers {
+  /** Translation function for the field captions. */
+  t: TFunction
   /** Omitted for read-only users (AT-353): no inline add control. */
   onAddWinningNumber?: (customer: Customer, number: number) => void | Promise<void>
   /** Omitted for read-only users (AT-353): numbers can't be removed. */
@@ -40,7 +44,7 @@ export function renderCustomerMobileCard(
   record: Customer,
   handlers: CustomerMobileCardHandlers
 ): EntityCardRenderResult {
-  const { onAddWinningNumber, onRemoveWinningNumber } = handlers
+  const { t, onAddWinningNumber, onRemoveWinningNumber } = handlers
 
   return {
     compact: (
@@ -67,6 +71,13 @@ export function renderCustomerMobileCard(
           city={record.city}
           postalCode={record.postal_code}
         />
+        <Text type="secondary">
+          {t('customers.data_origin')} <HelpTooltip helpKey="help.customers.dataOrigin" />{' '}
+          <CustomerOriginTag origin={record.data_origin} />
+        </Text>
+        <Text type="secondary">
+          {t('common.winning_numbers')} <HelpTooltip helpKey="help.customers.winningNumbers" />
+        </Text>
         <WinningNumbersRenderer
           winningNumbers={record.winning_numbers}
           onRemove={onRemoveWinningNumber}

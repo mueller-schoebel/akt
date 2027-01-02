@@ -18,7 +18,7 @@ import io
 from xml.etree import ElementTree as ET  # nosec B405
 
 import clamd
-import defusedxml.ElementTree as defused_ET  # noqa: N812 -- conventional alias for the stdlib-mirroring module
+import defusedxml.ElementTree as defused_ET  # conventional alias for the stdlib-mirroring module
 from defusedxml.common import DefusedXmlException
 from flask import current_app
 from PIL import Image, UnidentifiedImageError
@@ -99,7 +99,7 @@ def validate_raster(raw: bytes, ext: str) -> None:
         ) from e
     if actual_format != _PILLOW_FORMATS[ext]:
         raise ValidationError(
-            f"File extension '{ext}' does not match actual image format '{actual_format}'",
+            "File extension does not match the actual image format",
             error_code="donator.logo_invalid_format",
         )
 

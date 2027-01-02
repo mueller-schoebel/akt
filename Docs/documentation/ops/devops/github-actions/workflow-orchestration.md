@@ -92,9 +92,9 @@ ci-status:
 No check in `tests.yml` may be silently non-blocking:
 
 - **`continue-on-error: true`** is only allowed with an inline comment giving the justification and a ticket. Currently there is none (the docs link check is blocking).
-- **`pip-audit --ignore-vuln`** needs an inline comment `# expires YYYY-MM-DD, Ticket #<n>` (for a private ticket `Refs mueller-schoebel/akt-audits#<n>`) and must be removed once the date passes or a fix exists. Currently there are two: CVE-2026-137940 (Pillow, no fix available, not reachable), expires 2027-01-31, #1162; and GHSA-g75f-g53v-794x (bleach, no fix available, not reachable), expires 2027-01-31, Refs mueller-schoebel/akt-audits#127. (CVE-2026-4539 was dropped: not in `requirements.txt`, no findings without it.)
+- **`pip-audit --ignore-vuln`** needs an inline comment `# expires YYYY-MM-DD, Ticket #<n>` (for a private ticket `Refs mueller-schoebel/akt-audits#<n>`) and must be removed once the date passes or a fix exists. Currently there is one: CVE-2026-137940 (Pillow, no fix available, not reachable), expires 2027-01-31, #1162. (CVE-2026-4539 was dropped: not in `requirements.txt`, no findings without it.)
 - **Codecov upload** fails the job when `CODECOV_TOKEN` is available; without a token (forks, dependabot) it stays best-effort.
-- **Backend coverage** is a global `--cov-fail-under` threshold, not diff-based. The target value is a team decision.
+- **Backend coverage** must be at least 95 % (`--cov-fail-under=95`, decided in #46). The threshold is global, not diff-based; the patch status in `codecov.yml` is informational only.
 - `npm run type-check` is identical to `tsc --noEmit` and is what CI runs.
 
 ## `workflow_run` Trigger
@@ -165,7 +165,7 @@ Variables (`$(VAR)`, `VAR=x`) are never guessed. It runs in the `PR Checks (dev)
 
 ## Ratchets (AT-314)
 
-Fixed thresholds (`--cov-fail-under=75` against a real 97 %) leave room to slip unnoticed. `scripts/ci/ratchet.py` compares measured values with the committed `.ratchets/baseline.json` and fails when one gets worse. Coverage runs in the `tests.yml` backend job (full suite, PRs into `main`); allowlist and drift counts run in the `PR Checks (dev)` backend job and in `pre-push`; the eslint warning count runs in the `PR Checks (dev)` frontend job; the a11y violation count runs in the `tests.yml` E2E job. Details and the update procedure: [Ratchets](ratchets/ratchets.md). A weekly [trend report](ratchets/trend-report.md) collects these values with deltas.
+Fixed thresholds such as the coverage floor leave room below the measured value to slip unnoticed. `scripts/ci/ratchet.py` compares measured values with the committed `.ratchets/baseline.json` and fails when one gets worse. Coverage runs in the `tests.yml` backend job (full suite, PRs into `main`); allowlist and drift counts run in the `PR Checks (dev)` backend job and in `pre-push`; the eslint warning count runs in the `PR Checks (dev)` frontend job; the a11y violation count runs in the `tests.yml` E2E job. Details and the update procedure: [Ratchets](ratchets/ratchets.md). A weekly [trend report](ratchets/trend-report.md) collects these values with deltas.
 
 ## Status Check in Each Workflow
 

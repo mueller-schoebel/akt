@@ -32,7 +32,7 @@ def validate_role(role: str | None) -> str | None:
     normalized = role.strip()
     if normalized not in USER_ROLES:
         raise ValidationError(
-            f"Invalid role '{normalized}'. Allowed: {', '.join(USER_ROLES)}",
+            f"Invalid role. Allowed: {', '.join(USER_ROLES)}",
             error_code="user.invalid_role",
         )
     return normalized

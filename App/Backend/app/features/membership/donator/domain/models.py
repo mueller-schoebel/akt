@@ -3,9 +3,11 @@
 from datetime import UTC, datetime
 from typing import TYPE_CHECKING, Any
 
+from sqlalchemy import text
 from sqlalchemy.orm import Mapped, relationship
 
 from app import Base, db
+from app.core.shared.utils.utc_iso import utc_iso
 
 if TYPE_CHECKING:
     from app.features.tombola.item.domain.item_model import Item
@@ -28,6 +30,8 @@ class Donator(Base):
         logo_path: Relative filesystem path to the donator's uploaded logo,
             under the uploads root (optional, never exposed directly —
             see `to_dict`'s `has_logo`).
+        raffle_items_on_single_day: Draw all units of all items of this
+            donator on one day per year (default False).
         created_at: Timestamp when created.
         updated_at: Timestamp when last updated.
     """
@@ -46,6 +50,9 @@ class Donator(Base):
     notes = db.Column(db.Text, nullable=True)
     website_url = db.Column(db.String(255), nullable=True)
     logo_path = db.Column(db.String(255), nullable=True)
+    raffle_items_on_single_day = db.Column(
+        db.Boolean, nullable=False, default=False, server_default=text("false")
+    )
     created_at = db.Column(db.DateTime, default=lambda: datetime.now(UTC))
     updated_at = db.Column(
         db.DateTime,
@@ -74,8 +81,9 @@ class Donator(Base):
             "notes": self.notes,
             "website_url": self.website_url,
             "has_logo": self.logo_path is not None,
-            "created_at": self.created_at.isoformat() if self.created_at else None,
-            "updated_at": self.updated_at.isoformat() if self.updated_at else None,
+            "raffle_items_on_single_day": bool(self.raffle_items_on_single_day),
+            "created_at": utc_iso(self.created_at),
+            "updated_at": utc_iso(self.updated_at),
         }
 
     @property

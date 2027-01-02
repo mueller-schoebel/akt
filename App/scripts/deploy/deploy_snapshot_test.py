@@ -238,6 +238,8 @@ class DeployImageTest(unittest.TestCase):
         override = (self.state / "override.yml").read_text(encoding="utf-8")
         self.assertIn("backend:", override)
         self.assertIn("image: tombola-rollback/tombola-backend:previous", override)
+        # An image from before the read-only root file system must still start with the new compose file.
+        self.assertIn("read_only: false", override)
         self.assertIn("pull_policy: never", override)
         self.assertNotIn("frontend", override)
         self.assertNotIn("customer-pwa", override)

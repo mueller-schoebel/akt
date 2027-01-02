@@ -6,6 +6,7 @@
 
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import { useSubmitLock } from '@shared/hooks/useSubmitLock'
 import { Modal, Upload, InputNumber, Button, Table, Tag, Space, Typography, App } from 'antd'
 import { InboxOutlined } from '@ant-design/icons'
 import type { UploadFile, UploadProps } from 'antd'
@@ -14,6 +15,7 @@ import { HelpTooltip } from '@components/HelpTooltip'
 import donatorImportService from '@shared/services/donatorImport/donatorImportService'
 import type { DraftDonator, DraftItem } from '@shared/types/donatorImport'
 import { translateApiError } from '@shared/utils'
+import { useDiscardGuard } from '@shared/hooks/useDiscardGuard'
 
 const { Dragger } = Upload
 const { Text } = Typography
@@ -52,7 +54,6 @@ export function ImportDonatorsModal({ open, onCancel, onImported }: ImportDonato
   const [draftDonors, setDraftDonors] = useState<DraftDonator[] | null>(null)
   const [selectedKeys, setSelectedKeys] = useState<string[]>([])
   const [previewLoading, setPreviewLoading] = useState(false)
-  const [commitLoading, setCommitLoading] = useState(false)
 
   const reset = () => {
     setFile(null)
@@ -78,6 +79,13 @@ export function ImportDonatorsModal({ open, onCancel, onImported }: ImportDonato
     onRemove: () => setFile(null),
   }
 
+  // A chosen file or a loaded preview would be lost.
+  const { requestClose } = useDiscardGuard({
+    open,
+    onDiscard: handleCancel,
+    dirty: !!file || !!draftDonors,
+  })
+
   const handlePreview = async () => {
     if (!file) {
       message.error(t('donators.import.no_file_error'))
@@ -98,7 +106,6 @@ export function ImportDonatorsModal({ open, onCancel, onImported }: ImportDonato
 
   const handleCommit = async () => {
     if (!draftDonors) return
-    setCommitLoading(true)
     try {
       const selectedDonors = buildSelectedDonors(draftDonors, selectedKeys)
       const result = await donatorImportService.commit(selectedDonors, year)
@@ -112,10 +119,10 @@ export function ImportDonatorsModal({ open, onCancel, onImported }: ImportDonato
       onImported()
     } catch (error: unknown) {
       message.error(translateApiError(error, t('donators.import.commit_error')))
-    } finally {
-      setCommitLoading(false)
     }
   }
+
+  const [lockedCommit, commitLoading] = useSubmitLock(handleCommit)
 
   const rows: PreviewRow[] = draftDonors ? flattenRows(draftDonors) : []
 
@@ -167,7 +174,7 @@ export function ImportDonatorsModal({ open, onCancel, onImported }: ImportDonato
     <Modal
       title={t('donators.import.modal_title')}
       open={open}
-      onCancel={handleCancel}
+      onCancel={requestClose}
       width={800}
       footer={null}
       destroyOnHidden
@@ -190,7 +197,7 @@ export function ImportDonatorsModal({ open, onCancel, onImported }: ImportDonato
             <InputNumber value={year} onChange={(v) => setYear(v ?? new Date().getFullYear())} />
           </Space>
           <Space>
-            <Button onClick={handleCancel}>{t('donators.import.cancel_button')}</Button>
+            <Button onClick={requestClose}>{t('donators.import.cancel_button')}</Button>
             <Button type="primary" loading={previewLoading} onClick={handlePreview}>
               {t('donators.import.preview_button')}
             </Button>
@@ -218,12 +225,12 @@ export function ImportDonatorsModal({ open, onCancel, onImported }: ImportDonato
             scroll={{ x: 'max-content', y: 400 }}
           />
           <Space>
-            <Button onClick={handleCancel}>{t('donators.import.cancel_button')}</Button>
+            <Button onClick={requestClose}>{t('donators.import.cancel_button')}</Button>
             <Button
               type="primary"
               loading={commitLoading}
               disabled={selectedKeys.length === 0}
-              onClick={handleCommit}
+              onClick={lockedCommit}
             >
               {t('donators.import.commit_button')}
             </Button>

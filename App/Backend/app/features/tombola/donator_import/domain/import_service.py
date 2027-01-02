@@ -48,19 +48,19 @@ class ImportService:
             # extensions (when given a path) and zipfile.BadZipFile when the
             # bytes themselves aren't a valid zip/xlsx archive (the case an
             # in-memory upload actually hits) — both mean "not a valid xlsx".
-            raise ValidationError("Uploaded file is not a valid xlsx workbook", error_code="import.invalid_file") from e  # noqa: TRY003
+            raise ValidationError("Uploaded file is not a valid xlsx workbook", error_code="import.invalid_file") from e
 
         try:
             return parse_donator_sheet(workbook, sheet_name=SHEET_NAME)
         except SheetNotFoundError as e:
-            raise ValidationError(f"Sheet '{SHEET_NAME}' not found in workbook", error_code="import.sheet_not_found") from e  # noqa: TRY003
+            raise ValidationError(f"Sheet '{SHEET_NAME}' not found in workbook", error_code="import.sheet_not_found") from e
         except Exception as e:
             # Catch-all, deliberately last so the two specific cases above keep
             # their own error codes: a workbook can load fine and still break
             # mid-parse (unexpected cell types, short/ragged rows). Without
             # this the request would surface as an untranslated 500 instead of
             # the spec's `import.parse_error`.
-            raise ValidationError("Failed to parse workbook", error_code="import.parse_error") from e  # noqa: TRY003
+            raise ValidationError("Failed to parse workbook", error_code="import.parse_error") from e
 
     @staticmethod
     def commit(donors: list[DraftDonator], year: int) -> ImportResult:

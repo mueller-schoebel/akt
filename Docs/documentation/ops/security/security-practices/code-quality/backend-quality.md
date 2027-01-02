@@ -41,8 +41,8 @@ Runs all linters via `scripts/lint.py`. **Should** pass before committing.
 
 **Configuration:**
 
-- See `.pylintrc` for docstring enforcement strategy
-- See `pyproject.toml` for ruff configuration
+- See `App/Backend/pyproject.toml`'s `[tool.pydocstyle]` section for docstring enforcement
+- See `App/Backend/ruff.toml` for ruff configuration
 
 ### Run individual linters
 
@@ -58,7 +58,7 @@ make lint-pyright  # Run pyright (report-only, non-blocking — see Type Checkin
 
 ### Type Checking
 
-**mypy is the enforced type-checking gate** (`make lint-mypy`, part of `make lint` and CI) — a failing `mypy app/` blocks the build. See `pyproject.toml`'s `[tool.mypy]` section and its per-module `disallow_untyped_defs`/`disallow_any_generics` overrides for the phased strict-typing rollout (AT-195).
+**mypy is the enforced type-checking gate** (`make lint-mypy`, part of `make lint` and CI) — a failing `mypy app/` blocks the build. See `App/Backend/mypy.ini` and its per-module `disallow_untyped_defs`/`disallow_any_generics` overrides for the phased strict-typing rollout (AT-195).
 
 **pyright runs report-only** (`make lint-pyright`, also a non-blocking CI step) at `basic` mode (`App/Backend/pyrightconfig.json`). It was previously configured at `strict` mode but never actually invoked anywhere — wiring it up at strict surfaced over 7000 errors against the current codebase, confirming it had never run. `basic` mode is the realistic starting point (~850 errors); tightening it back toward `strict` is a future incremental effort, following the same per-module pattern as the mypy rollout.
 
@@ -72,8 +72,8 @@ make lint-fix
 
 This runs:
 
-- `ruff check --fix app/ tests/` — Auto-fixes ~80% of style/import issues
-- `ruff format app/ tests/` — Auto-formats code
+- `ruff check --fix app/` — Auto-fixes ~80% of style/import issues
+- `ruff format app/` — Auto-formats code
 
 Manually resolve remaining issues:
 

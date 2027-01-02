@@ -41,6 +41,52 @@ class RatchetTest(unittest.TestCase):
     def stored(self, name):
         return json.loads(self.baseline.read_text())["metrics"][name]["value"]
 
+    def summary(self, pct, base=88.0, metric="lines"):
+        file = self.tmp / "coverage-summary.json"
+        file.write_text(json.dumps({"total": {"lines": {"pct": pct}}}))
+        self.write_baseline({"fe": {"value": base, "direction": "higher", "tolerance": 0.2,
+                                    "source": {"kind": "coverage-summary", "metric": metric}}})
+        return self.check("--coverage-summary", str(file))
+
+    def test_coverage_summary_within_tolerance_passes(self):
+        self.assertEqual(self.summary(87.85)[0], 0)
+
+    def test_coverage_summary_worse_fails(self):
+        self.assertEqual(self.summary(87.0)[0], 1)
+
+    def test_coverage_summary_unusable_input_is_an_error(self):
+        # istanbul writes "Unknown" for an empty report
+        self.assertEqual(self.summary("Unknown")[0], 2)
+        self.assertEqual(self.summary(88.0, metric="branches")[0], 2)
+
+    def test_coverage_summary_without_input_is_skipped(self):
+        self.summary(1.0)
+        code, out = self.check()
+        self.assertEqual(code, 0)
+        self.assertIn("skip", out)
+
+    def dead(self, report, base=1):
+        file = self.tmp / "dead.json"
+        file.write_text(json.dumps(report))
+        self.write_baseline({"dead": {"value": base, "direction": "lower", "source": {"kind": "fallow-json"}}})
+        return self.check("--fallow-json", str(file))
+
+    @staticmethod
+    def report(*paths):
+        empty = {k: [] for k in ratchet.DEAD_CODE_KINDS}
+        return {"kind": "dead-code", "entry_points": {"total": 1}, **empty,
+                "unused_exports": [{"path": p} for p in paths]}
+
+    def test_dead_code_ignores_barrels_and_test_helpers(self):
+        self.assertEqual(self.dead(self.report("src/a.ts", "src/x/index.ts", "src/tests/setup.ts"))[0], 0)
+
+    def test_dead_code_growth_fails(self):
+        self.assertEqual(self.dead(self.report("src/a.ts", "src/b.ts"))[0], 1)
+
+    def test_dead_code_unusable_report_is_an_error(self):
+        self.assertEqual(self.dead({"error": True})[0], 2)
+        self.assertEqual(self.dead({**self.report(), "entry_points": {"total": 0}})[0], 2)
+
     def test_equal_passes(self):
         self.cov(0.9)
         self.assertEqual(self.check("--coverage-xml", str(self.xml))[0], 0)

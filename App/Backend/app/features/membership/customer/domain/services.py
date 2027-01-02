@@ -5,10 +5,9 @@ from typing import cast
 
 from flask_sqlalchemy.pagination import SelectPagination
 from sqlalchemy import or_, select
-from sqlalchemy.exc import IntegrityError
 
 from app.core.shared.db.org_context import get_current_org_session
-from app.core.shared.exceptions import AlreadyExistsError, NotFoundError
+from app.core.shared.exceptions import NotFoundError
 from app.core.shared.utils.like_escape import ilike_contains
 from app.core.shared.utils.sorting import SortableFields, apply_sort
 from app.features.membership.customer.domain.customer_deletion import (
@@ -16,6 +15,10 @@ from app.features.membership.customer.domain.customer_deletion import (
     delete_or_anonymize_customer,
 )
 from app.features.membership.customer.domain.models import Customer, WinningNumber
+from app.features.membership.customer.domain.winning_number_assignment import (
+    assign_number,
+    assignment_transaction,
+)
 from app.features.membership.customer.domain.winning_number_lock import (
     raise_if_adding_locked,
 )
@@ -47,7 +50,11 @@ class CustomerService:
         notes: str | None = None,
         winning_numbers: list[dict] | None = None,
     ) -> Customer:
-        """Create a new customer, optionally with winning numbers of years without a draw (#965)."""
+        """Create a new customer, optionally with winning numbers of years without a draw (#965).
+
+        Blank tickets with these numbers are taken over (#234). If one number
+        belongs to a customer already, nothing is created.
+        """
         for year in sorted({wn_data["year"] for wn_data in winning_numbers or []}):
             raise_if_adding_locked(year)
 
@@ -65,23 +72,12 @@ class CustomerService:
         session = get_current_org_session()
         session.add(customer)
 
-        if winning_numbers:
-            for wn_data in winning_numbers:
-                winning_number = WinningNumber(
-                    customer=customer, number=wn_data["number"], year=wn_data["year"]
-                )
-                session.add(winning_number)
-
-        try:
-            session.commit()
-        except IntegrityError as e:
-            session.rollback()
-            if "uix_winning_number_year" in str(e):
-                raise AlreadyExistsError(
-                    "One or more winning numbers are already assigned for the given year",
-                    error_code="winning_number.already_assigned",
-                ) from e
-            raise
+        with assignment_transaction(session):
+            # Fixed order: concurrent requests lock the same tickets alike.
+            for year, number in sorted(
+                (wn_data["year"], wn_data["number"]) for wn_data in winning_numbers or []
+            ):
+                assign_number(session, customer, number, year)
 
         return customer
 
@@ -150,7 +146,7 @@ class CustomerService:
         session = get_current_org_session()
         customer = session.get(Customer, customer_id)
         if not customer:
-            raise NotFoundError(f"Customer with ID {customer_id} not found", error_code="customer.not_found")
+            raise NotFoundError("Customer not found", error_code="customer.not_found")
 
         if first_name is not None:
             customer.first_name = first_name.strip()

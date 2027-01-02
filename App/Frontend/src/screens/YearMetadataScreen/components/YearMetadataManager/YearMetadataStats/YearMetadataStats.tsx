@@ -1,5 +1,5 @@
 /* eslint-disable jsdoc/require-jsdoc */
-import { Row, Col, Statistic, Divider } from 'antd'
+import { Alert, Row, Col, Statistic, Divider } from 'antd'
 import { NumberOutlined, TeamOutlined } from '@ant-design/icons'
 import type { TFunction } from 'i18next'
 import type { YearMetadata } from '@shared/types'
@@ -17,8 +17,18 @@ export interface YearMetadataStatsProps {
  */
 export function YearMetadataStats(props: YearMetadataStatsProps) {
   const { metadata, t } = props
+  const numbersAbove = metadata.numbers_above_highest ?? []
   return (
     <>
+      {numbersAbove.length > 0 && (
+        <Alert
+          type="warning"
+          showIcon
+          style={styles.formRow}
+          title={t('year_metadata.above_highest_title')}
+          description={t('year_metadata.above_highest_desc', { numbers: numbersAbove.join(', ') })}
+        />
+      )}
       <Row gutter={16} style={styles.formRow}>
         <Col xs={24} sm={8}>
           <Statistic

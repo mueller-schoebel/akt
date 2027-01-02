@@ -35,6 +35,7 @@ class TestOrgEngineFactory:
 
             assert engine.pool._pre_ping is True
             assert engine.pool._recycle > 0
+            assert engine.hide_parameters is True
 
             dispose_org_engine(org_id)
 

@@ -21,7 +21,7 @@ def _make_org(app, suffix: str):
         name=f"Usage Event Test Org {suffix}",
         slug=f"usage-event-test-{suffix}",
         admin_username=f"admin_{suffix}",
-        admin_email=f"admin_{suffix}@test.de",
+        admin_email=f"admin_{suffix}@test.example.com",
         admin_password="TestPass123!",
     )
     return organization

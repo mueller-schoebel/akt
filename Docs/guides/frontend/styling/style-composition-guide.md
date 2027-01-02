@@ -1,54 +1,12 @@
 # Style Composition & Advanced Patterns
 
-**Reference:** Advanced styling patterns using composition utilities and conditional styles.
-
-## Composition Utilities
-
-Use helper functions instead of repeating boilerplate code.
-
-### Flexbox Layouts
-
-```typescript
-import { flexCenter, flexSpaceBetween } from '@/shared/styles'
-
-export const styles = createComponentStyles({
-  centered: flexCenter(), // Center row
-  columnCentered: flexCenter('column'), // Center column
-  spacedRow: flexSpaceBetween(), // Items spread apart
-  spacedColumn: flexSpaceBetween('column'), // Vertical spread
-})
-```
-
-### Text Utilities
-
-```typescript
-import { textTruncate, textTruncateLines } from '@/shared/styles'
-
-export const styles = createComponentStyles({
-  ellipsis: textTruncate(), // One line + ellipsis
-  twoLines: textTruncateLines(2), // Two line clamp
-  threeLines: textTruncateLines(3), // Three line clamp
-})
-```
-
-### Layout Utilities
-
-```typescript
-import { fullscreen, disabledStyle, mergeStyles } from '@/shared/styles'
-
-export const styles = createComponentStyles({
-  overlay: fullscreen(), // Absolute fill parent
-  disabled: disabledStyle(), // Opacity + no-pointer
-})
-```
+**Reference:** Advanced styling patterns: variants, shared fragments and conditional styles.
 
 ## Conditional Styles
 
 Merge styles dynamically at runtime for variants and states.
 
 ```typescript
-import { mergeStyles } from '@/shared/styles'
-
 interface ButtonProps {
   variant?: 'primary' | 'secondary'
   disabled?: boolean
@@ -61,7 +19,7 @@ export function Button({ variant = 'primary', disabled }: ButtonProps) {
 
   const stateStyle = disabled ? styles.disabled : null
 
-  const combined = mergeStyles(styles.buttonBase, variantStyle, stateStyle)
+  const combined = { ...styles.buttonBase, ...variantStyle, ...stateStyle }
 
   return (
     <button style={combined} disabled={disabled}>
@@ -98,12 +56,12 @@ export const styles = createComponentStyles({
 })
 ```
 
-### Composing Multiple Utilities
+### Shared Fragments
 
 ```typescript
 export const styles = createComponentStyles({
   card: {
-    ...flexCenter('column'),
+    ...centeredColumn, // plain style object
     padding: getSpacing('lg'),
     backgroundColor: getColor('surface'),
     borderRadius: getBorderRadius('md'),

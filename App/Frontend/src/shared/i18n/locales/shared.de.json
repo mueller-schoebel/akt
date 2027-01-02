@@ -19,7 +19,7 @@
       },
       {
         "heading": "Streitschlichtung",
-        "body": "Die Europäische Kommission stellt eine Plattform zur Online-Streitbeilegung (OS) bereit: https://ec.europa.eu/consumers/odr/. Wir sind nicht verpflichtet und nicht bereit, an einem Streitbeilegungsverfahren vor einer Verbraucherschlichtungsstelle teilzunehmen."
+        "body": "Wir sind nicht verpflichtet und nicht bereit, an einem Streitbeilegungsverfahren vor einer Verbraucherschlichtungsstelle teilzunehmen."
       }
     ],
     "datenschutzSections": [
@@ -65,7 +65,6 @@
     "create": "Erstellen",
     "update": "Aktualisieren",
     "loading": "Wird geladen...",
-    "error": "Fehler",
     "error_load": "Fehler beim Laden",
     "year": "Jahr",
     "yes": "Ja",
@@ -267,6 +266,7 @@
       "invalid_credentials": "E-Mail-Adresse oder Passwort ist falsch.",
       "not_found": "Kundenkonto nicht gefunden.",
       "password_too_weak": "Das Passwort muss mindestens 8 Zeichen lang sein und Groß-/Kleinbuchstaben, eine Zahl und ein Sonderzeichen enthalten.",
+      "export_incomplete": "Die Datenauskunft konnte nicht erstellt werden, weil nicht alle Organisationen geprüft werden konnten. Bitte versuchen Sie es später erneut.",
       "release_pending": "Die Löschung ist noch nicht abgeschlossen, weil das Portal-Konto des Kunden nicht freigegeben werden konnte. Bitte wiederholen Sie die Löschung später."
     },
     "delivery_method": {
@@ -289,18 +289,23 @@
       "minutes_field_invalid": "Die Lebensdauer muss eine positive ganze Zahl (in Minuten) sein."
     },
     "donator": {
+      "busy": "Der Spender oder seine Preise werden gerade geändert. Bitte versuchen Sie es in Kürze erneut.",
       "create_failed": "Der Spender konnte nicht erstellt werden.",
-      "delete_failed": "Der Spender konnte nicht gelöscht werden.",
+      "has_items": "Dieser Spender hat noch Preise und kann deshalb nicht gelöscht werden. Löschen Sie zuerst seine Preise oder ordnen Sie sie einem anderen Spender zu. Mit Preisen aus einem bereits ausgelosten Jahr bleibt der Spender erhalten.",
       "logo_infected": "Die hochgeladene Datei hat die Virenprüfung nicht bestanden.",
       "logo_invalid_format": "Nur PNG-, JPG- oder SVG-Dateien sind erlaubt.",
       "logo_scan_unavailable": "Der Virenscanner ist vorübergehend nicht verfügbar. Bitte später erneut versuchen.",
       "logo_too_large": "Die Datei überschreitet die maximale Größe von 2 MB.",
       "not_found": "Spender nicht gefunden.",
+      "single_day_assignments_locked": "Block-Zuordnungen sind gesperrt, solange alle Preise dieses Spenders an einem Tag verlost werden.",
+      "single_day_items_permission_required": "Beim Einschalten würden Block-Zuordnungen von Preisen entfernt. Dafür benötigen Sie Schreibrechte für Preise.",
+      "single_day_no_common_day": "Die Verlosungszeiträume der Preise dieses Spenders haben in mindestens einem Jahr keinen gemeinsamen Tag. Um mehrere Preise zu verschieben, zuerst die Zeiträume erweitern, sodass alte und neue Tage enthalten sind, und sie danach einzeln verkleinern. Oder beim Spender „Alle Preise dieses Spenders an einem Tag verlosen“ ausschalten.",
       "update_failed": "Der Spender konnte nicht aktualisiert werden.",
       "website_url_invalid": "Die Website muss eine vollständige Adresse sein, die mit http:// oder https:// beginnt."
     },
     "draw": {
       "already_exists": "Für dieses Jahr wurde bereits eine Verlosung durchgeführt.",
+      "donator_no_common_day": "Die Verlosung wurde nicht gestartet. Alle Preise eines Spenders sollen an einem Tag verlost werden, ihre Verlosungszeiträume haben aber keinen gemeinsamen Tag. Betroffen: {{donators}}. Bitte dort den Schalter „Alle Preise dieses Spenders an einem Tag verlosen“ ausschalten und die Verlosung erneut starten.",
       "in_progress": "Für dieses Jahr läuft gerade eine Verlosung. Bitte versuchen Sie es in Kürze erneut.",
       "no_items": "Für dieses Jahr wurden keine Preise gefunden. Die Verlosung kann nicht durchgeführt werden.",
       "not_found": "Verlosungsergebnis nicht gefunden.",
@@ -329,7 +334,7 @@
       "not_found": "Preis nicht gefunden.",
       "quantity_below_assigned": "Die neue Anzahl ist kleiner als die bereits zugewiesene Menge.",
       "quantity_invalid": "Die Anzahl muss mindestens 1 sein.",
-      "single_block_assignments_locked": "Block-Zuweisungen sind gesperrt, solange der Preis als ein Block verlost wird.",
+      "single_block_assignments_locked": "Block-Zuordnungen sind gesperrt, solange alle Einheiten des Preises an einem Tag verlost werden.",
       "unit_price_negative": "Der Einzelpreis darf nicht negativ sein.",
       "update_failed": "Der Preis konnte nicht aktualisiert werden."
     },
@@ -350,7 +355,8 @@
       "pwa_enabled_field_invalid": "Der Wert für 'enabled' muss ein Wahrheitswert sein.",
       "restore_window_expired": "Der Wiederherstellungszeitraum für diese Organisation ist abgelaufen.",
       "slug_exists": "Dieses Slug wird bereits von einer anderen Organisation verwendet.",
-      "slug_reserved": "Dieser Slug ist reserviert."
+      "slug_reserved": "Dieser Slug ist reserviert.",
+      "xlsx_import_override_invalid": "Der Wert für 'enabled' muss ein Wahrheitswert oder null sein."
     },
     "org_retention": {
       "days_field_invalid": "Die Aufbewahrungsfrist muss eine positive ganze Zahl (in Tagen) sein."
@@ -397,12 +403,15 @@
       "username_too_short": "Der Benutzername muss mindestens 3 Zeichen lang sein."
     },
     "winning_number": {
+      "above_highest": "Diese Gewinnzahl liegt über der höchsten Gewinnnummer dieses Jahres und könnte nie gezogen werden.",
       "add_locked_after_draw": "Für dieses Jahr wurde bereits eine Ziehung durchgeführt. Es können keine Gewinnzahlen mehr hinzugefügt werden.",
       "already_assigned": "Diese Gewinnzahl ist für dieses Jahr bereits vergeben.",
       "already_claimed": "Diese Gewinnnummer wurde bereits registriert.",
+      "bulk_above_highest": "Die Anzahl liegt über der höchsten Gewinnnummer dieses Jahres.",
       "bulk_already_generated": "Für dieses Jahr wurden bereits Gewinnnummern generiert.",
       "bulk_count_invalid": "Die Anzahl muss mindestens 1 sein.",
       "bulk_generation_failed": "Die Gewinnnummern konnten nicht generiert werden.",
+      "busy": "Dieses Los wird gerade von jemand anderem bearbeitet. Bitte versuchen Sie es in Kürze erneut.",
       "claim_secret_not_found": "Dieser Code wurde nicht gefunden.",
       "customer_not_found": "Kein Kunde mit dieser Gewinnzahl gefunden.",
       "invalid_claim_secret": "Dieser Code ist ungültig.",
@@ -417,8 +426,10 @@
     },
     "year_metadata": {
       "already_exists": "Für dieses Jahr existieren bereits Metadaten.",
+      "busy": "Die Jahreseinstellungen werden gerade verwendet. Bitte versuchen Sie es in Kürze erneut.",
       "create_failed": "Die Metadaten konnten nicht erstellt werden.",
       "delete_failed": "Die Metadaten konnten nicht gelöscht werden.",
+      "highest_below_existing": "Die höchste Gewinnnummer muss mindestens {{highestExisting}} sein, weil diese Nummer schon vorhanden ist.",
       "invalid_year_range": "Das Jahr muss zwischen 2020 und 2100 liegen.",
       "not_found": "Für dieses Jahr wurden keine Metadaten gefunden.",
       "update_failed": "Die Metadaten konnten nicht aktualisiert werden.",
@@ -430,7 +441,8 @@
     },
     "retention": {
       "customer_months_invalid": "Die Aufbewahrungsfrist für Kunden muss 0 (unbegrenzt) oder zwischen 12 und 120 Monaten liegen.",
-      "donor_months_invalid": "Die Aufbewahrungsfrist für Spender muss 0 (unbegrenzt) oder zwischen 12 und 120 Monaten liegen."
+      "donor_months_invalid": "Die Aufbewahrungsfrist für Spender muss 0 (unbegrenzt) oder zwischen 12 und 120 Monaten liegen.",
+      "rows_busy": "Gerade werden Daten dieser Personen bearbeitet. Bitte versuchen Sie es später erneut."
     },
     "request": {
       "too_large": "Die Datei oder Anfrage ist zu groß. Bitte wählen Sie eine kleinere Datei."
@@ -440,37 +452,31 @@
     }
   },
   "year_metadata": {
+    "above_highest_title": "Gewinnzahlen über der höchsten Gewinnnummer",
+    "above_highest_desc": "Diese Gewinnzahlen können nicht gezogen werden: {{numbers}}. Bitte entfernen Sie sie beim Kunden.",
     "no_year_selected": "Kein Jahr ausgewählt",
     "select_year_desc": "Bitte wählen Sie ein Jahr aus, um die Metadaten zu verwalten.",
     "title": "Jahres-Metadaten",
     "last_updated": "Zuletzt aktualisiert:",
-    "what_is_title": "Was sind Jahres-Metadaten?",
-    "what_is_desc": "Die Metadaten definieren wichtige Parameter für die Tombola-Auslosung dieses Jahres:",
     "highest_ticket_number_label": "Höchste Gewinnnummer",
-    "highest_ticket_number_desc": "Die maximal gültige Losnummer (z.B. 5000)",
-    "highest_ticket_number_tooltip": "Die höchste gültige Losnummer für dieses Jahr",
     "highest_ticket_number_required": "Bitte höchste Gewinnnummer eingeben",
     "highest_ticket_number_placeholder": "z.B. 5000",
     "max_double_winners_label": "Max. Doppelgewinner",
-    "max_double_winners_desc": "Wie viele unterschiedliche Nummern genau 2x gewinnen dürfen",
-    "max_double_winners_tooltip": "Wie viele unterschiedliche Nummern dürfen genau 2x gewinnen?",
     "max_double_winners_required": "Bitte Anzahl eingeben",
     "max_double_winners_placeholder": "z.B. 3",
     "max_triple_winners_label": "Max. Dreifachgewinner",
-    "max_triple_winners_desc": "Wie viele unterschiedliche Nummern genau 3x gewinnen dürfen",
-    "max_triple_winners_tooltip": "Wie viele unterschiedliche Nummern dürfen genau 3x gewinnen?",
     "max_triple_winners_required": "Bitte Anzahl eingeben",
     "max_triple_winners_placeholder": "z.B. 1",
     "validation_min_0": "Muss >= 0 sein",
     "loading_msg": "Lade Metadaten...",
-    "success_reset": "Metadaten auf 0 zurückgesetzt",
-    "error_reset": "Fehler beim Zurücksetzen: ",
+    "load_error": "Jahres-Metadaten konnten nicht geladen werden",
+    "load_error_desc": "Bitte versuchen Sie es erneut.",
+    "retry": "Erneut versuchen",
     "success_update": "Metadaten erfolgreich aktualisiert",
     "success_create": "Metadaten erfolgreich erstellt",
     "error_save": "Fehler beim Speichern: ",
     "label_max_double": "Maximale Anzahl Doppelgewinner",
     "label_max_triple": "Maximale Anzahl Dreifachgewinner",
-    "reset_btn": "Zurücksetzen",
     "unknown_error": "Unbekannter Fehler"
   },
   "demoCalendarClock": {
@@ -733,7 +739,12 @@
       "logo_delete_error": "Fehler beim Entfernen des Logos",
       "logo_delete_confirm_title": "Logo entfernen?",
       "success_update": "Spender erfolgreich aktualisiert",
-      "success_create": "Spender erfolgreich erstellt"
+      "success_create": "Spender erfolgreich erstellt",
+      "single_day_label": "Alle Preise dieses Spenders an einem Tag verlosen",
+      "single_day_help": "Alle Preise dieses Spenders werden mit allen Einheiten gemeinsam an einem Tag gezogen – so, als wäre ein Block mit allen Preisen angelegt. Der Tag liegt im gemeinsamen Verlosungszeitraum der Preise. Jede Einheit erhält ihre eigene Gewinnzahl. Gilt für jedes Jahr getrennt. Manuelle Block-Zuordnungen sind dann nicht möglich.",
+      "single_day_remove_notice": "Bestehende Block-Zuordnungen der Preise dieses Spenders werden beim Speichern entfernt.",
+      "single_day_remove_count": "{{count}} Block-Zuordnungen der Preise dieses Spenders werden beim Speichern entfernt.",
+      "single_day_redraw_notice": "Jahre mit Ziehung bleiben zunächst unverändert. Wird ein solches Jahr neu ausgelost, gilt der aktuelle Schalter, und gespeicherte Block-Zuordnungen dieser Preise werden ignoriert."
     },
     "import": {
       "button_label": "Aus Excel importieren",
@@ -792,13 +803,15 @@
       "notes_label": "Notizen",
       "notes_placeholder": "Optionale Notizen zum Preis",
       "blocks_section_title": "Block-Zuordnungen (optional)",
+      "missing_block_error": "Bitte in jeder Block-Zuordnung einen Block auswählen oder die Zeile entfernen.",
       "incompatible_block_error": "Der Block '{{blockName}}' ist mit dem gewählten Verlosungszeitraum des Preises inkompatibel.",
       "new_donator_option": "Neuen Spender erstellen",
-      "single_block_label": "Alle Einheiten in einem Block verlosen",
-      "single_block_help": "Alle Einheiten dieses Preises werden gemeinsam an einem Tag innerhalb des Verlosungszeitraums gezogen – so, als wäre ein Block mit allen Einheiten angelegt. Jede Einheit erhält ihre eigene Gewinnzahl. Manuelle Block-Zuweisungen sind dann nicht möglich.",
-      "single_block_remove_notice": "{{count}} bestehende Block-Zuweisungen werden beim Speichern entfernt.",
-      "single_block_removed": "{{count}} Block-Zuweisungen wurden entfernt",
-      "single_block_locked_notice": "Block-Zuweisungen sind gesperrt, solange alle Einheiten in einem Block verlost werden."
+      "single_block_label": "Alle Einheiten an einem Tag verlosen",
+      "single_block_help": "Alle Einheiten dieses Preises werden gemeinsam an einem Tag innerhalb des Verlosungszeitraums gezogen. Jede Einheit erhält ihre eigene Gewinnzahl, es gibt also in der Regel mehrere Gewinner. Block-Zuordnungen sind dann nicht nötig und gesperrt.",
+      "single_block_remove_notice": "{{count}} bestehende Block-Zuordnungen werden beim Speichern entfernt.",
+      "single_block_removed": "{{count}} Block-Zuordnungen wurden entfernt",
+      "single_block_locked_notice": "Block-Zuordnungen sind gesperrt, solange alle Einheiten an einem Tag verlost werden.",
+      "single_block_donator_managed": "Über den Spender geregelt: Alle Preise dieses Spenders werden an einem Tag verlost. Der Schalter am Preis hat dann keine Wirkung, und Block-Zuordnungen sind gesperrt."
     },
     "donator_modal": {
       "title": "Neuen Spender erstellen",
@@ -826,7 +839,9 @@
       "overlimit_warning": "⚠️ Zuordnungen überschreiten Preis-Anzahl!",
       "empty_text": "Keine Block-Zuordnungen",
       "add_btn": "Block-Zuordnung hinzufügen",
-      "no_blocks_tip": "💡 Keine Blöcke vorhanden. Klicken Sie auf \"Block-Zuordnung hinzufügen\" und wählen Sie \"Neuer Block erstellen\"."
+      "no_blocks_tip": "💡 Keine Blöcke vorhanden. Klicken Sie auf „Block-Zuordnung hinzufügen“ und wählen Sie in der Zeile „Neuen Block erstellen“.",
+      "block_field_label": "Block, Zeile {{row}}",
+      "quantity_field_label": "Anzahl, Zeile {{row}}"
     },
     "block_modal": {
       "title": "Neuen Block erstellen",
@@ -834,7 +849,7 @@
       "name_label": "Block-Name",
       "name_placeholder": "z.B. Tag 1, Woche 1-7, Premium-Preise",
       "name_required": "Bitte Block-Name eingeben",
-      "name_max": "Maximal 255 Zeichen",
+      "name_max": "Maximal 100 Zeichen",
       "start_day_label": "Starttag (1-24)",
       "start_day_required": "Bitte Starttag eingeben",
       "end_day_label": "Endtag (1-24)",
@@ -860,8 +875,8 @@
         "quantity": "Menge",
         "unit_price": "Einzelpreis"
       },
-      "empty_items": "Keine Preise diesem Block zugeordnet",
-      "locked_banner": "Für dieses Jahr wurde bereits eine Ziehung durchgeführt. Blöcke können nicht mehr angelegt, bearbeitet oder gelöscht werden."
+      "empty_items": "Keine Preise aus {{year}} in diesem Block",
+      "locked_banner": "Für {{year}} wurde bereits eine Ziehung durchgeführt. Blöcke können bis Jahresende nicht angelegt, bearbeitet oder gelöscht werden."
     }
   },
   "draw": {
@@ -885,9 +900,9 @@
       "save_error": "Fehler beim Speichern",
       "change_accepted": "Änderung übernommen",
       "change_rejected": "Änderung abgelehnt",
-      "overwrite_modal_title": "Auslosung überschreiben?",
+      "overwrite_modal_title": "Auslosung {{year}} überschreiben?",
       "overwrite_modal_desc1": "Es existiert bereits eine Auslosung für dieses Jahr.",
-      "overwrite_modal_desc2": "Möchten Sie die Auslosung erneut durchführen und die vorherige überschreiben?",
+      "overwrite_modal_desc2": "Alle Preise werden neu verlost. Status, Versandart und Notizen der bisherigen Auslosung werden nicht übernommen und sind in der Anwendung nicht mehr abrufbar. Möchten Sie neu auslosen?",
       "overwrite_modal_ok": "Ja, neu auslosen",
       "overwrite_modal_cancel": "Abbrechen",
       "start_modal_title": "Auslosung jetzt starten?",
@@ -900,6 +915,8 @@
       "search_placeholder": "Suche nach Preis, Gewinner, Adresse, Notizen...",
       "header_title": "Auslosung {{year}}",
       "header_subtitle": "Durchgeführt am: {{date}}",
+      "header_single_day": "Alle Preise an einem Tag verlost: {{donators}}",
+      "donators_unknown": "mindestens ein Spender",
       "header_reexecute": "Neu auslosen",
       "header_execute": "Auslosung starten",
       "empty_title": "Noch keine Auslosung für {{year}}",
@@ -939,13 +956,16 @@
       "pending_address": "Neue Adresse: {{address}}",
       "pending_requested_at": "Gestellt am {{date}}",
       "pending_alert": "Offene Änderungsanfragen von Gewinnern: {{count}}",
-      "pending_alert_show": "Anzeigen"
+      "pending_alert_show": "Anzeigen",
+      "notes_edit_label": "Notiz bearbeiten: {{notes}}",
+      "notes_field_label": "Notiz"
     }
   },
   "renderers": {
     "blocks": {
       "empty": "Keine Blöcke",
       "more": "+{{count}} mehr",
+      "all_on_one_day": "Alle an einem Tag",
       "fallback_name": "Block {{id}}"
     },
     "prices": {
@@ -954,8 +974,12 @@
     "winning_numbers": {
       "empty": "Keine Gewinnzahlen",
       "remove_confirm_title": "Gewinnzahl entfernen?",
-      "remove_confirm_desc": "Möchten Sie die Gewinnzahl {{number}} ({{year}}) wirklich entfernen?",
-      "late_claim": "Nach der Ziehung eingelöst: {{date}}"
+      "remove_confirm_desc": "Gewinnzahl {{number}} ({{year}}) entfernen? Sie wird wieder frei, und ein dafür gedruckter QR-Code funktioniert nicht mehr.",
+      "late_claim": "Nach der Ziehung eingelöst: {{date}}",
+      "remove_label": "Gewinnzahl {{number}} ({{year}}) entfernen",
+      "add_label": "Gewinnzahl hinzufügen",
+      "add_field_label": "Neue Gewinnzahl",
+      "add_placeholder": "Nummer..."
     },
     "customer_origin": {
       "organizer": "Daten vom Veranstalter",
@@ -973,13 +997,13 @@
     "delete_failed": "Fehler beim Löschen des {{entity}}s",
     "actions": "Aktionen",
     "delete_confirm_title": "{{entity}} löschen?",
-    "delete_confirm_desc": "Möchten Sie diesen {{entity}} wirklich löschen?",
     "yes": "Ja",
     "no": "Nein",
     "edit_entity": "{{entity}} bearbeiten",
     "new_entity": "Neuer {{entity}}",
     "total_count": "Gesamt: {{total}} {{entity}}",
-    "search_placeholder": "Suche nach {{entity}}..."
+    "search_placeholder": "Suche nach {{entity}}...",
+    "delete_named_title": "{{entity}} „{{name}}“ löschen?"
   },
   "users": {
     "title": "Benutzerverwaltung",
@@ -998,7 +1022,9 @@
     },
     "filters": {
       "role_placeholder": "Alle Rollen",
-      "status_placeholder": "Alle Status"
+      "status_placeholder": "Alle Status",
+      "role_label": "Nach Rolle filtern",
+      "status_label": "Nach Status filtern"
     },
     "status_active": "Status aktiv",
     "edit_modal_title": "Benutzer bearbeiten",
@@ -1190,6 +1216,14 @@
       "disabled_success": "PWA wurde für diese Organisation deaktiviert",
       "toggle_error": "Fehler beim Ändern der PWA-Einstellung"
     },
+    "xlsx_import_override": {
+      "select_label": "Excel-Import für {{name}}",
+      "option_default": "Standard",
+      "option_on": "An",
+      "option_off": "Aus",
+      "saved": "Excel-Import-Einstellung der Organisation gespeichert",
+      "error": "Fehler beim Ändern der Excel-Import-Einstellung der Organisation"
+    },
     "columns": {
       "name": "Name",
       "slug": "Slug",
@@ -1202,7 +1236,8 @@
       "years": "Jahre",
       "status": "Status",
       "regular": "Regulär",
-      "pwa_enabled": "PWA"
+      "pwa_enabled": "PWA",
+      "xlsx_import": "Excel-Import"
     },
     "status": {
       "active": "Aktiv",
@@ -1249,7 +1284,12 @@
       "donors": "Spender",
       "save_success": "Standard-Aufbewahrung gespeichert",
       "save_error": "Standard-Aufbewahrung konnte nicht gespeichert werden",
-      "load_error": "Standard-Aufbewahrung konnte nicht geladen werden"
+      "load_error": "Standard-Aufbewahrung konnte nicht geladen werden",
+      "preview_error": "Die Auswirkung konnte nicht geprüft werden – die Standard-Aufbewahrung wurde nicht geändert",
+      "confirm_title": "Standard-Aufbewahrung verkürzen?",
+      "confirm_body": "Mit den neuen Werten sind {{customers}} Kunden und {{donors}} Spender in {{organizations}} Organisationen ohne eigene Frist beim nächsten täglichen Lauf fällig. Weitere {{spared}} Kunden warten wegen offener Gewinne.",
+      "confirm_unchecked": "{{organizations}} Organisationen konnten nicht geprüft werden und fehlen in diesen Zahlen.",
+      "confirm_ok": "Frist verkürzen"
     }
   },
   "environment_banner": {
@@ -1289,6 +1329,14 @@
       "save_success": "Aufbewahrungsfristen gespeichert",
       "save_error": "Aufbewahrungsfristen konnten nicht gespeichert werden",
       "load_error": "Aufbewahrungsfristen konnten nicht geladen werden",
+      "preview_error": "Die Auswirkung konnte nicht geprüft werden – die Fristen wurden nicht geändert",
+      "confirm_title": "Aufbewahrungsfrist verkürzen?",
+      "confirm_body": "Mit den neuen Fristen sind {{customers}} Kunden und {{donors}} Spender beim nächsten täglichen Lauf fällig. Weitere {{spared}} Kunden warten wegen offener Gewinne.",
+      "confirm_note": "Ist die Anonymisierung eingeschaltet, anonymisiert dieser Lauf die fälligen Personen ohne weitere Rückfrage. Er entfernt auch ihre Verknüpfungen mit Kundenkonten der App, nicht mehr benötigte Kundenkonten und die Logos der Spender. Das ist nicht umkehrbar.",
+      "confirm_from": "{{group}}: {{old}} → {{new}} Monate",
+      "confirm_from_never": "{{group}}: unbegrenzt → {{new}} Monate",
+      "confirm_additional": "Neu hinzu kommen durch diese Änderung {{customers}} Kunden und {{donors}} Spender.",
+      "confirm_ok": "Frist verkürzen",
       "preview": "Würde aktuell {{customers}} Kunden und {{donors}} Spender betreffen.",
       "preview_note": "Vorschau auf Basis der gespeicherten Werte, ohne Änderung der Daten. Weitere {{spared}} Kunden warten wegen offener Gewinne."
     }
@@ -1317,10 +1365,11 @@
   "person_export": {
     "action": "Personenbezogene Daten exportieren (DSGVO)",
     "confirm_title": "Datenexport für diese Person erstellen?",
-    "confirm_intro": "Es wird eine JSON-Datei mit allen zu dieser Person gespeicherten personenbezogenen Daten erzeugt (Art. 15/20 DSGVO), über alle Jahre. Der Export wird protokolliert.",
+    "confirm_intro": "Es wird eine JSON-Datei mit den zu dieser Person gespeicherten personenbezogenen Daten erzeugt (Art. 15/20 DSGVO), über alle Jahre. Der Export wird protokolliert.",
     "included_customer": "Enthalten: Stammdaten, offene Kontaktänderung, Gewinnzahlen, Gewinne mit Lieferstatus und Adress-Schnappschüssen, sowie Konto-Fakten (E-Mail, Benachrichtigungs-Einstellungen, Push-Zustimmungen).",
     "included_donor": "Enthalten: Stammdaten, Notizen und alle gespendeten Artikel.",
     "excluded": "Nicht enthalten: Passwörter, Claim-Secrets, Push-Zugangsdaten sowie Daten in Backups und Logs. Die Datei enthält personenbezogene Daten und darf nur an die betroffene Person übermittelt werden.",
+    "excluded_customer": "Ebenfalls nicht enthalten: interne Notizen zum Kunden und zu seinen Gewinnen sowie Gewinne aus Ziehungen, die wiederholt wurden.",
     "confirm_ok": "Export herunterladen",
     "success": "Der Datenexport wurde heruntergeladen.",
     "error": "Der Datenexport ist fehlgeschlagen. Bei wiederholten Exporten bitte eine Minute warten und erneut versuchen."
@@ -1336,8 +1385,9 @@
     "customers": {
       "dataOrigin": "Wer den Kunden angelegt hat: der Veranstalter hier in der Verwaltung oder der Kunde selbst über die App. Spätere Änderungen ändern diese Angabe nicht. „Unbekannt“: Der Eintrag ist älter als diese Anzeige.",
       "winningNumbers": "Losnummern dieses Kunden im gewählten Jahr. Auf eine Nummer klicken, um sie zu entfernen (mit Rückfrage); „Hinzufügen“ ordnet eine weitere Nummer zu. „Nach der Ziehung eingelöst“: Der Kunde hat das Los erst in der App eingelöst, als es für das Jahr schon eine Ziehung gab.",
+      "winningNumber": "Nummer auf dem Los. Ein freies Los wird diesem Kunden zugeordnet und kann danach nicht mehr über den QR-Code eingelöst werden. Gehört die Nummer schon einem Kunden, wird sie abgelehnt.",
       "winningNumberYear": "Jahr, für das die Losnummer gilt. Jede Nummer kann pro Jahr nur einem Kunden gehören.",
-      "notes": "Nur intern sichtbar. Keine sensiblen personenbezogenen Daten eintragen – Notizen sind Teil der Datenauskunft für diese Person."
+      "notes": "Nur für den Veranstalter. Die Datenauskunft des Kunden enthält diese Notizen nicht. Keine sensiblen personenbezogenen Daten und keine Angaben über andere Personen eintragen."
     },
     "donators": {
       "logo": "PNG, JPG oder SVG. Das Logo erscheint in Listen und Auswertungen. Hochladen ist nur möglich, wenn der Virenscanner verfügbar ist.",
@@ -1350,9 +1400,10 @@
     "draw": {
       "acceptChange": "Änderungswunsch des Gewinners übernehmen: Versandart bzw. Adresse dieser Zuordnung werden überschrieben.",
       "pendingFilter": "Zeigt nur Zuordnungen, zu denen Gewinner eine Änderung von Versandart oder Adresse angefragt haben, die noch nicht übernommen oder abgelehnt wurde.",
+      "notes": "Nur für den Veranstalter. Die Datenauskunft des Gewinners enthält diese Notizen nicht. Keine sensiblen personenbezogenen Daten und keine Angaben über andere Personen eintragen.",
       "reexecute": "Eine erneute Ziehung verwirft alle bisherigen Zuordnungen dieses Jahres, inklusive Status, Versandart und Notizen. Das lässt sich nicht rückgängig machen.",
       "rejectChange": "Änderungswunsch des Gewinners ablehnen. Die Zuordnung bleibt unverändert.",
-      "statAssignedItems": "Anzahl gezogener Einzelpreise: Ein Preis mit mehreren Einheiten zählt hier pro Einheit.",
+      "statAssignedItems": "Anzahl der Einzelpreise mit Gewinner: Ein Preis mit mehreren Einheiten zählt hier pro Einheit. Einheiten ohne Gewinner zählen nicht mit.",
       "statDaysWithPrizes": "Anzahl der Kalendertage (1–24), an denen mindestens ein Preis gezogen wurde.",
       "statTotalItems": "Anzahl verschiedener Preise dieses Jahres, unabhängig von ihrer Stückzahl.",
       "statWinners": "Anzahl verschiedener Gewinnnummern mit mindestens einem Gewinn. Eine Nummer kann höchstens 3 Preise gewinnen.",
@@ -1366,20 +1417,22 @@
       "moreFormats": "Weitere Exporte: einzelne Berichte statt des ZIP-Pakets mit allen Dateien wählen"
     },
     "items": {
-      "blockAssignments": "Ein Block fasst Einheiten zusammen, die am selben Tag gezogen werden – jede mit eigener Gewinnnummer. Die Summe der Blockmengen darf die Anzahl des Preises nicht überschreiten; nicht zugeordnete Einheiten werden einzeln verteilt.",
+      "blockAssignments": "Ein Block fasst Einheiten zusammen, die am selben Tag gezogen werden – jede mit eigener Gewinnzahl. Die Summe der Blockmengen darf die Anzahl des Preises nicht überschreiten; nicht zugeordnete Einheiten werden einzeln verteilt.",
       "donator": "Spender, der den Preis gestiftet hat. Neue Spender lassen sich direkt über die Auswahlliste anlegen.",
-      "quantity": "Anzahl gleicher Einheiten dieses Preises. Jede Einheit wird einzeln gezogen und erhält eine eigene Gewinnnummer.",
+      "quantity": "Anzahl gleicher Einheiten dieses Preises. Jede Einheit wird einzeln gezogen und erhält eine eigene Gewinnzahl.",
       "raffleEnd": "Letzter Dezembertag (1–24), an dem Einheiten dieses Preises gezogen werden dürfen. Muss gleich oder nach dem Starttag liegen.",
       "raffleStart": "Erster Dezembertag (1–24), an dem Einheiten dieses Preises gezogen werden dürfen. Die Ziehung verteilt die Einheiten auf Tage innerhalb dieses Zeitraums.",
       "removeBlockAssignment": "Blockzuordnung entfernen. Die Einheiten werden dann wieder frei auf den Verlosungszeitraum verteilt.",
       "unitPrice": "Wert einer einzelnen Einheit. Der Gesamtwert ergibt sich aus Einzelpreis × Anzahl und fließt in Berichte ein."
     },
     "organization": {
-      "retentionPeriod": "Nach wie vielen Monaten ab Saisonende personenbezogene Daten anonymisiert werden. „Plattform-Standard“ übernimmt den Wert des Betreibers, „Unbegrenzt“ behält die Daten. Speichern anonymisiert nichts sofort – das erledigt ein vom Betreiber gestarteter Job; die Anonymisierung ist nicht umkehrbar."
+      "retentionPeriod": "Nach wie vielen Monaten ab Saisonende personenbezogene Daten anonymisiert werden. „Plattform-Standard“ übernimmt den Wert des Betreibers, „Unbegrenzt“ behält die Daten. Speichern anonymisiert nichts sofort – das erledigt ein täglicher Lauf, sobald der Betreiber ihn eingeschaltet hat; die Anonymisierung ist nicht umkehrbar."
     },
     "superadmin": {
       "deleteOrg": "Organisation löschen – sie wird gesperrt und nach Ablauf der Wiederherstellungsfrist endgültig mit allen Daten entfernt",
-      "restoreOrg": "Organisation wiederherstellen – nur bis zum angezeigten Ablaufdatum möglich"
+      "restoreOrg": "Organisation wiederherstellen – nur bis zum angezeigten Ablaufdatum möglich",
+      "orgSlug": "Kurzname der Organisation, z. B. „mein-verein-ev“: nur Kleinbuchstaben, Ziffern und Bindestriche. Beim Anmelden wird er im Feld „Organisation“ eingegeben.",
+      "customerApp": "Kunden-App (PWA) für diese Organisation. Ausgeschaltet können Kunden die App nicht nutzen; QR-Codes, Druckerei-Export und „Leere Lose generieren“ sind dann gesperrt."
     },
     "tickets": {
       "showQr": "QR-Code dieses Loses in der Vorschau anzeigen – genau so wird er gedruckt.",
@@ -1392,7 +1445,19 @@
       "edit": "Benutzer bearbeiten (Name, E-Mail, Rolle, aktiv/inaktiv)",
       "resetPassword": "Passwort zurücksetzen – der Benutzer muss sich danach mit dem neuen Passwort anmelden",
       "permissions": "Berechtigungen festlegen: welche Bereiche dieser Benutzer sehen und bearbeiten darf (Admins haben immer alle Rechte)",
-      "delete": "Benutzer löschen – das eigene Konto kann nicht gelöscht werden"
+      "delete": "Benutzer löschen – das eigene Konto kann nicht gelöscht werden",
+      "role": "Admins haben immer alle Rechte und sehen zusätzlich das Dashboard, die Benutzerverwaltung und die Einstellungen. Alle anderen sehen nur die Bereiche, für die sie eine Berechtigung haben.",
+      "active": "Ausgeschaltet kann sich die Person nicht mehr anmelden und wird sofort abgemeldet.",
+      "permissionReports": "Auswertungen eines Jahres als Datei herunterladen (alle zusammen als ZIP oder einzeln). Hier genügt „Lesen“. Der Download liegt im Bereich der Ziehung, dafür ist zusätzlich „Ziehungen: Lesen“ nötig. Druckerei-Export und QR-Codes brauchen zusätzlich „Kunden: Bearbeiten“."
+    },
+    "yearMetadata": {
+      "info": "Diese Werte gelten nur für das gewählte Jahr und müssen vor der Ziehung ausgefüllt sein. Sie legen fest, welche Losnummern gewinnen können und wie oft.",
+      "highestTicketNumber": "Größte gültige Losnummer dieses Jahres. Die Ziehung wählt die Gewinnnummern von 1 bis zu dieser Zahl. Beim ersten Speichern werden die Lose 1 bis dahin automatisch angelegt; erhöhen Sie die Zahl später, kommen keine Lose dazu. Kleiner als die höchste schon vorhandene Losnummer geht nicht.",
+      "maxDoubleWinners": "Höchstens so viele verschiedene Losnummern dürfen genau zweimal gewinnen. Reichen die erlaubten Gewinne nicht für alle Preise, bleiben Preise ohne Gewinner.",
+      "maxTripleWinners": "Höchstens so viele verschiedene Losnummern dürfen genau dreimal gewinnen. Öfter als dreimal gewinnt keine Nummer."
+    },
+    "dashboard": {
+      "registrations": "„PWA“: Kunden mit einem Konto in der Kunden-App. „Papier“: Kunden ohne Konto. Gezählt werden alle Kunden, unabhängig vom gewählten Jahr."
     }
   },
   "profile": {
@@ -1418,5 +1483,24 @@
     "errors": {
       "save_failed": "Das Profil konnte nicht gespeichert werden."
     }
+  },
+  "discard_changes": {
+    "title": "Änderungen verwerfen?",
+    "content": "Ihre Eingaben sind noch nicht gespeichert und gehen verloren.",
+    "discard": "Verwerfen",
+    "keep_editing": "Weiter bearbeiten"
+  },
+  "delete_consequences": {
+    "irreversible": "Das lässt sich nicht rückgängig machen.",
+    "customer_deleted": "Der Kunde wird mit allen Gewinnzahlen endgültig gelöscht.",
+    "customer_anonymized": "Der Kunde hat eine Gewinnzahl in einer Auslosung und wird deshalb anonymisiert: Name, Kontaktdaten und Anschrift werden entfernt, auch Lieferadresse und Notizen an den Gewinnen. Gewinnzahlen ausgeloster Jahre bleiben, die anderen werden gelöscht. Das lässt sich nicht rückgängig machen.",
+    "customer_open_prizes": "Achtung: Noch nicht verteilte Gewinne: {{count}}. Der Gewinner kann danach nicht mehr erreicht werden.",
+    "customer_unknown": "Die Folgen konnten nicht geprüft werden. Ein Kunde mit einer ausgelosten Gewinnzahl wird anonymisiert, sonst wird er mit allen Gewinnzahlen gelöscht. Beides lässt sich nicht rückgängig machen.",
+    "item": "Der Preis und seine Block-Zuordnungen werden endgültig gelöscht. Der Spender bleibt erhalten.",
+    "block": "Der Block wird endgültig gelöscht. Seine Preise bleiben erhalten, verlieren aber die Zuordnung zu diesem Block, in allen Jahren, auch in früheren Auslosungen.",
+    "donator": "Der Spender wird mit Kontaktdaten und Logo endgültig gelöscht. Das geht nur, solange ihm kein Preis zugeordnet ist, auch keiner aus früheren Jahren.",
+    "user": "Das Benutzerkonto wird endgültig gelöscht. Eine Anmeldung damit ist nicht mehr möglich.",
+    "organization": "Alle Benutzer werden sofort abgemeldet und gesperrt. Die Organisation kann {{days}} Tage lang wiederhergestellt werden, danach wird sie mit allen Daten endgültig gelöscht.",
+    "organization_demo": "Die Demo-Organisation wird sofort mit allen Daten und Benutzern endgültig gelöscht."
   }
 }

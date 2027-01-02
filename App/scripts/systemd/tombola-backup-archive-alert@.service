@@ -1,0 +1,11 @@
+# Home-server failure hook (OnFailure=) for tombola-backup-pull.service and tombola-restore-test.service.
+# Always logs to the journal; also sends an ntfy message if NTFY_URL is set in
+# /etc/tombola/backup-alert.env (mode 0600).
+# Only a 2xx answer counts as sent: a redirect is not followed and would lose the message.
+[Unit]
+Description=Alert: %i failed
+
+[Service]
+Type=oneshot
+EnvironmentFile=-/etc/tombola/backup-alert.env
+ExecStart=/bin/sh -c 'echo "ALERT: %i failed on %H, see journalctl -u %i" >&2; [ -z "$NTFY_URL" ] || curl -s -m 10 -o /dev/null -w "%%{http_code}" -H "Title: tombola backup archive: job failed" -d "%i failed on %H, see journalctl -u %i" "$NTFY_URL" | grep -q "^2" || { echo "The alert could not be sent." >&2; exit 1; }'

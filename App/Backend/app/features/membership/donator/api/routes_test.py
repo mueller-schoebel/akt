@@ -1,6 +1,10 @@
+from datetime import datetime
+
 import pytest
 
 from app import db
+from app.core.shared.db.org_engine import get_org_session
+from app.features.membership.donator.domain.models import Donator
 
 # Grant test_user the 'donors' permission for every test in this module (AT-165).
 pytestmark = pytest.mark.grant_permissions("donors")
@@ -115,6 +119,36 @@ def test_delete_donator(client, auth_headers):
     # Verify donator is deleted
     get_response = client.get(f"/api/donators/{donator_id}", headers=auth_headers)
     assert get_response.status_code == 404
+
+
+@pytest.mark.grant_permissions("donors", "items")
+def test_delete_donator_with_items_returns_conflict(client, auth_headers):
+    """A donator with prizes is refused with 409 and can be deleted once the prizes are gone."""
+    donator_id = client.post(
+        "/api/donators/", json={"name": "Test Donator"}, headers=auth_headers
+    ).get_json()["id"]
+    item = client.post(
+        "/api/items",
+        json={
+            "name": "Prize",
+            "donator_id": donator_id,
+            "year": 2025,
+            "unit_price": 10,
+            "quantity": 1,
+            "raffle_start_day": 1,
+            "raffle_end_day": 24,
+        },
+        headers=auth_headers,
+    )
+    assert item.status_code == 201, item.get_json()
+
+    response = client.delete(f"/api/donators/{donator_id}", headers=auth_headers)
+    assert response.status_code == 409
+    assert response.get_json()["error_code"] == "donator.has_items"
+
+    client.delete(f"/api/items/{item.get_json()['id']}", headers=auth_headers)
+    response = client.delete(f"/api/donators/{donator_id}", headers=auth_headers)
+    assert response.status_code == 204
 
 
 def test_invalid_email_format(client, auth_headers):
@@ -348,3 +382,29 @@ def test_list_donators_sorted_by_tied_column_pages_without_gaps(
     assert cities[-2:] == [None, None]
     ties = [d["id"] for d in seen if d["city"] == "Berlin"]
     assert ties == sorted(ties, reverse=sort_order == "desc")
+
+
+def test_donator_timestamps_carry_the_utc_offset(client, auth_headers, test_organization):
+    """List, detail and update return the stored UTC time with an explicit offset."""
+    with client.application.app_context():
+        session = get_org_session(test_organization["id"])
+        donator = Donator(
+            name="Zeit GmbH",
+            created_at=datetime(2026, 6, 30, 23, 30),
+            updated_at=datetime(2026, 12, 1, 23, 30),
+        )
+        session.add(donator)
+        session.commit()
+        donator_id = donator.id
+        session.close()
+
+    url = f"/api/donators/{donator_id}"
+    listed = client.get("/api/donators/", headers=auth_headers).get_json()["donators"]
+    detail = client.get(url, headers=auth_headers).get_json()
+    updated = client.put(url, json={"name": "Zeit AG"}, headers=auth_headers).get_json()
+
+    for data in (listed[0], detail, updated):
+        assert data["created_at"] == "2026-06-30T23:30:00+00:00"
+    for data in (listed[0], detail):
+        assert data["updated_at"] == "2026-12-01T23:30:00+00:00"
+    assert updated["updated_at"].endswith("+00:00")

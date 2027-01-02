@@ -17,6 +17,10 @@ from app.core.shared.exceptions import (
 from app.features.membership.auth.domain.token_blacklist_model import TokenBlacklist
 from app.features.membership.auth.domain.user_model import User
 from app.features.membership.organization.domain.app_setting_model import AppSetting
+from app.features.membership.organization.domain.org_feature_flag import (
+    XLSX_IMPORT_FLAG,
+    OrgFeatureFlag,
+)
 from app.features.membership.organization.domain.org_test_utils import cleanup_org
 from app.features.membership.organization.domain.organization_deletion_service import (
     OrganizationDeletionService,
@@ -39,7 +43,7 @@ class TestCreateOrganization:
                 name="Test Verein e.V.",
                 slug="test-verein",
                 admin_username="admin",
-                admin_email="admin@test-verein.de",
+                admin_email="admin@test-verein.example.com",
                 admin_password="AdminPass123!",
             )
 
@@ -56,7 +60,7 @@ class TestCreateOrganization:
                 name="Test Verein e.V.",
                 slug="test-verein",
                 admin_username="admin",
-                admin_email="admin@test-verein.de",
+                admin_email="admin@test-verein.example.com",
                 admin_password="AdminPass123!",
             )
 
@@ -73,7 +77,7 @@ class TestCreateOrganization:
                 name="Test Verein e.V.",
                 slug="test-verein",
                 admin_username="admin",
-                admin_email="admin@test-verein.de",
+                admin_email="admin@test-verein.example.com",
                 admin_password="AdminPass123!",
             )
 
@@ -91,14 +95,14 @@ class TestCreateOrganization:
                 name="Same Name e.V.",
                 slug="same-name-1",
                 admin_username="admin1",
-                admin_email="admin1@test.de",
+                admin_email="admin1@test.example.com",
                 admin_password="AdminPass123!",
             )
             org2, _ = OrganizationService.create_organization(
                 name="Same Name e.V.",
                 slug="same-name-2",
                 admin_username="admin2",
-                admin_email="admin2@test.de",
+                admin_email="admin2@test.example.com",
                 admin_password="AdminPass123!",
             )
 
@@ -114,7 +118,7 @@ class TestCreateOrganization:
                 name="First Verein e.V.",
                 slug="shared-slug",
                 admin_username="admin1",
-                admin_email="admin1@test.de",
+                admin_email="admin1@test.example.com",
                 admin_password="AdminPass123!",
             )
 
@@ -123,7 +127,7 @@ class TestCreateOrganization:
                     name="Second Verein e.V.",
                     slug="shared-slug",
                     admin_username="admin2",
-                    admin_email="admin2@test.de",
+                    admin_email="admin2@test.example.com",
                     admin_password="AdminPass123!",
                 )
             assert exc_info.value.error_code == "organization.slug_exists"
@@ -155,7 +159,7 @@ class TestCreateOrganization:
                 name="Should Not Persist e.V.",
                 slug="should-not-persist",
                 admin_username="a",  # Too short — UserService.create_user rejects this
-                admin_email="admin@test.de",
+                admin_email="admin@test.example.com",
                 admin_password="AdminPass123!",
             )
 
@@ -190,7 +194,7 @@ class TestCreateOrganization:
                 name="Should Not Persist Either e.V.",
                 slug="should-not-persist-either",
                 admin_username="admin",
-                admin_email="admin@schema-fail.de",
+                admin_email="admin@schema-fail.example.com",
                 admin_password="AdminPass123!",
             )
 
@@ -204,7 +208,7 @@ class TestCreateOrganization:
             # The admin user must never have been created either — schema
             # provisioning now runs strictly before UserService.create_user.
             assert (
-                User.query.filter_by(email="admin@schema-fail.de").first() is None
+                User.query.filter_by(email="admin@schema-fail.example.com").first() is None
             )
 
     _cleanup = staticmethod(cleanup_org)
@@ -221,14 +225,14 @@ class TestListOrganizations:
                 name="Active Org",
                 slug="active-org",
                 admin_username="admin1",
-                admin_email="admin1@test.de",
+                admin_email="admin1@test.example.com",
                 admin_password="AdminPass123!",
             )
             org2, _ = OrganizationService.create_organization(
                 name="Deleted Org",
                 slug="deleted-org",
                 admin_username="admin2",
-                admin_email="admin2@test.de",
+                admin_email="admin2@test.example.com",
                 admin_password="AdminPass123!",
             )
 
@@ -255,14 +259,14 @@ class TestListOrganizations:
                 name="Org 1",
                 slug="org-1",
                 admin_username="admin1",
-                admin_email="admin1@test.de",
+                admin_email="admin1@test.example.com",
                 admin_password="AdminPass123!",
             )
             org2, _ = OrganizationService.create_organization(
                 name="Org 2",
                 slug="org-2",
                 admin_username="admin2",
-                admin_email="admin2@test.de",
+                admin_email="admin2@test.example.com",
                 admin_password="AdminPass123!",
             )
 
@@ -295,7 +299,7 @@ class TestSoftDeleteOrganization:
                 name="Test Org",
                 slug="test-soft-delete",
                 admin_username="admin",
-                admin_email="admin@test.de",
+                admin_email="admin@test.example.com",
                 admin_password="AdminPass123!",
             )
 
@@ -317,7 +321,7 @@ class TestSoftDeleteOrganization:
                 name="Test Org",
                 slug="test-already-deleted",
                 admin_username="admin",
-                admin_email="admin@test.de",
+                admin_email="admin@test.example.com",
                 admin_password="AdminPass123!",
             )
 
@@ -355,7 +359,7 @@ class TestRestoreOrganization:
                 name="Test Org",
                 slug="test-restore",
                 admin_username="admin",
-                admin_email="admin@test.de",
+                admin_email="admin@test.example.com",
                 admin_password="AdminPass123!",
             )
 
@@ -382,7 +386,7 @@ class TestRestoreOrganization:
                 name="Test Org",
                 slug="test-not-deleted",
                 admin_username="admin",
-                admin_email="admin@test.de",
+                admin_email="admin@test.example.com",
                 admin_password="AdminPass123!",
             )
 
@@ -401,7 +405,7 @@ class TestRestoreOrganization:
                 name="Test Org",
                 slug="test-window-expired",
                 admin_username="admin",
-                admin_email="admin@test.de",
+                admin_email="admin@test.example.com",
                 admin_password="AdminPass123!",
             )
 
@@ -436,7 +440,7 @@ class TestRestoreOrganization:
                 name="Test Org",
                 slug="test-configured-window",
                 admin_username="admin",
-                admin_email="admin@test.de",
+                admin_email="admin@test.example.com",
                 admin_password="AdminPass123!",
             )
 
@@ -465,7 +469,7 @@ class TestDeleteOrganization:
                 name="Test Org",
                 slug="test-delete-regular",
                 admin_username="admin",
-                admin_email="admin@test.de",
+                admin_email="admin@test.example.com",
                 admin_password="AdminPass123!",
             )
 
@@ -493,7 +497,7 @@ class TestDeleteOrganization:
                 name="Demo Organisation",
                 slug="test-delete-demo",
                 admin_username="demo-admin",
-                admin_email="demo-admin@test.de",
+                admin_email="demo-admin@test.example.com",
                 admin_password="AdminPass123!",
             )
             org.is_demo = True
@@ -542,12 +546,13 @@ class TestHardDeleteOrganization:
                 name="Test Org",
                 slug="test-hard-delete",
                 admin_username="admin",
-                admin_email="admin@test.de",
+                admin_email="admin@test.example.com",
                 admin_password="AdminPass123!",
             )
 
             org_id = org.id
             schema_name = org.schema_name
+            OrgFeatureFlag.set_override(XLSX_IMPORT_FLAG, org_id, True)
 
             # Verify schema exists before deletion
             engine = get_org_engine(org_id)
@@ -563,6 +568,9 @@ class TestHardDeleteOrganization:
 
             # Verify organization is gone
             assert db.session.get(Organization, org_id) is None
+
+            # app_settings has no foreign key: the override must be deleted explicitly
+            assert OrgFeatureFlag.overrides(XLSX_IMPORT_FLAG) == {}
 
             # Verify users are gone
             users = User.query.filter_by(organization_id=org_id).all()
@@ -617,14 +625,14 @@ class TestHardDeleteOrganization:
                 name="Test Org",
                 slug="test-hard-delete-tokens",
                 admin_username="admin",
-                admin_email="admin@test.de",
+                admin_email="admin@test.example.com",
                 admin_password="AdminPass123!",
             )
             other, other_admin = OrganizationService.create_organization(
                 name="Other Org",
                 slug="test-hard-delete-other",
                 admin_username="other-admin",
-                admin_email="other@test.de",
+                admin_email="other@test.example.com",
                 admin_password="AdminPass123!",
             )
             org_id, schema_name, admin_id = org.id, org.schema_name, admin.id
@@ -663,7 +671,7 @@ class TestHardDeleteOrganization:
                 name="Test Org",
                 slug="test-hard-delete-drop-fails",
                 admin_username="admin",
-                admin_email="admin@test.de",
+                admin_email="admin@test.example.com",
                 admin_password="AdminPass123!",
             )
             org_id, schema_name = org.id, org.schema_name
@@ -695,7 +703,7 @@ class TestHardDeleteOrganization:
             name="Test Org",
             slug=slug,
             admin_username="admin",
-            admin_email="admin@test.de",
+            admin_email="admin@test.example.com",
             admin_password="AdminPass123!",
         )
         folder = tmp_path / "uploads" / "donator_logos" / f"org_{org.id}"
@@ -744,7 +752,7 @@ class TestHardDeleteOrganization:
                 name="Test Org",
                 slug="test-idempotent",
                 admin_username="admin",
-                admin_email="admin@test.de",
+                admin_email="admin@test.example.com",
                 admin_password="AdminPass123!",
             )
 
@@ -772,7 +780,7 @@ class TestFindOrganizationsPendingHardDelete:
                 name="Test Org",
                 slug="test-pending-delete",
                 admin_username="admin",
-                admin_email="admin@test.de",
+                admin_email="admin@test.example.com",
                 admin_password="AdminPass123!",
             )
 
@@ -795,7 +803,7 @@ class TestFindOrganizationsPendingHardDelete:
                 name="Test Org",
                 slug="test-within-window",
                 admin_username="admin",
-                admin_email="admin@test.de",
+                admin_email="admin@test.example.com",
                 admin_password="AdminPass123!",
             )
 
@@ -817,7 +825,7 @@ class TestFindOrganizationsPendingHardDelete:
                 name="Test Org",
                 slug="test-active-org",
                 admin_username="admin",
-                admin_email="admin@test.de",
+                admin_email="admin@test.example.com",
                 admin_password="AdminPass123!",
             )
 
@@ -834,7 +842,7 @@ class TestFindOrganizationsPendingHardDelete:
                 name="Test Org",
                 slug="test-configured-pending",
                 admin_username="admin",
-                admin_email="admin@test.de",
+                admin_email="admin@test.example.com",
                 admin_password="AdminPass123!",
             )
 
@@ -870,7 +878,7 @@ class TestIsSlugAvailable:
                 name="Test Verein e.V.",
                 slug="taken-slug",
                 admin_username="admin",
-                admin_email="admin@test.de",
+                admin_email="admin@test.example.com",
                 admin_password="AdminPass123!",
             )
 

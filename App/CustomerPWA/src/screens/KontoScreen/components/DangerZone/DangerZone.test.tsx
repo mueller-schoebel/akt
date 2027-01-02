@@ -91,7 +91,7 @@ describe('DangerZone', () => {
     server.use(
       http.delete(
         '*/api/public/customer-portal/account/account/org-data/mein-verein',
-        () => HttpResponse.json({ error_code: 'organization.pwa_disabled' }, { status: 403 })
+        () => HttpResponse.json({ error_code: 'customer_account.release_pending' }, { status: 409 })
       )
     )
 
@@ -103,7 +103,7 @@ describe('DangerZone', () => {
 
     await waitFor(() => {
       expect(
-        screen.getByText('Für diese Veranstaltung ist der Online-Kundenbereich derzeit nicht verfügbar.')
+        screen.getByText('Deine Daten in dieser Veranstaltung wurden gelöscht oder anonymisiert, dein Konto konnte aber noch nicht abschließend geprüft werden. Bitte wiederhole die Löschung später.')
       ).toBeInTheDocument()
     })
   })

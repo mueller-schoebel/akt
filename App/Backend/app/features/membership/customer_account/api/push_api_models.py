@@ -2,6 +2,8 @@
 
 from flask_restx import Namespace, fields
 
+from app.core.shared.utils.utc_timestamp_field import UtcTimestamp
+
 push_subscription_ns = Namespace(
     "customer-account-push",
     description="Web Push subscription capture/removal for the customer PWA",
@@ -35,6 +37,6 @@ push_subscription_response = push_subscription_ns.model(
     {
         "id": fields.String(description="Subscription id (UUID)"),
         "endpoint": fields.String(description="The push service URL"),
-        "created_at": fields.DateTime(description="Creation timestamp"),
+        "created_at": UtcTimestamp(description="Creation timestamp"),
     },
 )

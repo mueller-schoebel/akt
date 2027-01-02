@@ -32,4 +32,11 @@ describe('EditUserModal', () => {
 
     expect(await screen.findByLabelText('Ihr aktuelles Passwort')).toBeInTheDocument()
   })
+
+  it('explains the role and the active switch (AT-295)', () => {
+    render(<EditUserModal open user={adminTestUser} currentUser={adminTestUser} onCancel={vi.fn()} onEdit={vi.fn()} t={t} />)
+
+    expect(screen.getByText(/Admins haben immer alle Rechte/)).toBeInTheDocument()
+    expect(screen.getByText(/wird sofort abgemeldet/)).toBeInTheDocument()
+  })
 })

@@ -6,6 +6,7 @@ interrupted run.
 """
 
 from datetime import UTC, date, datetime
+from unittest.mock import patch
 
 import pytest
 from sqlalchemy import text
@@ -26,6 +27,10 @@ from app.features.membership.customer_account.domain.push_subscription_model imp
     PushSubscription,
 )
 from app.features.membership.donator.domain.models import Donator
+from app.features.membership.organization.domain import (
+    retention_execution,
+    retention_portal,
+)
 from app.features.membership.organization.domain.organization_model import Organization
 from app.features.membership.organization.domain.retention_candidates import (
     ANONYMIZED_PLACEHOLDER,
@@ -170,6 +175,36 @@ class TestSingleOrgAccount:
 class TestMultiOrgAccount:
     """An account that also belongs to another organization."""
 
+    @pytest.mark.parametrize(("execute", "logged"), [(False, 0), (True, 1)])
+    def test_kept_account_is_logged_only_by_an_executed_run(
+        self, org_id, second_org_id, execute, logged
+    ):
+        """A dry run reports counts only, no account id."""
+        account_id = _account()
+        _linked_customer(org_id, account_id)
+        _linked_customer(second_org_id, account_id, link=False)
+
+        with patch.object(retention_portal.audit_logger, "info") as info:
+            result = RetentionService.run_for_org(org_id, execute=execute, today=TODAY)
+
+        assert result.portal_accounts_deleted == 0
+        kept = [c for c in info.call_args_list if "account kept" in c.args[0]]
+        assert len(kept) == logged
+
+    def test_dry_run_count_of_accounts_is_a_lower_bound(self, org_id, second_org_id):
+        """Due in both organizations: each dry run sees the other one, the real run deletes."""
+        account_id = _account()
+        _linked_customer(org_id, account_id)
+        _linked_customer(second_org_id, account_id)
+
+        preview = RetentionService.run_all(today=TODAY)
+        executed = RetentionService.run_all(execute=True, today=TODAY)
+
+        assert sum(r.portal_accounts_deleted for r in preview) == 0
+        assert sum(r.portal_accounts_deleted for r in executed) == 1
+        assert [sum(r.portal_links_removed for r in runs) for runs in (preview, executed)] == [2, 2]
+        assert db.session.get(CustomerAccount, account_id) is None
+
     def test_only_own_link_removed_account_kept(self, org_id, second_org_id):
         """Org A's link goes; the account, its push subscriptions and org B stay."""
         account_id = _account()
@@ -275,13 +310,22 @@ class TestRecovery:
             "release_portal_accounts",
             boom,
         )
-        with pytest.raises(RuntimeError):
+        with (
+            patch.object(retention_execution.audit_logger, "info") as info,
+            pytest.raises(RuntimeError),
+        ):
             RetentionService.run_for_org(org_id, execute=True, today=TODAY)
         assert _customer(org_id, cid) == (ANONYMIZED_PLACEHOLDER, account_id)
+        # The log names the anonymized customer, but reports no complete run.
+        [event] = info.call_args_list
+        assert event.args[0] == "retention applied"
+        assert event.kwargs["extra"]["customer_ids"] == [cid]
         monkeypatch.undo()
 
-        result = RetentionService.run_for_org(org_id, execute=True, today=TODAY)
+        with patch.object(retention_execution.audit_logger, "info") as info:
+            result = RetentionService.run_for_org(org_id, execute=True, today=TODAY)
 
+        assert [c.args[0] for c in info.call_args_list] == ["retention applied", "retention run completed"]
         assert result.customers == 0 and result.portal_accounts_deleted == 1
         assert db.session.get(CustomerAccount, account_id) is None
         assert _customer(org_id, cid) == (ANONYMIZED_PLACEHOLDER, None)

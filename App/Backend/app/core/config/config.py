@@ -7,12 +7,18 @@ from pathlib import Path
 from dotenv import load_dotenv
 
 from app.core.config import auth_session_settings as settings_mixins
-from app.core.config.constants import DB_POOL_PRE_PING, DB_POOL_RECYCLE_SECONDS
+from app.core.config.constants import (
+    DB_HIDE_PARAMETERS,
+    DB_POOL_PRE_PING,
+    DB_POOL_RECYCLE_SECONDS,
+)
 from app.core.config.db_lock_settings import DbLockSettings
 from app.core.config.demo_settings import DemoSettings
 from app.core.config.error_response_settings import ErrorResponseSettings
 from app.core.config.local_secret_defaults import LocalSecretDefaults
+from app.core.config.logging_settings import LoggingSettings
 from app.core.config.request_limit_settings import RequestLimitSettings
+from app.core.config.retention_settings import RetentionSettings
 
 # Load .env from Backend directory
 backend_dir = Path(__file__).resolve().parent.parent.parent.parent
@@ -20,7 +26,7 @@ dotenv_path = backend_dir / ".env"
 load_dotenv(dotenv_path=dotenv_path)
 
 
-class Config(settings_mixins.AuthSessionSettings, settings_mixins.AuditBrokerSettings, DemoSettings, RequestLimitSettings, ErrorResponseSettings, DbLockSettings):
+class Config(settings_mixins.AuthSessionSettings, settings_mixins.AuditBrokerSettings, DemoSettings, RequestLimitSettings, ErrorResponseSettings, DbLockSettings, RetentionSettings, LoggingSettings):
     """Base configuration."""
 
     # Secrets have no fallback here: production inherits this class (see LocalSecretDefaults).
@@ -72,6 +78,7 @@ class Config(settings_mixins.AuthSessionSettings, settings_mixins.AuditBrokerSet
     SQLALCHEMY_ENGINE_OPTIONS = {
         "pool_pre_ping": DB_POOL_PRE_PING,
         "pool_recycle": DB_POOL_RECYCLE_SECONDS,
+        "hide_parameters": DB_HIDE_PARAMETERS,
     }
     SQLALCHEMY_BINDS = {"org": {"url": SQLALCHEMY_DATABASE_URI, **SQLALCHEMY_ENGINE_OPTIONS}}
 
@@ -139,13 +146,6 @@ class Config(settings_mixins.AuthSessionSettings, settings_mixins.AuditBrokerSet
     # `python -c "from cryptography.fernet import Fernet; print(Fernet.generate_key().decode())"`.
     CLAIM_SECRET_ENCRYPTION_KEY: str | None = os.getenv("CLAIM_SECRET_ENCRYPTION_KEY")
 
-    # Logging Configuration
-    # LOG_LEVEL: standard Python logging level name (DEBUG/INFO/WARNING/ERROR).
-    # LOG_FORMAT: "json" (default, for log aggregation) or "console" (plain text for local dev).
-    LOG_LEVEL = os.getenv("LOG_LEVEL", "INFO")
-    LOG_FORMAT = os.getenv("LOG_FORMAT", "json")
-    CLIENT_IP_LOG_DIR = os.getenv("CLIENT_IP_LOG_DIR", "")  # see core/shared/utils/client_ip_log.py
-
 
 class DevelopmentConfig(LocalSecretDefaults, Config):
     """Development configuration."""
@@ -197,15 +197,10 @@ class TestingConfig(LocalSecretDefaults, Config):
     SQLALCHEMY_DATABASE_URI = os.getenv(
         "DATABASE_URL", "postgresql://tombola@localhost:5432/tombola_test"
     )
-    SQLALCHEMY_BINDS = {
-        "org": {
-            "url": SQLALCHEMY_DATABASE_URI,
-            "pool_pre_ping": DB_POOL_PRE_PING,
-            "pool_recycle": DB_POOL_RECYCLE_SECONDS,
-        }
-    }
+    SQLALCHEMY_BINDS = {"org": {"url": SQLALCHEMY_DATABASE_URI, **Config.SQLALCHEMY_ENGINE_OPTIONS}}
     JWT_ACCESS_TOKEN_EXPIRES = timedelta(minutes=5)
     JWT_COOKIE_SECURE = False
     JWT_DECODE_LEEWAY = 5  # tests only (#96): the host clock may step backwards; production has none
     AUDIT_BROKER_ENABLED = True  # routes still answer 404 without the DB marker
+    RETENTION_EXECUTE = False  # a local .env must not make the tests anonymize
     SWAGGER_ENABLED = False

@@ -6,6 +6,7 @@ from prometheus_client import REGISTRY
 from app import db
 from app.core.shared.exceptions import AuthenticationError
 from app.features.membership.auth.domain.auth_service import AuthService
+from app.features.membership.auth.domain.token_blacklist_model import TokenBlacklist
 from app.features.membership.auth.domain.user_model import User
 from app.features.membership.organization.domain.organization_model import (
     Organization,
@@ -24,7 +25,7 @@ class TestAuthenticateUser:
             db.session.commit()
 
             user = User(
-                username="admin", email="admin@test-verein.de", organization_id=org.id
+                username="admin", email="admin@test-verein.example.com", organization_id=org.id
             )
             user.set_password("AdminPass123!")
             db.session.add(user)
@@ -44,7 +45,7 @@ class TestAuthenticateUser:
             db.session.add_all([org_a, org_b])
             db.session.commit()
 
-            user_a = User(username="admin", email="a@org-a.de", organization_id=org_a.id)
+            user_a = User(username="admin", email="a@org-a.example.com", organization_id=org_a.id)
             user_a.set_password("AdminPass123!")
             db.session.add(user_a)
             db.session.commit()
@@ -82,7 +83,7 @@ class TestAuthenticateUser:
             db.session.commit()
 
             user = User(
-                username="admin", email="admin@test-verein.de", organization_id=org.id
+                username="admin", email="admin@test-verein.example.com", organization_id=org.id
             )
             user.set_password("AdminPass123!")
             db.session.add(user)
@@ -99,7 +100,7 @@ class TestAuthenticateUser:
             db.session.commit()
 
             user = User(
-                username="admin", email="admin@soft-delete.de", organization_id=org.id
+                username="admin", email="admin@soft-delete.example.com", organization_id=org.id
             )
             user.set_password("AdminPass123!")
             db.session.add(user)
@@ -128,7 +129,7 @@ class TestAuthenticateUser:
 
             user = User(
                 username="metricsuser",
-                email="metricsuser@test.de",
+                email="metricsuser@test.example.com",
                 organization_id=org.id,
             )
             user.set_password("MetricsPass123!")
@@ -189,7 +190,7 @@ class TestGenerateTokens:
             db.session.commit()
 
             user = User(
-                username="admin", email="admin@test-verein.de", organization_id=org.id
+                username="admin", email="admin@test-verein.example.com", organization_id=org.id
             )
             user.set_password("AdminPass123!")
             db.session.add(user)
@@ -222,13 +223,13 @@ class TestGenerateTokens:
 
             regular_user = User(
                 username="regularadmin",
-                email="regularadmin@test.de",
+                email="regularadmin@test.example.com",
                 organization_id=regular_org.id,
             )
             regular_user.set_password("AdminPass123!")
             demo_user = User(
                 username="demoadmin",
-                email="demoadmin@test.de",
+                email="demoadmin@test.example.com",
                 organization_id=demo_org.id,
             )
             demo_user.set_password("AdminPass123!")
@@ -281,7 +282,7 @@ class TestRotateRefreshToken:
 
             new_tokens = AuthService.rotate_refresh_token(admin, old)
 
-            assert AuthService.is_token_revoked(old["jti"])
+            assert TokenBlacklist.is_jti_blacklisted(old["jti"])
             assert decode_token(new_tokens["refresh_token"])["jti"] != old["jti"]
 
     def test_second_rotation_of_same_token_is_rejected(self, app):

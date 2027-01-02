@@ -36,6 +36,7 @@ export function DrawConfirmModals(props: DrawConfirmModalsProps) {
     <>
       <OverwriteConfirmModal
         open={showForceConfirm}
+        year={year}
         executing={executing}
         onOk={onConfirmForce}
         onCancel={onCancelForce}

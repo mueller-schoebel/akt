@@ -40,6 +40,7 @@ export function UserFilters({
     <Space>
       <Select<RoleFilter>
         allowClear
+        aria-label={t('users.filters.role_label')}
         placeholder={t('users.filters.role_placeholder', 'Alle Rollen')}
         style={{ width: 160 }}
         value={roleFilter}
@@ -51,6 +52,7 @@ export function UserFilters({
       />
       <Select<'active' | 'inactive'>
         allowClear
+        aria-label={t('users.filters.status_label')}
         placeholder={t('users.filters.status_placeholder', 'Alle Status')}
         style={{ width: 160 }}
         value={activeFilter === undefined ? undefined : activeFilter ? 'active' : 'inactive'}

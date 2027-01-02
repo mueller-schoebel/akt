@@ -83,6 +83,25 @@ describe('ItemList', () => {
     )
   })
 
+  it('shows that all units of a prize are drawn on one day', async () => {
+    server.use(
+      http.get('*/api/items', () =>
+        HttpResponse.json({
+          items: [{ ...mockItem, raffle_as_single_block: true }],
+          total: 1,
+          page: 1,
+          per_page: 10,
+        })
+      )
+    )
+    render(
+      <TestWrapper>
+        <ItemList />
+      </TestWrapper>
+    )
+    expect(await screen.findByText('Alle an einem Tag')).toBeInTheDocument()
+  })
+
   it('does not flash the create button while the draw-status check is still loading', () => {
     render(
       <TestWrapper>
@@ -145,6 +164,7 @@ describe('ItemList', () => {
                 id: 1,
                 name: 'Firma 1',
                 has_logo: false,
+                raffle_items_on_single_day: false,
                 created_at: '2025-01-01',
                 updated_at: '2025-01-01',
               },
@@ -210,6 +230,7 @@ describe('ItemList', () => {
                 id: 1,
                 name: 'Firma 1',
                 has_logo: false,
+                raffle_items_on_single_day: false,
                 created_at: '2025-01-01',
                 updated_at: '2025-01-01',
               },

@@ -104,6 +104,7 @@ describe('DashboardScreen', () => {
     }, LOAD_TIMEOUT)
     expect(screen.getByText('Erfüllungsstatus')).toBeInTheDocument()
     expect(screen.getByText('Versandarten')).toBeInTheDocument()
+    expect(screen.getByText(/unabhängig vom gewählten Jahr/)).toBeInTheDocument()
   })
 
   it('shows an error message when the request fails', async () => {

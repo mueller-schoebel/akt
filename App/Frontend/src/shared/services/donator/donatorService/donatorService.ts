@@ -6,7 +6,12 @@
  */
 
 import apiService from '@shared/services/api/apiService'
-import type { Donator, DonatorFormData, DonatorListResponse } from '@shared/types/donator'
+import type {
+  Donator,
+  DonatorFormData,
+  DonatorListResponse,
+  DonatorUpdateResult,
+} from '@shared/types/donator'
 import {
   DONATORS_LIST,
   DONATORS_CREATE,
@@ -108,7 +113,7 @@ const donatorService = {
    * ```typescript
    * const newDonator = await donatorService.createDonator({
    *   name: 'Acme Corp',
-   *   email: 'contact@acme.com',
+   *   email: 'contact@example.com',
    *   phone: '+49 123 456789'
    * });
    * ```
@@ -124,18 +129,15 @@ const donatorService = {
    * Modifies donator information. All fields are optional - only provided fields are updated.
    * @param {number} id - The donator ID to update
    * @param {Partial<DonatorFormData>} data - Form data with fields to update
-   * @returns {Promise<Donator>} The updated donator object
+   * @returns {Promise<DonatorUpdateResult>} The updated donator and the number of removed block assignments
    * @throws {ApiError} If donator not found or validation fails
-   * @example
-   * ```typescript
-   * const updated = await donatorService.updateDonator(42, {
-   *   email: 'newemail@acme.com'
-   * });
-   * ```
    */
-  updateDonator: async (id: number, data: Partial<DonatorFormData>): Promise<Donator> => {
+  updateDonator: async (
+    id: number,
+    data: Partial<DonatorFormData>
+  ): Promise<DonatorUpdateResult> => {
     const response = await apiService.put(DONATORS_UPDATE(id), data)
-    return unwrapApiResponse<Donator>(response)
+    return unwrapApiResponse<DonatorUpdateResult>(response)
   },
 
   /**
@@ -145,10 +147,6 @@ const donatorService = {
    * @param {number} id - The donator ID to delete
    * @returns {Promise<void>}
    * @throws {ApiError} If donator not found or cannot be deleted (constraint violation)
-   * @example
-   * ```typescript
-   * await donatorService.deleteDonator(42);
-   * ```
    */
   deleteDonator: async (id: number): Promise<void> => {
     await apiService.delete(DONATORS_DELETE(id))

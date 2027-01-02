@@ -89,7 +89,7 @@ def donator(app, test_organization):
     with app.app_context():
         session = get_org_session(test_organization["id"])
         try:
-            donator = Donator(name="Test Donator", email="donator@test.de")
+            donator = Donator(name="Test Donator", email="donator@test.example.com")
             session.add(donator)
             session.commit()
             _ = donator.id  # force-load before this session goes out of scope
@@ -159,8 +159,8 @@ def items(app, test_organization, year_context, donator):
 def customers(app):
     """Create test customers."""
     customers = [
-        Customer(first_name="Max", last_name="Mustermann", email="max@test.de"),
-        Customer(first_name="Maria", last_name="Musterfrau", email="maria@test.de"),
+        Customer(first_name="Max", last_name="Mustermann", email="max@test.example.com"),
+        Customer(first_name="Maria", last_name="Musterfrau", email="maria@test.example.com"),
     ]
 
     for customer in customers:

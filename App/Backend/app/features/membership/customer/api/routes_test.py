@@ -1103,7 +1103,7 @@ class TestCustomerYearFiltering:
                 json={
                     "first_name": f"Customer{i}",
                     "last_name": "2026",
-                    "email": f"c{i}@2026.com",
+                    "email": f"c{i}@example.com",
                     "winning_numbers": [{"number": 2000 + i, "year": 2026}],
                 },
                 headers=auth_headers,

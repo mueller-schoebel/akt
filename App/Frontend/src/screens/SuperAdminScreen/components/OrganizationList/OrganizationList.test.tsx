@@ -207,7 +207,8 @@ describe('OrganizationList', () => {
     fireEvent.click(deleteBtns[0])
 
     await waitFor(() => {
-      expect(screen.getByText('Organisation löschen?')).toBeInTheDocument()
+      expect(screen.getByText(/^Organisation „.+“ löschen\?$/)).toBeInTheDocument()
+      expect(screen.getByText(/30 Tage lang wiederhergestellt/)).toBeInTheDocument()
     })
 
     const confirmBtn = screen.getByRole('button', { name: /Ja/i })
@@ -292,6 +293,31 @@ describe('OrganizationList', () => {
     await waitForReloadSettles()
   })
 
+  it('overrides the Excel import for one organization and reloads the list', async () => {
+    setupDefaultHandlers()
+    let putBody: unknown
+    const releaseReload = gateSecondReload()
+    server.use(
+      http.put(`*/api/admin/organizations/${activeOrg.id}/xlsx-import`, async ({ request }) => {
+        putBody = await request.json()
+        return HttpResponse.json({ xlsx_import_override: true })
+      })
+    )
+
+    render(<OrganizationList />, { wrapper: TestWrapper })
+    await waitForTableLoad()
+
+    fireEvent.mouseDown(screen.getByRole('combobox', { name: 'Excel-Import für Aktiver Verein' }))
+    fireEvent.click(await screen.findByTitle('An'))
+
+    await waitFor(() => {
+      expect(putBody).toEqual({ enabled: true })
+    })
+    await waitForReloadAppears()
+    releaseReload()
+    await waitForReloadSettles()
+  })
+
   it('opens the create modal and reveals the one-time temp password on success', async () => {
     setupDefaultHandlers()
     const releaseReload = gateSecondReload()
@@ -339,9 +365,9 @@ describe('OrganizationList', () => {
     const dialog = within(screen.getByRole('dialog'))
 
     await user.type(dialog.getByLabelText('Name'), 'Neuer Verein')
-    await user.type(dialog.getByLabelText('Slug'), 'neuer-verein')
+    await user.type(dialog.getByLabelText(/^Slug/, { selector: 'input' }), 'neuer-verein')
     await user.type(dialog.getByLabelText('Admin-Benutzername'), 'neueradmin')
-    await user.type(dialog.getByLabelText('Admin-E-Mail-Adresse'), 'admin@neuer-verein.de')
+    await user.type(dialog.getByLabelText('Admin-E-Mail-Adresse'), 'admin@neuer-verein.example.com')
 
     const submitBtn = dialog.getByRole('button', { name: /OK/i })
     await user.click(submitBtn)
@@ -354,6 +380,16 @@ describe('OrganizationList', () => {
     await waitForReloadAppears()
     releaseReload()
     await waitForReloadSettles()
+  })
+
+  it('says that a demo organization is deleted at once', async () => {
+    setupDefaultHandlers([{ ...activeOrg, is_demo: true }])
+    render(<OrganizationList />, { wrapper: TestWrapper })
+    await waitForTableLoad()
+
+    fireEvent.click(screen.getAllByRole('button', { name: /Organisation löschen/ })[0])
+
+    expect(await screen.findByText(/Demo-Organisation wird sofort/)).toBeInTheDocument()
   })
 
   it('shows the "Demo" tag only for the organization with is_demo: true', async () => {
@@ -457,5 +493,8 @@ describe('OrganizationList', () => {
 
     fireEvent.click(screen.getByText('Aktiver Verein'))
     await waitFor(() => expect(screen.getByText('2024, 2025')).toBeInTheDocument())
+    expect(
+      screen.getByRole('combobox', { name: 'Excel-Import für Aktiver Verein' })
+    ).toBeInTheDocument()
   })
 })

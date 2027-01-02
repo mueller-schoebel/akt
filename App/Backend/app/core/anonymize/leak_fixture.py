@@ -24,7 +24,7 @@ def seed_leak_data(engine: Engine, org_schema: str, org_id: str) -> None:
         (
             'INSERT INTO public."user" (id, username, email, password_hash, is_active, role, '
             "created_at, last_login, organization_id) VALUES (1001, :u, :e, :h, true, 'admin', :t, :t, :o)",
-            {"u": leak("user"), "e": leak("u@x.de"), "h": leak("hash")},
+            {"u": leak("user"), "e": leak("u@x.example.com"), "h": leak("hash")},
         ),
         (
             "INSERT INTO public.user_permissions (user_id, feature, created_at) VALUES (1001, 'draw', :t)",
@@ -33,13 +33,13 @@ def seed_leak_data(engine: Engine, org_schema: str, org_id: str) -> None:
         (
             "INSERT INTO public.super_admin (username, email, password_hash, created_at) "
             "VALUES (:u, :e, :h, :t)",
-            {"u": leak("sa"), "e": leak("sa@x.de"), "h": leak("sah")},
+            {"u": leak("sa"), "e": leak("sa@x.example.com"), "h": leak("sah")},
         ),
         (
             "INSERT INTO public.customer_account (id, email, first_name, last_name, password_hash, "
             "created_at, updated_at) VALUES ('aaaaaaaa-0000-0000-0000-000000000001', :e, :f, :l, :h, :t, :t)",
             {
-                "e": leak("acc@x.de"),
+                "e": leak("acc@x.example.com"),
                 "f": leak("af"),
                 "l": leak("al"),
                 "h": leak("acch"),
@@ -75,7 +75,7 @@ def seed_leak_data(engine: Engine, org_schema: str, org_id: str) -> None:
             "postal_code, city, website_url, logo_path, notes) VALUES (1, :n, :e, :p, :s, :hn, :pc, :c, :w, :lp, :no)",
             {
                 "n": leak("donor"),
-                "e": leak("d@x.de"),
+                "e": leak("d@x.example.com"),
                 "p": leak("12345"),
                 "s": leak("dstreet 12"),
                 "hn": leak("12a"),
@@ -110,7 +110,7 @@ def seed_leak_data(engine: Engine, org_schema: str, org_id: str) -> None:
             {
                 "f": leak("cf"),
                 "l": leak("cl"),
-                "e": leak("c@x.de"),
+                "e": leak("c@x.example.com"),
                 "p": leak("555"),
                 "s": leak("cstr 7"),
                 "pc": "E2E-LEAK-3",

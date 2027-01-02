@@ -66,13 +66,34 @@ def release_after_self_deletion(
     return gone
 
 
-def unlink_in_all_organizations(customer_account_id: uuid.UUID) -> None:
-    """Clear the account's ``portal_account_id`` in every organization's schema (#159).
+def organizations_with_customer(customer_account_id: uuid.UUID) -> list[uuid.UUID] | None:
+    """Organizations whose schema has a customer of this account.
 
     Asks the schemas themselves, not ``CustomerAccountOrgLink``: contact
     self-service creates customers without a link row. Soft-deleted
-    organizations count too, they can be restored. All schemas are read
-    before the first change. The caller holds the account lock
+    organizations count too, they can be restored.
+
+    Args:
+        customer_account_id: The account to look for.
+
+    Returns:
+        The organization ids, or ``None`` if a schema could not be read.
+    """
+    used_in = []
+    for (organization_id,) in db.session.query(Organization.id).all():
+        found = accounts_in_schema(organization_id, [customer_account_id], [])
+        if found is None:
+            return None
+        if found:
+            used_in.append(organization_id)
+    return used_in
+
+
+def unlink_in_all_organizations(customer_account_id: uuid.UUID) -> None:
+    """Clear the account's ``portal_account_id`` in every organization's schema (#159).
+
+    Covers every organization of ``organizations_with_customer``. All schemas
+    are read before the first change. The caller holds the account lock
     (``lock_account``), so no customer is added meanwhile.
 
     Args:
@@ -82,16 +103,12 @@ def unlink_in_all_organizations(customer_account_id: uuid.UUID) -> None:
         RetryLaterError: If a schema could not be read; nothing was changed
             (``error_code="customer_account.deletion_pending"``).
     """
-    used_in = []
-    for (organization_id,) in db.session.query(Organization.id).all():
-        found = accounts_in_schema(organization_id, [customer_account_id], [])
-        if found is None:
-            raise RetryLaterError(
-                "Account not deleted: an organization could not be checked",
-                error_code="customer_account.deletion_pending",
-            )
-        if found:
-            used_in.append(organization_id)
+    used_in = organizations_with_customer(customer_account_id)
+    if used_in is None:
+        raise RetryLaterError(
+            "Account not deleted: an organization could not be checked",
+            error_code="customer_account.deletion_pending",
+        )
     for organization_id in used_in:
         session = get_org_session(organization_id)
         try:

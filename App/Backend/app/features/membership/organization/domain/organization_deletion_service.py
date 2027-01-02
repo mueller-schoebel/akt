@@ -20,6 +20,7 @@ from app.features.membership.auth.domain.token_version import revoke_org_user_to
 from app.features.membership.auth.domain.user_model import User
 from app.features.membership.donator.domain.logo_cleanup import remove_org_logos
 from app.features.membership.organization.domain.app_setting_model import AppSetting
+from app.features.membership.organization.domain.org_feature_flag import OrgFeatureFlag
 from app.features.membership.organization.domain.organization_model import (
     Organization,
 )
@@ -137,7 +138,7 @@ class OrganizationDeletionService:
         Ordered so a failure at any step leaves the organization row in place
         and the call safe to repeat (the expiry/retention jobs retry it):
         (1) users and their revoked tokens, commit; (2) logo folder; (3) schema
-        (``IF EXISTS``); (4) organization row, commit. A schema dropped earlier
+        (``IF EXISTS``); (4) organization row and flag overrides, commit. A schema dropped earlier
         leaves a schema-less shell on failure (reused by ``/api/demo/start``).
 
         Idempotent: if another gunicorn worker's scheduler already deleted the
@@ -169,6 +170,7 @@ class OrganizationDeletionService:
                     conn.commit()
             finally:
                 dispose_org_engine(organization_id)
+            OrgFeatureFlag.delete_overrides(stored_id)
             db.session.delete(organization)
             db.session.commit()
         except Exception:
@@ -180,13 +182,11 @@ class OrganizationDeletionService:
         """Return soft-deleted organizations whose retention window has elapsed.
 
         Args:
-            retention_days: Window to evaluate instead of the configured one —
-                used to preview what a new setting would delete (AT-216).
+            retention_days: Overrides the configured window, for the preview (AT-216).
 
         Returns:
             Organizations with deleted_at set more than ``org_retention_days``
-            (Super-Admin-configurable, AT-216, default 30) days ago —
-            consumed by the APScheduler job (Task 5).
+            (AT-216, default 30) days ago — consumed by the APScheduler job.
         """
         if retention_days is None:
             retention_days = AppSetting.get_int("org_retention_days", default=DEFAULT_ORG_RETENTION_DAYS)

@@ -5,6 +5,7 @@ import type { ColumnsType } from 'antd/es/table'
 import type { ExpandableConfig } from 'antd/es/table/interface'
 import type { TFunction } from 'i18next'
 import { EntityCardList } from '../EntityCardList'
+import type { DeleteDescription } from '@components/DeleteConfirm'
 import { EntityCardSortSelect } from '../EntityCardSortSelect'
 import type { EntityCardSortControl } from '../EntityCardSortSelect'
 import type { EntityCardRenderResult } from '../EntityCardList'
@@ -33,6 +34,8 @@ export interface EntityListContentProps<TEntity extends { id: number | string }>
   hideDeleteAction?: boolean
   /** Renders additional custom row actions */
   additionalActions?: (record: TEntity) => ReactNode
+  /** Names the record and consequence for the delete confirmation */
+  describeDelete?: (record: TEntity) => DeleteDescription
   /** Callback when edit action is triggered */
   handleEdit: (record: TEntity) => void
   /** Callback when delete action is confirmed */
@@ -73,6 +76,7 @@ export interface EntityListContentProps<TEntity extends { id: number | string }>
  * @param props.hideEditAction - Whether to hide the edit action
  * @param props.hideDeleteAction - Whether to hide the delete action
  * @param props.additionalActions - Renders additional custom row actions
+ * @param props.describeDelete - Names the record and consequence for the delete confirmation
  * @param props.handleEdit - Callback when edit action is triggered
  * @param props.handleDelete - Callback when delete action is confirmed
  * @param props.t - Translation function
@@ -97,6 +101,7 @@ export function EntityListContent<TEntity extends { id: number | string }>({
   hideEditAction,
   hideDeleteAction,
   additionalActions,
+  describeDelete,
   handleEdit,
   handleDelete,
   t,
@@ -122,6 +127,7 @@ export function EntityListContent<TEntity extends { id: number | string }>({
           hideEditAction={hideEditAction}
           hideDeleteAction={hideDeleteAction}
           additionalActions={additionalActions}
+          describeDelete={describeDelete}
           handleEdit={handleEdit}
           handleDelete={handleDelete}
           expandable={expandable}

@@ -1,4 +1,5 @@
 # Compose for AdventskalenderTombola (Backend + Frontend + CustomerPWA)
+# MAX_LINES_IGNORE - one file, because test and production deploys select it with an explicit `-f`
 # Uses external network from App/.env: DOCKER_NETWORK=proxy-tier
 #
 # Usage:
@@ -26,11 +27,35 @@ x-logging: &default-logging
     max-size: 10m
     max-file: '3'
 
+# Runtime restrictions for every app container: read-only root file system, no capabilities, no new
+# privileges. A service gets back only what its image needs at start (`cap_add`); every path it writes
+# to is a volume or a tmpfs. App/scripts/check_prod_compose.sh fails if a service lacks them.
+# How to change them and how images are updated:
+# Docs/documentation/ops/devops/docker-setup/configuration/container-hardening.md
+x-hardened: &hardened
+  read_only: true
+  cap_drop:
+    - ALL
+  security_opt:
+    - no-new-privileges:true
+
 services:
   db:
-    image: postgres:16-alpine
+    <<: *hardened
+    # Fixed patch version, bumped deliberately (see container-hardening.md). Keep the major at 16: a new
+    # major cannot read the existing data directory.
+    image: postgres:16.16-alpine@sha256:e7642ac3e515e24afb33f63eb6a21f3326e4c0ae6110129f5ef206ee48502c93
     container_name: advent-db
     restart: unless-stopped
+    # The entrypoint starts as root, prepares the data directory and switches to `postgres`.
+    cap_add:
+      - CHOWN
+      - DAC_READ_SEARCH
+      - SETGID
+      - SETUID
+    tmpfs:
+      - /run/postgresql
+      - /tmp
     logging: *default-logging
     environment:
       POSTGRES_USER: ${POSTGRES_USER:-tombola}
@@ -47,9 +72,22 @@ services:
       - proxy
 
   clamav:
+    <<: *hardened
     image: clamav/clamav:stable
     container_name: advent-clamav
     restart: unless-stopped
+    # Starts as root; clamd and freshclam run as `clamav`. Without DAC_OVERRIDE clamd still starts, but
+    # freshclam stops at start and the signatures are never updated.
+    cap_add:
+      - CHOWN
+      - DAC_OVERRIDE
+      - FOWNER
+      - SETGID
+      - SETUID
+    tmpfs:
+      - /run
+      - /tmp # also the files clamd unpacks while scanning
+      - /var/log/clamav
     logging: *default-logging
     volumes:
       - clamav_data:/var/lib/clamav
@@ -77,16 +115,12 @@ services:
   # Pinned by digest (version 1.13.1); re-check the flags when bumping.
   # See Docs/documentation/ops/clamav-operations.md.
   docker-proxy:
+    <<: *hardened
     image: wollomatic/socket-proxy@sha256:3935b709275e4ec35d6ed5a5c4a1f0d01ed31eec5e7234efc3357ecd47689002
     container_name: advent-docker-proxy
     restart: unless-stopped
     logging: *default-logging
     user: '65534:${DOCKER_GID:-999}'
-    read_only: true
-    cap_drop:
-      - ALL
-    security_opt:
-      - no-new-privileges:true
     command:
       - '-listenip=0.0.0.0'
       - '-allowfrom=advent-backend'
@@ -98,11 +132,15 @@ services:
       - docker-api
 
   backend:
+    <<: *hardened
     build:
       context: ./Backend
       dockerfile: Dockerfile
     container_name: advent-backend
     restart: unless-stopped
+    # gunicorn worker files and uploads above 500 KB (an xlsx import is at most 10 MB)
+    tmpfs:
+      - /tmp:size=256m
     logging: *default-logging
     working_dir: /app
     env_file:
@@ -134,6 +172,7 @@ services:
       - docker-api
 
   frontend:
+    <<: *hardened
     build:
       context: ../
       dockerfile: App/Frontend/Dockerfile
@@ -142,6 +181,13 @@ services:
         VITE_APP_VERSION: ${VITE_APP_VERSION:-1.0.0}
     container_name: advent-frontend
     restart: unless-stopped
+    cap_add: &nginx-caps # nginx starts as root and runs its workers as `nginx`
+      - CHOWN
+      - SETGID
+      - SETUID
+    tmpfs: &nginx-tmpfs
+      - /run # pid file, and the files of Frontend/nginx/40-runtime-config.sh
+      - /var/cache/nginx
     logging: *default-logging
     working_dir: /app
     env_file:
@@ -170,11 +216,14 @@ services:
   # manually in Nginx Proxy Manager (see pp-team-integration.md), outside this repo.
   # NPM reaches this service as `customer-pwa:80` on the `proxy` network.
   customer-pwa:
+    <<: *hardened
     build:
       context: ../
       dockerfile: App/CustomerPWA/Dockerfile
     container_name: advent-customer-pwa
     restart: unless-stopped
+    cap_add: *nginx-caps
+    tmpfs: *nginx-tmpfs
     logging: *default-logging
     working_dir: /app
     env_file:

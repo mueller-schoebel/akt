@@ -9,6 +9,7 @@ Each year can have specific metadata that controls the tombola rules:
 from datetime import UTC, datetime
 
 from app import Base, db
+from app.core.shared.utils.utc_iso import utc_iso
 
 
 class YearMetadata(Base):
@@ -54,6 +55,6 @@ class YearMetadata(Base):
             "highest_ticket_number": self.highest_ticket_number,
             "max_double_winners": self.max_double_winners,
             "max_triple_winners": self.max_triple_winners,
-            "created_at": self.created_at.isoformat(),
-            "updated_at": self.updated_at.isoformat(),
+            "created_at": utc_iso(self.created_at),
+            "updated_at": utc_iso(self.updated_at),
         }

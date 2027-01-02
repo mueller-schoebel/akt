@@ -1,0 +1,21 @@
+# Production host unit: daily numbers from fail2ban and sshd to an ntfy topic (read-only).
+# Adjust ExecStart to the deploy checkout path. Install:
+# Docs/documentation/ops/security/monitoring/host-report.md
+[Unit]
+Description=Report fail2ban bans and SSH logins of the last 24 hours
+After=network-online.target
+Wants=network-online.target
+OnFailure=tombola-host-report-alert@%n.service
+
+[Service]
+Type=oneshot
+TimeoutStartSec=5min
+# NTFY_URL; own file, because the topic differs from the backup alerts.
+EnvironmentFile=-/etc/tombola/host-report.env
+ExecStart=/home/runner/AdventskalenderTombola/App/scripts/ops/host_report.sh
+# Runs as root for the fail2ban socket and the journal, but only reads.
+ProtectSystem=strict
+ProtectHome=read-only
+PrivateTmp=true
+NoNewPrivileges=true
+CapabilityBoundingSet=CAP_DAC_READ_SEARCH

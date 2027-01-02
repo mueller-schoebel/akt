@@ -13,7 +13,7 @@ describe('customerService', () => {
     id: 42,
     first_name: 'Max',
     last_name: 'Mustermann',
-    email: 'max@test.de',
+    email: 'max@test.example.com',
     phone: '+49 123 4567890',
     street: 'Hauptstr 1',
     city: 'Berlin',
@@ -27,7 +27,7 @@ describe('customerService', () => {
   const mockFormData: CustomerFormData = {
     first_name: 'Max',
     last_name: 'Mustermann',
-    email: 'max@test.de',
+    email: 'max@test.example.com',
   }
 
   describe('getAllCustomers', () => {
@@ -77,23 +77,6 @@ describe('customerService', () => {
       expect(capturedUrl).toContain('per_page=10')
       expect(capturedUrl).toContain('search=Max')
       expect(capturedUrl).toContain('year=2024')
-    })
-  })
-
-  describe('getCustomerById', () => {
-    it('should fetch a single customer by id', async () => {
-      let capturedUrl = ''
-      server.use(
-        http.get('*/api/customers/42', ({ request }) => {
-          capturedUrl = request.url
-          return HttpResponse.json(mockCustomer)
-        })
-      )
-
-      const result = await customerService.getCustomerById(42)
-
-      expect(capturedUrl).toContain('/api/customers/42')
-      expect(result).toEqual(mockCustomer)
     })
   })
 

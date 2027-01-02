@@ -16,6 +16,7 @@ from flask_restx import Resource
 from app import limiter
 from app.core.shared.common_models import error_model
 from app.core.shared.utils.auth import feature_permission_required
+from app.features.tombola.export.api.export_rate_limit import EXPORT_RATE_LIMIT
 from app.features.tombola.export.api.routes import export_ns
 from app.features.tombola.export.domain.export_audit import (
     EXPORT_PERSON,
@@ -26,8 +27,6 @@ from app.features.tombola.export.domain.export_audit import (
 from app.features.tombola.export.domain.person_export_service import (
     PersonExportService,
 )
-
-EXPORT_RATE_LIMIT = "10 per minute"
 
 
 def _download(payload: dict[str, Any], subject_type: str, person_id: int) -> Response:

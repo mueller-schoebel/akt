@@ -41,11 +41,13 @@ from app.features.tombola.export.domain.claim_url import (
     require_public_base_url,
 )
 from app.features.tombola.export.domain.export_audit import (
+    EXPORT_TICKET_LIST,
     EXPORT_TICKET_QR,
     EXPORT_TICKET_QR_PREVIEW,
     ExportSize,
     log_export_created,
 )
+from app.features.tombola.export.domain.list_view import ListView
 from app.features.tombola.export.domain.qr_image import (
     render_qr_png_bytes,
     render_qr_svg_bytes,
@@ -113,7 +115,7 @@ class WinningNumberTicketList(Resource):
             )
         if status not in WINNING_NUMBER_STATUSES:
             raise ValidationError(
-                f"Invalid status '{status}'", error_code="winning_number.status_invalid"
+                f"Invalid status. Allowed: {', '.join(WINNING_NUMBER_STATUSES)}", error_code="winning_number.status_invalid"
             )
         validate_sort_params(sort_by, sort_order, WINNING_NUMBER_SORTABLE_FIELDS)
 
@@ -131,8 +133,21 @@ class WinningNumberTicketList(Resource):
         base_url = get_public_base_url()
         org_slug = get_current_organization().slug
 
+        tickets = [serialize_ticket(wn, base_url, org_slug) for wn in winning_numbers]
+        log_export_created(
+            EXPORT_TICKET_LIST,
+            lambda: ExportSize(len(tickets)),
+            year=year,
+            list_view=ListView(
+                page=page,
+                per_page=per_page,
+                has_search=bool(search and search.strip()),
+                has_status_filter=status != "all",
+            ),
+        )
+
         return {
-            "winning_numbers": [serialize_ticket(wn, base_url, org_slug) for wn in winning_numbers],
+            "winning_numbers": tickets,
             "total": total,
             "page": page,
             "per_page": per_page,
@@ -164,7 +179,7 @@ class WinningNumberQrCode(Resource):
         image_format = request.args.get("format", "png", type=str)
         if image_format not in QR_FORMATS:
             raise ValidationError(
-                f"Invalid QR format '{image_format}'",
+                f"Invalid QR format. Allowed: {', '.join(QR_FORMATS)}",
                 error_code="winning_number.qr_format_invalid",
             )
         as_attachment = request.args.get("download", 1, type=int) != 0

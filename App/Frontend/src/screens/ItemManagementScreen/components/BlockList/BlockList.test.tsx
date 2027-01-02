@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest'
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import { render, screen, waitFor, fireEvent } from '@testing-library/react'
 import type { ReactNode } from 'react'
 import { http, HttpResponse } from 'msw'
@@ -7,7 +7,7 @@ import { BlockList } from './BlockList'
 import { blockService } from '@shared/services/block'
 import type { Block } from '@shared/types/block'
 import { App } from 'antd'
-import { YearProvider } from '@shared/context'
+import { YearProvider, useYear } from '@shared/context'
 import { useIsMobile } from '@shared/hooks'
 import { StaticAuthProvider } from '@/tests/staticAuth'
 
@@ -43,6 +43,19 @@ function TestWrapper({ children }: { children: ReactNode }) {
       </StaticAuthProvider>
     </App>
   )
+}
+
+/**
+ * Stands in for the header's year selector.
+ * @returns One button per year.
+ */
+function YearSwitch() {
+  const { setYear } = useYear()
+  return [2024, 2023].map((year) => (
+    <button key={year} type="button" onClick={() => setYear(year)}>
+      year {year}
+    </button>
+  ))
 }
 
 describe('BlockList', () => {
@@ -122,11 +135,7 @@ describe('BlockList', () => {
     })
 
     expect(screen.queryByText('Neuer Block')).not.toBeInTheDocument()
-    expect(
-      screen.getByText(
-        'Für dieses Jahr wurde bereits eine Ziehung durchgeführt. Blöcke können nicht mehr angelegt, bearbeitet oder gelöscht werden.'
-      )
-    ).toBeInTheDocument()
+    expect(screen.getByText(/Blöcke können bis Jahresende nicht angelegt/)).toBeInTheDocument()
   })
 
   it('hides the delete action once the year has a draw', async () => {
@@ -213,4 +222,95 @@ describe('BlockList', () => {
     expect(screen.getByText('05 - 10')).toBeInTheDocument()
     expect(document.querySelector('.ant-table')).not.toBeInTheDocument()
   })
+
+  describe('lock follows the calendar year, like the server', () => {
+    const drawOnlyIn = (year: number) =>
+      http.get('*/api/draws/:year/latest', ({ params }) =>
+        Number(params.year) === year
+          ? HttpResponse.json({ id: 1, year, draw_at: `${year}-12-01T00:00:00Z` })
+          : new HttpResponse(null, { status: 404 })
+      )
+
+    afterEach(() => {
+      vi.useRealTimers()
+      localStorage.clear()
+    })
+
+    it('locks when the calendar year is drawn and a later year is selected', async () => {
+      vi.useFakeTimers({ toFake: ['Date'] })
+      vi.setSystemTime(new Date('2026-12-20T12:00:00Z'))
+      localStorage.setItem('tombola_current_year', '2027')
+      server.use(drawOnlyIn(2026))
+
+      render(
+        <TestWrapper>
+          <BlockList />
+        </TestWrapper>
+      )
+
+      await screen.findByText('Test Block 1')
+      expect(
+        await screen.findByText(/Für 2026 wurde bereits eine Ziehung durchgeführt/)
+      ).toBeInTheDocument()
+      expect(screen.queryByText('Neuer Block')).not.toBeInTheDocument()
+      expect(screen.queryByRole('button', { name: /löschen/i })).not.toBeInTheDocument()
+    })
+
+    it('stays open in a drawn earlier year while the calendar year has no draw', async () => {
+      vi.useFakeTimers({ toFake: ['Date'] })
+      vi.setSystemTime(new Date('2026-06-01T12:00:00Z'))
+      localStorage.setItem('tombola_current_year', '2025')
+      server.use(drawOnlyIn(2025))
+
+      render(
+        <TestWrapper>
+          <BlockList />
+        </TestWrapper>
+      )
+
+      expect(await screen.findByText('Neuer Block')).toBeInTheDocument()
+      expect(screen.queryByText(/wurde bereits eine Ziehung/)).not.toBeInTheDocument()
+    })
+  })
+
+  it('lists only the prizes of the selected year, also after switching years', async () => {
+    localStorage.setItem('tombola_current_year', '2025')
+    const assignment = (id: number, name: string, year: number) => ({
+      id,
+      item_id: id,
+      block_id: 1,
+      quantity: 1,
+      created_at: '2025-01-01',
+      item: { id, name, year, unit_price: 5 },
+    })
+    server.use(
+      http.get('*/api/blocks/1', () =>
+        HttpResponse.json({
+          ...mockBlocks[0],
+          item_assignments: [assignment(1, 'Preis 2025', 2025), assignment(2, 'Preis 2024', 2024)],
+        })
+      )
+    )
+
+    render(
+      <TestWrapper>
+        <BlockList />
+        <YearSwitch />
+      </TestWrapper>
+    )
+
+    await screen.findByText('Test Block 1')
+    fireEvent.click(document.querySelector('.ant-table-row-expand-icon')!)
+    expect(await screen.findByText('Preis 2025')).toBeInTheDocument()
+    expect(screen.queryByText('Preis 2024')).not.toBeInTheDocument()
+
+    fireEvent.click(screen.getByRole('button', { name: 'year 2024' }))
+    expect(await screen.findByText('Preis 2024')).toBeInTheDocument()
+    expect(screen.queryByText('Preis 2025')).not.toBeInTheDocument()
+
+    fireEvent.click(screen.getByRole('button', { name: 'year 2023' }))
+    expect(await screen.findByText('Keine Preise aus 2023 in diesem Block')).toBeInTheDocument()
+    localStorage.clear()
+  })
 })
+

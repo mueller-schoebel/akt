@@ -105,7 +105,7 @@ to another: logout and org switch need no cache purge. Offline editing is out of
 ### Kill switch
 
 If a broken worker ships: set `VITE_SW_KILL_SWITCH=true` in `App/Frontend/.env` on the host and recreate the
-frontend container (no rebuild, #72). At start the container replaces `sw.js` with the shipped `sw-kill.js`,
+frontend container (no rebuild, #72). At start the container serves the shipped `sw-kill.js` as `sw.js`,
 which deletes all `admin-shell-*` caches, unregisters itself and reloads open tabs, and the app stops
 registering. The next deploy rewrites `Frontend/.env`, so add the variable to the deploy workflow as well. Browsers pick it up on the next navigation (at the latest after 24 h, the browser's update cap).
 Keep the switch on for at least one release cycle, then remove the variable to re-enable the worker.
@@ -120,5 +120,5 @@ Keep the switch on for at least one release cycle, then remove the variable to r
 
 ## Remaining
 
-- AT-288: offline behaviour beyond the fallback page.
+- AT-288: offline behaviour beyond the fallback page, see the [concept](../../specs/platform/admin-offline/2027-01-02-admin-offline-design.md) (proposal, not built).
 - Optionally the official CI logo for the icons; optional `screenshots` in the manifest for the richer install UI.

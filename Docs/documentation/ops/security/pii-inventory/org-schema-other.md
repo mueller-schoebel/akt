@@ -40,6 +40,7 @@ Tabellen in jedem `org_<uuid>`-Schema ohne direkten Personenbezug. Freitextfelde
 | org_* | draw_result | created_at | TIMESTAMP | nein | TECH | KEEP | Zeitstempel; Sekundengenauigkeit siehe D5 |
 | org_* | draw_result | draw_at | TIMESTAMP | nein | TECH | KEEP | Zeitstempel; Sekundengenauigkeit siehe D5 |
 | org_* | draw_result | id | INTEGER | nein | TECH | KEEP | Technischer Schlüssel, kein Personenbezug allein; Verknüpfungen bleiben erhalten (D3) |
+| org_* | draw_result | single_day_donator_ids | JSON | ja | TECH | KEEP | Liste der Spender-IDs, deren Preise diese Ziehung an einem Tag verlost hat; nur technische Schlüssel, keine Namen; Verknüpfungen bleiben erhalten (D3); NULL = nicht erfasst |
 | org_* | draw_result | superseded_at | TIMESTAMP | ja | TECH | KEEP | Zeitpunkt, zu dem eine neuere Ziehung des Jahres diese ersetzt hat; NULL = aktuelle Ziehung |
 | org_* | draw_result | total_assigned | INTEGER | nein | BIZ | KEEP |  |
 | org_* | draw_result | total_items | INTEGER | nein | BIZ | KEEP |  |

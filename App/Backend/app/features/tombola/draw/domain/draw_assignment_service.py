@@ -131,7 +131,7 @@ class DrawAssignmentService:
         assignment = session.get(DrawAssignment, assignment_id)
         if assignment is None:
             raise NotFoundError(
-                f"Assignment with ID {assignment_id} not found",
+                "Assignment not found",
                 error_code="draw_assignment.not_found",
             )
         return cast(DrawAssignment, assignment)

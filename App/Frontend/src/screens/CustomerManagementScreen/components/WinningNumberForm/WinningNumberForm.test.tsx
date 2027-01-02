@@ -42,4 +42,16 @@ describe('WinningNumberForm usability tracking (AT-268)', () => {
     )
     expect(JSON.stringify(track.mock.calls)).not.toContain('7')
   })
+
+  it('explains that a blank ticket is taken over (#234)', () => {
+    render(
+      <App>
+        <YearProvider>
+          <WinningNumberForm customerId={7} onSuccess={vi.fn()} onCancel={vi.fn()} />
+        </YearProvider>
+      </App>
+    )
+
+    expect(screen.getByText(/Ein freies Los wird diesem Kunden zugeordnet/)).toBeInTheDocument()
+  })
 })

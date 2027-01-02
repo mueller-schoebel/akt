@@ -49,7 +49,7 @@ def validate_months(value: object, field: str) -> int:
             or RETENTION_MIN_MONTHS <= value <= RETENTION_MAX_MONTHS
         )
     ):
-        raise ValidationError(  # noqa: TRY003
+        raise ValidationError(
             f"'{field}' retention must be 0 (unlimited) or between "
             f"{RETENTION_MIN_MONTHS} and {RETENTION_MAX_MONTHS} months",
             error_code=code,
@@ -82,6 +82,21 @@ def effective_months(organization: Organization) -> tuple[int, int]:
         default_customer if customer is None else customer,
         default_donor if donor is None else donor,
     )
+
+
+def is_shortened(old: int, new: int) -> bool:
+    """Tell whether a new retention period is shorter than the old one.
+
+    Args:
+        old: Months in force; ``0`` means never.
+        new: Candidate months; ``0`` means never, so it is the longest period.
+
+    Returns:
+        True if data would be kept for a shorter time.
+    """
+    if new == RETENTION_UNLIMITED:
+        return False
+    return old == RETENTION_UNLIMITED or new < old
 
 
 def season_end(year: int) -> date:

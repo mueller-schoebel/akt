@@ -1,0 +1,1 @@
+export { getBlockAssignmentError } from './getBlockAssignmentError'

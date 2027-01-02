@@ -1,7 +1,15 @@
 import apiService from '@shared/services/api/apiService'
-import { ORGANIZATION_CURRENCY, ORGANIZATION_RETENTION } from '@shared/constants/api'
+import {
+  ORGANIZATION_CURRENCY,
+  ORGANIZATION_RETENTION,
+  ORGANIZATION_RETENTION_PREVIEW,
+} from '@shared/constants/api'
 import { unwrapApiResponse } from '@shared/utils'
-import type { OrganizationRetention, OrganizationRetentionUpdate } from '@shared/types/organization'
+import type {
+  OrganizationRetention,
+  OrganizationRetentionUpdate,
+  RetentionPreview,
+} from '@shared/types/organization'
 
 /**
  * Self-service organization settings (AT-200) — actions an org-admin
@@ -29,6 +37,20 @@ export const organizationSettingsService = {
   getRetention: async (): Promise<OrganizationRetention> => {
     const response = await apiService.get<OrganizationRetention>(ORGANIZATION_RETENTION)
     return unwrapApiResponse<OrganizationRetention>(response)
+  },
+
+  /**
+   * Preview new retention periods without saving them.
+   * @param values - Months per group; `null` means the platform default, `0` never.
+   * @returns Whether a period gets shorter and how many people are due.
+   */
+  previewRetention: async (values: OrganizationRetentionUpdate): Promise<RetentionPreview> => {
+    const customer = values.customer_retention_months ?? 'default'
+    const donor = values.donor_retention_months ?? 'default'
+    const response = await apiService.get<RetentionPreview>(
+      `${ORGANIZATION_RETENTION_PREVIEW}?customer_retention_months=${customer}&donor_retention_months=${donor}`
+    )
+    return unwrapApiResponse<RetentionPreview>(response)
   },
 
   /**

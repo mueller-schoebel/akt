@@ -51,6 +51,14 @@ export interface WinningNumberListResponse {
   [key: string]: WinningNumberListItem[] | number
 }
 
+/** What deleting a customer would do. */
+export interface CustomerDeletionPreview {
+  /** `anonymized` when a winning number is part of a draw */
+  outcome: 'deleted' | 'anonymized'
+  /** Prizes not handed out yet */
+  open_prizes: number
+}
+
 /**
  * Represents a customer (participant) in the tombola system.
  *

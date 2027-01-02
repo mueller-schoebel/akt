@@ -6,6 +6,11 @@ import pytest
 from app import db
 from app.features.membership.auth.domain.user_permission_model import UserPermission
 from app.features.membership.organization.domain.app_setting_model import AppSetting
+from app.features.membership.organization.domain.org_feature_flag import (
+    XLSX_IMPORT_FLAG,
+    OrgFeatureFlag,
+)
+from app.features.membership.organization.domain.organization_model import Organization
 from app.features.tombola.donator_import.api.routes import MAX_UPLOAD_BYTES
 
 HEADER_ROW = [
@@ -85,7 +90,7 @@ def test_preview_returns_draft_donors(app, client, auth_headers):
                 "Firma 1",
                 None,
                 None,
-                "a@b.de",
+                "a@b.example.com",
                 2,
                 "Buch",
                 "Notiz",
@@ -218,7 +223,7 @@ def test_commit_creates_donator_and_item(app, client, auth_headers):
         "donors": [
             {
                 "name": "Firma 1",
-                "email": "a@b.de",
+                "email": "a@b.example.com",
                 "notes": None,
                 "items": [
                     {
@@ -359,3 +364,49 @@ def test_commit_accepts_a_json_body_over_the_global_limit(app, client, auth_head
     )
 
     assert response.status_code == 200, response.get_json()
+
+
+def _import_state(client, auth_headers) -> tuple[bool, int, int]:
+    """Return (status flag, preview status code, commit status code) for the caller's organization."""
+    status = client.get("/api/donators/import/status", headers=auth_headers)
+    preview = client.post(
+        "/api/donators/import/preview",
+        data={"file": (_workbook_file([]), "import.xlsx")},
+        headers=auth_headers,
+        content_type="multipart/form-data",
+    )
+    commit = client.post(
+        "/api/donators/import/commit",
+        json={"donors": [{"name": "Firma 1", "items": []}], "year": 2026},
+        headers=auth_headers,
+    )
+    return status.get_json()["enabled"], preview.status_code, commit.status_code
+
+
+def test_pilot_org_can_import_while_the_global_flag_is_off(app, client, auth_headers, test_organization):
+    with app.app_context():
+        AppSetting.set_bool(XLSX_IMPORT_FLAG, False)
+    assert _import_state(client, auth_headers) == (False, 403, 403)
+
+    with app.app_context():
+        OrgFeatureFlag.set_override(XLSX_IMPORT_FLAG, test_organization["id"], True)
+
+    assert _import_state(client, auth_headers) == (True, 200, 200)
+
+
+def test_an_override_of_another_org_changes_nothing(app, client, auth_headers):
+    with app.app_context():
+        other = Organization(name="Anderer Verein", slug="anderer-verein")
+        db.session.add(other)
+        db.session.commit()
+        OrgFeatureFlag.set_override(XLSX_IMPORT_FLAG, other.id, True)
+
+    assert _import_state(client, auth_headers) == (False, 403, 403)
+
+
+def test_one_org_can_be_switched_off_while_the_global_flag_is_on(app, client, auth_headers, test_organization):
+    _enable_feature(app)
+    with app.app_context():
+        OrgFeatureFlag.set_override(XLSX_IMPORT_FLAG, test_organization["id"], False)
+
+    assert _import_state(client, auth_headers) == (False, 403, 403)

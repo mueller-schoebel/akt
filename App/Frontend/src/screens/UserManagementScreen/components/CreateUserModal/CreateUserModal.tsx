@@ -2,10 +2,17 @@
 import { useState, useEffect } from 'react'
 import { Modal, Form, Input, Select } from 'antd'
 import type { TFunction } from 'i18next'
+import { useSubmitLock } from '@shared/hooks/useSubmitLock'
 import type { UserFormData } from '@shared/types'
-import { exceedsPasswordByteLimit, meetsPasswordPolicy, scrollToFirstFormError } from '@shared/utils'
+import {
+  exceedsPasswordByteLimit,
+  meetsPasswordPolicy,
+  scrollToFirstFormError,
+} from '@shared/utils'
 import { CurrentPasswordField, useReauthField } from '@shared/components/CurrentPasswordField'
 import { PasswordRequirements } from './components/PasswordRequirements'
+import { HelpTooltip } from '@components/HelpTooltip'
+import { useDiscardGuard } from '@shared/hooks/useDiscardGuard'
 
 export interface CreateUserModalProps {
   open: boolean
@@ -16,6 +23,13 @@ export interface CreateUserModalProps {
 
 export function CreateUserModal({ open, onCancel, onCreate, t }: CreateUserModalProps) {
   const [form] = Form.useForm()
+  const { markDirty, requestClose } = useDiscardGuard({
+    open,
+    onDiscard: () => {
+      form.resetFields()
+      onCancel()
+    },
+  })
   const [passwordValue, setPasswordValue] = useState('')
   // Creating an admin needs the caller's current password (#868).
   const role = Form.useWatch('role', form) as UserFormData['role']
@@ -39,6 +53,8 @@ export function CreateUserModal({ open, onCancel, onCreate, t }: CreateUserModal
     }
   }
 
+  const [lockedOk, submitting] = useSubmitLock(handleOk)
+
   const passwordRules = [
     {
       required: true,
@@ -49,7 +65,9 @@ export function CreateUserModal({ open, onCancel, onCreate, t }: CreateUserModal
       // password additionally gets the reason as field error.
       validator: (_: unknown, value: string) => {
         if (!value || meetsPasswordPolicy(value)) return Promise.resolve()
-        return Promise.reject(new Error(exceedsPasswordByteLimit(value) ? t('errors.user.password_too_long') : ''))
+        return Promise.reject(
+          new Error(exceedsPasswordByteLimit(value) ? t('errors.user.password_too_long') : '')
+        )
       },
     },
   ]
@@ -58,14 +76,12 @@ export function CreateUserModal({ open, onCancel, onCreate, t }: CreateUserModal
     <Modal
       title={t('users.create_modal_title', 'Neuen Benutzer hinzufügen')}
       open={open}
-      onCancel={() => {
-        form.resetFields()
-        onCancel()
-      }}
-      onOk={handleOk}
+      onCancel={requestClose}
+      onOk={lockedOk}
+      confirmLoading={submitting}
       destroyOnHidden
     >
-      <Form form={form} layout="vertical" initialValues={{ role: 'user' }}>
+      <Form form={form} onValuesChange={markDirty} layout="vertical" initialValues={{ role: 'user' }}>
         <Form.Item
           name="username"
           label={t('users.username', 'Benutzername')}
@@ -114,7 +130,11 @@ export function CreateUserModal({ open, onCancel, onCreate, t }: CreateUserModal
         <PasswordRequirements value={passwordValue} t={t} />
         <Form.Item
           name="role"
-          label={t('users.role', 'Rolle')}
+          label={
+            <>
+              {t('users.role', 'Rolle')} <HelpTooltip helpKey="help.users.role" />
+            </>
+          }
           rules={[
             {
               required: true,

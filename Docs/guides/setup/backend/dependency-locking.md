@@ -72,5 +72,6 @@ the result.
 ## Frontend counterpart
 
 `@lhci/cli` (Lighthouse CI) is a pinned `devDependency` of the frontend workspace, and the Lighthouse workflow uses a
-plain `npm ci`. The root `package-lock.json` must be generated with Node 22 / npm 10 so that it contains the optional
-platform packages (e.g. `@rollup/rollup-linux-x64-gnu`) that Linux CI needs; npm 11 can drop them.
+plain `npm ci`. Generate the root `package-lock.json` with Node 24 / npm 11 (the versions of `.nvmrc`, CI and the
+Docker images). After a regeneration, check in the diff that the optional platform packages (e.g.
+`@rollup/rollup-linux-x64-gnu`) that Linux CI needs are still there.

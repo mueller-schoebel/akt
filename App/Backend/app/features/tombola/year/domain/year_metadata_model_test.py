@@ -9,10 +9,13 @@ Diese Tests prüfen die fachlichen Anforderungen, nicht nur die Implementierung:
 - JWT-Authentifizierung ist erforderlich
 """
 
+from datetime import datetime
+
 import pytest
 
 from app.core.shared.db.org_engine import get_org_session
 from app.features.membership.customer.domain.models import WinningNumber
+from app.features.tombola.year.domain.year_metadata_model import YearMetadata
 from app.features.tombola.year.domain.year_metadata_service import YearMetadataService
 
 # Grant test_user the 'draws' permission for every test in this module (AT-165).
@@ -598,3 +601,24 @@ class TestYearMetadataAPIRequirements:
             headers=headers,
         )
         assert response.status_code == 400
+
+
+def test_timestamps_carry_the_utc_offset(client, auth_headers, test_organization):
+    """The stored UTC time reaches the client with an explicit offset."""
+    with client.application.app_context():
+        session = get_org_session(test_organization["id"])
+        session.add(
+            YearMetadata(
+                year=2031,
+                highest_ticket_number=5,
+                created_at=datetime(2031, 6, 30, 23, 30),
+                updated_at=datetime(2031, 12, 1, 23, 30),
+            )
+        )
+        session.commit()
+        session.close()
+
+    data = client.get("/api/years/2031/metadata", headers=auth_headers).get_json()
+
+    assert data["created_at"] == "2031-06-30T23:30:00+00:00"
+    assert data["updated_at"] == "2031-12-01T23:30:00+00:00"

@@ -1,8 +1,4 @@
-"""String and HTML sanitization utilities."""
-
-from typing import cast
-
-import bleach
+"""String sanitization utilities."""
 
 
 def sanitize_string(value: str, max_length: int | None = None) -> str:
@@ -34,19 +30,3 @@ def sanitize_string(value: str, max_length: int | None = None) -> str:
         sanitized = sanitized[:max_length]
 
     return sanitized
-
-
-def sanitize_html(value: str, allowed_tags: list | None = None) -> str:
-    """Sanitize HTML content to prevent XSS attacks.
-
-    Args:
-        value: HTML string to sanitize.
-        allowed_tags: List of allowed HTML tags (default: empty list).
-
-    Returns:
-        Sanitized HTML string.
-    """
-    if allowed_tags is None:
-        allowed_tags = []
-
-    return cast(str, bleach.clean(value, tags=allowed_tags, attributes={}, strip=True))

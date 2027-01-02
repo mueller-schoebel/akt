@@ -54,11 +54,6 @@ class UserQueries:
         return User.query.filter_by(username=username).first()
 
     @staticmethod
-    def get_user_by_email(email):
-        """Get user by email."""
-        return User.query.filter_by(email=email).first()
-
-    @staticmethod
     def get_all_users(
         include_inactive=False,
         page=None,

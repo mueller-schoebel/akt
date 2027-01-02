@@ -5,7 +5,7 @@
  */
 
 import { useState } from 'react'
-import { Avatar, Button, Popconfirm, Space, Tooltip, Upload, App } from 'antd'
+import { Avatar, Button, Space, Tooltip, Upload, App } from 'antd'
 import { DeleteOutlined, ShopOutlined, UploadOutlined } from '@ant-design/icons'
 import { useTranslation } from 'react-i18next'
 import { HelpTooltip } from '@components/HelpTooltip'
@@ -13,6 +13,7 @@ import { donatorService } from '@shared/services/donator'
 import { translateApiError } from '@shared/utils'
 import { useDonatorLogo, useSystemCapabilities } from '@shared/hooks'
 import type { Donator } from '@shared/types/donator'
+import { FocusedPopconfirm } from '@components/FocusedPopconfirm'
 
 interface DonatorLogoControlProps {
   donator: Donator
@@ -88,11 +89,20 @@ export function DonatorLogoControl({ donator, onLogoChanged }: DonatorLogoContro
         </span>
       </Tooltip>
       {hasLogo && (
-        <Popconfirm title={t('donators.form.logo_delete_confirm_title')} onConfirm={handleDelete}>
-          <HelpTooltip helpKey="help.donators.logoDelete">
-            <Button icon={<DeleteOutlined />} danger type="text" />
-          </HelpTooltip>
-        </Popconfirm>
+        // HelpTooltip outside: it does not pass the click handler of Popconfirm to its child.
+        <HelpTooltip helpKey="help.donators.logoDelete">
+          <FocusedPopconfirm
+            title={t('donators.form.logo_delete_confirm_title')}
+            onConfirm={handleDelete}
+          >
+            <Button
+              icon={<DeleteOutlined />}
+              danger
+              type="text"
+              aria-label={t('help.donators.logoDelete')}
+            />
+          </FocusedPopconfirm>
+        </HelpTooltip>
       )}
     </Space>
   )

@@ -2,7 +2,7 @@
 
 ## Common Issues
 
-### Problem: "No items found for year X"
+### Problem: "No items found for this year"
 
 **Cause**: No items exist for the year in the database.
 
@@ -19,7 +19,7 @@ ItemService.create_item(
 )
 ```
 
-### Problem: "No winning numbers found for year X"
+### Problem: "No winning numbers found for this year"
 
 **Cause**: No winning numbers exist for customers.
 

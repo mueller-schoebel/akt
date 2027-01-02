@@ -23,7 +23,6 @@ src/shared/styles/
 │
 ├── functions/                   ← Utility functions (atomic modules)
 │   ├── tokenAccessors.ts        ← getColor(), getSpacing(), etc.
-│   ├── styleComposers.ts        ← flexCenter(), textTruncate(), etc.
 │   ├── globalStyles.ts          ← Global CSS setup
 │   ├── componentStyles.ts       ← createComponentStyles() factory
 │   └── index.ts                 ← Function exports
@@ -45,12 +44,12 @@ src/components/ComponentName/
 └── index.ts
 ```
 
-**Example:** FormErrorAlert
+**Example:** DrawLockedAlert
 
 ```text
-src/shared/components/FormErrorAlert/
-├── FormErrorAlert.tsx
-├── FormErrorAlert.styles.ts     ← { styles } export
+src/shared/components/DrawLockedAlert/
+├── DrawLockedAlert.tsx
+├── DrawLockedAlert.styles.ts    ← { styles } export
 ├── index.ts
 ```
 

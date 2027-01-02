@@ -104,6 +104,25 @@ describe('DonatorLogoControl', () => {
     // if the input were usable, so the disabled input is the gate.
   })
 
+  it('deletes the logo once the confirmation is accepted', async () => {
+    mockBackend(true)
+    let deletes = 0
+    server.use(
+      http.delete('*/api/donators/1/logo', () => {
+        deletes += 1
+        return new HttpResponse(null, { status: 204 })
+      })
+    )
+    render(<DonatorLogoControl donator={{ ...donator, has_logo: true }} />, {
+      wrapper: TestWrapper,
+    })
+    await userEvent.click(
+      screen.getByRole('button', { name: i18n.t('help.donators.logoDelete', { ns: 'shared' }) })
+    )
+    await userEvent.click(await screen.findByRole('button', { name: 'OK' }))
+    await waitFor(() => expect(deletes).toBe(1))
+  })
+
   it('labels the icon-only delete button and explains it on hover (AT-298)', async () => {
     mockBackend(true)
     render(<DonatorLogoControl donator={{ ...donator, has_logo: true }} />, {

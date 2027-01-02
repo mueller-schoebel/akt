@@ -83,12 +83,55 @@ each unit draws its own winning number (max. 3 wins per number).
   the implicit block never leaks an id. Changing the quantity needs no extra
   step - the chunk always uses the current quantity.
 - **Manual assignments:** switching the flag on removes the item's existing
-  assignments (the form tells the user how many: "N Block-Zuweisungen wurden
+  assignments (the form tells the user how many: "N Block-Zuordnungen wurden
   entfernt"). While on, adding assignments is rejected with
   `item.single_block_assignments_locked` (create, update, `POST /items/<id>/blocks`);
   the form disables the block table.
+- **Wording (#61):** the switch is labelled "Alle Einheiten an einem Tag verlosen", like the
+  donor switch below, so it is not mistaken for assigning units to a named block. The prize
+  list shows "Alle an einem Tag" instead of "Keine Blöcke" for such prizes.
 - **No admissible day:** there is no special case. As for real blocks, the
   algorithm falls back to a random day inside the chunk's range when no day
   has enough free capacity; no error is raised.
 - **Not covered:** the donator XLSX import creates items with the flag off (the
   sheet has no such column); there is no item export or duplicate path.
+
+## Implicit block per donor (`raffle_items_on_single_day`, #47)
+
+A donor has a switch `raffle_items_on_single_day` (default off). When on, all prizes of the
+donor with all their units are drawn on one day, as if one block held them all. Again this is
+about the day only: each unit draws its own winning number under the normal win limits.
+
+- **Draw:** `create_chunks` (via `draw_donator_day.donator_day_chunks`) emits one chunk per
+  donor over all its items. The day comes from the intersection of the items' raffle periods.
+  No `block_id` is set.
+- **Precedence:** the donor switch wins over `raffle_as_single_block`. The item's own value is
+  kept but has no effect; the prize form shows it as managed by the donor.
+- **Per year:** donors have no year, prizes do. Each year is drawn and checked on its own.
+- **No common day:** switching on, and creating, moving or editing a prize, is rejected with
+  `donator.single_day_no_common_day`. To move several prizes, widen their periods first, then
+  narrow them, or switch off. The draw checks again and stops with `draw.donator_no_common_day`
+  before anything is stored; the error names the donors in `fields.donators`. Prizes of a drawn
+  year are locked, so the message offers only switching off.
+- **Manual assignments:** switching on removes the block assignments of the donor's prizes. The
+  response of `PUT /donators/<id>` carries the number in `removed_block_assignments`, and
+  `GET /donators/<id>` tells it beforehand in `removable_block_assignments`. If there are any, the
+  user also needs `items:write` (`donator.single_day_items_permission_required`). While on,
+  adding assignments is rejected with `donator.single_day_assignments_locked`. Moving a prize to
+  such a donor removes its assignments too.
+- **Years with a draw:** they are frozen, so switching on neither checks nor changes them. A
+  forced re-draw of such a year uses the current switch and ignores stored block assignments of
+  the donor's prizes while it is on.
+- **Record:** `draw_result.single_day_donator_ids` holds the donors the rule applied to in that
+  draw (NULL for older draws). The API returns them as `single_day_donators`, and the draw screen
+  names them.
+- **Locks:** switching takes `FOR UPDATE` on the donor row, and prize and block assignment writes
+  take `FOR SHARE`, with a bounded wait (409 `donator.busy`). Two prize writes of the same donor
+  do not exclude each other, so the check in the draw stays necessary.
+- **Capacity:** there is no limit of prizes per day, as for real blocks. A very large donor
+  fills one day completely, and the other prizes are spread over the remaining days. A day can
+  stay empty when there are too few other prizes that may fall on it. With narrow raffle
+  periods it can also stay empty although there are enough: narrow prizes are placed first and
+  can use up the capacity planned for the donor's day. The donor's prizes then move to a random
+  day of their common period, and nothing fills the gap they leave.
+- **Not covered:** the donator XLSX import creates donors with the switch off.

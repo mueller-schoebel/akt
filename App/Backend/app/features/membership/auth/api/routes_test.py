@@ -304,7 +304,7 @@ class TestUserLogin:
 
         UserService.create_user(
             username="orgadmin",
-            email="orgadmin@test.de",
+            email="orgadmin@test.example.com",
             password="AdminPass123!",
             role="admin",
             organization_id=test_organization["id"],
@@ -333,7 +333,7 @@ class TestUserLogin:
 
         UserService.create_user(
             username="orgadmin",
-            email="orgadmin@test.de",
+            email="orgadmin@test.example.com",
             password="AdminPass123!",
             role="admin",
             organization_id=test_organization["id"],
@@ -1165,7 +1165,7 @@ class TestUserAdminOperationsCrossTenantIsolation:
                 name="Other Verein e.V.",
                 slug="other-verein",
                 admin_username="otheradmin",
-                admin_email="otheradmin@other-verein.de",
+                admin_email="otheradmin@other-verein.example.com",
                 admin_password="OtherPass123!",
             )
             tokens = AuthService.generate_tokens(admin)

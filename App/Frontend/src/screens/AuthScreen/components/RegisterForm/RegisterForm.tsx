@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import { useSubmitLock } from '@shared/hooks/useSubmitLock'
 import { Form, Input, Button, Alert } from 'antd'
 import { UserOutlined, MailOutlined, LockOutlined, UserAddOutlined } from '@ant-design/icons'
 import { useAuth } from '@shared/hooks'
@@ -29,7 +30,6 @@ export function RegisterForm({ onSwitchToLogin }: RegisterFormProps) {
   const { t } = useTranslation('shared')
   const { register } = useAuth()
   const [error, setError] = useState<string>('')
-  const [isLoading, setIsLoading] = useState(false)
   const [form] = Form.useForm()
 
   const rules = getRegisterRules(t)
@@ -40,7 +40,6 @@ export function RegisterForm({ onSwitchToLogin }: RegisterFormProps) {
    */
   const handleSubmit = async (values: RegisterFormValues) => {
     setError('')
-    setIsLoading(true)
 
     try {
       const registerData: RegisterData = {
@@ -51,10 +50,10 @@ export function RegisterForm({ onSwitchToLogin }: RegisterFormProps) {
       await register(registerData)
     } catch (err) {
       setError(translateApiError(err, t('auth.register.error_failed')))
-    } finally {
-      setIsLoading(false)
     }
   }
+
+  const [lockedSubmit, isLoading] = useSubmitLock(handleSubmit)
 
   const errorAlert = error ? (
     <Alert title={error} type="error" showIcon closable onClose={() => setError('')} />
@@ -73,7 +72,7 @@ export function RegisterForm({ onSwitchToLogin }: RegisterFormProps) {
         <Form
           form={form}
           name="register"
-          onFinish={handleSubmit}
+          onFinish={lockedSubmit}
           layout="vertical"
           size="large"
           requiredMark={false}

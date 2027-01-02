@@ -4,6 +4,7 @@ import click
 from flask.cli import with_appcontext
 from sqlalchemy.exc import IntegrityError, OperationalError
 
+from app.core.cli.error_context import describe_error
 from app.core.cli.system_commands import check_environment, require_confirmation
 from app.features.membership.auth.domain.user_queries import UserQueries
 from app.features.membership.auth.domain.user_service import UserService
@@ -35,7 +36,7 @@ def create_admin_command(username, email, password, force):
             click.style(f'✓ Admin user "{username}" created successfully', fg="green")
         )
     except (ValueError, IntegrityError, OperationalError) as err:
-        error_msg = str(err)
+        error_msg = describe_error(err, username=username, email=email)
         if "no such table" in error_msg.lower():
             click.echo(
                 click.style(
@@ -117,5 +118,6 @@ def delete_user_command(username, force):
         UserService.delete_user(user.id)
         click.echo(click.style(f'✓ User "{username}" deleted successfully', fg="green"))
     except ValueError as err:
-        click.echo(click.style(f"✗ Error: {str(err)}", fg="red"), err=True)
-        raise click.ClickException(str(err)) from err
+        error_msg = describe_error(err, username=username)
+        click.echo(click.style(f"✗ Error: {error_msg}", fg="red"), err=True)
+        raise click.ClickException(error_msg) from err

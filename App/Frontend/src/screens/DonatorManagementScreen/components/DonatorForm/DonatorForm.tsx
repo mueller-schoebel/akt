@@ -1,17 +1,16 @@
-/**
- * DonatorForm Component
- * Form for creating and editing donators, plus (when editing) logo upload.
- */
+/** DonatorForm: creates and edits donators, plus (when editing) the logo upload. */
 
 import { useEffect } from 'react'
 import { Form, Input, App } from 'antd'
 import { useTranslation } from 'react-i18next'
-import { useFormTracking } from '@shared/hooks'
+import { LONG_ERROR_SECONDS } from '@shared/constants/app'
+import { useFormTracking, useMarkDirty } from '@shared/hooks'
+import { useSubmitLock } from '@shared/hooks/useSubmitLock'
 import { donatorService } from '@shared/services/donator'
 import { HelpTooltip } from '@components/HelpTooltip'
 import { FormActionButtons } from '@shared/components/FormActionButtons'
 import { translateApiError } from '@shared/utils'
-import { DonatorLogoControl } from './components'
+import { DonatorLogoControl, SingleDaySwitch } from './components'
 import type { Donator, DonatorFormData } from '@shared/types/donator'
 
 interface DonatorFormProps {
@@ -31,6 +30,7 @@ interface DonatorFormProps {
 export function DonatorForm({ donator, onSuccess, onCancel }: DonatorFormProps) {
   const { t } = useTranslation('shared')
   const [form] = Form.useForm()
+  const markDirty = useMarkDirty()
   const tracking = useFormTracking('donators', donator ? 'edit' : 'create')
   const { message } = App.useApp()
   const isEditing = !!donator
@@ -47,6 +47,7 @@ export function DonatorForm({ donator, onSuccess, onCancel }: DonatorFormProps) 
         email: donator.email || '',
         notes: donator.notes || '',
         website_url: donator.website_url || '',
+        raffle_items_on_single_day: donator.raffle_items_on_single_day,
       })
     } else {
       form.resetFields()
@@ -58,26 +59,33 @@ export function DonatorForm({ donator, onSuccess, onCancel }: DonatorFormProps) 
    * @param values - Donator form data to save
    * @returns Promise that resolves when donator is saved
    */
-  const handleSubmit = async (values: DonatorFormData) => {
+  const [handleSubmit, submitting] = useSubmitLock(async (values: DonatorFormData) => {
+    const { raffle_items_on_single_day: singleDay = false, ...otherFields } = values
+    // Sent only when changed, so a stale form cannot flip the switch back.
+    const data = singleDay === (donator?.raffle_items_on_single_day ?? false) ? otherFields : values
     try {
       if (isEditing && donator) {
-        await donatorService.updateDonator(donator.id, values)
+        const { removed_block_assignments: count = 0 } = await donatorService.updateDonator(
+          donator.id,
+          data
+        )
         message.success(t('donators.form.success_update'))
+        if (count > 0) message.info(t('items.form.single_block_removed', { count }))
       } else {
-        await donatorService.createDonator(values)
+        await donatorService.createDonator(data)
         message.success(t('donators.form.success_create'))
       }
       form.resetFields()
       onSuccess()
     } catch (error: unknown) {
-      const errorMessage = translateApiError(error, t('customers.form.error_general'))
-      message.error(errorMessage)
+      message.error(translateApiError(error, t('customers.form.error_general')), LONG_ERROR_SECONDS)
     }
-  }
+  })
 
   return (
     <Form
       form={form}
+      onValuesChange={markDirty}
       layout="vertical"
       onFinish={handleSubmit}
       onFinishFailed={tracking.onFinishFailed}
@@ -107,7 +115,6 @@ export function DonatorForm({ donator, onSuccess, onCancel }: DonatorFormProps) 
       >
         <Input placeholder={t('donators.form.name_placeholder')} />
       </Form.Item>
-
       <Form.Item
         label={t('donators.form.street_label')}
         name="street"
@@ -115,7 +122,6 @@ export function DonatorForm({ donator, onSuccess, onCancel }: DonatorFormProps) 
       >
         <Input placeholder={t('donators.form.street_placeholder')} />
       </Form.Item>
-
       <Form.Item
         label={t('donators.form.house_number_label')}
         name="house_number"
@@ -182,8 +188,10 @@ export function DonatorForm({ donator, onSuccess, onCancel }: DonatorFormProps) 
         <Input.TextArea placeholder={t('donators.form.notes_placeholder')} rows={3} />
       </Form.Item>
 
+      <SingleDaySwitch donator={donator} />
+
       <Form.Item>
-        <FormActionButtons onCancel={onCancel} isEditing={isEditing} />
+        <FormActionButtons onCancel={onCancel} isEditing={isEditing} isLoading={submitting} />
       </Form.Item>
     </Form>
   )

@@ -10,7 +10,7 @@ Year filter missing in frontend or backend, causing cross-year data leakage.
 const { currentYear } = useYear()
 
 const loadItems = useCallback(async () => {
-  const response = await itemService.getAllItems(page, perPage, searchText, currentYear)
+  const response = await itemService.getAll(page, perPage, searchText, currentYear)
   setItems(response.items)
 }, [page, perPage, searchText, currentYear])
 ```

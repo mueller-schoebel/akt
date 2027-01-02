@@ -3,6 +3,27 @@ import { ApiError } from '@shared/types'
 import { trackApiError } from './apiErrorTracking'
 
 /**
+ * Reads the donor names of `draw.donator_no_common_day` from the response's `fields`.
+ * @param error - The caught API error.
+ * @returns The names, or a translated placeholder if the backend sent none.
+ */
+function affectedDonators(error: ApiError): string {
+  const names = (error.details?.fields as Record<string, unknown> | undefined)?.donators
+  return typeof names === 'string' && names ? names : i18n.t('draw.results.donators_unknown')
+}
+
+/**
+ * Reads the highest existing winning number from a refused year-settings update.
+ * @param error - The caught API error.
+ * @returns The highest existing number, or an empty string for other errors.
+ */
+function highestExistingNumber(error: ApiError): string {
+  const value = (error.details?.fields as Record<string, unknown> | undefined)
+    ?.highest_existing_number
+  return typeof value === 'string' ? value : ''
+}
+
+/**
  * Resolves a caught error to a translated, user-facing message.
  *
  * Backend domain errors carry a stable `error_code` (e.g. "user.username_exists") mapped to
@@ -27,7 +48,10 @@ export function translateApiError(error: unknown, fallbackMessage: string): stri
   if (error.errorCode) {
     const key = `errors.${error.errorCode}`
     if (i18n.exists(key)) {
-      return i18n.t(key)
+      return i18n.t(key, {
+        donators: affectedDonators(error),
+        highestExisting: highestExistingNumber(error),
+      })
     }
   }
 

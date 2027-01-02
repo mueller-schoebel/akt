@@ -1,5 +1,7 @@
 """Tests for the push-subscription (HAP-27) routes."""
 
+from datetime import datetime, timedelta
+
 import pytest
 
 from app import limiter
@@ -48,6 +50,7 @@ class TestPushSubscribe:
         assert response.status_code == 200
         data = response.get_json()
         assert data["endpoint"] == "https://fcm.googleapis.com/fcm/send/abc"
+        assert datetime.fromisoformat(data["created_at"]).utcoffset() == timedelta(0)
 
     def test_requires_customer_account_token(self, client, auth_headers):
         """A regular org User token is rejected."""

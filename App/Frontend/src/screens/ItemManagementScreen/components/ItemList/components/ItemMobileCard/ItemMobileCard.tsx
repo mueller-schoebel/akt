@@ -66,6 +66,7 @@ export function renderItemMobileCard(
         <Text>{t('items.raffle_period_format', { start, end, year: record.year })}</Text>
         <PricesRenderer unitPrice={record.unit_price} currency={currency} />
         <BlocksRenderer
+          allOnOneDay={record.raffle_as_single_block}
           blocks={record.block_assignments?.map((ba) => ({
             id: ba.id,
             block_name: ba.block_name || t('renderers.blocks.fallback_name', { id: ba.block_id }),

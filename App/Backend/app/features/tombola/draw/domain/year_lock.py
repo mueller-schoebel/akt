@@ -53,14 +53,13 @@ def year_has_draw_locked(year: int, session: Session | None = None) -> bool:
         .where(YearMetadata.year == year)
         .with_for_update(read=True, key_share=True),
         error_code="draw.in_progress",
-        message=f"A draw is running for year {year}.",
+        message="A draw is running for this year.",
     )
     return year_has_draw(year, session)
 
 
 def raise_if_year_locked(
     has_draw: bool,
-    year: int,
     action: str,
     *,
     subject: str = "Prices",
@@ -72,7 +71,6 @@ def raise_if_year_locked(
         has_draw: Result of ``year_has_draw_locked(year)``: the check runs
             under the year's ``year_metadata`` lock, so a concurrent draw
             cannot commit between it and the caller's write (#1048).
-        year: The tombola year the changed record belongs to.
         action: English past participle for the message (``"created"``,
             ``"edited"``, ``"deleted"`` ...).
         subject: English plural noun for the message, e.g. ``"Winning numbers"``.
@@ -83,7 +81,7 @@ def raise_if_year_locked(
     """
     if has_draw:
         raise ValidationError(
-            f"A draw has already been held for year {year}. "
+            "A draw has already been held for this year. "
             f"{subject} can no longer be {action}.",
             error_code=error_code,
         )

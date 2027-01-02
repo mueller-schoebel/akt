@@ -25,7 +25,7 @@ describe('tokenStore', () => {
   it('removes the legacy token and profile keys from localStorage but leaves other keys', () => {
     localStorage.setItem('access_token', 'old')
     localStorage.setItem('refresh_token', 'old')
-    localStorage.setItem('user', '{"email":"a@b.de"}')
+    localStorage.setItem('user', '{"email":"a@b.example.com"}')
     localStorage.setItem('aktuelles_jahr', '2026')
 
     clearLegacyAuthStorage()

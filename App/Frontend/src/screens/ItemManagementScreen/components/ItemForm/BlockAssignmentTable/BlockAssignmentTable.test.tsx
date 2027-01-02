@@ -49,6 +49,25 @@ describe('BlockAssignmentTable', () => {
     vi.clearAllMocks()
   })
 
+  it('names the block and quantity field of every row', () => {
+    render(
+      <BlockAssignmentTable
+        assignments={mockAssignments}
+        blocks={mockBlocks}
+        maxQuantity={10}
+        onAdd={mockOnAdd}
+        onUpdate={mockOnUpdate}
+        onRemove={mockOnRemove}
+        onCreateBlockClick={mockOnCreateBlockClick}
+      />
+    )
+
+    for (const row of [1, 2]) {
+      expect(screen.getByRole('combobox', { name: `Block, Zeile ${row}` })).toBeInTheDocument()
+      expect(screen.getByRole('spinbutton', { name: `Anzahl, Zeile ${row}` })).toBeInTheDocument()
+    }
+  })
+
   it('renders table with assignments', () => {
     render(
       <BlockAssignmentTable
@@ -238,6 +257,15 @@ describe('BlockAssignmentTable help tooltips', () => {
     render(<BlockAssignmentTable {...props} />)
     const remove = screen.getByRole('button', { name: i18n.t('help.items.removeBlockAssignment') })
     await expectHelpOnHover(remove, i18n.t('help.items.removeBlockAssignment'))
+  })
+
+  it('removes the row once the confirmation is accepted', async () => {
+    render(<BlockAssignmentTable {...props} />)
+    fireEvent.click(
+      screen.getByRole('button', { name: i18n.t('help.items.removeBlockAssignment') })
+    )
+    fireEvent.click(await screen.findByRole('button', { name: 'Ja' }))
+    await waitFor(() => expect(props.onRemove).toHaveBeenCalledWith('row-1'))
   })
 
   it('explains block assignments via an info icon', async () => {

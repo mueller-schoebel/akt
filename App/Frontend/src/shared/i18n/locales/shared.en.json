@@ -19,7 +19,7 @@
       },
       {
         "heading": "Dispute resolution",
-        "body": "The European Commission provides a platform for online dispute resolution (ODR): https://ec.europa.eu/consumers/odr/. We are not obliged and not willing to participate in dispute resolution proceedings before a consumer arbitration board."
+        "body": "We are not obliged and not willing to participate in dispute resolution proceedings before a consumer arbitration board."
       }
     ],
     "datenschutzSections": [
@@ -65,7 +65,6 @@
     "create": "Create",
     "update": "Update",
     "loading": "Loading...",
-    "error": "Error",
     "error_load": "Error loading",
     "year": "Year",
     "yes": "Yes",
@@ -267,6 +266,7 @@
       "invalid_credentials": "Email address or password is incorrect.",
       "not_found": "Customer account not found.",
       "password_too_weak": "The password must be at least 8 characters long and contain uppercase and lowercase letters, a number and a special character.",
+      "export_incomplete": "The data export could not be created because not all organizations could be checked. Please try again later.",
       "release_pending": "The deletion is not finished yet because the customer's portal account could not be released. Please repeat the deletion later."
     },
     "delivery_method": {
@@ -289,18 +289,23 @@
       "minutes_field_invalid": "The lifetime must be a positive integer (in minutes)."
     },
     "donator": {
+      "busy": "The donor or its prizes are being changed right now. Please try again shortly.",
       "create_failed": "Failed to create the donator.",
-      "delete_failed": "Failed to delete the donator.",
+      "has_items": "This donor still has prizes and therefore cannot be deleted. Delete the prizes first or assign them to another donor. A donor with prizes from a year that was already drawn has to stay.",
       "logo_infected": "The uploaded file failed the virus scan.",
       "logo_invalid_format": "Only PNG, JPG, or SVG files are allowed.",
       "logo_scan_unavailable": "The virus scanner is temporarily unavailable. Please try again later.",
       "logo_too_large": "The file exceeds the maximum size of 2 MB.",
       "not_found": "Donator not found.",
+      "single_day_assignments_locked": "Block assignments are locked while all prizes of this donor are drawn on one day.",
+      "single_day_items_permission_required": "Switching this on would remove block assignments of prizes. You need write permission for prizes to do that.",
+      "single_day_no_common_day": "The raffle periods of this donor's prizes have no day in common in at least one year. To move several prizes, first widen the periods so that they include the old and the new days, then narrow them one by one. Or switch off “Draw all prizes of this donor on one day” for the donor.",
       "update_failed": "Failed to update the donator.",
       "website_url_invalid": "The website must be a full address starting with http:// or https://."
     },
     "draw": {
       "already_exists": "A draw has already been run for this year.",
+      "donator_no_common_day": "The draw was not started. All prizes of a donor are to be drawn on one day, but their raffle periods have no day in common. Affected: {{donators}}. Please switch off “Draw all prizes of this donor on one day” there and start the draw again.",
       "in_progress": "A draw is currently running for this year. Please try again shortly.",
       "no_items": "No prizes found for this year. Cannot execute the draw.",
       "not_found": "Draw result not found.",
@@ -329,7 +334,7 @@
       "not_found": "Prize not found.",
       "quantity_below_assigned": "The new quantity is less than the already assigned amount.",
       "quantity_invalid": "Quantity must be at least 1.",
-      "single_block_assignments_locked": "Block assignments are locked while the prize is drawn as one block.",
+      "single_block_assignments_locked": "Block assignments are locked while all units of the prize are drawn on one day.",
       "unit_price_negative": "The unit price cannot be negative.",
       "update_failed": "Failed to update the prize."
     },
@@ -350,7 +355,8 @@
       "pwa_enabled_field_invalid": "The 'enabled' value must be a boolean.",
       "restore_window_expired": "The restore window for this organization has expired.",
       "slug_exists": "This slug is already used by another organization.",
-      "slug_reserved": "This slug is reserved."
+      "slug_reserved": "This slug is reserved.",
+      "xlsx_import_override_invalid": "The value for 'enabled' must be a boolean or null."
     },
     "org_retention": {
       "days_field_invalid": "The retention period must be a positive integer (in days)."
@@ -397,12 +403,15 @@
       "username_too_short": "The username must be at least 3 characters long."
     },
     "winning_number": {
+      "above_highest": "This winning number is above the highest winning number of this year and could never be drawn.",
       "add_locked_after_draw": "A draw has already been run for this year. Winning numbers can no longer be added.",
       "already_assigned": "This winning number has already been assigned for this year.",
       "already_claimed": "This winning number has already been claimed.",
+      "bulk_above_highest": "The count is above the highest winning number of this year.",
       "bulk_already_generated": "Winning numbers have already been generated for this year.",
       "bulk_count_invalid": "Count must be at least 1.",
       "bulk_generation_failed": "Failed to generate the winning numbers.",
+      "busy": "This ticket is currently in use by someone else. Please try again shortly.",
       "claim_secret_not_found": "This code was not found.",
       "customer_not_found": "No customer found with this winning number.",
       "invalid_claim_secret": "This code is invalid.",
@@ -417,8 +426,10 @@
     },
     "year_metadata": {
       "already_exists": "Metadata already exists for this year.",
+      "busy": "The year settings are in use right now. Please try again in a moment.",
       "create_failed": "Failed to create the metadata.",
       "delete_failed": "Failed to delete the metadata.",
+      "highest_below_existing": "The highest winning number must be at least {{highestExisting}} because this number already exists.",
       "invalid_year_range": "Year must be between 2020 and 2100.",
       "not_found": "No metadata found for this year.",
       "update_failed": "Failed to update the metadata.",
@@ -430,7 +441,8 @@
     },
     "retention": {
       "customer_months_invalid": "The customer retention period must be 0 (unlimited) or between 12 and 120 months.",
-      "donor_months_invalid": "The donor retention period must be 0 (unlimited) or between 12 and 120 months."
+      "donor_months_invalid": "The donor retention period must be 0 (unlimited) or between 12 and 120 months.",
+      "rows_busy": "Data of these people is being edited right now. Please try again later."
     },
     "request": {
       "too_large": "The upload or request is too large. Please choose a smaller file."
@@ -440,37 +452,31 @@
     }
   },
   "year_metadata": {
+    "above_highest_title": "Winning numbers above the highest winning number",
+    "above_highest_desc": "These winning numbers cannot be drawn: {{numbers}}. Please remove them from the customer.",
     "no_year_selected": "No year selected",
     "select_year_desc": "Please select a year to manage metadata.",
     "title": "Year Metadata",
     "last_updated": "Last updated:",
-    "what_is_title": "What is year metadata?",
-    "what_is_desc": "The metadata defines important parameters for the tombola draw of this year:",
     "highest_ticket_number_label": "Highest winning number",
-    "highest_ticket_number_desc": "The maximum valid ticket number (e.g. 5000)",
-    "highest_ticket_number_tooltip": "The highest valid ticket number for this year",
     "highest_ticket_number_required": "Please enter the highest winning number",
     "highest_ticket_number_placeholder": "e.g. 5000",
     "max_double_winners_label": "Max. double winners",
-    "max_double_winners_desc": "How many different numbers are allowed to win exactly twice",
-    "max_double_winners_tooltip": "How many different numbers may win exactly twice?",
     "max_double_winners_required": "Please enter quantity",
     "max_double_winners_placeholder": "e.g. 3",
     "max_triple_winners_label": "Max. triple winners",
-    "max_triple_winners_desc": "How many different numbers are allowed to win exactly three times",
-    "max_triple_winners_tooltip": "How many different numbers may win exactly three times?",
     "max_triple_winners_required": "Please enter quantity",
     "max_triple_winners_placeholder": "e.g. 1",
     "validation_min_0": "Must be >= 0",
     "loading_msg": "Loading metadata...",
-    "success_reset": "Metadata reset to 0",
-    "error_reset": "Error resetting: ",
+    "load_error": "Year metadata could not be loaded",
+    "load_error_desc": "Please try again.",
+    "retry": "Try again",
     "success_update": "Metadata successfully updated",
     "success_create": "Metadata successfully created",
     "error_save": "Error saving: ",
     "label_max_double": "Maximum number of double winners",
     "label_max_triple": "Maximum number of triple winners",
-    "reset_btn": "Reset",
     "unknown_error": "Unknown error"
   },
   "demoCalendarClock": {
@@ -733,7 +739,12 @@
       "logo_delete_error": "Error removing logo",
       "logo_delete_confirm_title": "Remove logo?",
       "success_update": "Donator successfully updated",
-      "success_create": "Donator successfully created"
+      "success_create": "Donator successfully created",
+      "single_day_label": "Draw all prizes of this donor on one day",
+      "single_day_help": "All prizes of this donor are drawn together with all their units on one day, as if a block containing all prizes had been created. The day lies within the raffle period that the prizes have in common. Each unit gets its own winning number. Applies to each year separately. Manual block assignments are not possible then.",
+      "single_day_remove_notice": "Existing block assignments of this donor's prizes will be removed when saving.",
+      "single_day_remove_count": "{{count}} block assignments of this donor's prizes will be removed when saving.",
+      "single_day_redraw_notice": "Years with a draw stay unchanged for now. If such a year is drawn again, the current switch applies and stored block assignments of these prizes are ignored."
     },
     "import": {
       "button_label": "Import from Excel",
@@ -792,13 +803,15 @@
       "notes_label": "Notes",
       "notes_placeholder": "Optional notes for the prize",
       "blocks_section_title": "Block Assignments (optional)",
+      "missing_block_error": "Please select a block in every block assignment or remove the row.",
       "incompatible_block_error": "The block '{{blockName}}' is incompatible with the selected raffle period.",
       "new_donator_option": "Create new donator",
-      "single_block_label": "Draw all units in one block",
-      "single_block_help": "All units of this prize are drawn together on one day within the raffle period, as if a block containing all units had been created. Each unit draws its own winning number. Manual block assignments are not possible then.",
+      "single_block_label": "Draw all units on one day",
+      "single_block_help": "All units of this prize are drawn together on one day within the raffle period. Each unit gets its own winning number, so there are usually several winners. Block assignments are not needed then and are locked.",
       "single_block_remove_notice": "{{count}} existing block assignments will be removed when saving.",
       "single_block_removed": "{{count}} block assignments were removed",
-      "single_block_locked_notice": "Block assignments are locked while all units are drawn in one block."
+      "single_block_locked_notice": "Block assignments are locked while all units are drawn on one day.",
+      "single_block_donator_managed": "Managed by the donor: all prizes of this donor are drawn on one day. The switch on the prize has no effect then, and block assignments are locked."
     },
     "donator_modal": {
       "title": "Create New Donator",
@@ -826,7 +839,9 @@
       "overlimit_warning": "⚠️ Assignments exceed prize quantity!",
       "empty_text": "No block assignments",
       "add_btn": "Add block assignment",
-      "no_blocks_tip": "💡 No blocks available. Click \"Add block assignment\" and select \"Create new block\"."
+      "no_blocks_tip": "💡 No blocks available. Click \"Add block assignment\" and select \"Create new block\" in the row.",
+      "block_field_label": "Block, row {{row}}",
+      "quantity_field_label": "Quantity, row {{row}}"
     },
     "block_modal": {
       "title": "Create New Block",
@@ -834,7 +849,7 @@
       "name_label": "Block Name",
       "name_placeholder": "e.g. Day 1, Week 1-7, Premium Prizes",
       "name_required": "Please enter block name",
-      "name_max": "Maximum 255 characters",
+      "name_max": "Maximum 100 characters",
       "start_day_label": "Start Day (1-24)",
       "start_day_required": "Please enter start day",
       "end_day_label": "End Day (1-24)",
@@ -860,8 +875,8 @@
         "quantity": "Quantity",
         "unit_price": "Unit Price"
       },
-      "empty_items": "No prizes assigned to this block",
-      "locked_banner": "A draw has already been run for this year. Blocks can no longer be created, edited, or deleted."
+      "empty_items": "No prizes from {{year}} in this block",
+      "locked_banner": "A draw has already been run for {{year}}. Blocks cannot be created, edited, or deleted until the end of the year."
     }
   },
   "draw": {
@@ -885,9 +900,9 @@
       "save_error": "Error saving",
       "change_accepted": "Change applied",
       "change_rejected": "Change rejected",
-      "overwrite_modal_title": "Overwrite draw?",
+      "overwrite_modal_title": "Overwrite the {{year}} draw?",
       "overwrite_modal_desc1": "A draw already exists for this year.",
-      "overwrite_modal_desc2": "Do you want to run the draw again and overwrite the previous one?",
+      "overwrite_modal_desc2": "All prizes are drawn anew. Status, shipping method and notes of the current draw are not carried over and can no longer be retrieved in the application. Draw again?",
       "overwrite_modal_ok": "Yes, draw again",
       "overwrite_modal_cancel": "Cancel",
       "start_modal_title": "Start the draw now?",
@@ -900,6 +915,8 @@
       "search_placeholder": "Search by prize, winner, address, notes...",
       "header_title": "Draw {{year}}",
       "header_subtitle": "Executed on: {{date}}",
+      "header_single_day": "All prizes drawn on one day: {{donators}}",
+      "donators_unknown": "at least one donor",
       "header_reexecute": "Draw again",
       "header_execute": "Start Draw",
       "empty_title": "No draw executed yet for {{year}}",
@@ -939,13 +956,16 @@
       "pending_address": "New address: {{address}}",
       "pending_requested_at": "Requested on {{date}}",
       "pending_alert": "Open change requests from winners: {{count}}",
-      "pending_alert_show": "Show"
+      "pending_alert_show": "Show",
+      "notes_edit_label": "Edit note: {{notes}}",
+      "notes_field_label": "Note"
     }
   },
   "renderers": {
     "blocks": {
       "empty": "No blocks",
       "more": "+{{count}} more",
+      "all_on_one_day": "All on one day",
       "fallback_name": "Block {{id}}"
     },
     "prices": {
@@ -954,8 +974,12 @@
     "winning_numbers": {
       "empty": "No winning numbers",
       "remove_confirm_title": "Remove winning number?",
-      "remove_confirm_desc": "Do you really want to remove winning number {{number}} ({{year}})?",
-      "late_claim": "Claimed after the draw: {{date}}"
+      "remove_confirm_desc": "Remove winning number {{number}} ({{year}})? It becomes free again, and a QR code printed for it stops working.",
+      "late_claim": "Claimed after the draw: {{date}}",
+      "remove_label": "Remove winning number {{number}} ({{year}})",
+      "add_label": "Add winning number",
+      "add_field_label": "New winning number",
+      "add_placeholder": "Number..."
     },
     "customer_origin": {
       "organizer": "Data from organizer",
@@ -973,13 +997,13 @@
     "delete_failed": "Error deleting {{entity}}",
     "actions": "Actions",
     "delete_confirm_title": "Delete {{entity}}?",
-    "delete_confirm_desc": "Do you really want to delete this {{entity}}?",
     "yes": "Yes",
     "no": "No",
     "edit_entity": "Edit {{entity}}",
     "new_entity": "New {{entity}}",
     "total_count": "Total: {{total}} {{entity}}",
-    "search_placeholder": "Search by {{entity}}..."
+    "search_placeholder": "Search by {{entity}}...",
+    "delete_named_title": "Delete {{entity}} \"{{name}}\"?"
   },
   "users": {
     "title": "User Management",
@@ -998,7 +1022,9 @@
     },
     "filters": {
       "role_placeholder": "All roles",
-      "status_placeholder": "All statuses"
+      "status_placeholder": "All statuses",
+      "role_label": "Filter by role",
+      "status_label": "Filter by status"
     },
     "status_active": "Status Active",
     "edit_modal_title": "Edit User",
@@ -1190,6 +1216,14 @@
       "disabled_success": "PWA was disabled for this organization",
       "toggle_error": "Error changing the PWA setting"
     },
+    "xlsx_import_override": {
+      "select_label": "Excel import for {{name}}",
+      "option_default": "Default",
+      "option_on": "On",
+      "option_off": "Off",
+      "saved": "Excel import setting of the organization saved",
+      "error": "Error changing the Excel import setting of the organization"
+    },
     "columns": {
       "name": "Name",
       "slug": "Slug",
@@ -1202,7 +1236,8 @@
       "years": "Years",
       "status": "Status",
       "regular": "Regular",
-      "pwa_enabled": "PWA"
+      "pwa_enabled": "PWA",
+      "xlsx_import": "Excel import"
     },
     "status": {
       "active": "Active",
@@ -1249,7 +1284,12 @@
       "donors": "Donors",
       "save_success": "Default retention saved",
       "save_error": "Default retention could not be saved",
-      "load_error": "Default retention could not be loaded"
+      "load_error": "Default retention could not be loaded",
+      "preview_error": "Could not check the effect – the default retention was not changed",
+      "confirm_title": "Shorten the default retention?",
+      "confirm_body": "With the new values, {{customers}} customers and {{donors}} donors in {{organizations}} organizations without their own period are due at the next daily run. Another {{spared}} customers are waiting because of open prizes.",
+      "confirm_unchecked": "{{organizations}} organizations could not be checked and are missing from these numbers.",
+      "confirm_ok": "Shorten period"
     }
   },
   "environment_banner": {
@@ -1289,6 +1329,14 @@
       "save_success": "Retention periods saved",
       "save_error": "Retention periods could not be saved",
       "load_error": "Retention periods could not be loaded",
+      "preview_error": "Could not check the effect – the retention periods were not changed",
+      "confirm_title": "Shorten the retention period?",
+      "confirm_body": "With the new periods, {{customers}} customers and {{donors}} donors are due at the next daily run. Another {{spared}} customers are waiting because of open prizes.",
+      "confirm_note": "If anonymization is switched on, that run anonymizes the people who are due without asking again. It also removes their links to customer accounts of the app, customer accounts that are no longer needed, and the logos of the donors. This cannot be undone.",
+      "confirm_from": "{{group}}: {{old}} → {{new}} months",
+      "confirm_from_never": "{{group}}: unlimited → {{new}} months",
+      "confirm_additional": "This change newly adds {{customers}} customers and {{donors}} donors.",
+      "confirm_ok": "Shorten period",
       "preview": "Would currently affect {{customers}} customers and {{donors}} donors.",
       "preview_note": "Preview based on the saved values; no data is changed. A further {{spared}} customers are waiting because of open prizes."
     }
@@ -1317,10 +1365,11 @@
   "person_export": {
     "action": "Export personal data (GDPR)",
     "confirm_title": "Create a data export for this person?",
-    "confirm_intro": "A JSON file with all personal data stored about this person (Art. 15/20 GDPR) is generated, across all years. The export is logged.",
+    "confirm_intro": "A JSON file with the personal data stored about this person (Art. 15/20 GDPR) is generated, across all years. The export is logged.",
     "included_customer": "Included: master data, pending contact change, winning numbers, prizes won with delivery status and address snapshots, and account facts (email, notification settings, push consents).",
     "included_donor": "Included: master data, notes and all donated items.",
     "excluded": "Not included: passwords, claim secrets, push credentials, and data in backups and logs. The file contains personal data and must only be handed to the data subject.",
+    "excluded_customer": "Also not included: internal notes on the customer and on their prizes, and prizes from draws that were repeated.",
     "confirm_ok": "Download export",
     "success": "The data export was downloaded.",
     "error": "The data export failed. If you exported repeatedly, wait a minute and try again."
@@ -1336,8 +1385,9 @@
     "customers": {
       "dataOrigin": "Who created the customer: the organizer in this admin area, or the customer in the app. Later changes do not alter this. \"Unknown\": the record is older than this marker.",
       "winningNumbers": "This customer's ticket numbers in the selected year. Click a number to remove it (with confirmation); \"Add\" assigns another number. \"Claimed after the draw\": the customer claimed the ticket in the app when the year already had a draw.",
+      "winningNumber": "Number on the ticket. A blank ticket is assigned to this customer and can then no longer be claimed with its QR code. A number that already belongs to a customer is refused.",
       "winningNumberYear": "Year the ticket number applies to. Each number can belong to only one customer per year.",
-      "notes": "Visible internally only. Do not enter sensitive personal data – notes are part of this person's data export."
+      "notes": "For the organizer only. The customer's data export does not contain these notes. Do not enter sensitive personal data or information about other people."
     },
     "donators": {
       "logo": "PNG, JPG or SVG. The logo appears in lists and reports. Uploading is only possible while the virus scanner is available.",
@@ -1350,9 +1400,10 @@
     "draw": {
       "acceptChange": "Accept the winner's change request: the shipping method or address of this assignment is overwritten.",
       "pendingFilter": "Shows only assignments for which winners requested a change of shipping method or address that has not been accepted or rejected yet.",
+      "notes": "For the organizer only. The winner's data export does not contain these notes. Do not enter sensitive personal data or information about other people.",
       "reexecute": "Drawing again discards all previous assignments of this year, including status, shipping method and notes. This cannot be undone.",
       "rejectChange": "Reject the winner's change request. The assignment stays unchanged.",
-      "statAssignedItems": "Number of individual prizes drawn: a prize with several units counts once per unit.",
+      "statAssignedItems": "Number of individual prizes with a winner: a prize with several units counts once per unit. Units without a winner are not counted.",
       "statDaysWithPrizes": "Number of calendar days (1–24) on which at least one prize was drawn.",
       "statTotalItems": "Number of distinct prizes this year, regardless of their quantity.",
       "statWinners": "Number of distinct winning numbers with at least one prize. A number can win at most 3 prizes.",
@@ -1375,11 +1426,13 @@
       "unitPrice": "Value of a single unit. The total value is unit price × quantity and is used in reports."
     },
     "organization": {
-      "retentionPeriod": "How many months after season end personal data is anonymized. \"Platform default\" uses the operator's value, \"Unlimited\" keeps the data. Saving anonymizes nothing immediately – an operator-run job does that; anonymization cannot be undone."
+      "retentionPeriod": "How many months after season end personal data is anonymized. \"Platform default\" uses the operator's value, \"Unlimited\" keeps the data. Saving anonymizes nothing immediately – a daily run does that once the operator has switched it on; anonymization cannot be undone."
     },
     "superadmin": {
       "deleteOrg": "Delete organization – it is locked and permanently removed with all its data once the restore period ends",
-      "restoreOrg": "Restore organization – only possible until the shown expiry date"
+      "restoreOrg": "Restore organization – only possible until the shown expiry date",
+      "orgSlug": "Short name of the organization, e.g. “my-club”: lowercase letters, digits and hyphens only. It is entered in the “Organization” field at sign-in.",
+      "customerApp": "Customer app (PWA) for this organization. While it is off, customers cannot use the app, and QR codes, the print shop export and generating blank tickets are blocked."
     },
     "tickets": {
       "showQr": "Preview this ticket's QR code – exactly as it will be printed.",
@@ -1392,7 +1445,19 @@
       "edit": "Edit user (name, email, role, active/inactive)",
       "resetPassword": "Reset password – the user must then sign in with the new password",
       "permissions": "Set permissions: which areas this user may view and edit (admins always have all rights)",
-      "delete": "Delete user – you cannot delete your own account"
+      "delete": "Delete user – you cannot delete your own account",
+      "role": "Admins always have all rights and also see the dashboard, user management and settings. Everyone else sees only the areas they have permission for.",
+      "active": "When switched off, the person can no longer sign in and is signed out immediately.",
+      "permissionReports": "Download a year’s reports as files (all together as a ZIP or one by one). “Read” is enough here. The download sits in the draw area, which also needs “Draws: Read”. The print shop export and QR codes also need “Customers: Edit”."
+    },
+    "yearMetadata": {
+      "info": "These values apply to the selected year only and must be filled in before the draw. They decide which ticket numbers can win and how often.",
+      "highestTicketNumber": "Largest valid ticket number of this year. The draw picks winning numbers from 1 up to this number. Saving it for the first time creates tickets 1 to this number automatically; raising it later adds no tickets. It cannot be lower than the highest ticket number that already exists.",
+      "maxDoubleWinners": "At most this many different ticket numbers may win exactly twice. If the allowed wins are not enough for all prizes, some prizes stay without a winner.",
+      "maxTripleWinners": "At most this many different ticket numbers may win exactly three times. No number wins more than three times."
+    },
+    "dashboard": {
+      "registrations": "“PWA”: customers with an account in the customer app. “Paper”: customers without an account. All customers are counted, whatever year is selected."
     }
   },
   "profile": {
@@ -1418,5 +1483,24 @@
     "errors": {
       "save_failed": "The profile could not be saved."
     }
+  },
+  "discard_changes": {
+    "title": "Discard changes?",
+    "content": "Your input has not been saved and will be lost.",
+    "discard": "Discard",
+    "keep_editing": "Keep editing"
+  },
+  "delete_consequences": {
+    "irreversible": "This cannot be undone.",
+    "customer_deleted": "The customer is permanently deleted with all winning numbers.",
+    "customer_anonymized": "The customer holds a winning number in a draw and is therefore anonymized: name, contact details and address are removed, as are the delivery address and notes on the prizes. Winning numbers of drawn years stay, the others are deleted. This cannot be undone.",
+    "customer_open_prizes": "Caution: prizes not handed out yet: {{count}}. The winner can no longer be reached afterwards.",
+    "customer_unknown": "The consequences could not be checked. A customer with a drawn winning number is anonymized, otherwise the customer is deleted with all winning numbers. Neither can be undone.",
+    "item": "The prize and its block assignments are permanently deleted. The donor stays.",
+    "block": "The block is permanently deleted. Its prizes stay but lose their assignment to this block, in all years, also in earlier draws.",
+    "donator": "The donor is permanently deleted with contact details and logo. This only works while no prize belongs to the donor, not even one from an earlier year.",
+    "user": "The user account is permanently deleted. Signing in with it is no longer possible.",
+    "organization": "All users are signed out and locked out at once. The organization can be restored for {{days}} days, after which it is permanently deleted with all its data.",
+    "organization_demo": "The demo organization is permanently deleted at once, with all data and users."
   }
 }

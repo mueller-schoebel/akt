@@ -1,6 +1,7 @@
 /* eslint-disable jsdoc/require-jsdoc */
 import React from 'react'
 import { ResponsiveModal } from '@components/ResponsiveModal'
+import { DiscardGuardContext, useDiscardGuard } from '@shared/hooks/useDiscardGuard'
 
 export interface EntityListFormModalProps<TEntity> {
   title: string
@@ -24,13 +25,17 @@ export function EntityListFormModal<TEntity>({
   editingEntity,
   onSuccess,
 }: EntityListFormModalProps<TEntity>) {
+  const { markDirty, requestClose } = useDiscardGuard({ open, onDiscard: onCancel })
+
   return (
-    <ResponsiveModal title={title} open={open} onCancel={onCancel} footer={null} width={width} destroyOnHidden={true}>
-      <FormComponent
-        {...{ [formEntityPropName]: editingEntity }}
-        onSuccess={onSuccess}
-        onCancel={onCancel}
-      />
+    <ResponsiveModal title={title} open={open} onCancel={requestClose} footer={null} width={width} destroyOnHidden={true}>
+      <DiscardGuardContext.Provider value={markDirty}>
+        <FormComponent
+          {...{ [formEntityPropName]: editingEntity }}
+          onSuccess={onSuccess}
+          onCancel={requestClose}
+        />
+      </DiscardGuardContext.Provider>
     </ResponsiveModal>
   )
 }

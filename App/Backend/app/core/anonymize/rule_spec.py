@@ -33,7 +33,7 @@ class RuleKind(StrEnum):
     PSEUDO = "PSEUDO"
     GENERALIZE = "GENERALIZE"
     JSON_MAP = "JSON_MAP"
-    REGEN_SECRET = "REGEN_SECRET"  # noqa: S105  # nosec B105 - rule name, not a secret
+    REGEN_SECRET = "REGEN_SECRET"  # nosec B105 - rule name, not a secret
     UNUSABLE_HASH = "UNUSABLE_HASH"
     KEEP_PATH = "KEEP_PATH"
     DELETE_ROWS = "DELETE_ROWS"

@@ -1,3 +1,5 @@
+// First: adds the texts of the signed-in screens before anything renders them (#64).
+import '@shared/i18n/appTexts'
 import { Suspense, useEffect, useState } from 'react'
 import { App, Layout, Spin, Button, Space, theme, Tabs } from 'antd'
 import { MenuOutlined } from '@ant-design/icons'
@@ -92,7 +94,7 @@ export function AuthenticatedShell() {
     return (
       <Layout style={styles.mainLayout}>
         <AppHeader isMobile={isMobile}>
-          <Space size="large">
+          <Space size={isMobile ? 'small' : 'large'}>
             <CopyLinkButton />
             <HeaderMenu username={user.username} onLogout={handleLogoutClick} />
           </Space>
@@ -120,7 +122,7 @@ export function AuthenticatedShell() {
     <YearProvider>
       <Layout style={styles.mainLayout}>
         <AppHeader isMobile={isMobile}>
-          <Space size="large">
+          <Space size={isMobile ? 'small' : 'large'}>
             <CopyLinkButton />
             {isMobile ? (
               <Button

@@ -10,7 +10,6 @@ import {
   YEAR_METADATA_RETRIEVE,
   YEAR_METADATA_CREATE,
   YEAR_METADATA_UPDATE,
-  YEAR_METADATA_DELETE,
 } from '@shared/constants/api'
 import { isApiError, unwrapApiResponse } from '@shared/utils'
 
@@ -85,22 +84,6 @@ const yearMetadataService = {
   updateMetadata: async (year: number, data: YearMetadataFormData): Promise<YearMetadata> => {
     const response = await apiService.put(YEAR_METADATA_UPDATE(year), data)
     return unwrapApiResponse<YearMetadata>(response)
-  },
-
-  /**
-   * Delete year metadata configuration.
-   *
-   * Removes draw configuration for a year. Only works if no draw has been executed.
-   * @param {number} year - The tombola year
-   * @returns {Promise<void>}
-   * @throws {ApiError} If metadata not found or draws already executed for year
-   * @example
-   * ```typescript
-   * await yearMetadataService.deleteMetadata(2025);
-   * ```
-   */
-  deleteMetadata: async (year: number): Promise<void> => {
-    await apiService.delete(YEAR_METADATA_DELETE(year))
   },
 }
 

@@ -107,6 +107,8 @@ deletion, only the masked line is left.
 | Caddy `client-ip.log`, volume `caddy_client_ip_logs`: access lines, plus the error lines of `http.log.error`, `http.handlers` and `http.stdlib` | **full** | a new file every hour, deleted 6 days after it was closed; a line lives at most about 6 days and 2 hours |
 | Backend stdout (`auth.*`, `jwt.*`, `customer_claim.*`, `demo.*`, exports and other events with `client_ip`) | masked | by size, 30 MB |
 | Backend `client-ip-<hour>.jsonl`, volume `client_ip_logs` (`CLIENT_IP_LOG_DIR`): the same events | **full** | 6 days after the start of the hour, by an hourly job in the backend that also runs at each start |
+| Backend `security-<hour>.jsonl`, same volume, only with `SECURITY_EVENT_LOG=true`: security events without a client IP | none | like the row above |
+| Day files of the optional [security event log](../../../security/monitoring/security-event-log.md) | keyed hash, new key every month | after 90 days |
 | Database, failed keys of the audit broker (test environment only) | keyed hash | when the audit window is opened or the key changes. Rows from before this change hold the full address until then |
 | Rate limiter | full, in memory only | with the process |
 
@@ -169,8 +171,8 @@ docker exec advent-caddy ls -l /var/log/caddy; docker exec advent-backend ls -l 
 
 ## Privacy
 
-- Client IPs are personal data. Where they are and how long is in the table above. Vector (#1071) must
-  read the client IP files, not stdout, if it needs full addresses for pseudonymization (HMAC).
+- Client IPs are personal data. Where they are and how long is in the table above. The
+  optional [security event log](../../../security/monitoring/security-event-log.md) reads the client IP files, not stdout.
 - Read the log on the host only. Do not copy it off the host or attach it to issues; share aggregated
   counts instead.
 - Legal basis and the sentence for the privacy policy (purpose and retention period) come with #1072.

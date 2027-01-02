@@ -91,6 +91,31 @@ describe('blockService', () => {
     })
   })
 
+  describe('getAllBlocksUnpaged', () => {
+    it('walks every page and returns all blocks in order', async () => {
+      const requestedPages: string[] = []
+      server.use(
+        http.get('*/api/blocks', ({ request }) => {
+          const params = new URL(request.url).searchParams
+          const page = Number(params.get('page'))
+          requestedPages.push(`${page}:${params.get('per_page')}`)
+          return HttpResponse.json({
+            blocks: [{ id: page, name: `B${page}`, start_day: 1, end_day: 24 }],
+            total: 2,
+            page,
+            per_page: 100,
+            total_pages: 2,
+          })
+        })
+      )
+
+      const result = await blockService.getAllBlocksUnpaged()
+
+      expect(result.map((b) => b.id)).toEqual([1, 2])
+      expect(requestedPages).toEqual(['1:100', '2:100'])
+    })
+  })
+
   describe('getBlockById', () => {
     it('fetches block by id', async () => {
       let capturedUrl = ''

@@ -19,7 +19,7 @@ class TestCurrencyAwareFormatting:
         with app.app_context(), app.test_request_context("/"):
             g.org_session = get_org_session(test_organization["id"])
 
-            donator = Donator(name="Test Spender", email="spender@test.de")
+            donator = Donator(name="Test Spender", email="spender@test.example.com")
             g.org_session.add(donator)
             g.org_session.commit()
 

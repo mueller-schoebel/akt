@@ -30,15 +30,13 @@ def apply_retention_command(execute, dry_run):
     claim secrets, removes donor logo files and releases portal accounts
     (link to the org removed; account and push subscriptions deleted only
     if no other organization refers to it). A dry run prints the same
-    counts as "would be" numbers. Soft-deleted and demo
+    counts as "would be" numbers; the number of portal accounts is a lower
+    bound (see ``RetentionResult``). Soft-deleted and demo
     organizations are skipped.
-    Not scheduled automatically (a deployment decision). Example cron entry,
-    daily at 03:30, after a dry run has been reviewed::
 
-        30 3 * * * cd /srv/tombola/App/Backend && flask apply-retention --execute
-
-    Or a systemd timer (OnCalendar=daily) whose service runs the same
-    ``flask apply-retention --execute`` command.
+    The backend does the same about once a day (job ``apply_retention``), as a
+    dry run unless ``RETENTION_EXECUTE=true`` is set. This command does not read
+    that variable; only its own ``--execute`` flag counts here.
     """
     if execute and dry_run:
         raise click.UsageError("--execute and --dry-run are mutually exclusive.")
@@ -58,6 +56,12 @@ def apply_retention_command(execute, dry_run):
             f", {r.portal_links_removed} portal link(s) removed, "
             f"{r.portal_accounts_deleted} portal account(s) deleted"
         )
+        if r.portal_accounts_unchecked or r.logo_files_failed:
+            click.echo(
+                f"    WARNING: {r.portal_accounts_unchecked} portal account(s) not checkable, "
+                f"{r.logo_files_failed} logo file(s) not deleted (see logs)",
+                err=True,
+            )
     if not execute:
         click.echo("Re-run with --execute to apply.")
     if failed:

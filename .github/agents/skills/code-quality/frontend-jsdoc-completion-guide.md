@@ -149,7 +149,6 @@ export function utilityFunction<T>(param: Type): ReturnType {
 ### Shared Components (7 files core)
 
 - `shared/components/FormActionButtons/FormActionButtons.tsx` - Button group component
-- `shared/components/FormErrorAlert/FormErrorAlert.tsx` - Error display
 - `shared/components/ListRenderers/*` - Data renderers (6 files)
 
 ### Screen Components (47 files)
@@ -184,7 +183,6 @@ For efficiency, document in this order:
 These form components appear across screens and should be prioritized:
 
 - `FormActionButtons` - Used in every form
-- `FormErrorAlert` - Error handling
 - `CustomerForm`, `DonatorForm`, `ItemForm` - Core CRUD forms
 - `WinningNumberForm` - Customer sub-form
 - `YearMetadataManager` - Configuration form

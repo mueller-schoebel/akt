@@ -69,7 +69,7 @@ jobs:
       - name: Setup Node.js
         uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
-          node-version: '22'
+          node-version: '24'
 
       - name: Audit all dependencies, fail on critical
         run: |
@@ -125,12 +125,10 @@ jobs:
       - name: pip-audit (fails on any finding)
         id: pipaudit
         # Pillow CVE-2026-137940: no fix available, not reachable (ImageMath unused).
-        # bleach GHSA-g75f-g53v-794x: no fix available, not reachable (only bleach.clean() is used, never linkify).
         # Same exceptions as in tests.yml (security-checks).
         run: |
           ignores=(
             --ignore-vuln CVE-2026-137940 # expires 2027-01-31, Ticket #1162
-            --ignore-vuln GHSA-g75f-g53v-794x # expires 2027-01-31, Refs mueller-schoebel/akt-audits#127
           )
           pip-audit -r requirements.txt -f json -o pip-audit-report.json "${ignores[@]}"
 
@@ -206,7 +204,7 @@ jobs:
       - name: Setup Node.js
         uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
-          node-version: '22'
+          node-version: '24'
 
       - name: Install backend runtime dependencies (hash-locked) and pip-licenses
         working-directory: App/Backend

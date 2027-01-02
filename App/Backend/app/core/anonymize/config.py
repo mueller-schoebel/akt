@@ -83,16 +83,29 @@ MIRROR_DEMO_ORGS = True
 PSEUDO_EMAIL_PREFIX_PER_TABLE = True
 
 # --- Fixed values -------------------------------------------------------------
-UNUSABLE_PASSWORD_HASH = "!anonymized-unusable"  # noqa: S105  # nosec B105 - not a credential
+UNUSABLE_PASSWORD_HASH = "!anonymized-unusable"  # nosec B105 - not a credential
 APP_SETTINGS_ALLOWLIST = frozenset(
     {
         "demo_feature_enabled",
         "demo_org_lifetime_minutes",
+        "demo_org_pwa_default_enabled",
+        "job_last_attempt_apply_retention",
+        "job_last_attempt_purge_expired_tokens",
+        "job_last_attempt_purge_expired_usage_events",
+        "job_last_attempt_purge_stale_pii",
+        "job_last_success_apply_retention",
+        "job_last_success_purge_expired_tokens",
+        "job_last_success_purge_expired_usage_events",
+        "job_last_success_purge_stale_pii",
         "org_retention_days",
         "retention_default_customer_months",
         "retention_default_donor_months",
+        "xlsx_import_enabled",
     }
 )
+# Flags an organization may override; its rows are keyed ``<flag>:<organization id>``
+# (org_feature_flag.py, #48). Organization ids are kept, see REMAP_EXCLUDED_TABLES.
+APP_SETTINGS_ORG_OVERRIDE_FLAGS = frozenset({"xlsx_import_enabled"})
 STAGING_MARKER = "anonymize-staging"
 STATE_IN_PROGRESS = f"{STAGING_MARKER};state=in-progress"
 STATE_DONE = f"{STAGING_MARKER};state=done"

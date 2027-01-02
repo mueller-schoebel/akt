@@ -91,7 +91,7 @@ class UsersList(Resource):
 
         if role is not None and role not in USER_ROLES:
             raise ValidationError(
-                f"Invalid role '{role}'. Allowed: {', '.join(USER_ROLES)}",
+                f"Invalid role. Allowed: {', '.join(USER_ROLES)}",
                 error_code="user.invalid_role_filter",
             )
         validate_sort_params(sort_by, sort_order, USER_SORTABLE_FIELDS)

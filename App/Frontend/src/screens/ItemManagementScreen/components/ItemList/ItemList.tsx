@@ -36,7 +36,6 @@ export function ItemList() {
   const canWrite = usePermission('items', 'write') // AT-353: read-only users get no write actions
   const locksManagement = hasDraw || isDrawStatusLoading || !canWrite
 
-  // Format raffle period
   /**
    * Formats raffle period as date range string
    * @param item - The item with raffle period information
@@ -47,7 +46,6 @@ export function ItemList() {
     const end = item.raffle_end_day.toString().padStart(2, '0')
     return t('items.raffle_period_format', { start, end, year: item.year })
   }
-
   // Table columns
   const columns: ColumnsType<Item> = [
     {
@@ -149,6 +147,7 @@ export function ItemList() {
        */
       render: (_, record) => (
         <BlocksRenderer
+          allOnOneDay={record.raffle_as_single_block}
           blocks={record.block_assignments?.map((ba) => ({
             id: ba.id,
             block_name: ba.block_name || t('renderers.blocks.fallback_name', { id: ba.block_id }),
@@ -182,6 +181,7 @@ export function ItemList() {
         description={(year) => t('items.description', { year })}
         service={itemService}
         entitiesKey="items"
+        describeDelete={(item) => ({ name: item.name, consequence: t('delete_consequences.item') })}
         columns={columns}
         FormComponent={ItemForm}
         formEntityPropName="item"

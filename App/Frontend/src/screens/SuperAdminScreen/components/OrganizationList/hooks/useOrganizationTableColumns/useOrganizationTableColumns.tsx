@@ -4,6 +4,8 @@ import type { ColumnsType } from 'antd/es/table'
 import type { TFunction } from 'i18next'
 import type { Organization } from '@shared/types'
 import { formatCurrency } from '@shared/utils'
+import { XlsxImportOverrideSelect } from '../../XlsxImportOverrideSelect'
+import { HelpTooltip } from '@components/HelpTooltip'
 
 /** Fallback restore window, in days — matches the backend's default before the AT-216 setting loads. */
 export const DEFAULT_RESTORE_WINDOW_DAYS = 30
@@ -27,6 +29,7 @@ interface UseOrganizationTableColumnsProps {
   t: TFunction
   onTogglePwaEnabled: (record: Organization, checked: boolean) => void
   togglingPwaEnabledId: string | null
+  onXlsxImportSaved: () => void
 }
 
 /**
@@ -39,12 +42,14 @@ interface UseOrganizationTableColumnsProps {
  * @param props.t - Translation function.
  * @param props.onTogglePwaEnabled - Called with the row's Organization and the new checked value when its PWA `Switch` is toggled.
  * @param props.togglingPwaEnabledId - Id of the organization whose PWA toggle request is in flight, for that row's `Switch` loading state.
+ * @param props.onXlsxImportSaved - Called after a row's Excel-import override was saved.
  * @returns Ant Design table column definitions for `Organization`.
  */
 export function useOrganizationTableColumns({
   t,
   onTogglePwaEnabled,
   togglingPwaEnabledId,
+  onXlsxImportSaved,
 }: UseOrganizationTableColumnsProps): ColumnsType<Organization> {
   return [
     {
@@ -132,20 +137,28 @@ export function useOrganizationTableColumns({
     {
       title: t('organizations.columns.pwa_enabled'),
       key: 'pwa_enabled',
-      sorter: (a: Organization, b: Organization) =>
-        Number(a.pwa_enabled) - Number(b.pwa_enabled),
+      sorter: (a: Organization, b: Organization) => Number(a.pwa_enabled) - Number(b.pwa_enabled),
       filters: [
         { text: t('entity_list.yes'), value: true },
         { text: t('entity_list.no'), value: false },
       ],
       onFilter: (value, record: Organization) => record.pwa_enabled === value,
       render: (_: unknown, record: Organization) => (
-        <Switch
-          checked={record.pwa_enabled}
-          loading={togglingPwaEnabledId === record.id}
-          onChange={(checked) => onTogglePwaEnabled(record, checked)}
-          aria-label={t('organizations.pwa_enabled.column_label')}
-        />
+        <HelpTooltip helpKey="help.superadmin.customerApp">
+          <Switch
+            checked={record.pwa_enabled}
+            loading={togglingPwaEnabledId === record.id}
+            onChange={(checked) => onTogglePwaEnabled(record, checked)}
+            aria-label={t('organizations.pwa_enabled.column_label')}
+          />
+        </HelpTooltip>
+      ),
+    },
+    {
+      title: t('organizations.columns.xlsx_import'),
+      key: 'xlsx_import_override',
+      render: (_: unknown, record: Organization) => (
+        <XlsxImportOverrideSelect organization={record} onSaved={onXlsxImportSaved} />
       ),
     },
     {

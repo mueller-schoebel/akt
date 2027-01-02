@@ -45,11 +45,10 @@ jwt: JWTManager = JWTManager()
 
 # In-memory rate limiter (AT-152 Task 5): fine for this project's scale — a
 # small side project, not a scale concern — and deliberately NOT applied
-# globally. It's scoped to exactly one route via its own `@limiter.limit(...)`
-# decorator (see `app/features/membership/organization/api/demo_routes.py`):
-# `POST /api/demo/start`, the first unauthenticated, state-changing, publicly
-# reachable endpoint in this codebase (see Docs/documentation/specs/platform/demo-org.md
-# §8). No `default_limits` are set here, so no other route is affected.
+# globally. No `default_limits` are set here: a route is limited only by its own
+# `limiter.limit(...)` or `limiter.shared_limit(...)` decorator, e.g. login, token
+# refresh, claims, exports and `POST /api/demo/start`. Others, such as the public
+# calendar, have no limit.
 limiter: Limiter = Limiter(key_func=get_remote_address)
 
 # Initialize Flask-RESTX API
@@ -84,12 +83,8 @@ def create_app(config_name: str | None = None) -> Flask:
 
     load_config(app, config_name)
 
-    from app.core.config.app_factory_helpers import apply_proxy_fix
-
-    apply_proxy_fix(app, config_name)
-
-    # Structured logging first, so all subsequent startup logging (admin
-    # seeding, migrations) is already structured.
+    # Structured logging first, so all subsequent startup logging (trusted
+    # proxies, admin seeding, migrations) is already structured.
     from app.core.config.logging import (
         configure_logging,
         register_request_logging_hooks,
@@ -97,6 +92,10 @@ def create_app(config_name: str | None = None) -> Flask:
 
     configure_logging(app, config_name)
     register_request_logging_hooks(app)
+
+    from app.core.config.app_factory_helpers import apply_proxy_fix
+
+    apply_proxy_fix(app, config_name)
 
     # Prometheus /metrics endpoint (request rate/latency + business counters)
     from app.core.config.metrics import init_metrics

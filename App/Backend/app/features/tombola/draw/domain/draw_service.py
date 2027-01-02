@@ -19,6 +19,10 @@ from app.features.tombola.draw.domain.draw_algorithm import DrawAlgorithm
 from app.features.tombola.draw.domain.draw_assignment_builder import (
     build_draw_assignments,
 )
+from app.features.tombola.draw.domain.draw_donator_day import (
+    items_by_donator_day,
+    raise_if_donator_days_conflict,
+)
 from app.features.tombola.draw.domain.draw_model import DrawResult
 from app.features.tombola.draw.domain.draw_queries import DrawQueries
 from app.features.tombola.draw.domain.draw_supersession import (
@@ -45,9 +49,10 @@ def execute_and_persist_draw(
     """
     if not items:
         raise ValidationError(
-            f"No items found for year {year}. Cannot execute draw.",
+            "No items found for this year. Cannot execute draw.",
             error_code="draw.no_items",
         )
+    raise_if_donator_days_conflict(items)
 
     draw_results = algorithm.execute_draw(
         items=items,
@@ -62,7 +67,8 @@ def execute_and_persist_draw(
         year=year,
         draw_at=datetime.now(UTC),
         total_items=len(items),
-        total_assigned=len(assignments),
+        total_assigned=sum(1 for a in assignments if a["winning_number"]),
+        single_day_donator_ids=sorted(items_by_donator_day(items)),
     )
     mark_superseded(session, year)  # older draws stay as history
     session.add(draw_result)
@@ -132,14 +138,14 @@ class DrawService:
         # draw (e.g. a deletion cascading away this year's numbers).
         locked = lock_rows(  # bounded wait, 409 draw.year_busy (#1049)
             session, select(YearMetadata).filter_by(year=year).with_for_update(),
-            error_code="draw.year_busy", message=f"Year {year} is busy; the draw did not start.",
+            error_code="draw.year_busy", message="The year is busy; the draw did not start.",
         )
         year_metadata = locked[0] if locked else None
         # After the lock (#1047): a concurrent draw has committed, READ COMMITTED sees it.
         existing_draw = self.get_latest_draw(year)
         if existing_draw and not force:
             raise AlreadyExistsError(
-                f"Draw already exists for year {year}. Use force=True to re-run the draw.",
+                "Draw already exists for this year. Use force=True to re-run the draw.",
                 error_code="draw.already_exists",
             )
         if not year_metadata:
@@ -147,7 +153,7 @@ class DrawService:
             # now the real enforcement point (frontend also disables the
             # button, but that's just UX — this is what actually blocks it).
             raise ValidationError(
-                f"Year metadata for {year} must be entered before a draw can be started.",
+                "Year metadata must be entered before a draw can be started.",
                 error_code="draw.year_metadata_missing",
             )
 
@@ -183,7 +189,7 @@ class DrawService:
         """Get a specific draw result by ID."""
         draw_result = get_current_org_session().get(DrawResult, draw_id)
         if not draw_result:
-            raise NotFoundError(f"Draw result with ID {draw_id} not found", error_code="draw.not_found")
+            raise NotFoundError("Draw result not found", error_code="draw.not_found")
         return draw_result.to_dict()
 
 

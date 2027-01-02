@@ -7,7 +7,8 @@
 import { useEffect, useState } from 'react'
 import { Space, App } from 'antd'
 import { useTranslation } from 'react-i18next'
-import { DELIVERY_METHOD_SHIPPING, DELIVERY_METHOD_PICKUP } from '@shared/constants/app'
+import { useSubmitLock } from '@shared/hooks/useSubmitLock'
+import { DELIVERY_METHOD_SHIPPING, DELIVERY_METHOD_PICKUP, LONG_ERROR_SECONDS } from '@shared/constants/app'
 import { drawService } from '@shared/services/draw'
 import { trackDrawExecution } from './utils/trackDrawExecution'
 import { isApiError, translateApiError, eventBus, EVENTS } from '@shared/utils'
@@ -42,7 +43,6 @@ export function DrawResults({ year }: DrawResultsProps) {
   const canWrite = usePermission('draws', 'write') // AT-353: read-only hides all edit controls
   const { latestDraw, setLatestDraw, loading } = useLatestDraw(year)
   const { metadataExists, isLoading: metadataLoading } = useYearMetadataStatus(year)
-  const [executing, setExecuting] = useState(false)
   const [showForceConfirm, setShowForceConfirm] = useState(false)
   const [showStartConfirm, setShowStartConfirm] = useState(false)
   const [deliveryMethods, setDeliveryMethods] = useState<string[]>([
@@ -60,7 +60,6 @@ export function DrawResults({ year }: DrawResultsProps) {
   const requestExecuteDraw = () => setShowStartConfirm(true)
 
   const handleExecuteDraw = async (force: boolean = false) => {
-    setExecuting(true)
     setShowForceConfirm(false)
     setShowStartConfirm(false)
     try {
@@ -71,12 +70,12 @@ export function DrawResults({ year }: DrawResultsProps) {
       if (isApiError(error) && error.errorCode === 'draw.already_exists') {
         setShowForceConfirm(true)
       } else {
-        message.error(translateApiError(error, t('draw.results.load_error')))
+        message.error(translateApiError(error, t('draw.results.load_error')), LONG_ERROR_SECONDS)
       }
-    } finally {
-      setExecuting(false)
     }
   }
+
+  const [lockedExecuteDraw, executing] = useSubmitLock(handleExecuteDraw)
 
   const handleUpdateAssignment = async (
     record: DrawAssignment, field: keyof DrawAssignment, value: string
@@ -114,9 +113,9 @@ export function DrawResults({ year }: DrawResultsProps) {
       executing={executing}
       showForceConfirm={showForceConfirm}
       showStartConfirm={showStartConfirm}
-      onConfirmForce={() => handleExecuteDraw(true)}
+      onConfirmForce={() => lockedExecuteDraw(true)}
       onCancelForce={() => setShowForceConfirm(false)}
-      onConfirmStart={() => handleExecuteDraw(false)}
+      onConfirmStart={() => lockedExecuteDraw(false)}
       onCancelStart={() => setShowStartConfirm(false)}
       t={t}
     />

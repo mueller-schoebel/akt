@@ -1,9 +1,23 @@
-import { Button, Dropdown, type MenuProps } from 'antd'
+import { useLayoutEffect, useRef, useState } from 'react'
+import { Button, type MenuProps } from 'antd'
 import { DesktopOutlined, MoonOutlined, SunOutlined } from '@ant-design/icons'
 import { useTranslation } from 'react-i18next'
 import { useThemeMode } from '@shared/context/ThemeContext/useThemeMode'
 import { THEME_MODES, isThemeMode, type ThemeMode } from '@shared/context/ThemeContext/themeMode'
 import { theme } from '@shared/styles'
+import type { ThemeMenuProps } from './components/ThemeMenu'
+
+/**
+ * Loads the menu module; the browser fetches it once.
+ * @returns The module.
+ */
+const loadThemeMenu = () => import('./components/ThemeMenu')
+
+/**
+ * Fetches the menu ahead of the click; a failure is handled by the click itself.
+ * @returns Nothing.
+ */
+const preloadThemeMenu = () => void loadThemeMenu().catch(() => {})
 
 const ICONS: Record<ThemeMode, React.ReactNode> = {
   light: <SunOutlined />,
@@ -33,30 +47,57 @@ export function ThemeToggle() {
     label: labels[m],
   }))
 
+  // The menu is loaded on the first use (#64). Only a click swaps it in: swapping on hover or
+  // press would replace the button in the middle of the click.
+  const [Menu, setMenu] = useState<React.ComponentType<ThemeMenuProps> | null>(null)
+  const [open, setOpen] = useState(false)
+  const buttonRef = useRef<HTMLButtonElement>(null)
+  const refocus = useRef(false)
+
+  // The button is a new element once it sits inside the menu: keep the keyboard focus on it.
+  useLayoutEffect(() => {
+    if (Menu && refocus.current) buttonRef.current?.focus()
+  }, [Menu])
+
+  /** Loads the menu and opens it. */
+  const openMenu = () => {
+    loadThemeMenu().then(
+      (module) => {
+        refocus.current = document.activeElement === buttonRef.current
+        setMenu(() => module.ThemeMenu)
+        setOpen(true)
+      },
+      () => {}
+    )
+  }
+
+  const button = (
+    <Button
+      ref={buttonRef}
+      type="text"
+      icon={ICONS[mode]}
+      style={{ color: theme.colors.textOnDark }}
+      title={t('theme.label')}
+      aria-label={t('theme.label')}
+      onClick={Menu ? undefined : openMenu}
+      onPointerEnter={Menu ? undefined : preloadThemeMenu}
+      onFocus={Menu ? undefined : preloadThemeMenu}
+    />
+  )
+
+  if (!Menu) return button
+
   return (
-    <Dropdown
-      trigger={['click']}
-      menu={{
-        items,
-        selectable: true,
-        selectedKeys: [mode],
-        /**
-         * Applies the chosen mode.
-         * @param info - Ant Design menu click info.
-         * @param info.key - Selected menu key (a theme mode).
-         */
-        onClick: ({ key }) => {
-          if (isThemeMode(key)) setMode(key)
-        },
+    <Menu
+      items={items}
+      selectedKey={mode}
+      open={open}
+      onOpenChange={setOpen}
+      onSelect={(key) => {
+        if (isThemeMode(key)) setMode(key)
       }}
     >
-      <Button
-        type="text"
-        icon={ICONS[mode]}
-        style={{ color: theme.colors.textOnDark }}
-        title={t('theme.label')}
-        aria-label={t('theme.label')}
-      />
-    </Dropdown>
+      {button}
+    </Menu>
   )
 }

@@ -16,12 +16,12 @@ def export_shipping_list(assignments: list, year: int) -> ExportFile:
     """Generate the 'Versandliste' Excel file with localized sheets and data.
 
     Winner and address come from the same resolver as the admin view, so the
-    file and the screen always match.
+    file and the screen always match. Units without a winner are left out.
     """
     # Group assignments by delivery method name
     by_delivery = defaultdict(list)
     for a in assignments:
-        if a.winning_number is not None:
+        if a.has_winner:
             method = a.delivery_method or "Versand"
             by_delivery[method].append(a)
 

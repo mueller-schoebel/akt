@@ -1,5 +1,5 @@
 import { execFileSync } from 'node:child_process'
-import { mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
@@ -45,9 +45,11 @@ describe('environment-neutral images (#72)', () => {
 
 describe('40-runtime-config.sh', () => {
   let dir: string
+  let out: string
 
   beforeEach(() => {
     dir = mkdtempSync(join(tmpdir(), 'runtime-config-'))
+    out = join(dir, 'out')
     writeFileSync(join(dir, 'sw.js'), 'NORMAL')
     writeFileSync(join(dir, 'sw-kill.js'), 'KILL')
   })
@@ -59,9 +61,9 @@ describe('40-runtime-config.sh', () => {
    * @returns The configuration object the browser would see.
    */
   const run = (env: Record<string, string>): unknown => {
-    execFileSync('sh', [script, dir], { env: { PATH: process.env.PATH, ...env } as NodeJS.ProcessEnv, stdio: 'pipe' })
+    execFileSync('sh', [script, dir, out], { env: { PATH: process.env.PATH, ...env } as NodeJS.ProcessEnv, stdio: 'pipe' })
     const fakeWindow: { __RUNTIME_CONFIG__?: unknown } = {}
-    new Function('window', readFileSync(join(dir, 'runtime-config.js'), 'utf8'))(fakeWindow)
+    new Function('window', readFileSync(join(out, 'runtime-config.js'), 'utf8'))(fakeWindow)
     return fakeWindow.__RUNTIME_CONFIG__
   }
 
@@ -81,10 +83,24 @@ describe('40-runtime-config.sh', () => {
     expect(() => run({ VITE_APP_NAME: 'a\nb' })).toThrow()
   })
 
-  it('replaces the service worker only when the kill switch is on', () => {
+  it('serves the kill switch worker only when the switch is on', () => {
     run({ VITE_SW_KILL_SWITCH: 'false' })
-    expect(readFileSync(join(dir, 'sw.js'), 'utf8')).toBe('NORMAL')
+    expect(readFileSync(join(out, 'sw.js'), 'utf8')).toBe('NORMAL')
     expect(run({ VITE_SW_KILL_SWITCH: 'true' })).toEqual({ VITE_SW_KILL_SWITCH: 'true' })
-    expect(readFileSync(join(dir, 'sw.js'), 'utf8')).toBe('KILL')
+    expect(readFileSync(join(out, 'sw.js'), 'utf8')).toBe('KILL')
+  })
+
+  it('leaves the image files alone (read-only root file system)', () => {
+    run({ VITE_SW_KILL_SWITCH: 'true' })
+    expect(readFileSync(join(dir, 'sw.js'), 'utf8')).toBe('NORMAL')
+    expect(existsSync(join(dir, 'runtime-config.js'))).toBe(false)
+  })
+
+  it('writes to the directory nginx serves both files from', () => {
+    const outDir = /OUT_DIR="\$\{2:-([^}]+)\}"/.exec(readFileSync(script, 'utf8'))?.[1]
+    const conf = read('App/Frontend/nginx.conf')
+    for (const file of ['runtime-config', 'sw']) {
+      expect(new RegExp(`location = /${file}\\.js \\{\\s*root ([^;]+);`).exec(conf)?.[1], file).toBe(outDir)
+    }
   })
 })

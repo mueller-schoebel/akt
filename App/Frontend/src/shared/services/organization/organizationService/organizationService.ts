@@ -23,6 +23,7 @@ import {
   ORGANIZATIONS_PLATFORM_STATS,
   ORGANIZATIONS_USAGE_STATS,
   ORGANIZATIONS_PWA_ENABLED,
+  ORGANIZATIONS_XLSX_IMPORT,
 } from '@shared/constants/api'
 import { unwrapApiResponse } from '@shared/utils'
 
@@ -126,6 +127,21 @@ export const organizationService = {
       { enabled }
     )
     return unwrapApiResponse<{ pwa_enabled: boolean }>(response).pwa_enabled
+  },
+
+  /**
+   * Override the global Excel-import setting for one organization (Super Admin only, #48).
+   * @param {string} id - Organization UUID.
+   * @param {boolean | null} enabled - The override; `null` follows the global setting again.
+   * @returns {Promise<boolean | null>} The stored override, as confirmed by the backend.
+   */
+  setXlsxImportOverride: async (id: string, enabled: boolean | null): Promise<boolean | null> => {
+    const response = await apiService.put<
+      { xlsx_import_override: boolean | null },
+      { enabled: boolean | null }
+    >(ORGANIZATIONS_XLSX_IMPORT(id), { enabled })
+    return unwrapApiResponse<{ xlsx_import_override: boolean | null }>(response)
+      .xlsx_import_override
   },
 }
 

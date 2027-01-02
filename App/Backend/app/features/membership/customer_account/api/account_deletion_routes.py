@@ -60,7 +60,6 @@ class CustomerAccountOrgDataDeletion(Resource):
     @customer_account_ns.doc("delete_customer_account_org_data", security="jwt")
     @customer_account_ns.response(200, "Success", org_data_deletion_response)
     @customer_account_ns.response(404, "Organization not found", error_model)
-    @customer_account_ns.response(403, "PWA disabled for this organization", error_model)
     @customer_account_ns.response(409, "Login not released yet, or busy: repeat", error_model)
     @customer_account_ns.response(429, "Too many requests")
     @customer_account_required
@@ -69,7 +68,8 @@ class CustomerAccountOrgDataDeletion(Resource):
         """Delete (or anonymize) this org's Customer/WinningNumber data for the calling account.
 
         See `CustomerAccountDeletionService.delete_org_data`'s docstring for
-        the anonymize-instead-of-delete rule. If no other org uses the
+        the anonymize-instead-of-delete rule; it works also while the org's
+        PWA is switched off. If no other org uses the
         account, it is deleted too and the response deletes the session
         cookies, as `DELETE /account` does (#84).
         """

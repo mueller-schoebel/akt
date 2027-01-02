@@ -3,6 +3,7 @@
 from flask_restx import fields
 
 from app import api
+from app.core.shared.utils.utc_timestamp_field import UtcTimestamp
 
 donator_base = api.model(
     "DonatorBase",
@@ -43,6 +44,10 @@ donator_base = api.model(
             description="Donator's website URL",
             example="https://baeckerei-mustermann.example",
             max_length=255,
+        ),
+        "raffle_items_on_single_day": fields.Boolean(
+            required=False,
+            description="Draw all units of all items of this donator on one day per year; locks manual block assignments",
         ),
     },
 )
@@ -89,6 +94,10 @@ donator_update = api.model(
             example="https://baeckerei-mustermann.example",
             max_length=255,
         ),
+        "raffle_items_on_single_day": fields.Boolean(
+            required=False,
+            description="Draw all units of all items of this donator on one day per year; locks manual block assignments",
+        ),
     },
 )
 
@@ -97,9 +106,29 @@ donator_response = api.inherit(
     donator_base,
     {
         "id": fields.Integer(description="Unique identifier"),
-        "created_at": fields.String(description="Creation timestamp"),
-        "updated_at": fields.String(description="Last update timestamp"),
+        "created_at": UtcTimestamp(description="Creation timestamp"),
+        "updated_at": UtcTimestamp(description="Last update timestamp"),
         "has_logo": fields.Boolean(description="Whether the donator has an uploaded logo"),
+    },
+)
+
+donator_detail_response = api.inherit(
+    "DonatorDetailResponse",
+    donator_response,
+    {
+        "removable_block_assignments": fields.Integer(
+            description="Block assignments that switching raffle_items_on_single_day on would remove"
+        ),
+    },
+)
+
+donator_update_response = api.inherit(
+    "DonatorUpdateResponse",
+    donator_response,
+    {
+        "removed_block_assignments": fields.Integer(
+            description="Block assignments removed by switching raffle_items_on_single_day on"
+        ),
     },
 )
 

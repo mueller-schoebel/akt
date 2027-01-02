@@ -1,14 +1,16 @@
 /* eslint-disable jsdoc/require-param, jsdoc/require-returns */
-import { useState, useEffect } from 'react'
+import { useEffect } from 'react'
 import { Form, Input, InputNumber, Modal, Space, Button, App, Row, Col } from 'antd'
 import { SaveOutlined, CloseOutlined } from '@ant-design/icons'
 import { useTranslation } from 'react-i18next'
+import { useSubmitLock } from '@shared/hooks/useSubmitLock'
 import { blockService } from '@shared/services/block'
 import { translateApiError } from '@shared/utils'
 import { useFormTracking } from '@shared/hooks'
 import { HelpTooltip } from '@components/HelpTooltip'
 import { styles } from './BlockCreationModal.styles'
 import type { Block } from '@shared/types/block'
+import { useDiscardGuard } from '@shared/hooks/useDiscardGuard'
 
 const startDayHelp = <HelpTooltip helpKey="help.blocks.startDay" />
 const endDayHelp = <HelpTooltip helpKey="help.blocks.endDay" />
@@ -29,6 +31,9 @@ interface BlockCreationModalProps {
   onBlocksChange?: (blocks: Block[]) => void
   /** Optional block to edit. If provided, the modal acts in edit mode. */
   blockToEdit?: Block | null
+  /** Period offered for a new block; defaults to the whole calendar. */
+  defaultStartDay?: number
+  defaultEndDay?: number
 }
 
 /**
@@ -41,11 +46,12 @@ export function BlockCreationModal({
   blocks = [],
   onBlocksChange,
   blockToEdit = null,
+  defaultStartDay = 1,
+  defaultEndDay = 24,
 }: BlockCreationModalProps) {
   const { t } = useTranslation('shared')
   const [form] = Form.useForm()
   const { message } = App.useApp()
-  const [loading, setLoading] = useState(false)
   const tracking = useFormTracking('blocks', blockToEdit ? 'edit' : 'create', open)
 
   // Populate form values when open state or blockToEdit changes
@@ -60,12 +66,12 @@ export function BlockCreationModal({
       } else {
         form.setFieldsValue({
           name: '',
-          start_day: 1,
-          end_day: 24,
+          start_day: defaultStartDay,
+          end_day: defaultEndDay,
         })
       }
     }
-  }, [open, blockToEdit, form])
+  }, [open, blockToEdit, defaultStartDay, defaultEndDay, form])
 
   /** Handles form submission to create or update a block */
   const handleSubmit = async (values: { name: string; start_day: number; end_day: number }) => {
@@ -74,12 +80,10 @@ export function BlockCreationModal({
       return
     }
 
-    setLoading(true)
     try {
       if (blockToEdit) {
         const updatedBlock = await blockService.updateBlock(blockToEdit.id, values)
         message.success(t('items.block_modal.success_update'))
-
         const updatedBlocks = blocks.map((b) => (b.id === blockToEdit.id ? updatedBlock : b))
         onBlocksChange?.(updatedBlocks)
 
@@ -89,7 +93,6 @@ export function BlockCreationModal({
       } else {
         const newBlock = await blockService.createBlock(values)
         message.success(t('items.block_modal.success_create'))
-
         const updatedBlocks = [...blocks, newBlock]
         onBlocksChange?.(updatedBlocks)
 
@@ -103,10 +106,10 @@ export function BlockCreationModal({
         : t('items.block_modal.error_create')
       const errorMessage = translateApiError(error, defaultError)
       message.error(errorMessage)
-    } finally {
-      setLoading(false)
     }
   }
+
+  const [lockedSubmit, loading] = useSubmitLock(handleSubmit)
 
   /** Closes the modal and resets the form to initial state */
   const handleClose = () => {
@@ -120,18 +123,22 @@ export function BlockCreationModal({
     handleClose()
   }
 
+  const { markDirty, requestClose } = useDiscardGuard({ open, onDiscard: handleCancel })
+
   return (
     <Modal
       title={blockToEdit ? t('items.block_modal.title_edit') : t('items.block_modal.title')}
       open={open}
-      onCancel={handleCancel}
+      onCancel={requestClose}
       footer={null}
       destroyOnHidden
     >
       <Form
         form={form}
+        name="block"
+        onValuesChange={markDirty}
         layout="vertical"
-        onFinish={handleSubmit}
+        onFinish={lockedSubmit}
         onFinishFailed={tracking.onFinishFailed}
         autoComplete="off"
         scrollToFirstError={{ behavior: 'smooth', block: 'center' }}
@@ -141,10 +148,10 @@ export function BlockCreationModal({
           name="name"
           rules={[
             { required: true, message: t('items.block_modal.name_required') },
-            { max: 255, message: t('items.block_modal.name_max') },
+            { max: 100, message: t('items.block_modal.name_max') },
           ]}
         >
-          <Input placeholder={t('items.block_modal.name_placeholder')} maxLength={255} />
+          <Input placeholder={t('items.block_modal.name_placeholder')} maxLength={100} />
         </Form.Item>
 
         <Row gutter={16}>
@@ -181,7 +188,7 @@ export function BlockCreationModal({
             <Button type="primary" htmlType="submit" icon={<SaveOutlined />} loading={loading}>
               {blockToEdit ? t('common.save') : t('common.create')}
             </Button>
-            <Button icon={<CloseOutlined />} onClick={handleCancel}>
+            <Button icon={<CloseOutlined />} onClick={requestClose}>
               {t('common.cancel')}
             </Button>
           </Space>

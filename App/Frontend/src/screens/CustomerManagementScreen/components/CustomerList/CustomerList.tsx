@@ -17,13 +17,14 @@ import CustomerForm from '../CustomerForm/CustomerForm'
 import EntityList from '@components/EntityList/EntityList'
 import { PersonExportAction } from '@components/PersonExportAction'
 import { getCustomerColumns } from './columns'
+import { describeCustomerDelete } from './utils/describeCustomerDelete'
 import { PendingContactChangeActions, renderCustomerMobileCard } from './components'
 
 export default function CustomerList() {
   const { t } = useTranslation('shared')
   const { currentYear } = useYear()
   const { message } = App.useApp()
-  const [listKey, setListKey] = useState(0)
+  const [reloadCount, setReloadCount] = useState(0)
   // AT-353: read-only customers users see the list without any write action.
   const canWrite = usePermission('customers', 'write')
 
@@ -31,7 +32,7 @@ export default function CustomerList() {
     try {
       await customerService.addWinningNumber(customer.id, { number, year: currentYear })
       message.success(t('customers.winning_number_add_success', { number }))
-      setListKey((prev) => prev + 1)
+      setReloadCount((prev) => prev + 1)
       eventBus.emit(EVENTS.WINNING_NUMBER_ADDED, { customerId: customer.id, year: currentYear })
     } catch (error: unknown) {
       // e.g. winning_number.add_locked_after_draw once the year is drawn (#965)
@@ -43,7 +44,7 @@ export default function CustomerList() {
     try {
       await customerService.removeWinningNumber(winningNumberId)
       message.success(t('customers.winning_number_remove_success'))
-      setListKey((prev) => prev + 1)
+      setReloadCount((prev) => prev + 1)
       eventBus.emit(EVENTS.WINNING_NUMBER_REMOVED, { winningNumberId })
     } catch (error: unknown) {
       // e.g. winning_number.locked_after_draw once the year is drawn (#965)
@@ -55,7 +56,7 @@ export default function CustomerList() {
     try {
       await customerService.acceptContactChange(customer.id)
       message.success(t('customers.contact_change_accept_success'))
-      setListKey((prev) => prev + 1)
+      setReloadCount((prev) => prev + 1)
     } catch {
       message.error(t('customers.contact_change_accept_error'))
     }
@@ -65,7 +66,7 @@ export default function CustomerList() {
     try {
       await customerService.rejectContactChange(customer.id)
       message.success(t('customers.contact_change_reject_success'))
-      setListKey((prev) => prev + 1)
+      setReloadCount((prev) => prev + 1)
     } catch {
       message.error(t('customers.contact_change_reject_error'))
     }
@@ -82,15 +83,17 @@ export default function CustomerList() {
       record,
       canWrite
         ? {
+            t,
             onAddWinningNumber: handleAddWinningNumber,
             onRemoveWinningNumber: handleRemoveWinningNumber,
           }
-        : {}
+        : { t }
     )
 
   return (
     <EntityList<Customer>
-      key={listKey}
+      // Reload, not remount: a new key would drop the search, which is not kept in the address.
+      refreshKey={reloadCount}
       title={t('customers.title')}
       entityNameSingular={t('customers.entity_name_singular')}
       entityNamePlural={t('customers.entity_name_plural')}
@@ -100,6 +103,7 @@ export default function CustomerList() {
         delete: customerService.deleteCustomer,
       }}
       entitiesKey="customers"
+      describeDelete={(record) => describeCustomerDelete(record, t)}
       columns={columns}
       searchPlaceholder={t('customers.search_placeholder')}
       FormComponent={CustomerForm}

@@ -58,6 +58,7 @@ export function PersonExportAction({ kind, personId }: PersonExportActionProps) 
           <p>{t('person_export.confirm_intro')}</p>
           <p>{t(kind === 'customer' ? 'person_export.included_customer' : 'person_export.included_donor')}</p>
           <p>{t('person_export.excluded')}</p>
+          {kind === 'customer' && <p>{t('person_export.excluded_customer')}</p>}
         </>
       ),
       okText: t('person_export.confirm_ok'),

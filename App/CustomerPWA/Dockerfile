@@ -7,7 +7,7 @@
 # import.meta.env.VITE_* usage in production code — only vite.config.ts's
 # *dev server* reads VITE_DEV_* vars, which never apply to `vite build`.
 # So there are intentionally no VITE_* ARG/ENV declarations here.
-FROM node:22-alpine AS build
+FROM node:24-alpine@sha256:deb5d6677935319519001805859a80efb24b45a7e9e291f574809f3b938eba6f AS build
 
 WORKDIR /app
 

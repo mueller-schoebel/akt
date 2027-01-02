@@ -32,7 +32,7 @@ def validate_sort_params(
     """
     if sort_by is not None and sort_by not in sortable_fields:
         raise ValidationError(
-            f"Invalid sort_by value '{sort_by}'. Allowed: {', '.join(sorted(sortable_fields))}",
+            f"Invalid sort_by value. Allowed: {', '.join(sorted(sortable_fields))}",
             error_code="pagination.invalid_sort_by",
         )
     if sort_order is not None and sort_order not in ("asc", "desc"):

@@ -10,6 +10,8 @@ Key principles:
 - Verify business rules are satisfied
 """
 
+from datetime import date, datetime
+
 import pytest
 from flask import g
 from prometheus_client import REGISTRY
@@ -104,7 +106,7 @@ def year_context(app):
 @pytest.fixture
 def donator(app):
     """Erstelle einen Test-Donator für Items."""
-    donator = Donator(name="Test Donator", email="donator@test.de")
+    donator = Donator(name="Test Donator", email="donator@test.example.com")
     db.session.add(donator)
     db.session.commit()
     return donator
@@ -159,9 +161,9 @@ def customers(app):
     Anforderung: Erstelle Test-Customers mit Gewinnnummern.
     """
     customers = [
-        Customer(first_name="Max", last_name="Mustermann", email="max@test.de"),
-        Customer(first_name="Maria", last_name="Musterfrau", email="maria@test.de"),
-        Customer(first_name="John", last_name="Doe", email="john@test.de"),
+        Customer(first_name="Max", last_name="Mustermann", email="max@test.example.com"),
+        Customer(first_name="Maria", last_name="Musterfrau", email="maria@test.example.com"),
+        Customer(first_name="John", last_name="Doe", email="john@test.example.com"),
     ]
 
     for customer in customers:
@@ -252,6 +254,22 @@ def test_draw_requires_items_increments_draw_runs_total_with_error_code(
         "tombola_draw_runs_total", {"year": str(year), "result": "draw.no_items"}
     )
     assert after == before + 1
+
+
+def test_units_beyond_the_winner_limits_are_stored_without_a_winner(
+    app, year_context, items, draw_service
+):
+    """Three units but one number that may win once: the draw still succeeds (#217)."""
+    metadata = db.session.execute(select(YearMetadata).filter_by(year=year_context)).scalar_one()
+    metadata.highest_ticket_number = 1
+    db.session.commit()
+
+    result = draw_service.run_draw(year=year_context)
+
+    stored = db.session.query(DrawAssignment).all()
+    assert sorted(a.winning_number for a in stored) == [0, 0, 1]
+    assert result["results"]["total_assignments"] == 1
+    assert result["results"]["statistics"]["unique_winners"] == 1
 
 
 def test_draw_requires_year_metadata(app, donator, draw_service):
@@ -711,6 +729,30 @@ def test_forced_rerun_supersedes_only_older_draws_of_the_year(
     assert _superseded_flags() == [False, True, True, False]
     history = draw_service.get_all_draws(year=year_context)
     assert [d["superseded_at"] is not None for d in history] == [False, True, True]
+
+
+def test_draw_timestamps_carry_the_utc_offset(app, year_context, items):
+    """Times are written with an offset; draw days stay plain calendar days."""
+    stored = datetime(year_context, 12, 1, 23, 30)
+    draw = DrawResult(
+        year=year_context, draw_at=stored, superseded_at=stored, created_at=stored, updated_at=stored
+    )
+    db.session.add(draw)
+    db.session.flush()
+    db.session.add(
+        DrawAssignment(
+            draw_result_id=draw.id, item_id=items[0].id, draw_date=date(year_context, 12, 1), quantity=1
+        )
+    )
+    db.session.commit()
+    db.session.expire_all()
+
+    data = draw.to_dict()
+
+    expected = f"{year_context}-12-01T23:30:00+00:00"
+    assert data["draw_at"] == data["results"]["draw_at"] == expected
+    assert data["superseded_at"] == data["created_at"] == data["updated_at"] == expected
+    assert draw.get_statistics()["items_per_date"] == {f"{year_context}-12-01": 1}
 
 
 def test_failed_rerun_supersedes_nothing(

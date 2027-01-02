@@ -8,6 +8,7 @@ from sqlalchemy.orm import Mapped, relationship
 
 from app import Base, db
 from app.core.config.constants import PERMISSION_FEATURE_MAX_LENGTH
+from app.core.shared.utils.utc_iso import utc_iso
 
 if TYPE_CHECKING:
     from app.features.membership.auth.domain.user_model import User
@@ -58,5 +59,5 @@ class UserPermission(Base):
             "id": self.id,
             "user_id": self.user_id,
             "feature": self.feature,
-            "created_at": self.created_at.isoformat() if self.created_at else None,
+            "created_at": utc_iso(self.created_at),
         }

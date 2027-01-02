@@ -27,6 +27,7 @@ import {
 
 const { colors } = theme
 import type { RegistrationBreakdown } from '@shared/types'
+import { HelpTooltip } from '@components/HelpTooltip'
 
 /** Props for {@link RegistrationBreakdownChart}. */
 export interface RegistrationBreakdownChartProps {
@@ -49,7 +50,13 @@ export function RegistrationBreakdownChart({ data }: RegistrationBreakdownChartP
   ]
 
   return (
-    <Card title={t('dashboard.registration.title')}>
+    <Card
+      title={
+        <>
+          {t('dashboard.registration.title')} <HelpTooltip helpKey="help.dashboard.registrations" />
+        </>
+      }
+    >
       {isEmpty ? (
         <Empty description={t('dashboard.no_data')} />
       ) : (

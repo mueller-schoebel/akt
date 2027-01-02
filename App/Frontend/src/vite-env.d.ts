@@ -22,3 +22,9 @@ interface Window {
   /** Set by `/runtime-config.js` before the bundle runs; written at container start (#72). */
   __RUNTIME_CONFIG__?: Partial<ImportMetaEnv>
 }
+
+/** One half of a locale file, built by `vite-plugins/localeParts.ts` (#64). */
+declare module 'virtual:locales/*' {
+  const texts: Record<string, unknown>
+  export default texts
+}

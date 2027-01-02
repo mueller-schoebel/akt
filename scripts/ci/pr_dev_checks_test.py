@@ -70,6 +70,11 @@ class DraftStateTest(unittest.TestCase):
                 self.assertIn("state", JOBS[job]["needs"])
                 self.assertIn("needs.state.outputs.draft == 'false'", JOBS[job]["if"])
 
+    def test_edge_config_also_runs_for_dependabot_and_needs_no_secrets(self) -> None:
+        # A Dependabot update of a pinned image (Caddy, Vector) must run the edge tests.
+        self.assertNotIn("dependabot", JOBS["edge-config"]["if"])
+        self.assertNotIn("secrets.", str(JOBS["edge-config"]))
+
 
 class FastCheckTest(unittest.TestCase):
     def verdict(self, state: str = "success", draft: str = "false", results: str = "success") -> int:

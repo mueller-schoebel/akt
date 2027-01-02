@@ -12,11 +12,21 @@ import sys
 # Setup backend root path in sys.path
 sys.path.append(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-from sqlalchemy import MetaData, Table, create_engine, inspect, text
+from sqlalchemy import MetaData, Table, create_engine, inspect, make_url, text
+
 from app import create_app, db
+from app.core.shared.utils.db_error_log import log_text
 
 # Setup Flask Application context
 app = create_app()
+
+
+def describe_target(database_url: str) -> str:
+    """Return the host, port and database of a connection URL as ``host:port/database``."""
+    url = make_url(database_url)
+    host = url.host or "(default host)"
+    port = f":{url.port}" if url.port else ""
+    return f"{host}{port}/{url.database or ''}"
 
 
 def migrate():
@@ -33,9 +43,9 @@ def migrate():
     with app.app_context():
         postgres_url = app.config["SQLALCHEMY_DATABASE_URI"]
 
-        print(f"Starting database migration...")
+        print("Starting database migration...")
         print(f"Source (SQLite): {sqlite_url}")
-        print(f"Target (PostgreSQL): {postgres_url}")
+        print(f"Target (PostgreSQL): {describe_target(postgres_url)}")
 
         if "sqlite" in postgres_url:
             print("ERROR: Target database URL must be PostgreSQL, but got SQLite.")
@@ -49,10 +59,10 @@ def migrate():
             return
 
         try:
-            sqlite_engine = create_engine(sqlite_url)
+            sqlite_engine = create_engine(sqlite_url, hide_parameters=True)
             print("Connected to source SQLite database.")
         except Exception as e:
-            print(f"ERROR: Could not connect to source SQLite database: {e}")
+            print(f"ERROR: Could not connect to source SQLite database: {log_text(e)}")
             sys.exit(1)
 
         # The legacy SQLite file is a frozen snapshot and may predate schema changes
@@ -88,7 +98,7 @@ def migrate():
                     result = conn.execute(sqlite_table.select().with_only_columns(*common_columns))
                     rows = [dict(row._mapping) for row in result]
             except Exception as e:
-                print(f"ERROR: Failed to read from SQLite table '{table_name}': {e}")
+                print(f"ERROR: Failed to read from SQLite table '{table_name}': {log_text(e)}")
                 sys.exit(1)
 
             if not rows:
@@ -107,7 +117,7 @@ def migrate():
                 print(f"  -> Successfully migrated '{table_name}'.")
             except Exception as e:
                 db.session.rollback()
-                print(f"ERROR: Failed to write to PostgreSQL table '{table_name}': {e}")
+                print(f"ERROR: Failed to write to PostgreSQL table '{table_name}': {log_text(e)}")
                 sys.exit(1)
 
         # 3. Update PostgreSQL auto-increment sequences
@@ -122,7 +132,7 @@ def migrate():
                 except Exception as e:
                     db.session.rollback()
                     # Some tables might not have standard serial sequences
-                    print(f"  -> WARNING: Could not reset sequence for '{table.name}': {e}")
+                    print(f"  -> WARNING: Could not reset sequence for '{table.name}': {log_text(e)}")
 
         print("Database migration completed successfully!")
 

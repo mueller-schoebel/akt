@@ -12,8 +12,6 @@ import {
   Card,
   Select,
   InputNumber,
-  Popconfirm,
-  Divider,
 } from 'antd'
 import { PlusOutlined, DeleteOutlined } from '@ant-design/icons'
 import { useTranslation } from 'react-i18next'
@@ -21,6 +19,8 @@ import type { Block } from '@shared/types/block'
 import { HelpTooltip } from '@components/HelpTooltip'
 import { styles } from './BlockAssignmentTable.styles'
 import { BlockQuantitySummary } from './components/BlockQuantitySummary'
+import { NewBlockOption } from './components/NewBlockOption'
+import { FocusedPopconfirm } from '@components/FocusedPopconfirm'
 
 interface BlockAssignmentRowData {
   key: string
@@ -35,7 +35,10 @@ interface BlockAssignmentTableProps {
   onAdd: () => void
   onUpdate: (key: string, field: 'block_id' | 'quantity', value: number | undefined) => void
   onRemove: (key: string) => void
-  onCreateBlockClick: () => void
+  /** Opens the block creation for the row with this key. */
+  onCreateBlockClick: (key: string) => void
+  /** False once the server refuses new blocks. */
+  canCreateBlock?: boolean
   raffleStartDay?: number
   raffleEndDay?: number
   disabled?: boolean
@@ -55,6 +58,7 @@ export function BlockAssignmentTable(props: BlockAssignmentTableProps) {
     onUpdate,
     onRemove,
     onCreateBlockClick,
+    canCreateBlock = true,
     raffleStartDay,
     raffleEndDay,
     disabled = false,
@@ -76,9 +80,10 @@ export function BlockAssignmentTable(props: BlockAssignmentTableProps) {
     {
       title: t('items.block_table.block_header'),
       key: 'block',
-      render: function (_: unknown, record: BlockAssignmentRowData) {
+      render: function (_: unknown, record: BlockAssignmentRowData, index: number) {
         return (
           <Select
+            aria-label={t('items.block_table.block_field_label', { row: index + 1 })}
             placeholder={t('items.block_table.block_placeholder')}
             value={record.block_id}
             disabled={disabled}
@@ -90,16 +95,9 @@ export function BlockAssignmentTable(props: BlockAssignmentTableProps) {
               return (
                 <>
                   {menu}
-                  <Divider style={styles.divider} />
-                  <Button
-                    type="text"
-                    icon={<PlusOutlined />}
-                    block
-                    onClick={onCreateBlockClick}
-                    style={styles.createBlockButton}
-                  >
-                    {t('items.block_table.new_block_option')}
-                  </Button>
+                  {canCreateBlock && (
+                    <NewBlockOption onClick={() => onCreateBlockClick(record.key)} />
+                  )}
                 </>
               )
             }}
@@ -120,9 +118,10 @@ export function BlockAssignmentTable(props: BlockAssignmentTableProps) {
       title: t('items.block_table.quantity_header'),
       key: 'quantity',
       width: 120,
-      render: function (_: unknown, record: BlockAssignmentRowData) {
+      render: function (_: unknown, record: BlockAssignmentRowData, index: number) {
         return (
           <InputNumber
+            aria-label={t('items.block_table.quantity_field_label', { row: index + 1 })}
             min={1}
             max={maxQuantity}
             value={record.quantity}
@@ -141,18 +140,26 @@ export function BlockAssignmentTable(props: BlockAssignmentTableProps) {
       width: 80,
       render: function (_: unknown, record: BlockAssignmentRowData) {
         return (
-          <Popconfirm
-            title={t('items.block_table.remove_confirm_title')}
-            onConfirm={function () {
-              onRemove(record.key)
-            }}
-            okText={t('items.block_table.remove_confirm_yes')}
-            cancelText={t('items.block_table.remove_confirm_no')}
-          >
-            <HelpTooltip helpKey="help.items.removeBlockAssignment">
-              <Button type="text" danger icon={<DeleteOutlined />} disabled={disabled} />
-            </HelpTooltip>
-          </Popconfirm>
+          // HelpTooltip outside: it does not pass the click handler of Popconfirm to its child.
+          <HelpTooltip helpKey="help.items.removeBlockAssignment">
+            <FocusedPopconfirm
+              title={t('items.block_table.remove_confirm_title')}
+              disabled={disabled}
+              onConfirm={function () {
+                onRemove(record.key)
+              }}
+              okText={t('items.block_table.remove_confirm_yes')}
+              cancelText={t('items.block_table.remove_confirm_no')}
+            >
+              <Button
+                type="text"
+                danger
+                icon={<DeleteOutlined />}
+                disabled={disabled}
+                aria-label={t('help.items.removeBlockAssignment')}
+              />
+            </FocusedPopconfirm>
+          </HelpTooltip>
         )
       },
     },
@@ -179,11 +186,10 @@ export function BlockAssignmentTable(props: BlockAssignmentTableProps) {
           {t('items.block_table.add_btn')}
         </Button>
 
-        {blocks.length === 0 && (
+        {blocks.length === 0 && canCreateBlock && (
           <Text type="secondary">{t('items.block_table.no_blocks_tip')}</Text>
         )}
       </Space>
     </Card>
   )
 }
-export default BlockAssignmentTable

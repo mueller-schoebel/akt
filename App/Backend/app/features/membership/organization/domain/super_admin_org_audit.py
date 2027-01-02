@@ -4,9 +4,10 @@ A taken-over super-admin account reaches every organization. Each lifecycle
 action is written once, after it succeeded, as ``audit.super_admin_org_action``
 with ids only: the acting super admin (``actor_id``), the affected
 organization, the action and, for a new organization, the id of its first
-admin. Switching the customer PWA on or off (``set_pwa_enabled``, #1076) adds
-the flag's ``previous_value`` and ``new_value``; it is logged even when both are
-equal, so every use of the switch is visible. Organization names, slugs, usernames, emails and the temporary
+admin. Switching the customer PWA on or off (``set_pwa_enabled``, #1076) or the
+Excel-import override (``set_xlsx_import_override``, #48; None = follow the
+global setting) adds the flag's ``previous_value`` and ``new_value``; it is
+logged even when both are equal, so every use of the switch is visible. Organization names, slugs, usernames, emails and the temporary
 password are never logged. Refused or failed requests log nothing new; they
 stay visible as ``api.error`` and ``api.request``.
 """
@@ -24,6 +25,7 @@ ACTION_CREATE_ORGANIZATION = "create_organization"
 ACTION_DELETE_ORGANIZATION = "delete_organization"
 ACTION_RESTORE_ORGANIZATION = "restore_organization"
 ACTION_SET_PWA_ENABLED = "set_pwa_enabled"
+ACTION_SET_XLSX_IMPORT_OVERRIDE = "set_xlsx_import_override"
 
 
 def log_super_admin_org_action(
@@ -31,8 +33,7 @@ def log_super_admin_org_action(
     organization_id,
     admin_id: int | None = None,
     *,
-    previous_value: bool | None = None,
-    new_value: bool | None = None,
+    switch: tuple[bool | None, bool | None] | None = None,
 ) -> None:
     """Write one ``audit.super_admin_org_action`` event for the calling super admin.
 
@@ -44,19 +45,18 @@ def log_super_admin_org_action(
         action: One of the ``ACTION_*`` names of this module.
         organization_id: The affected organization's id (UUID).
         admin_id: The first admin's id when an organization was created, else None.
-        previous_value: For a switch action, the flag's value before; else None (not logged).
-        new_value: For a switch action, the flag's value after; else None (not logged).
+        switch: For a switch action, the flag's value before and after; else None (not logged).
     """
     emit_safely(
-        lambda: _write(action, organization_id, admin_id, previous_value, new_value),
+        lambda: _write(action, organization_id, admin_id, switch),
         LOG_EVENT_AUDIT_SUPER_ADMIN_ORG_ACTION,
     )
 
 
 def _write(
-    action: str, organization_id, admin_id: int | None, previous_value: bool | None, new_value: bool | None
+    action: str, organization_id, admin_id: int | None, switch: tuple[bool | None, bool | None] | None
 ) -> None:
-    switch = {} if new_value is None else {"previous_value": previous_value, "new_value": new_value}
+    values = {} if switch is None else {"previous_value": switch[0], "new_value": switch[1]}
     current_app.logger.info(
         LOG_EVENT_AUDIT_SUPER_ADMIN_ORG_ACTION,
         extra={
@@ -66,7 +66,7 @@ def _write(
             "organization_id": str(organization_id),
             "target_id": admin_id,
             "action": action,
-            **switch,
+            **values,
         },
     )
 
@@ -110,6 +110,20 @@ def pwa_enabled_set(organization_id, previous_value: bool, new_value: bool) -> N
     log_super_admin_org_action(
         ACTION_SET_PWA_ENABLED,
         organization_id,
-        previous_value=previous_value,
-        new_value=new_value,
+        switch=(previous_value, new_value),
+    )
+
+
+def xlsx_import_override_set(organization_id, previous_value: bool | None, new_value: bool | None) -> None:
+    """Audit ``PUT /organizations/<id>/xlsx-import`` with the old and new override.
+
+    Args:
+        organization_id: The organization whose override was switched.
+        previous_value: The override before the request; None means the global setting applied.
+        new_value: The override after the request; None means the global setting applies.
+    """
+    log_super_admin_org_action(
+        ACTION_SET_XLSX_IMPORT_OVERRIDE,
+        organization_id,
+        switch=(previous_value, new_value),
     )

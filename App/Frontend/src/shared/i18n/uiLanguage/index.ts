@@ -1,0 +1,1 @@
+export { applyUiLanguage } from './uiLanguage'

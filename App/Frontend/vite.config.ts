@@ -4,6 +4,7 @@ import { loadEnv } from 'vite'
 import path from 'path'
 import os from 'os'
 import { serviceWorkerPlugin, SW_ENTRY } from './vite-plugins/serviceWorker'
+import { localePartsPlugin } from './vite-plugins/localeParts'
 
 // Vitest defaults to one worker per CPU core with no ceiling. On a
 // 12-core WSL2 dev box (2026-08-18) this drove system load to 21-53,
@@ -64,6 +65,7 @@ export default defineConfig(({ mode }) => {
   return {
     plugins: [
       react(),
+      localePartsPlugin(path.resolve(__dirname, 'src/shared/i18n/locales')),
       // Admin service worker (AT-287): production builds only, never in dev/tests.
       serviceWorkerPlugin({
         publicDir: path.resolve(__dirname, 'public'),
@@ -116,15 +118,13 @@ export default defineConfig(({ mode }) => {
       coverage: {
         provider: 'v8',
         reporter: ['text', 'html', 'json-summary'], // json-summary: AT-304 trend report
-        // Anchored to the measured baseline (2026-08-17: statements 64.28%,
-        // branches 56.02%, functions 63.39%, lines 65.45%), each with a couple
-        // points of headroom so today's suite stays green while still catching
-        // a real regression — analogous to the backend's --cov-fail-under=75.
+        // Hard floor, about one point below the measured coverage of the full suite.
+        // The finer gate is the frontend_coverage* ratchet (.ratchets/baseline.json).
         thresholds: {
-          statements: 62,
-          branches: 54,
-          functions: 60,
-          lines: 63,
+          statements: 87,
+          branches: 80,
+          functions: 83,
+          lines: 88,
         },
       },
       onUnhandledError(error) {

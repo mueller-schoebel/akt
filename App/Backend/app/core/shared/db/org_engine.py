@@ -17,7 +17,11 @@ from sqlalchemy.engine import Engine
 from sqlalchemy.orm import Session
 from sqlalchemy.pool import QueuePool
 
-from app.core.config.constants import DB_POOL_PRE_PING, DB_POOL_RECYCLE_SECONDS
+from app.core.config.constants import (
+    DB_HIDE_PARAMETERS,
+    DB_POOL_PRE_PING,
+    DB_POOL_RECYCLE_SECONDS,
+)
 
 _org_engines: dict[uuid.UUID, Engine] = {}
 _org_engines_lock = threading.Lock()
@@ -75,6 +79,7 @@ def get_org_engine(organization_id: uuid.UUID) -> Engine:
                     poolclass=QueuePool,
                     pool_pre_ping=DB_POOL_PRE_PING,
                     pool_recycle=DB_POOL_RECYCLE_SECONDS,
+                    hide_parameters=DB_HIDE_PARAMETERS,
                     connect_args={"options": f"-csearch_path={schema_name}"},
                 )
                 engine = engine.execution_options(
@@ -130,7 +135,7 @@ def drop_org_schema(organization_id: uuid.UUID) -> None:
         with get_org_engine(organization_id).connect() as conn:
             conn.execute(text(f"DROP SCHEMA IF EXISTS {_schema_name(organization_id)} CASCADE"))
             conn.commit()
-    except Exception:  # noqa: BLE001 - cleanup must never mask the original error
+    except Exception:  # cleanup must never mask the original error
         current_app.logger.warning("Dropping orphan org schema failed", exc_info=True)
     finally:
         dispose_org_engine(organization_id)

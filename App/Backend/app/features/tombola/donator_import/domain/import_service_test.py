@@ -62,7 +62,7 @@ def cleanup_database(app):
         db.session.commit()
     except Exception as e:
         db.session.rollback()
-        raise RuntimeError(f"Database cleanup failed: {str(e)}") from e  # noqa: TRY003
+        raise RuntimeError(f"Database cleanup failed: {str(e)}") from e
 
 
 HEADER_ROW = [
@@ -87,7 +87,7 @@ def _workbook_bytes(rows: list[tuple]) -> bytes:
 def test_preview_returns_parsed_donors(app):
     with app.app_context():
         data = _workbook_bytes(
-            [("Firma 1", None, None, "a@b.de", 2, "Buch", "Notiz", None, 20, None, None, None, None, None, None)]
+            [("Firma 1", None, None, "a@b.example.com", 2, "Buch", "Notiz", None, 20, None, None, None, None, None, None)]
         )
         result = ImportService.preview(data)
         assert len(result.donors) == 1
@@ -156,7 +156,7 @@ def test_commit_creates_donator_and_item(app, test_organization):
         g.org_session = get_org_session(test_organization["id"])
 
         data = _workbook_bytes(
-            [("Firma 1", "ja", "Elke", "a@b.de", 2, "Buch", "Notiz", None, 20, None, None, None, None, None, None)]
+            [("Firma 1", "ja", "Elke", "a@b.example.com", 2, "Buch", "Notiz", None, 20, None, None, None, None, None, None)]
         )
         parsed = ImportService.preview(data)
 
@@ -165,7 +165,7 @@ def test_commit_creates_donator_and_item(app, test_organization):
         assert result.donators_created == 1
         assert result.items_created == 1
         donator = g.org_session.query(Donator).filter_by(name="Firma 1").one()
-        assert donator.email == "a@b.de"
+        assert donator.email == "a@b.example.com"
         assert "Elke" in (donator.notes or "")
         item = g.org_session.query(Item).filter_by(donator_id=donator.id).one()
         assert item.name == "Buch"

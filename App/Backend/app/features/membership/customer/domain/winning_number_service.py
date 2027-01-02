@@ -5,13 +5,19 @@ from typing import Literal, cast
 from flask_sqlalchemy.pagination import SelectPagination
 from sqlalchemy import String, false, select
 from sqlalchemy import cast as sql_cast
-from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import selectinload
 
 from app.core.shared.db.org_context import get_current_org_session
-from app.core.shared.exceptions import AlreadyExistsError, NotFoundError
+from app.core.shared.exceptions import NotFoundError
 from app.core.shared.utils.sorting import SortableFields, apply_sort
 from app.features.membership.customer.domain.models import Customer, WinningNumber
+from app.features.membership.customer.domain.winning_number_assignment import (
+    assign_number,
+    assignment_transaction,
+)
+from app.features.membership.customer.domain.winning_number_limit import (
+    raise_if_above_highest,
+)
 from app.features.membership.customer.domain.winning_number_lock import (
     raise_if_adding_locked,
     raise_if_number_locked,
@@ -102,35 +108,25 @@ class WinningNumberService:
         winning_number = get_current_org_session().get(WinningNumber, winning_number_id)
         if not winning_number:
             raise NotFoundError(
-                f"Winning number with ID {winning_number_id} not found",
+                "Winning number not found",
                 error_code="winning_number.not_found",
             )
         return cast(WinningNumber, winning_number)
 
     @staticmethod
     def add_winning_number(customer_id: int, number: int, year: int) -> WinningNumber:
-        """Add a winning number to a customer."""
+        """Add a winning number to a customer, taking over a blank ticket (#234).
+
+        Refused for an already assigned number and for a year with a draw (#965).
+        """
         session = get_current_org_session()
         customer = session.get(Customer, customer_id)
         if not customer:
-            raise NotFoundError(f"Customer with ID {customer_id} not found", error_code="customer.not_found")
+            raise NotFoundError("Customer not found", error_code="customer.not_found")
 
         raise_if_adding_locked(year)
-        winning_number = WinningNumber(
-            customer_id=customer_id, number=number, year=year
-        )
-
-        session.add(winning_number)
-
-        try:
-            session.commit()
-        except IntegrityError as e:
-            session.rollback()
-            raise AlreadyExistsError(
-                f"Winning number {number} is already assigned for year {year}",
-                error_code="winning_number.already_assigned",
-            ) from e
-
+        with assignment_transaction(session):
+            winning_number = assign_number(session, customer, number, year)
         return winning_number
 
     @staticmethod
@@ -139,7 +135,7 @@ class WinningNumberService:
         session = get_current_org_session()
         winning_number = session.get(WinningNumber, winning_number_id)
         if not winning_number:
-            raise NotFoundError(f"Winning number with ID {winning_number_id} not found", error_code="winning_number.not_found")
+            raise NotFoundError("Winning number not found", error_code="winning_number.not_found")
 
         raise_if_number_locked(winning_number.year)
         session.delete(winning_number)
@@ -180,14 +176,15 @@ class WinningNumberService:
             session.query(WinningNumber).filter_by(number=number, year=year).first(),
         )
         if not winning_number:
-            raise NotFoundError(f"Winning number {number} for year {year} not found", error_code="winning_number.not_found")
+            raise NotFoundError("Winning number not found", error_code="winning_number.not_found")
 
         if new_customer_id is not None:
             # A drawn winner's number must keep its customer (#965).
             raise_if_number_locked(year, "reassigned")
             new_customer = session.get(Customer, new_customer_id)
             if not new_customer:
-                raise NotFoundError(f"Customer with ID {new_customer_id} not found", error_code="customer.not_found")
+                raise NotFoundError("Customer not found", error_code="customer.not_found")
+            raise_if_above_highest(session, number, year)
             winning_number.customer_id = new_customer_id
         else:
             raise_if_number_locked(year)

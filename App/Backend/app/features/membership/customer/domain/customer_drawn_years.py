@@ -75,7 +75,7 @@ def lock_drawn_years(session: Session, customer_id: int) -> list[int]:
         session,
         select(YearMetadata.id).where(YearMetadata.year.in_(customer_years))
         .order_by(YearMetadata.year).with_for_update(read=True, key_share=True),
-        error_code="draw.in_progress", message=f"A draw holds a year of customer {customer_id}.",
+        error_code="draw.in_progress", message="A draw holds a year of this customer.",
     )
     return drawn_years(session, customer_id)
 

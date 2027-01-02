@@ -1,0 +1,19 @@
+# Production host unit: key rotation and deletion for the security event log.
+# Adjust ExecStart to the deploy checkout path. Install:
+# Docs/documentation/ops/security/monitoring/security-event-log.md
+[Unit]
+Description=Rotate the key and delete old files of the security event log
+After=docker.service
+OnFailure=tombola-security-log-alert@%n.service
+
+[Service]
+Type=oneshot
+TimeoutStartSec=5min
+ExecStart=/home/runner/AdventskalenderTombola/App/scripts/ops/security_log_maintenance.sh
+# Runs as root for the key and the Docker socket; writes only to the two directories.
+ProtectSystem=strict
+ProtectHome=read-only
+ReadWritePaths=/etc/tombola/security-log /var/lib/tombola/security-events
+PrivateTmp=true
+NoNewPrivileges=true
+CapabilityBoundingSet=CAP_DAC_READ_SEARCH

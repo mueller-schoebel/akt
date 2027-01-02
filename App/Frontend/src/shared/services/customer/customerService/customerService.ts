@@ -6,13 +6,19 @@
  */
 
 import apiService from '@shared/services/api/apiService'
-import type { Customer, CustomerFormData, CustomerListResponse, WinningNumber } from '@shared/types'
+import type {
+  Customer,
+  CustomerDeletionPreview,
+  CustomerFormData, 
+  CustomerListResponse,
+  WinningNumber,
+} from '@shared/types'
 import {
   CUSTOMERS_LIST,
   CUSTOMERS_CREATE,
-  CUSTOMERS_RETRIEVE,
   CUSTOMERS_UPDATE,
   CUSTOMERS_DELETE,
+  CUSTOMERS_DELETION_PREVIEW,
   CUSTOMERS_ACCEPT_CONTACT_CHANGE,
   CUSTOMERS_REJECT_CONTACT_CHANGE,
 } from '@shared/constants/api'
@@ -69,19 +75,6 @@ const customerService = {
   },
 
   /**
-   * Get a single customer by ID.
-   *
-   * Retrieves complete customer information including all winning numbers.
-   * @param {number} id - The customer ID
-   * @returns {Promise<Customer>} The customer object with profile and winning numbers
-   * @throws {ApiError} If customer not found
-   */
-  getCustomerById: async (id: number): Promise<Customer> => {
-    const response = await apiService.get(CUSTOMERS_RETRIEVE(id))
-    return unwrapApiResponse<Customer>(response)
-  },
-
-  /**
    * Create a new customer.
    *
    * Adds a new participant to the tombola system.
@@ -126,6 +119,16 @@ const customerService = {
    */
   deleteCustomer: async (id: number): Promise<void> => {
     await apiService.delete(CUSTOMERS_DELETE(id))
+  },
+
+  /**
+   * Ask what deleting a customer would do.
+   * @param {number} id - The customer ID.
+   * @returns {Promise<CustomerDeletionPreview>} Whether it is deleted or anonymized, and open prizes.
+   */
+  getDeletionPreview: async (id: number): Promise<CustomerDeletionPreview> => {
+    const response = await apiService.get(CUSTOMERS_DELETION_PREVIEW(id))
+    return unwrapApiResponse<CustomerDeletionPreview>(response)
   },
 
   /**

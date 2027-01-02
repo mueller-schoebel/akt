@@ -5,6 +5,7 @@ timestamp shift, for org schemas the D16 k-anonymity and linkage proof, then
 the D3 id remap. Any violation rolls the schema back and fails the run.
 """
 
+import re
 from dataclasses import asdict, dataclass, field
 from datetime import timedelta
 
@@ -32,6 +33,8 @@ from app.core.anonymize.timestamp_shift import (
 )
 from app.core.anonymize.value_transform import ValueTransformer
 from app.core.shared.exceptions import ValidationError
+
+_UUID_PATTERN = re.compile(r"[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}")
 
 
 @dataclass
@@ -81,11 +84,18 @@ def _preflight(conn: Connection) -> None:
                     error_code="anonymize.legacy_table_not_empty",
                 )
     keys = [str(r[0]) for r in conn.execute(text("SELECT key FROM app_settings"))]
-    if any(k not in config.APP_SETTINGS_ALLOWLIST for k in keys):
+    if not all(_is_known_setting(k) for k in keys):
         raise ValidationError(
             "app_settings contains a key outside the allowlist",
             error_code="anonymize.app_setting_unknown",
         )
+
+
+def _is_known_setting(key: str) -> bool:
+    if key in config.APP_SETTINGS_ALLOWLIST:
+        return True
+    flag, _, org_id = key.partition(":")
+    return flag in config.APP_SETTINGS_ORG_OVERRIDE_FLAGS and bool(_UUID_PATTERN.fullmatch(org_id))
 
 
 def _set_state(engine: Engine, state: str) -> None:
@@ -168,7 +178,7 @@ def run_anonymization(
         ValidationError: Preflight failure, leak, k-anonymity or linkage
             violation (the failing schema is rolled back).
     """
-    engine = create_engine(target_url)
+    engine = create_engine(target_url, hide_parameters=True)
     report = AnonymizeReport()
     try:
         with engine.begin() as conn:

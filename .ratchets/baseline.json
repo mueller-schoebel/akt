@@ -8,11 +8,54 @@
         "kind": "coverage-xml"
       }
     },
+    "frontend_coverage": {
+      "value": 89.39,
+      "direction": "higher",
+      "tolerance": 0.2,
+      "source": {
+        "kind": "coverage-summary",
+        "metric": "lines"
+      }
+    },
+    "frontend_coverage_statements": {
+      "value": 88.54,
+      "direction": "higher",
+      "tolerance": 0.2,
+      "source": {
+        "kind": "coverage-summary",
+        "metric": "statements"
+      }
+    },
+    "frontend_coverage_functions": {
+      "value": 84.53,
+      "direction": "higher",
+      "tolerance": 0.2,
+      "source": {
+        "kind": "coverage-summary",
+        "metric": "functions"
+      }
+    },
+    "frontend_coverage_branches": {
+      "value": 81.28,
+      "direction": "higher",
+      "tolerance": 0.2,
+      "source": {
+        "kind": "coverage-summary",
+        "metric": "branches"
+      }
+    },
     "frontend_eslint_warnings": {
       "value": 1,
       "direction": "lower",
       "source": {
         "kind": "eslint-json"
+      }
+    },
+    "frontend_dead_code": {
+      "value": 124,
+      "direction": "lower",
+      "source": {
+        "kind": "fallow-json"
       }
     },
     "migration_known_drift": {
@@ -34,7 +77,7 @@
       }
     },
     "trivy_ignored_vulnerabilities": {
-      "value": 1,
+      "value": 2,
       "direction": "lower",
       "source": {
         "kind": "regex-count",
@@ -47,7 +90,7 @@
       "direction": "lower",
       "source": {
         "kind": "a11y-report",
-        "reports": 14
+        "reports": 24
       }
     },
     "semgrep_tenant_findings": {

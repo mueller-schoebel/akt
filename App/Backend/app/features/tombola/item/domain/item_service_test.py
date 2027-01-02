@@ -342,6 +342,55 @@ class TestItemService:
         assert data["quantity"] == 2
         assert data["assigned_quantity"] == 2
 
+    def test_update_period_together_with_replaced_assignments(self, client, auth_headers):
+        """Only the new assignments must fit a new raffle period, not the replaced ones (#61)."""
+        donator_id = _create_donator(client, auth_headers)
+        wide = _create_block(client, auth_headers, name="Wide")
+        narrow = _create_block(client, auth_headers, name="Narrow", start_day=5, end_day=7)
+        item_id = _create_item(
+            client,
+            auth_headers,
+            quantity=3,
+            donator_id=donator_id,
+            block_assignments=[{"block_id": wide, "quantity": 3}],
+        ).get_json()["id"]
+
+        for assignments in ([{"block_id": narrow, "quantity": 2}], []):
+            response = client.put(
+                f"/api/items/{item_id}",
+                json={
+                    "raffle_start_day": 5,
+                    "raffle_end_day": 10,
+                    "block_assignments": assignments,
+                },
+                headers=auth_headers,
+            )
+            assert response.status_code == 200
+            data = response.get_json()
+            assert [a["block_id"] for a in data["block_assignments"]] == [
+                a["block_id"] for a in assignments
+            ]
+            assert data["raffle_start_day"] == 5
+
+    @pytest.mark.parametrize("resend_assignments", [True, False])
+    def test_update_period_that_excludes_an_assigned_block_is_rejected(
+        self, client, auth_headers, resend_assignments
+    ):
+        """A block that stays assigned must still fit the new period, sent again or not."""
+        donator_id = _create_donator(client, auth_headers)
+        assignments = [{"block_id": _create_block(client, auth_headers), "quantity": 1}]
+        item_id = _create_item(
+            client, auth_headers, donator_id=donator_id, block_assignments=assignments
+        ).get_json()["id"]
+
+        payload = {"raffle_start_day": 5, "raffle_end_day": 10}
+        if resend_assignments:
+            payload["block_assignments"] = assignments
+        response = client.put(f"/api/items/{item_id}", json=payload, headers=auth_headers)
+
+        assert response.status_code == 400
+        assert response.get_json()["error_code"] == "block_assignment.period_incompatible"
+
     def test_update_item_quantity_together_with_too_large_assignments_is_rejected(
         self, client, auth_headers
     ):
@@ -624,7 +673,7 @@ class TestItemService:
             block_assignments=[{"block_id": block_id, "quantity": 2}],
         )
         assert response.status_code == 400
-        assert "does not cover the period of block" in response.get_json()["error"]
+        assert "does not cover the period of the block" in response.get_json()["error"]
 
         # Item range 1-14 does not cover block range 10-15 (ends too early)
         response = _create_item(
@@ -639,7 +688,7 @@ class TestItemService:
             block_assignments=[{"block_id": block_id, "quantity": 2}],
         )
         assert response.status_code == 400
-        assert "does not cover the period of block" in response.get_json()["error"]
+        assert "does not cover the period of the block" in response.get_json()["error"]
 
     def test_update_item_incompatible_block(self, client, auth_headers):
         """Test that updating an item's raffle range fails if it becomes incompatible with its blocks."""
@@ -668,7 +717,7 @@ class TestItemService:
             headers=auth_headers,
         )
         assert response.status_code == 400
-        assert "does not cover the period of block" in response.get_json()["error"]
+        assert "does not cover the period of the block" in response.get_json()["error"]
 
     def test_add_block_assignment_incompatible(self, client, auth_headers):
         """Test that adding block assignment fails if item is incompatible."""
@@ -697,4 +746,4 @@ class TestItemService:
             headers=auth_headers,
         )
         assert response.status_code == 400
-        assert "does not cover the period of block" in response.get_json()["error"]
+        assert "does not cover the period of the block" in response.get_json()["error"]

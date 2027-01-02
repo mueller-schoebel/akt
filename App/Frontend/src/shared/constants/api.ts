@@ -7,6 +7,7 @@ export const AUTH_REGISTER = '/api/auth/register' as const
 // Organization self-service (for org-admin, not super-admin)
 export const ORGANIZATION_CURRENCY = '/api/organizations/me/currency' as const
 export const ORGANIZATION_RETENTION = '/api/organizations/me/retention' as const
+export const ORGANIZATION_RETENTION_PREVIEW = `${ORGANIZATION_RETENTION}/preview` as const
 export const DEMO_START = '/api/demo/start' as const
 export const DEMO_STATUS = '/api/demo/status' as const
 export const DASHBOARD_STATS = function (year?: number) {
@@ -29,9 +30,6 @@ export const YEAR_METADATA_CREATE = function (year: number) {
 export const YEAR_METADATA_UPDATE = function (year: number) {
   return `/api/years/${year}/metadata` as const
 }
-export const YEAR_METADATA_DELETE = function (year: number) {
-  return `/api/years/${year}/metadata` as const
-}
 
 export const CUSTOMERS_LIST = '/api/customers' as const
 export const CUSTOMERS_CREATE = '/api/customers' as const
@@ -43,6 +41,9 @@ export const CUSTOMERS_UPDATE = function (id: string | number) {
 }
 export const CUSTOMERS_DELETE = function (id: string | number) {
   return `/api/customers/${id}` as const
+}
+export const CUSTOMERS_DELETION_PREVIEW = function (id: string | number) {
+  return `/api/customers/${id}/deletion-preview` as const
 }
 export const CUSTOMERS_ACCEPT_CONTACT_CHANGE = function (id: string | number) {
   return `/api/customers/${id}/accept-contact-change` as const
@@ -87,17 +88,11 @@ export const DONATOR_IMPORT_COMMIT = '/api/donators/import/commit' as const
 
 export const ITEMS_LIST = '/api/items' as const
 export const ITEMS_CREATE = '/api/items' as const
-export const ITEMS_RETRIEVE = function (id: string | number) {
-  return `/api/items/${id}` as const
-}
 export const ITEMS_UPDATE = function (id: string | number) {
   return `/api/items/${id}` as const
 }
 export const ITEMS_DELETE = function (id: string | number) {
   return `/api/items/${id}` as const
-}
-export const ITEMS_BY_DONATOR = function (donatorId: string | number) {
-  return `/api/items/donator/${donatorId}` as const
 }
 export const ITEMS_BLOCKS_CREATE = function (itemId: string | number) {
   return `/api/items/${itemId}/blocks` as const
@@ -123,12 +118,6 @@ export const DRAWS_EXECUTE = function (year: number) {
 }
 export const DRAWS_LATEST = function (year: number) {
   return `/api/draws/${year}/latest` as const
-}
-export const DRAWS_ALL = function (year: number) {
-  return `/api/draws/${year}/all` as const
-}
-export const DRAWS_BY_ID = function (drawId: string | number) {
-  return `/api/draws/id/${drawId}` as const
 }
 export const DRAW_ASSIGNMENTS_UPDATE = function (assignmentId: string | number) {
   return `/api/draw-assignments/${assignmentId}` as const
@@ -173,9 +162,6 @@ export const EXPORTS_PERSON_DONOR = function (donatorId: number) {
 // User Admin Routes
 export const USERS_LIST = '/api/auth/users' as const
 export const USERS_CREATE = '/api/auth/users' as const
-export const USERS_RETRIEVE = function (id: string | number) {
-  return `/api/auth/users/${id}` as const
-}
 export const USERS_UPDATE = function (id: string | number) {
   return `/api/auth/users/${id}` as const
 }
@@ -206,12 +192,17 @@ export const ORGANIZATIONS_USAGE_STATS = '/api/admin/organizations/usage-stats' 
 export const ORGANIZATIONS_PWA_ENABLED = function (id: string) {
   return `/api/admin/organizations/${id}/pwa-enabled` as const
 }
+export const ORGANIZATIONS_XLSX_IMPORT = function (id: string) {
+  return `/api/admin/organizations/${id}/xlsx-import` as const
+}
 // App Settings Admin Routes (Super Admin only)
 export const APP_SETTINGS_DEMO_FEATURE = '/api/admin/settings/demo-feature' as const
 export const APP_SETTINGS_XLSX_IMPORT = '/api/admin/settings/xlsx-import' as const
 export const APP_SETTINGS_DEMO_ORG_LIFETIME = '/api/admin/settings/demo-org-lifetime' as const
 export const APP_SETTINGS_DEMO_ORG_PWA_DEFAULT = '/api/admin/settings/demo-org-pwa-default' as const
 export const APP_SETTINGS_RETENTION_DEFAULTS = '/api/admin/settings/retention-defaults' as const
+export const APP_SETTINGS_RETENTION_DEFAULTS_PREVIEW =
+  `${APP_SETTINGS_RETENTION_DEFAULTS}/preview` as const
 export const APP_SETTINGS_ORG_RETENTION_DAYS = '/api/admin/settings/org-retention-days' as const
 export const APP_SETTINGS_ORG_RETENTION_PREVIEW = `${APP_SETTINGS_ORG_RETENTION_DAYS}/preview` as const
 

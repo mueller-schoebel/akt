@@ -40,6 +40,7 @@ function getColumns() {
         t: i18n.t.bind(i18n),
         onTogglePwaEnabled: () => {},
         togglingPwaEnabledId: null,
+        onXlsxImportSaved: () => {},
       }),
     { wrapper }
   )

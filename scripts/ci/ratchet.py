@@ -20,10 +20,15 @@ optional ``reports`` = expected report file count, so a skipped screen cannot
 look like an improvement), ``semgrep-json`` (needs ``--semgrep-json FILE``: the
 AT-351 ``semgrep --json`` output; counts results whose rule id starts with the
 optional ``rule_prefix``; scan errors or zero scanned files are an error, not an
-improvement). The last four are skipped unless their flag is given.
+improvement), ``coverage-summary`` (``metric``: one of ``lines``, ``statements``,
+``functions``, ``branches``; needs ``--coverage-summary FILE``, the frontend
+``coverage-summary.json``), ``fallow-json`` (needs ``--fallow-json FILE``:
+``fallow dead-code`` report; barrels and test helpers do not count). The last
+six are skipped unless their flag is given.
 
 Usage: ``python3 scripts/ci/ratchet.py check [--baseline F] [--only N ...]
-[--update] [--coverage-xml F] [--eslint-json F] [--a11y-report DIR] [--semgrep-json F]``
+[--update] [--coverage-xml F] [--eslint-json F] [--a11y-report DIR] [--semgrep-json F]
+[--coverage-summary F] [--fallow-json F]``
 """
 
 from __future__ import annotations
@@ -39,8 +44,11 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 DEFAULT_BASELINE = ROOT / ".ratchets" / "baseline.json"
 EXTERNAL = {"coverage-xml": "coverage_xml", "eslint-json": "eslint_json", "a11y-report": "a11y_report",
-            "semgrep-json": "semgrep_json"}
+            "semgrep-json": "semgrep_json",
+            "coverage-summary": "coverage_summary",
+            "fallow-json": "fallow_json"}
 A11Y_BLOCKING = ("serious", "critical")
+DEAD_CODE_KINDS = ("unused_files", "unused_exports", "unused_types", "unused_enum_members", "unused_class_members")
 
 
 class RatchetError(Exception):
@@ -86,6 +94,14 @@ def coverage_xml(file: Path) -> float:
     return round(float(rate) * 100, 2)
 
 
+def coverage_summary(file: Path, src: dict) -> float:
+    """Total percent of ``metric`` in a vitest/istanbul ``coverage-summary.json``."""
+    pct = json.loads(file.read_text(encoding="utf-8"))["total"][src["metric"]]["pct"]
+    if isinstance(pct, bool) or not isinstance(pct, (int, float)):
+        raise RatchetError(f"{file}: total.{src['metric']}.pct is not a number: {pct!r}")
+    return round(float(pct), 2)
+
+
 def eslint_json(file: Path) -> int:
     return sum(int(r.get("warningCount", 0)) for r in json.loads(file.read_text(encoding="utf-8")))
 
@@ -119,6 +135,22 @@ def semgrep_json(file: Path, src: dict) -> int:
     return sum(1 for r in data.get("results", []) if r["check_id"].rsplit(".", 1)[-1].startswith(prefix))
 
 
+def dead_code(file: Path) -> int:
+    """Unused files, exports, types and members in ``fallow dead-code --format json``.
+
+    Barrels (``index.ts``, AGENTS.md section 6) and test helpers (``src/tests/``) do not count.
+    """
+    data = json.loads(file.read_text(encoding="utf-8"))
+    if data.get("kind") != "dead-code" or not data.get("entry_points", {}).get("total"):
+        raise RatchetError(f"{file}: not a fallow dead-code report with entry points")
+    return sum(
+        1
+        for kind in DEAD_CODE_KINDS
+        for item in data[kind]
+        if Path(item["path"]).name not in ("index.ts", "index.tsx") and not item["path"].startswith("src/tests/")
+    )
+
+
 def measure(src: dict, args: argparse.Namespace):
     """Return the measured value, or None when an external input was not given."""
     kind = src["kind"]
@@ -129,6 +161,10 @@ def measure(src: dict, args: argparse.Namespace):
                 return None
             if kind == "a11y-report":
                 return a11y_report(Path(path), src)
+            if kind == "coverage-summary":
+                return coverage_summary(Path(path), src)
+            if kind == "fallow-json":
+                return dead_code(Path(path))
             if kind == "semgrep-json":
                 return semgrep_json(Path(path), src)
             return {"coverage-xml": coverage_xml, "eslint-json": eslint_json}[kind](Path(path))
@@ -138,7 +174,7 @@ def measure(src: dict, args: argparse.Namespace):
             pattern = re.compile(src["pattern"])
             lines = (ROOT / src["file"]).read_text(encoding="utf-8").splitlines()
             return sum(1 for line in lines if pattern.search(line))
-    except (OSError, ValueError, KeyError, SyntaxError, ET.ParseError, re.error) as exc:
+    except (OSError, ValueError, KeyError, TypeError, SyntaxError, ET.ParseError, re.error) as exc:
         raise RatchetError(f"cannot measure source {src}: {exc!r}") from exc
     raise RatchetError(f"unknown source kind '{kind}'")
 
@@ -194,6 +230,8 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--eslint-json")
     parser.add_argument("--a11y-report", help="directory with the AT-304 axe JSON reports")
     parser.add_argument("--semgrep-json", help="AT-351 semgrep --json output")
+    parser.add_argument("--coverage-summary", help="frontend coverage-summary.json")
+    parser.add_argument("--fallow-json", help="frontend `fallow dead-code --format json` output")
     try:
         return run(parser.parse_args(argv))
     except RatchetError as exc:

@@ -42,7 +42,7 @@ class TestUserService:
         """Test creating user with existing username in the same org."""
         with (
             app.app_context(),
-            pytest.raises(ValueError, match=r"Username 'testuser' already exists"),
+            pytest.raises(ValueError, match=r"Username already exists"),
         ):
             UserService.create_user(
                 username="testuser",  # Already exists in this org
@@ -56,7 +56,7 @@ class TestUserService:
         with (
             app.app_context(),
             pytest.raises(
-                ValueError, match=r"Email 'testuser@example.com' already exists"
+                ValueError, match=r"Email already exists"
             ),
         ):
             UserService.create_user(
@@ -151,21 +151,6 @@ class TestUserService:
 
             assert user is None
 
-    def test_get_user_by_email_success(self, app, test_user):
-        """Test getting user by email."""
-        with app.app_context():
-            user = UserQueries.get_user_by_email(test_user["email"])
-
-            assert user is not None
-            assert user.email == test_user["email"]
-
-    def test_get_user_by_email_not_found(self, app):
-        """Test getting non-existent user by email."""
-        with app.app_context():
-            user = UserQueries.get_user_by_email("nonexistent@example.com")
-
-            assert user is None
-
     def test_update_password_success(self, app, test_user):
         """Test successful password update."""
         with app.app_context():
@@ -184,7 +169,7 @@ class TestUserService:
         """Test updating password for non-existent user."""
         with (
             app.app_context(),
-            pytest.raises(ValueError, match=r"User with id 99999 not found"),
+            pytest.raises(ValueError, match=r"User not found"),
         ):
             UserService.update_password(99999, "NewPass123!")
 

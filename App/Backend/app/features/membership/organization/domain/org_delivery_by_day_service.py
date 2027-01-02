@@ -59,18 +59,18 @@ class OrgDeliveryByDayService:
                 select(
                     DrawAssignment.draw_date,
                     DrawAssignment.status,
-                    DrawAssignment.winning_number.is_(None),
+                    DrawAssignment.has_winner,
                     func.sum(DrawAssignment.quantity),
                 )
                 .where(DrawAssignment.draw_result_id == draw_id)
                 .group_by(
                     DrawAssignment.draw_date,
                     DrawAssignment.status,
-                    DrawAssignment.winning_number.is_(None),
+                    DrawAssignment.has_winner,
                 )
             ).all()
-            for draw_date, status, without_winner, units in rows:
-                if without_winner:
+            for draw_date, status, has_winner, units in rows:
+                if not has_winner:
                     unassigned_units += int(units)
                 elif draw_date.day in days and status in ASSIGNMENT_STATUSES:
                     days[draw_date.day][status] += int(units)

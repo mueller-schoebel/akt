@@ -12,6 +12,7 @@ from app import Base, db
 from app.core.shared.db.token_version_mixin import TokenVersionMixin
 from app.core.shared.exceptions import ValidationError
 from app.core.shared.utils.user_validation import exceeds_bcrypt_limit
+from app.core.shared.utils.utc_iso import utc_iso
 
 if TYPE_CHECKING:
     from app.features.membership.auth.domain.token_blacklist_model import TokenBlacklist
@@ -160,8 +161,8 @@ class User(TokenVersionMixin, Base):
             "is_active": self.is_active,
             "role": self.role,
             "permissions": [p.feature for p in self.permissions],
-            "created_at": self.created_at.isoformat() if self.created_at else None,
-            "last_login": self.last_login.isoformat() if self.last_login else None,
+            "created_at": utc_iso(self.created_at),
+            "last_login": utc_iso(self.last_login),
         }
         if include_sensitive:
             data["password_hash"] = self.password_hash

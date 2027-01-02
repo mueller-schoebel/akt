@@ -4,7 +4,7 @@ from dataclasses import dataclass, field
 from datetime import UTC, date, datetime
 
 from sqlalchemy import func
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Query, Session
 
 from app.features.membership.customer.domain.models import Customer, WinningNumber
 from app.features.membership.donator.domain.models import Donator
@@ -48,9 +48,9 @@ def _last_activity(season_year: int | None, updated_at: datetime | None) -> date
     return max(dates) if dates else None
 
 
-def _customer_ids_with_open_prize(session: Session) -> set[int]:
-    """Customers owning an open or disputed assignment in a year's current draw."""
-    rows = (
+def open_prize_customers(session: Session) -> Query:
+    """Query the ids of customers with an open or disputed assignment in a year's current draw."""
+    query: Query = (
         session.query(WinningNumber.customer_id)
         .join(
             DrawResult,
@@ -68,7 +68,12 @@ def _customer_ids_with_open_prize(session: Session) -> set[int]:
         )
         .distinct()
     )
-    return {row[0] for row in rows}
+    return query
+
+
+def _customer_ids_with_open_prize(session: Session) -> set[int]:
+    """Load the ids of ``open_prize_customers``."""
+    return {row[0] for row in open_prize_customers(session)}
 
 
 def find_candidates(
@@ -76,6 +81,7 @@ def find_candidates(
     customer_months: int,
     donor_months: int,
     today: date | None = None,
+    only: RetentionCandidates | None = None,
 ) -> RetentionCandidates:
     """Collect expired, not yet anonymized customers and donors.
 
@@ -88,6 +94,7 @@ def find_candidates(
         customer_months: Customer retention (0 = never).
         donor_months: Donor retention (0 = never).
         today: Reference date; defaults to today (UTC).
+        only: Search only among the people of this earlier result.
 
     Returns:
         The ids to anonymize plus the number of customers spared because
@@ -104,9 +111,12 @@ def find_candidates(
             .all()
         )
         blocked: set[int] | None = None
-        for customer in session.query(Customer).filter(
+        customers = session.query(Customer).filter(
             Customer.first_name != ANONYMIZED_PLACEHOLDER
-        ):
+        )
+        if only is not None:
+            customers = customers.filter(Customer.id.in_(only.customer_ids))
+        for customer in customers:
             activity = _last_activity(last_year.get(customer.id), customer.updated_at)
             if activity is None or not is_expired(activity, customer_months, today):
                 continue
@@ -124,9 +134,12 @@ def find_candidates(
             .group_by(Item.donator_id)
             .all()
         )
-        for donator in session.query(Donator).filter(
+        donators = session.query(Donator).filter(
             Donator.name != ANONYMIZED_PLACEHOLDER
-        ):
+        )
+        if only is not None:
+            donators = donators.filter(Donator.id.in_(only.donator_ids))
+        for donator in donators:
             activity = _last_activity(last_year.get(donator.id), donator.updated_at)
             if activity is not None and is_expired(activity, donor_months, today):
                 result.donator_ids.append(donator.id)
