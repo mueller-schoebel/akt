@@ -28,6 +28,18 @@ export const changelogEntries: ChangelogEntry[] = [
     date: '2027-01-02',
     type: 'fix',
     title: {
+      de: 'Zu hohe Gewinnzahlen werden abgelehnt',
+      en: 'Winning numbers that are too high are refused',
+    },
+    description: {
+      de: 'Eine Gewinnzahl über der höchsten Gewinnnummer des Jahres wird nicht mehr angenommen. Bereits gespeicherte zu hohe Zahlen zeigen die Jahres-Metadaten an.',
+      en: 'A winning number above the highest winning number of the year is no longer accepted. Numbers already stored that are too high are shown in the year metadata.',
+    },
+  },
+  {
+    date: '2027-01-02',
+    type: 'fix',
+    title: {
       de: 'Uhrzeiten stimmen wieder',
       en: 'Times are shown correctly',
     },
