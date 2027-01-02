@@ -291,7 +291,7 @@
     "donator": {
       "busy": "The donor or its prizes are being changed right now. Please try again shortly.",
       "create_failed": "Failed to create the donator.",
-      "delete_failed": "Failed to delete the donator.",
+      "has_items": "This donor still has prizes and therefore cannot be deleted. Delete the prizes first or assign them to another donor. A donor with prizes from a year that was already drawn has to stay.",
       "logo_infected": "The uploaded file failed the virus scan.",
       "logo_invalid_format": "Only PNG, JPG, or SVG files are allowed.",
       "logo_scan_unavailable": "The virus scanner is temporarily unavailable. Please try again later.",

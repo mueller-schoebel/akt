@@ -120,6 +120,30 @@ describe('DonatorList', () => {
     expect(screen.queryByText('Aus Excel importieren')).not.toBeInTheDocument()
   })
 
+  it('explains why a donor with prizes cannot be deleted', async () => {
+    server.use(
+      http.delete('*/api/donators/1', () =>
+        HttpResponse.json(
+          { error_code: 'donator.has_items', message: 'raw backend message' },
+          { status: 409 }
+        )
+      )
+    )
+    render(
+      <TestWrapper>
+        <DonatorList />
+      </TestWrapper>
+    )
+
+    await waitForSpinnerToFinish()
+    const row = (await screen.findByText('Firma 1')).closest('tr')!
+    fireEvent.click(within(row).getByRole('button', { name: 'Löschen' }))
+    fireEvent.click(await screen.findByRole('button', { name: 'Ja' }))
+
+    expect(await screen.findByText(/hat noch Preise und kann deshalb nicht/)).toBeInTheDocument()
+    expect(screen.queryByText('raw backend message')).not.toBeInTheDocument()
+  })
+
   it('offers the personal-data export action on every donator row', async () => {
     render(
       <TestWrapper>
