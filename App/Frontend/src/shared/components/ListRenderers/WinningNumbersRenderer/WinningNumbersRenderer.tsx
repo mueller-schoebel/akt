@@ -5,7 +5,6 @@
 
 import { useState, useRef, useEffect } from 'react'
 import { Space, Tag, Typography, Input } from 'antd'
-import type { InputRef } from 'antd'
 import { TrophyOutlined, PlusOutlined } from '@ant-design/icons'
 import { useTranslation } from 'react-i18next'
 import { styles } from './WinningNumbersRenderer.styles'
@@ -59,7 +58,6 @@ export function WinningNumbersRenderer({
   const { t } = useTranslation('shared')
   const [isAdding, setIsAdding] = useState(false)
   const [inputValue, setInputValue] = useState('')
-  const inputRef = useRef<InputRef>(null)
   const addRef = useRef<HTMLButtonElement>(null)
   /** Set by the keyboard paths; leaving the field by Tab or mouse keeps the focus where it went. */
   const returnFocus = useRef(false)
@@ -74,14 +72,11 @@ export function WinningNumbersRenderer({
   }, [isAdding])
 
   /**
-   * Handles click on add tag to show input and focus it.
+   * Handles click on the add button to show the input.
    */
   const handleAddClick = () => {
     settled.current = false
     setIsAdding(true)
-    setTimeout(() => {
-      inputRef.current?.focus()
-    }, 50)
   }
 
   /**
@@ -143,41 +138,45 @@ export function WinningNumbersRenderer({
         </span>
       ))}
 
-      {onAdd &&
-        (isAdding ? (
-          <Input
-            ref={inputRef}
-            type="text"
-            size="small"
-            style={styles.input}
-            value={inputValue}
-            onChange={(e) => setInputValue(e.target.value)}
-            onBlur={handleConfirm}
-            onPressEnter={() => {
-              returnFocus.current = true
-              void handleConfirm()
-            }}
-            onKeyDown={(e) => {
-              if (e.key === 'Escape') {
-                handleCancel()
-              }
-            }}
-            placeholder={t('renderers.winning_numbers.add_placeholder')}
-            aria-label={t('renderers.winning_numbers.add_field_label')}
-          />
-        ) : (
-          <button
-            ref={addRef}
-            type="button"
-            style={styles.tagButton}
-            onClick={handleAddClick}
-            aria-label={t('renderers.winning_numbers.add_label')}
-          >
-            <Tag style={styles.addTag}>
-              <PlusOutlined /> {t('common.add')}
-            </Tag>
-          </button>
-        ))}
+      {/* Keyed: Space keys by position otherwise, and a new number would remount the button. */}
+      {onAdd && (
+        <span key="add">
+          {isAdding ? (
+            <Input
+              autoFocus
+              type="text"
+              size="small"
+              style={styles.input}
+              value={inputValue}
+              onChange={(e) => setInputValue(e.target.value)}
+              onBlur={handleConfirm}
+              onPressEnter={() => {
+                returnFocus.current = true
+                void handleConfirm()
+              }}
+              onKeyDown={(e) => {
+                if (e.key === 'Escape') {
+                  handleCancel()
+                }
+              }}
+              placeholder={t('renderers.winning_numbers.add_placeholder')}
+              aria-label={t('renderers.winning_numbers.add_field_label')}
+            />
+          ) : (
+            <button
+              ref={addRef}
+              type="button"
+              style={styles.tagButton}
+              onClick={handleAddClick}
+              aria-label={t('renderers.winning_numbers.add_label')}
+            >
+              <Tag style={styles.addTag}>
+                <PlusOutlined /> {t('common.add')}
+              </Tag>
+            </button>
+          )}
+        </span>
+      )}
     </Space>
   )
 }

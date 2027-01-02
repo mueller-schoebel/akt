@@ -25,7 +25,11 @@ type Theme = (typeof THEMES)[number]
 /** Org admin tabs to scan, by antd tab key (locale independent). */
 const ORG_SCREENS = ['home', 'customers', 'items', 'draw', 'dashboard', 'users'] as const
 
-/** Screens also scanned at phone width, where the drawer replaces the tabs. */
+/**
+ * Screens also scanned at phone width, where the drawer replaces the tabs.
+ * Customers is not among them yet: there the sub-tabs overflow, and Ant Design puts its
+ * "more" button inside the tab list (critical `aria-required-children`).
+ */
 const PHONE_SCREENS = ['home', 'users'] as const
 const PHONE_LABELS = { home: 'Home', users: 'Users' } as const
 

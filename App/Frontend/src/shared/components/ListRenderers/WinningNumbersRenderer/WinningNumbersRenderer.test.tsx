@@ -152,12 +152,29 @@ describe('WinningNumbersRenderer', () => {
     await user.tab()
     await user.keyboard('{Enter}')
     const input = screen.getByRole('textbox', { name: 'Neue Gewinnzahl' })
-    await waitFor(() => expect(input).toHaveFocus())
+    // At once: keys typed right after Enter must not get lost.
+    expect(input).toHaveFocus()
     await user.keyboard(`7{${key}}`)
 
     await waitFor(() =>
       expect(screen.getByRole('button', { name: 'Gewinnzahl hinzufügen' })).toHaveFocus()
     )
     expect(handleAdd.mock.calls.map(([n]) => String(n))).toEqual(added)
+  })
+
+  it('keeps the focus on the add button when the reloaded list has another number', () => {
+    const first = [{ id: 1, number: 5, year: 2024 }]
+    const { rerender } = render(<WinningNumbersRenderer winningNumbers={first} onAdd={vi.fn()} />)
+    const add = screen.getByRole('button', { name: 'Gewinnzahl hinzufügen' })
+    add.focus()
+
+    rerender(
+      <WinningNumbersRenderer
+        winningNumbers={[...first, { id: 2, number: 7, year: 2024 }]}
+        onAdd={vi.fn()}
+      />
+    )
+
+    expect(add).toHaveFocus()
   })
 })
