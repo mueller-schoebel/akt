@@ -382,6 +382,14 @@ jobs:
         working-directory: App/Frontend
         run: npm run test:coverage:merge
 
+      # Coverage may only get better (.ratchets/baseline.json, 0.2pp tolerance);
+      # the thresholds in vite.config.ts stay as a floor.
+      - name: Frontend coverage ratchet
+        run: >-
+          python3 scripts/ci/ratchet.py check
+          --only frontend_coverage frontend_coverage_statements frontend_coverage_functions frontend_coverage_branches
+          --coverage-summary App/Frontend/coverage/coverage-summary.json
+
       - name: Run linting
         working-directory: App/Frontend
         run: |

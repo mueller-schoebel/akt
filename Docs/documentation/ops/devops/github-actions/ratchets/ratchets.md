@@ -11,6 +11,7 @@ A measured value that gets **worse** than its baseline fails the check. A value 
 | Metric                          | Direction | Measured from                                    | Runs in                                      |
 | ------------------------------- | --------- | ------------------------------------------------ | -------------------------------------------- |
 | `backend_coverage`              | higher    | `App/Backend/coverage.xml` (line rate, percent)  | `tests.yml` backend job (full suite)         |
+| `frontend_coverage`, `frontend_coverage_statements` / `_functions` / `_branches` | higher | `App/Frontend/coverage/coverage-summary.json` (total lines / statements / functions / branches, percent) | `tests.yml` frontend job (full suite) |
 | `frontend_eslint_warnings`      | lower     | `npm run lint:eslint-json` report (warningCount) | `PR Checks (dev)` frontend job               |
 | `migration_known_drift`         | lower     | entries of `KNOWN_DRIFT` (`check_migration_db.py`) | `PR Checks (dev)` backend job, `pre-push`  |
 | `make_direct_allowlist`         | lower     | entries of `DIRECT_ALLOWLIST` (`check_make_target_drift.py`) | same                       |
@@ -19,7 +20,7 @@ A measured value that gets **worse** than its baseline fails the check. A value 
 | `semgrep_tenant_findings`       | lower     | results of the `tenant-*` rules in `semgrep --json` (`make lint-semgrep`) | `PR Checks (dev)` backend job (AT-351) |
 | `skill_findings`                | lower     | entries of `BASELINE` (`check_skills.py`)        | `PR Checks (dev)` backend job, `pre-push` (#43) |
 
-Current values live only in the baseline file. Coverage has a `tolerance` of 0.2 percentage points so xdist or timing noise does not fail a PR; `--cov-fail-under` in `tests.yml` stays as the hard floor. Metrics whose input is external (coverage, eslint, a11y, semgrep) are skipped when the matching `--coverage-xml` / `--eslint-json` / `--a11y-report` / `--semgrep-json` flag is absent, so `python3 scripts/ci/ratchet.py check` (pre-push, under 1 s) only checks the self-measuring ones.
+Current values live only in the baseline file. Coverage has a `tolerance` of 0.2 percentage points so xdist or timing noise does not fail a PR; `--cov-fail-under` in `tests.yml` stays as the hard floor. Metrics whose input is external (coverage, eslint, a11y, semgrep) are skipped when the matching `--coverage-xml` / `--coverage-summary` / `--eslint-json` / `--a11y-report` / `--semgrep-json` flag is absent, so `python3 scripts/ci/ratchet.py check` (pre-push, under 1 s) only checks the self-measuring ones.
 
 ## a11y violations (AT-304)
 
@@ -61,10 +62,10 @@ Limits: the gate makes every new suppression visible in the baseline diff, it do
 
 ## Update procedure
 
-- **Better** (coverage up, list shrunk): run `python3 scripts/ci/ratchet.py check --update [--coverage-xml ...] [--eslint-json ...]`. It writes only improvements and never a worsening, then commit the baseline file.
+- **Better** (coverage up, list shrunk): run `python3 scripts/ci/ratchet.py check --update [--coverage-xml ...] [--coverage-summary ...] [--eslint-json ...]`. It writes only improvements and never a worsening, then commit the baseline file.
 - **Worse**: fix the regression. If it is deliberate (for example a new allowlist entry), edit `.ratchets/baseline.json` by hand in the same PR and state the reason in the PR description; a reviewer must agree. Adding a Trivy ignore or allowlist entry therefore always shows up as a reviewed baseline diff.
 - **Malformed baseline** (bad JSON, missing field, unknown source): exit code 2 with a message naming the metric.
 
 ## Adding a metric
 
-Add an entry with `value`, `direction`, optional `tolerance` and a `source` of kind `ast-len`, `regex-count`, `coverage-xml`, `eslint-json`, `a11y-report` or `semgrep-json`, then run the check. Keep sources deterministic and cheap; anything needing new tooling belongs in a follow-up.
+Add an entry with `value`, `direction`, optional `tolerance` and a `source` of kind `ast-len`, `regex-count`, `coverage-xml`, `coverage-summary` (with `metric`), `eslint-json`, `a11y-report` or `semgrep-json`, then run the check. Keep sources deterministic and cheap; anything needing new tooling belongs in a follow-up.

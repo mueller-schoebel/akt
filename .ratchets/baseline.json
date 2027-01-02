@@ -8,6 +8,42 @@
         "kind": "coverage-xml"
       }
     },
+    "frontend_coverage": {
+      "value": 89.39,
+      "direction": "higher",
+      "tolerance": 0.2,
+      "source": {
+        "kind": "coverage-summary",
+        "metric": "lines"
+      }
+    },
+    "frontend_coverage_statements": {
+      "value": 88.54,
+      "direction": "higher",
+      "tolerance": 0.2,
+      "source": {
+        "kind": "coverage-summary",
+        "metric": "statements"
+      }
+    },
+    "frontend_coverage_functions": {
+      "value": 84.53,
+      "direction": "higher",
+      "tolerance": 0.2,
+      "source": {
+        "kind": "coverage-summary",
+        "metric": "functions"
+      }
+    },
+    "frontend_coverage_branches": {
+      "value": 81.28,
+      "direction": "higher",
+      "tolerance": 0.2,
+      "source": {
+        "kind": "coverage-summary",
+        "metric": "branches"
+      }
+    },
     "frontend_eslint_warnings": {
       "value": 1,
       "direction": "lower",
