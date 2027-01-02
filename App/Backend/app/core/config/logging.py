@@ -27,7 +27,11 @@ from flask import Flask, Response, g, has_request_context, request
 from flask_jwt_extended import get_jwt
 
 from app.core.config.constants import LOG_EVENT_API_REQUEST, RETENTION_AUDIT_LOGGER
-from app.core.shared.utils.client_ip_log import ClientIpFileHandler, MaskClientIpFilter, SecurityEventFileHandler
+from app.core.shared.utils.client_ip_log import (
+    ClientIpFileHandler,
+    MaskClientIpFilter,
+    SecurityEventFileHandler,
+)
 from app.core.shared.utils.db_error_log import ConsoleLogFormatter, JsonLogFormatter
 
 _CONSOLE_FORMAT = "%(asctime)s %(levelname)s %(name)s: %(message)s"
