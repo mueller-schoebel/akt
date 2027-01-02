@@ -1,4 +1,4 @@
-"""Routes for DSAR ("all my data") export — self-service and Super-Admin (DSGVO-15-20-01/02).
+"""Routes for the DSAR (data subject access request) export — self-service and Super-Admin (DSGVO-15-20-01/02).
 
 Split out of routes.py to keep every file under this repo's 200-line
 convention — the self-service route is registered on customer_account_ns
@@ -52,7 +52,7 @@ customer_account_admin_ns = Namespace(
 
 @customer_account_ns.route("/export-me")
 class CustomerAccountExportMe(Resource):
-    """Self-service "export all my data" (DSGVO-15-20-01, Art. 15/20 DSGVO)."""
+    """Self-service export of the account's personal data (DSGVO-15-20-01, Art. 15/20 DSGVO)."""
 
     @customer_account_ns.doc("export_customer_account_data", security="jwt")
     @customer_account_ns.response(409, "An organization could not be read", error_model)
@@ -60,7 +60,7 @@ class CustomerAccountExportMe(Resource):
     @customer_account_required
     @_limit_account_exports
     def get(self):
-        """Return every piece of personal data held for the calling account, as JSON."""
+        """Return the personal data held for the calling account, as JSON."""
         customer_account_id = uuid.UUID(get_current_customer_account_id())
         data, org_ids = DataSubjectAccessService.export_account_data_with_org_ids(
             customer_account_id
@@ -87,7 +87,7 @@ class CustomerAccountAdminExport(Resource):
     @super_admin_required
     @_limit_account_exports
     def get(self, customer_account_id):
-        """Return every piece of personal data held for the given account, as JSON."""
+        """Return the personal data held for the given account, as JSON."""
         data, org_ids = DataSubjectAccessService.export_account_data_with_org_ids(
             customer_account_id
         )

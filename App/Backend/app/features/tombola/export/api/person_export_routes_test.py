@@ -113,6 +113,7 @@ def seeded(app, test_organization):
                     draw_date=date(2025, 12, 1),
                     quantity=1,
                     status="offen",
+                    notes="Klingel defekt",
                     address_snapshot={"street": "Hauptstr. 1", "city": "Berlin"},
                 ),
                 DrawAssignment(
@@ -148,9 +149,8 @@ def test_customer_export_contains_all_personal_data(client, admin_auth_headers, 
     assert response.status_code == 200
     data = json.loads(response.data)
     assert data["export"]["subject_type"] == "customer"
-    assert data["export"]["schema_version"] == 2
+    assert data["export"]["schema_version"] == 3
     assert data["customer"]["email"] == "erika@example.com"
-    assert data["customer"]["notes"] == "Lieblingskundin"
     assert data["customer"]["pending_contact_change"]["street"] == "Neustr. 2"
     assert [w["number"] for w in data["winning_numbers"]] == [111]
     assert [a["item_name"] for a in data["draw_assignments"]] == ["Brotkorb"]
@@ -187,6 +187,15 @@ def test_customer_export_never_contains_secrets_or_other_people(
         assert leaked not in body
     for key in ("claim_secret", "password_hash", "endpoint", "p256dh"):
         assert key not in body
+
+
+def test_customer_export_contains_no_internal_notes(client, admin_auth_headers, seeded):
+    body = client.get(
+        f"/api/exports/persons/customers/{seeded['customer']}",
+        headers=admin_auth_headers,
+    ).get_data(as_text=True)
+    for internal in ("Lieblingskundin", "Klingel defekt", '"notes"'):
+        assert internal not in body
 
 
 def test_customer_without_portal_account_has_null_portal_account(
@@ -406,19 +415,19 @@ def test_export_is_rate_limited(client, admin_auth_headers, seeded):
     assert 429 in codes[10:]
 
 
-def test_customer_export_labels_assignments_of_superseded_draws(
+def test_customer_export_omits_assignments_of_superseded_draws(
     app, client, admin_auth_headers, seeded, test_organization
 ):
-    """The export stays complete; a superseded prize is recognizable as such."""
+    """A prize of a repeated draw is no longer valid and is not handed out."""
     url = f"/api/exports/persons/customers/{seeded['customer']}"
-    before = client.get(url, headers=admin_auth_headers).get_json()["draw_assignments"]
+    before = client.get(url, headers=admin_auth_headers).get_json()
     with app.app_context():
         session = get_org_session(test_organization["id"])
         mark_superseded(session, 2025)
         session.commit()
         session.close()
-    after = client.get(url, headers=admin_auth_headers).get_json()["draw_assignments"]
+    after = client.get(url, headers=admin_auth_headers).get_json()
 
-    assert [a["superseded"] for a in before] == [False]
-    assert [a["superseded"] for a in after] == [True]
-    assert after[0]["address_snapshot"] == before[0]["address_snapshot"]
+    assert [a["item_name"] for a in before["draw_assignments"]] == ["Brotkorb"]
+    assert after["draw_assignments"] == []
+    assert after["winning_numbers"] == before["winning_numbers"]

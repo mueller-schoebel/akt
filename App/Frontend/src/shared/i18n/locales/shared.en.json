@@ -1365,10 +1365,11 @@
   "person_export": {
     "action": "Export personal data (GDPR)",
     "confirm_title": "Create a data export for this person?",
-    "confirm_intro": "A JSON file with all personal data stored about this person (Art. 15/20 GDPR) is generated, across all years. The export is logged.",
+    "confirm_intro": "A JSON file with the personal data stored about this person (Art. 15/20 GDPR) is generated, across all years. The export is logged.",
     "included_customer": "Included: master data, pending contact change, winning numbers, prizes won with delivery status and address snapshots, and account facts (email, notification settings, push consents).",
     "included_donor": "Included: master data, notes and all donated items.",
     "excluded": "Not included: passwords, claim secrets, push credentials, and data in backups and logs. The file contains personal data and must only be handed to the data subject.",
+    "excluded_customer": "Also not included: internal notes on the customer and on their prizes, and prizes from draws that were repeated.",
     "confirm_ok": "Download export",
     "success": "The data export was downloaded.",
     "error": "The data export failed. If you exported repeatedly, wait a minute and try again."
@@ -1386,7 +1387,7 @@
       "winningNumbers": "This customer's ticket numbers in the selected year. Click a number to remove it (with confirmation); \"Add\" assigns another number. \"Claimed after the draw\": the customer claimed the ticket in the app when the year already had a draw.",
       "winningNumber": "Number on the ticket. A blank ticket is assigned to this customer and can then no longer be claimed with its QR code. A number that already belongs to a customer is refused.",
       "winningNumberYear": "Year the ticket number applies to. Each number can belong to only one customer per year.",
-      "notes": "The customer receives these notes with their data export, including when they request it themselves. Do not enter sensitive personal data or information about other people."
+      "notes": "For the organizer only. The customer's data export does not contain these notes. Do not enter sensitive personal data or information about other people."
     },
     "donators": {
       "logo": "PNG, JPG or SVG. The logo appears in lists and reports. Uploading is only possible while the virus scanner is available.",
@@ -1399,7 +1400,7 @@
     "draw": {
       "acceptChange": "Accept the winner's change request: the shipping method or address of this assignment is overwritten.",
       "pendingFilter": "Shows only assignments for which winners requested a change of shipping method or address that has not been accepted or rejected yet.",
-      "notes": "The winner receives these notes with their data export, including when they request it themselves. Do not enter sensitive personal data or information about other people.",
+      "notes": "For the organizer only. The winner's data export does not contain these notes. Do not enter sensitive personal data or information about other people.",
       "reexecute": "Drawing again discards all previous assignments of this year, including status, shipping method and notes. This cannot be undone.",
       "rejectChange": "Reject the winner's change request. The assignment stays unchanged.",
       "statAssignedItems": "Number of individual prizes with a winner: a prize with several units counts once per unit. Units without a winner are not counted.",

@@ -2,7 +2,6 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { fireEvent, render, screen, waitFor, act } from '@testing-library/react'
 import { App } from 'antd'
 import { analyticsService } from '@shared/services/analytics'
-import i18n from '@shared/i18n/i18n'
 import CustomerForm from './CustomerForm'
 import { customerService } from '@shared/services/customer'
 
@@ -31,15 +30,17 @@ describe('CustomerForm usability tracking (AT-268)', () => {
 })
 
 describe('CustomerForm help (AT-298)', () => {
-  it('explains that notes are part of the personal data export', () => {
+  it('explains that notes are not part of the personal data export', () => {
     render(
       <App>
         <CustomerForm onSuccess={vi.fn()} onCancel={vi.fn()} />
       </App>
     )
     expect(
-      screen.getByRole('button', { description: i18n.t('help.customers.notes', { ns: 'shared' }) })
-    ).toBeInTheDocument()
+      screen.getByRole('button', {
+        description: /Datenauskunft des Kunden enthält diese Notizen nicht/,
+      })
+    ).toHaveAccessibleDescription(/keine Angaben über andere Personen/)
   })
 })
 

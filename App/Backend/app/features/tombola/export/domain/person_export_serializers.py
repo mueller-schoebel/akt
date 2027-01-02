@@ -74,7 +74,9 @@ def serialize_push_subscriptions(account_id: UUID) -> list[dict[str, Any]]:
 
 
 def serialize_customer_prizes(session: Session, customer_id: int) -> dict[str, Any]:
-    """Serialize a customer's winning numbers and the draw assignments for them.
+    """Serialize a customer's winning numbers and the valid draw assignments for them.
+
+    Assignments of a superseded draw are left out: those prizes are not the customer's.
 
     Args:
         session: Session of the customer's organization.
@@ -89,7 +91,6 @@ def serialize_customer_prizes(session: Session, customer_id: int) -> dict[str, A
         .order_by(WinningNumber.year, WinningNumber.number)
         .all()
     )
-    current_draws = set(session.scalars(current_draw_ids()))
     assignments: list[dict[str, Any]] = []
     for wn in numbers:
         rows = (
@@ -97,6 +98,7 @@ def serialize_customer_prizes(session: Session, customer_id: int) -> dict[str, A
             .options(joinedload(DrawAssignment.item))
             .filter(
                 DrawAssignment.winning_number == wn.number,
+                DrawAssignment.draw_result_id.in_(current_draw_ids()),
                 DrawAssignment.draw_date >= date(wn.year, 1, 1),
                 DrawAssignment.draw_date <= date(wn.year, 12, 31),
             )
@@ -106,8 +108,6 @@ def serialize_customer_prizes(session: Session, customer_id: int) -> dict[str, A
         for row in rows:
             entry = serialize_row(DRAW_ASSIGNMENT, row)
             entry["item_name"] = row.item.name if row.item else None
-            # Kept for completeness, but recognizable as no longer valid.
-            entry["superseded"] = row.draw_result_id not in current_draws
             assignments.append(entry)
     return {
         "winning_numbers": [serialize_row(WINNING_NUMBER, wn) for wn in numbers],
