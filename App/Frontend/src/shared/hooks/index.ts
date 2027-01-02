@@ -1,6 +1,4 @@
 import { useState, useEffect } from 'react'
-import { translateApiError } from '@shared/utils'
-import i18n from '@shared/i18n/i18n'
 
 // Export useAuth hook
 export { useAuth } from './useAuth'
@@ -16,49 +14,6 @@ export { usePageViewTracking } from './usePageViewTracking'
 export { useFormTracking } from './useFormTracking'
 export { useUrlState } from './useUrlState'
 export { useInstallPrompt } from './useInstallPrompt'
-
-/**
- * Hook for managing API calls with loading and error states
- * @template T - Type of the API response data
- * @returns Object with data, loading, error states and execute/reset functions
- */
-export const useApi = <T>() => {
-  const [data, setData] = useState<T | null>(null)
-  const [loading, setLoading] = useState<boolean>(false)
-  const [error, setError] = useState<string | null>(null)
-
-  /**
-   * Executes an async API call and updates state with result
-   * @param apiCall - Function that returns a Promise with the API response
-   * @returns Promise resolving to the API response data
-   */
-  const execute = async (apiCall: () => Promise<T>) => {
-    try {
-      setLoading(true)
-      setError(null)
-      const result = await apiCall()
-      setData(result)
-      return result
-    } catch (err) {
-      const errorMessage = translateApiError(err, i18n.t('errors.network_error'))
-      setError(errorMessage)
-      throw err
-    } finally {
-      setLoading(false)
-    }
-  }
-
-  /**
-   * Resets all state (data, error, loading) to initial values
-   */
-  const reset = () => {
-    setData(null)
-    setError(null)
-    setLoading(false)
-  }
-
-  return { data, loading, error, execute, reset }
-}
 
 /**
  * Hook for debouncing values to optimize performance
@@ -81,35 +36,4 @@ export const useDebounce = <T>(value: T, delay: number): T => {
   }, [value, delay])
 
   return debouncedValue
-}
-
-/**
- * Hook for tracking online/offline connection status
- * @returns Boolean indicating whether the application is currently online
- */
-export const useOnlineStatus = () => {
-  const [isOnline, setIsOnline] = useState<boolean>(navigator.onLine)
-
-  useEffect(() => {
-    /**
-     * Handles online event
-     * @returns void
-     */
-    const handleOnline = () => setIsOnline(true)
-    /**
-     * Handles offline event
-     * @returns void
-     */
-    const handleOffline = () => setIsOnline(false)
-
-    window.addEventListener('online', handleOnline)
-    window.addEventListener('offline', handleOffline)
-
-    return () => {
-      window.removeEventListener('online', handleOnline)
-      window.removeEventListener('offline', handleOffline)
-    }
-  }, [])
-
-  return isOnline
 }

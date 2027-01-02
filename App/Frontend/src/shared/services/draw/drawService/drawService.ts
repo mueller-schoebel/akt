@@ -10,8 +10,6 @@ import type { DrawResult, DrawRequest, DrawAssignment } from '@shared/types/draw
 import {
   DRAWS_EXECUTE,
   DRAWS_LATEST,
-  DRAWS_ALL,
-  DRAWS_BY_ID,
   DRAW_ASSIGNMENTS_UPDATE,
   DRAW_ASSIGNMENT_ACCEPT_CHANGE,
   DRAW_ASSIGNMENT_REJECT_CHANGE,
@@ -61,51 +59,6 @@ class DrawService {
   async getLatestDraw(year: number): Promise<DrawResult | null> {
     try {
       const response = await apiService.get<DrawResult>(DRAWS_LATEST(year))
-      return unwrapApiResponse<DrawResult>(response)
-    } catch (error: unknown) {
-      const err = error as Record<string, unknown>
-      const response = err.response as Record<string, unknown> | undefined
-      if (err.code === '404' || response?.status === 404) {
-        return null
-      }
-      throw error
-    }
-  }
-
-  /**
-   * Get all draw results for a year.
-   *
-   * Retrieves the complete history of all draw operations for the given year.
-   * @param {number} year - The tombola year
-   * @returns {Promise<{ draws: DrawResult[] }>} Object containing array of all draws
-   * @example
-   * ```typescript
-   * const history = await drawService.getAllDraws(2025);
-   * console.log(history.draws.length); // Number of times draw was executed
-   * ```
-   */
-  async getAllDraws(year: number): Promise<{ draws: DrawResult[] }> {
-    const response = await apiService.get<{ draws: DrawResult[] }>(DRAWS_ALL(year))
-    return unwrapApiResponse<{ draws: DrawResult[] }>(response)
-  }
-
-  /**
-   * Get a specific draw result by ID.
-   *
-   * Retrieves a particular draw record by its unique identifier.
-   * @param {number} drawId - The draw result ID
-   * @returns {Promise<DrawResult | null>} The draw result, or null if not found
-   * @example
-   * ```typescript
-   * const draw = await drawService.getDrawById(42);
-   * if (draw) {
-   *   console.log(draw.results.statistics); // Draw statistics
-   * }
-   * ```
-   */
-  async getDrawById(drawId: number): Promise<DrawResult | null> {
-    try {
-      const response = await apiService.get<DrawResult>(DRAWS_BY_ID(drawId))
       return unwrapApiResponse<DrawResult>(response)
     } catch (error: unknown) {
       const err = error as Record<string, unknown>

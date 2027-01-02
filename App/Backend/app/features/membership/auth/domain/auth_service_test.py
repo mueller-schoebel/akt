@@ -6,6 +6,7 @@ from prometheus_client import REGISTRY
 from app import db
 from app.core.shared.exceptions import AuthenticationError
 from app.features.membership.auth.domain.auth_service import AuthService
+from app.features.membership.auth.domain.token_blacklist_model import TokenBlacklist
 from app.features.membership.auth.domain.user_model import User
 from app.features.membership.organization.domain.organization_model import (
     Organization,
@@ -281,7 +282,7 @@ class TestRotateRefreshToken:
 
             new_tokens = AuthService.rotate_refresh_token(admin, old)
 
-            assert AuthService.is_token_revoked(old["jti"])
+            assert TokenBlacklist.is_jti_blacklisted(old["jti"])
             assert decode_token(new_tokens["refresh_token"])["jti"] != old["jti"]
 
     def test_second_rotation_of_same_token_is_rejected(self, app):

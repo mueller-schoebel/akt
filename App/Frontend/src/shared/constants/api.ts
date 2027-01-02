@@ -30,9 +30,6 @@ export const YEAR_METADATA_CREATE = function (year: number) {
 export const YEAR_METADATA_UPDATE = function (year: number) {
   return `/api/years/${year}/metadata` as const
 }
-export const YEAR_METADATA_DELETE = function (year: number) {
-  return `/api/years/${year}/metadata` as const
-}
 
 export const CUSTOMERS_LIST = '/api/customers' as const
 export const CUSTOMERS_CREATE = '/api/customers' as const
@@ -88,17 +85,11 @@ export const DONATOR_IMPORT_COMMIT = '/api/donators/import/commit' as const
 
 export const ITEMS_LIST = '/api/items' as const
 export const ITEMS_CREATE = '/api/items' as const
-export const ITEMS_RETRIEVE = function (id: string | number) {
-  return `/api/items/${id}` as const
-}
 export const ITEMS_UPDATE = function (id: string | number) {
   return `/api/items/${id}` as const
 }
 export const ITEMS_DELETE = function (id: string | number) {
   return `/api/items/${id}` as const
-}
-export const ITEMS_BY_DONATOR = function (donatorId: string | number) {
-  return `/api/items/donator/${donatorId}` as const
 }
 export const ITEMS_BLOCKS_CREATE = function (itemId: string | number) {
   return `/api/items/${itemId}/blocks` as const
@@ -124,12 +115,6 @@ export const DRAWS_EXECUTE = function (year: number) {
 }
 export const DRAWS_LATEST = function (year: number) {
   return `/api/draws/${year}/latest` as const
-}
-export const DRAWS_ALL = function (year: number) {
-  return `/api/draws/${year}/all` as const
-}
-export const DRAWS_BY_ID = function (drawId: string | number) {
-  return `/api/draws/id/${drawId}` as const
 }
 export const DRAW_ASSIGNMENTS_UPDATE = function (assignmentId: string | number) {
   return `/api/draw-assignments/${assignmentId}` as const
@@ -174,9 +159,6 @@ export const EXPORTS_PERSON_DONOR = function (donatorId: number) {
 // User Admin Routes
 export const USERS_LIST = '/api/auth/users' as const
 export const USERS_CREATE = '/api/auth/users' as const
-export const USERS_RETRIEVE = function (id: string | number) {
-  return `/api/auth/users/${id}` as const
-}
 export const USERS_UPDATE = function (id: string | number) {
   return `/api/auth/users/${id}` as const
 }

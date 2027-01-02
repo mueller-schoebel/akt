@@ -80,23 +80,6 @@ describe('customerService', () => {
     })
   })
 
-  describe('getCustomerById', () => {
-    it('should fetch a single customer by id', async () => {
-      let capturedUrl = ''
-      server.use(
-        http.get('*/api/customers/42', ({ request }) => {
-          capturedUrl = request.url
-          return HttpResponse.json(mockCustomer)
-        })
-      )
-
-      const result = await customerService.getCustomerById(42)
-
-      expect(capturedUrl).toContain('/api/customers/42')
-      expect(result).toEqual(mockCustomer)
-    })
-  })
-
   describe('createCustomer', () => {
     it('should post data and return the created customer', async () => {
       let capturedBody: unknown = null

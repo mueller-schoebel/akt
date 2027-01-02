@@ -104,9 +104,6 @@ alias: {
 // ✅ Import token accessors from main barrel
 import { getColor, getSpacing, getBorderRadius } from '@/shared/styles'
 
-// ✅ Import style composition helpers
-import { flexCenter, textTruncate, mergeStyles } from '@/shared/styles'
-
 // ✅ Import component styles factory
 import { createComponentStyles } from '@/shared/styles'
 

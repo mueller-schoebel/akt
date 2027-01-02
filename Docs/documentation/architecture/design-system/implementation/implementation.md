@@ -110,15 +110,13 @@ const radius = getBorderRadius('lg') // 12
 
 ### 5. Style Composition Utilities
 
-Reusable functions for common patterns:
+Shared fragments are plain objects that styles spread:
 
 ```typescript
-import { flexCenter, textTruncate, mergeStyles } from '@/shared/styles'
+const centered = { display: 'flex', justifyContent: 'center', alignItems: 'center' }
 
 export const styles = createComponentStyles({
-  centered: flexCenter('column'), // Centered flex layout
-  truncated: textTruncate(), // Single-line ellipsis
-  merged: mergeStyles(base, override), // Combine objects
+  container: { ...centered, flexDirection: 'column' },
 })
 ```
 

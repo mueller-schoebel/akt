@@ -44,13 +44,6 @@ class BlockAssignmentService:
     """Service class for item block assignment operations."""
 
     @staticmethod
-    def check_raffle_period_overlap(
-        start1: int, end1: int, start2: int, end2: int
-    ) -> bool:
-        """Check if two raffle periods have at least one overlapping day."""
-        return start1 <= end2 and start2 <= end1
-
-    @staticmethod
     def validate_block_raffle_period_compatibility(
         block_id: int,
         new_item_start: int,

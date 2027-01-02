@@ -76,23 +76,6 @@ describe('userService', () => {
     })
   })
 
-  describe('getUserById', () => {
-    it('should retrieve a specific user by ID', async () => {
-      let capturedUrl = ''
-      server.use(
-        http.get('*/api/auth/users/10', ({ request }) => {
-          capturedUrl = request.url
-          return HttpResponse.json(mockUser)
-        })
-      )
-
-      const result = await userService.getUserById(10)
-
-      expect(result).toEqual(mockUser)
-      expect(capturedUrl).toContain('/api/auth/users/10')
-    })
-  })
-
   describe('createUser', () => {
     it('should post new user form data and return created user', async () => {
       let capturedBody: Record<string, unknown> | null = null

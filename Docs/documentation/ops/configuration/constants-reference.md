@@ -28,8 +28,6 @@ Centralized reference of all business rule constants used across Adventskalender
 
 | Constant              | Value                            | Purpose             |
 | --------------------- | -------------------------------- | ------------------- |
-| `USERNAME_MIN_LENGTH` | `3`                              | Min length          |
-| `USERNAME_MAX_LENGTH` | `50`                             | Max length          |
 | `EMAIL_MAX_LENGTH`    | `255`                            | Max length          |
 | `PASSWORD_MIN_LENGTH` | `8`                              | Frontend validation |
 | `PASSWORD_MAX_LENGTH` | `128`                            | Max length          |
@@ -86,14 +84,6 @@ Centralized reference of all business rule constants used across Adventskalender
 | `LS_KEY_USER`          | `"user"`           | User object   |
 | `LS_KEY_CURRENT_YEAR`  | `"aktuelles_jahr"` | Current year  |
 
-## Validation Patterns (Frontend)
-
-| Constant                 | Purpose          |
-| ------------------------ | ---------------- |
-| `EMAIL_REGEX`            | Email validation |
-| `PHONE_REGEX`            | Phone validation |
-| `PASSWORD_SPECIAL_CHARS` | `"!@#$%^&*()"`   |
-
 ---
 
 ## How to Add
@@ -105,7 +95,7 @@ Also: [Adding New Definitions Guide](../../../guides/reference/adding-new-defini
 
 ## Code References
 
-- Backend: [`app/config/constants.py`](../../../../App/Backend/app/core/config/constants.py) | [`app/utils/api_endpoints.py`](../../../../App/Backend/app/core/shared/utils/api_endpoints.py)
+- Backend: [`app/config/constants.py`](../../../../App/Backend/app/core/config/constants.py)
 - Frontend: [`src/shared/constants/`](../../../../App/Frontend/src/shared/constants)
 
 ---

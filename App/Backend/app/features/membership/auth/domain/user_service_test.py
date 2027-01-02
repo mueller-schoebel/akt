@@ -151,21 +151,6 @@ class TestUserService:
 
             assert user is None
 
-    def test_get_user_by_email_success(self, app, test_user):
-        """Test getting user by email."""
-        with app.app_context():
-            user = UserQueries.get_user_by_email(test_user["email"])
-
-            assert user is not None
-            assert user.email == test_user["email"]
-
-    def test_get_user_by_email_not_found(self, app):
-        """Test getting non-existent user by email."""
-        with app.app_context():
-            user = UserQueries.get_user_by_email("nonexistent@example.com")
-
-            assert user is None
-
     def test_update_password_success(self, app, test_user):
         """Test successful password update."""
         with app.app_context():

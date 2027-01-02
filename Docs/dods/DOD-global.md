@@ -38,6 +38,6 @@
 - [ ] Hardcoded endpoints/keys/values are extracted to centralized constants (see [extract-variables skill](../../.github/agents/skills/i18n/extract-variables.skill.md)).
 - [ ] No magic strings in code; only centralized definitions used.
 - [ ] Constant definitions follow naming convention (Backend: `DOMAIN_CONCEPT`, Frontend: `DOMAIN_OPERATION`).
-- [ ] For Backend: use `app/config/constants.py` (business rules) or `app/utils/api_endpoints.py` (endpoints).
+- [ ] For Backend: use `app/config/constants.py` for business rules; routes stay on their route decorators.
 - [ ] For Frontend: use `src/shared/constants/` with appropriate module (api.ts, storage.ts, validation.ts, app.ts).
 - [ ] Barrel export (`src/shared/constants/index.ts`) updated if new constants added (Frontend only).

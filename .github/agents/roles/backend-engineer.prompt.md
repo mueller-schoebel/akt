@@ -25,7 +25,7 @@ Rules:
 
 Essential skills:
 
-- **[extract-variables](../../skills/extract-variables.skill.md)**: Extracting hardcoded values into centralized constants (`app/config/constants.py`, `app/utils/api_endpoints.py`)
+- **[extract-variables](../../skills/extract-variables.skill.md)**: Extracting hardcoded values into centralized constants (`app/config/constants.py`)
 
 Common recipes:
 

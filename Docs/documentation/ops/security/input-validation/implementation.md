@@ -135,10 +135,10 @@ except Exception as e:
 username_or_email = data.get('username', '').strip()[:255]
 
 # Prize Name
-name = validate_text_input(data.get('name', ''), 'Prize name', max_length=100)
+name = sanitize_string(data.get('name', ''), max_length=100)
 
 # Description
-description = validate_text_input(data.get('description', ''), 'Description', max_length=500)
+description = sanitize_string(data.get('description', ''), max_length=500)
 ```
 
 - Prevents buffer overflow

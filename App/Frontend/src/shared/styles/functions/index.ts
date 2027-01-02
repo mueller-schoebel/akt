@@ -1,7 +1,7 @@
 /**
  * Style Functions Export Point
  *
- * Utility functions for creating, accessing, and composing styles
+ * Utility functions for creating and accessing styles
  */
 
 export type { StyleObject } from './tokenAccessors'
@@ -13,15 +13,5 @@ export {
   getComponentSize,
   getShadow,
 } from './tokenAccessors'
-
-export {
-  mergeStyles,
-  flexCenter,
-  flexSpaceBetween,
-  textTruncate,
-  textTruncateLines,
-  fullscreen,
-  disabledStyle,
-} from './styleComposers'
 
 export { createComponentStyles } from './componentStyles'
