@@ -304,6 +304,9 @@ jobs:
           REQUIRE_AGE: '1'
         run: bash App/scripts/backup_encryption_test.sh
 
+      - name: Run host_report.sh tests
+        run: bash App/scripts/ops/host_report_test.sh
+
       - name: Run deploy.sh tests
         env:
           REQUIRE_DOCKER: '1'

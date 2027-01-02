@@ -1,0 +1,10 @@
+# After the backup check (06:00 UTC).
+[Unit]
+Description=Daily report of fail2ban bans and SSH logins
+
+[Timer]
+OnCalendar=*-*-* 06:30:00 UTC
+Persistent=true
+
+[Install]
+WantedBy=timers.target
