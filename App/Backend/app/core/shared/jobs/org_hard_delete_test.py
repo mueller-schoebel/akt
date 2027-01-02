@@ -24,7 +24,7 @@ def _expired_org(slug: str, is_demo: bool) -> str:
         name=slug,
         slug=slug,
         admin_username="admin",
-        admin_email="admin@test.de",
+        admin_email="admin@test.example.com",
         admin_password="TestPass123!",
     )
     long_ago = datetime.now(UTC) - timedelta(days=31)

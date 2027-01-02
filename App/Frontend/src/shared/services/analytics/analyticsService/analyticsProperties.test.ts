@@ -21,7 +21,7 @@ describe('sanitizeEventProps', () => {
   it.each([
     ['name', 'Erika Mustermann'],
     ['winning_number', '12345'],
-    ['email', 'a@b.de'],
+    ['email', 'a@b.example.com'],
     ['id', 42],
   ])('drops property "%s" not allowed for the event', (key, value) => {
     vi.spyOn(console, 'warn').mockImplementation(() => undefined)
@@ -32,7 +32,7 @@ describe('sanitizeEventProps', () => {
 
   it('drops e-mail-like, overlong and out-of-set values', () => {
     vi.spyOn(console, 'warn').mockImplementation(() => undefined)
-    expect(sanitizeEventProps('form_opened', { form: 'a@b.de', mode: 'create' })).toEqual({
+    expect(sanitizeEventProps('form_opened', { form: 'a@b.example.com', mode: 'create' })).toEqual({
       mode: 'create',
     })
     expect(sanitizeEventProps('form_opened', { form: 'x'.repeat(200) })).toEqual({})

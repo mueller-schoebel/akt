@@ -65,7 +65,7 @@ def test_legacy_table_is_anonymized_when_policy_says_so(staging_engine, monkeypa
     with staging_engine.begin() as conn:
         conn.execute(
             text(
-                f"INSERT INTO public.donators (name, email) VALUES ('{LEAK}', '{LEAK}@x.de')"
+                f"INSERT INTO public.donators (name, email) VALUES ('{LEAK}', '{LEAK}@x.example.com')"
             )
         )
     go(staging_engine)

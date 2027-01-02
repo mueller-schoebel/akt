@@ -26,7 +26,7 @@ class TestGetStats:
                 name="Empty Org",
                 slug="empty-org",
                 admin_username="admin",
-                admin_email="admin@empty.de",
+                admin_email="admin@empty.example.com",
                 admin_password="AdminPass123!",
             )
 
@@ -53,7 +53,7 @@ class TestGetStats:
                 name="Seeded Org",
                 slug="seeded-org",
                 admin_username="admin",
-                admin_email="admin@seeded.de",
+                admin_email="admin@seeded.example.com",
                 admin_password="AdminPass123!",
             )
 
@@ -98,7 +98,7 @@ class TestGetStats:
                 CustomerService.create_customer(
                     first_name="Test",
                     last_name="Customer",
-                    email="customer@test.de",
+                    email="customer@test.example.com",
                     phone="+1234567890",
                     street="Customer Street",
                     city="Test City",
@@ -135,7 +135,7 @@ class TestGetStats:
                 name="Org A",
                 slug="org-a",
                 admin_username="admin-a",
-                admin_email="admin-a@test.de",
+                admin_email="admin-a@test.example.com",
                 admin_password="AdminPass123!",
             )
 
@@ -143,7 +143,7 @@ class TestGetStats:
                 name="Org B",
                 slug="org-b",
                 admin_username="admin-b",
-                admin_email="admin-b@test.de",
+                admin_email="admin-b@test.example.com",
                 admin_password="AdminPass123!",
             )
 

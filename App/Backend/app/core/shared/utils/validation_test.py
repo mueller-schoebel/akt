@@ -98,9 +98,9 @@ class TestEmailValidation:
         valid_emails = [
             "user@example.com",
             "test.user@example.com",
-            "user+tag@example.co.uk",
+            "user+tag@mail.example.org",
             "user123@subdomain.example.com",
-            "a@b.co",
+            "a@example.com",
         ]
 
         for email in valid_emails:

@@ -42,7 +42,7 @@ class TestSeedDemoData:
                 name="Seed Data Test Org",
                 slug="seed-data-test-org",
                 admin_username="admin",
-                admin_email="admin@seed-data-test.de",
+                admin_email="admin@seed-data-test.example.com",
                 admin_password="AdminPass123!",
             )
 
@@ -78,7 +78,7 @@ class TestSeedDemoData:
                 name="Seed Integrity Test Org",
                 slug="seed-integrity-test-org",
                 admin_username="admin",
-                admin_email="admin@seed-integrity-test.de",
+                admin_email="admin@seed-integrity-test.example.com",
                 admin_password="AdminPass123!",
             )
 
@@ -121,7 +121,7 @@ class TestSeedDemoData:
                 name="Seed Draw Test Org",
                 slug="seed-draw-test-org",
                 admin_username="admin",
-                admin_email="admin@seed-draw-test.de",
+                admin_email="admin@seed-draw-test.example.com",
                 admin_password="AdminPass123!",
             )
 
@@ -153,7 +153,7 @@ class TestSeedDemoData:
                 name="Seed Year Test Org",
                 slug="seed-year-test-org",
                 admin_username="admin",
-                admin_email="admin@seed-year-test.de",
+                admin_email="admin@seed-year-test.example.com",
                 admin_password="AdminPass123!",
             )
 

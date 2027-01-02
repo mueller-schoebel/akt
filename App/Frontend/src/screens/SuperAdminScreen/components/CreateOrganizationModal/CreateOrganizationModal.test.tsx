@@ -93,7 +93,7 @@ describe('CreateOrganizationModal', () => {
     await user.type(screen.getByLabelText('Name'), 'Neuer Verein')
     await user.type(screen.getByLabelText('Slug'), 'neuer-verein')
     await user.type(screen.getByLabelText('Admin-Benutzername'), 'neueradmin')
-    await user.type(screen.getByLabelText('Admin-E-Mail-Adresse'), 'admin@neuer-verein.de')
+    await user.type(screen.getByLabelText('Admin-E-Mail-Adresse'), 'admin@neuer-verein.example.com')
 
     await user.click(screen.getByRole('button', { name: /OK/i }))
 
@@ -102,7 +102,7 @@ describe('CreateOrganizationModal', () => {
         name: 'Neuer Verein',
         slug: 'neuer-verein',
         admin_username: 'neueradmin',
-        admin_email: 'admin@neuer-verein.de',
+        admin_email: 'admin@neuer-verein.example.com',
       })
     })
     expect(capturedBody).not.toHaveProperty('password')
@@ -209,7 +209,7 @@ describe('CreateOrganizationModal', () => {
     await user.type(screen.getByLabelText('Name'), 'Neuer Verein')
     await user.type(screen.getByLabelText('Slug'), 'schon-vergeben')
     await user.type(screen.getByLabelText('Admin-Benutzername'), 'neueradmin')
-    await user.type(screen.getByLabelText('Admin-E-Mail-Adresse'), 'admin@neuer-verein.de')
+    await user.type(screen.getByLabelText('Admin-E-Mail-Adresse'), 'admin@neuer-verein.example.com')
 
     await user.click(screen.getByRole('button', { name: /OK/i }))
 

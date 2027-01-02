@@ -90,7 +90,7 @@ def test_reserved_slugs_cannot_be_created_or_reported_free(app):
 
     assert OrganizationService.is_slug_available("audit-org-x") is False
     with pytest.raises(ValidationError) as exc:
-        OrganizationService.create_organization("X", "audit-org-x", "a", "a@x.de", "Pw-12345678!")
+        OrganizationService.create_organization("X", "audit-org-x", "a", "a@x.example.com", "Pw-12345678!")
     assert exc.value.error_code == "organization.slug_reserved"
 
 

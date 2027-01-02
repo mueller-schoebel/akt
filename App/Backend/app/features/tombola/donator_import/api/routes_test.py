@@ -90,7 +90,7 @@ def test_preview_returns_draft_donors(app, client, auth_headers):
                 "Firma 1",
                 None,
                 None,
-                "a@b.de",
+                "a@b.example.com",
                 2,
                 "Buch",
                 "Notiz",
@@ -223,7 +223,7 @@ def test_commit_creates_donator_and_item(app, client, auth_headers):
         "donors": [
             {
                 "name": "Firma 1",
-                "email": "a@b.de",
+                "email": "a@b.example.com",
                 "notes": None,
                 "items": [
                     {

@@ -187,7 +187,7 @@ class TestPromoteToAdmin:
                 name="Fremder Verein e.V.",
                 slug="fremder-verein",
                 admin_username="foreignadmin",
-                admin_email="foreign@fremder-verein.de",
+                admin_email="foreign@fremder-verein.example.com",
                 admin_password="ForeignPass123!",
             )
             foreign_id = foreign.id

@@ -30,7 +30,7 @@ def test_export_draws_route_success(client, test_organization, auth_headers, uni
         g.org_session = get_org_session(test_organization["id"])
 
         # Arrange: Create draw result and assignment for year 2024
-        donator = Donator(name="Route Spender", email="routespender@test.de")
+        donator = Donator(name="Route Spender", email="routespender@test.example.com")
         g.org_session.add(donator)
         g.org_session.commit()
 
@@ -109,7 +109,7 @@ def test_export_single_file_route_success(client, test_organization, auth_header
         g.org_session = get_org_session(test_organization["id"])
 
         # Arrange
-        donator = Donator(name="Route Spender", email="routespender@test.de")
+        donator = Donator(name="Route Spender", email="routespender@test.example.com")
         g.org_session.add(donator)
         g.org_session.commit()
 
@@ -278,7 +278,7 @@ def draw_2024(client, test_organization, unique_winning_number):
     """Create one drawn, shippable prize for 2024 with a named winner (PII in the Versandliste)."""
     with client.application.app_context(), client.application.test_request_context("/"):
         g.org_session = get_org_session(test_organization["id"])
-        donator = Donator(name="Disk Spender", email="diskspender@test.de")
+        donator = Donator(name="Disk Spender", email="diskspender@test.example.com")
         g.org_session.add(donator)
         g.org_session.commit()
         item = Item(

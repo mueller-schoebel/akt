@@ -25,7 +25,7 @@ class TestRunExpireDemoOrg:
                 name="Test Demo Org to Expire",
                 slug="test-demo-expire",
                 admin_username="admin",
-                admin_email="admin@test.de",
+                admin_email="admin@test.example.com",
                 admin_password="TestPass123!",
             )
             org_id = org.id
@@ -63,7 +63,7 @@ class TestRunExpireDemoOrg:
                 name="Test Demo Org Within Window",
                 slug="test-demo-within-window",
                 admin_username="admin",
-                admin_email="admin@test.de",
+                admin_email="admin@test.example.com",
                 admin_password="TestPass123!",
             )
             org_id = org.id
@@ -102,7 +102,7 @@ class TestRunExpireDemoOrg:
                 name="Test Soft-Deleted Demo Org",
                 slug="test-soft-deleted-demo",
                 admin_username="admin",
-                admin_email="admin@test.de",
+                admin_email="admin@test.example.com",
                 admin_password="TestPass123!",
             )
             org_id = org.id
@@ -158,7 +158,7 @@ class TestRunExpireDemoOrg:
                 name="Test Non-Demo Old Org",
                 slug="test-non-demo-old",
                 admin_username="admin",
-                admin_email="admin@test.de",
+                admin_email="admin@test.example.com",
                 admin_password="TestPass123!",
             )
             org_id = org.id
@@ -204,7 +204,7 @@ class TestRunExpireDemoOrgConfigurableLifetime:
                 name="Test Demo Org Short Lifetime",
                 slug="test-demo-short-lifetime",
                 admin_username="admin",
-                admin_email="admin@test.de",
+                admin_email="admin@test.example.com",
                 admin_password="TestPass123!",
             )
             org_id = org.id
@@ -232,7 +232,7 @@ class TestRunExpireDemoOrgConfigurableLifetime:
                 name="Test Demo Org Long Lifetime",
                 slug="test-demo-long-lifetime",
                 admin_username="admin",
-                admin_email="admin@test.de",
+                admin_email="admin@test.example.com",
                 admin_password="TestPass123!",
             )
             org_id = org.id

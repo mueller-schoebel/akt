@@ -37,7 +37,7 @@ const mockDonators: Donator[] = [
   {
     id: 1,
     name: 'Firma 1',
-    email: 'firma1@example.de',
+    email: 'firma1@example.com',
     website_url: 'https://firma1.example.de',
     has_logo: false,
     raffle_items_on_single_day: false,

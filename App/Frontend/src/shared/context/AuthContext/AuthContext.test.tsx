@@ -20,7 +20,7 @@ let capturedContext: AuthContextType | null = null
 const savedUser = {
   id: 1,
   username: 'saved_user',
-  email: 'saved@test.de',
+  email: 'saved@test.example.com',
   role: 'user',
   is_active: true,
   organization_id: 'org-1',
@@ -272,7 +272,7 @@ describe('AuthContext', () => {
     const mockUser = {
       id: 2,
       username: 'logged_user',
-      email: 'logged@test.de',
+      email: 'logged@test.example.com',
       role: 'user',
       is_active: true,
     }
@@ -331,7 +331,7 @@ describe('AuthContext', () => {
     const mockUser = {
       id: 1,
       username: 'logout_user',
-      email: 'logout@test.de',
+      email: 'logout@test.example.com',
       role: 'user',
       is_active: true,
     }
@@ -378,7 +378,7 @@ describe('AuthContext', () => {
           user: {
             id: 1,
             username: 'logout_user',
-            email: 'l@test.de',
+            email: 'l@test.example.com',
             role: 'user',
             is_active: true,
           },
@@ -437,7 +437,13 @@ describe('AuthContext', () => {
   })
 
   it('should register successfully and login automatically', async () => {
-    const mockUser = { id: 3, username: 'reg', email: 'reg@test.de', role: 'user', is_active: true }
+    const mockUser = {
+      id: 3,
+      username: 'reg',
+      email: 'reg@test.example.com',
+      role: 'user',
+      is_active: true,
+    }
 
     server.use(
       http.post('*/api/auth/register', () => {
@@ -460,7 +466,7 @@ describe('AuthContext', () => {
     await act(async () => {
       await capturedContext.register({
         username: 'reg',
-        email: 'reg@test.de',
+        email: 'reg@test.example.com',
         password: 'password',
       })
     })
@@ -577,7 +583,7 @@ describe('AuthContext', () => {
     const cachedUser = {
       id: 1,
       username: 'saved_user',
-      email: 'saved@test.de',
+      email: 'saved@test.example.com',
       role: 'user',
       is_active: true,
       created_at: '2026-01-01T00:00:00Z',

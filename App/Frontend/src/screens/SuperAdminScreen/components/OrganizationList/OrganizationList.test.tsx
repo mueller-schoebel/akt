@@ -366,7 +366,7 @@ describe('OrganizationList', () => {
     await user.type(dialog.getByLabelText('Name'), 'Neuer Verein')
     await user.type(dialog.getByLabelText('Slug'), 'neuer-verein')
     await user.type(dialog.getByLabelText('Admin-Benutzername'), 'neueradmin')
-    await user.type(dialog.getByLabelText('Admin-E-Mail-Adresse'), 'admin@neuer-verein.de')
+    await user.type(dialog.getByLabelText('Admin-E-Mail-Adresse'), 'admin@neuer-verein.example.com')
 
     const submitBtn = dialog.getByRole('button', { name: /OK/i })
     await user.click(submitBtn)
