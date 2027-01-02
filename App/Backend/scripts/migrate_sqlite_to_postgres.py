@@ -13,6 +13,7 @@ import sys
 sys.path.append(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 from sqlalchemy import MetaData, Table, create_engine, inspect, make_url, text
+
 from app import create_app, db
 from app.core.shared.utils.db_error_log import log_text
 
@@ -42,7 +43,7 @@ def migrate():
     with app.app_context():
         postgres_url = app.config["SQLALCHEMY_DATABASE_URI"]
 
-        print(f"Starting database migration...")
+        print("Starting database migration...")
         print(f"Source (SQLite): {sqlite_url}")
         print(f"Target (PostgreSQL): {describe_target(postgres_url)}")
 

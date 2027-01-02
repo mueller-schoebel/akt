@@ -56,7 +56,7 @@ from app.features.membership.organization.domain.app_setting_model import (
     AppSetting,  # noqa: F401
 )
 from app.features.membership.organization.domain.organization_model import (
-    Organization,  # noqa: F401
+    Organization,
 )
 from app.features.membership.super_admin.domain.super_admin_model import (
     SuperAdmin,  # noqa: F401
@@ -64,7 +64,7 @@ from app.features.membership.super_admin.domain.super_admin_model import (
 from app.features.tombola.draw.domain.draw_assignment_model import (
     DrawAssignment,  # noqa: F401
 )
-from app.features.tombola.draw.domain.draw_model import DrawResult  # noqa: F401
+from app.features.tombola.draw.domain.draw_model import DrawResult
 from app.features.tombola.item.domain.block_model import Block  # noqa: F401
 from app.features.tombola.item.domain.item_block_assignment_model import (  # noqa: F401
     ItemBlockAssignment,

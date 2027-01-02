@@ -1,9 +1,11 @@
-import importlib.util, pathlib, sys
+import importlib.util
+import pathlib
 
 _spec = importlib.util.spec_from_file_location(
     "cps", pathlib.Path(__file__).with_name("check_project_structure.py")
 )
-cps = importlib.util.module_from_spec(_spec); _spec.loader.exec_module(cps)
+cps = importlib.util.module_from_spec(_spec)
+_spec.loader.exec_module(cps)
 
 
 def _mk(base, rel, body="x = 1\n"):

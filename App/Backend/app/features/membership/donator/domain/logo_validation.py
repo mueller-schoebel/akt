@@ -18,7 +18,7 @@ import io
 from xml.etree import ElementTree as ET  # nosec B405
 
 import clamd
-import defusedxml.ElementTree as defused_ET  # noqa: N812 -- conventional alias for the stdlib-mirroring module
+import defusedxml.ElementTree as defused_ET  # conventional alias for the stdlib-mirroring module
 from defusedxml.common import DefusedXmlException
 from flask import current_app
 from PIL import Image, UnidentifiedImageError

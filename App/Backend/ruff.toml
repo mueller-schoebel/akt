@@ -16,6 +16,7 @@ target-version = "py313"
 [lint]
 # Enable most checks; see https://docs.astral.sh/ruff/rules/ for all rule codes
 select = [
+    "RUF100", # noqa comments that suppress nothing
     "E",      # pycodestyle errors
     "W",      # pycodestyle warnings
     "F",      # Pyflakes (undefined names, unused imports, etc.)
@@ -69,6 +70,12 @@ ignore = [
 "app/conftest.py" = ["ARG", "BLE", "E501"]  # Conftest can have unused fixtures, broad exceptions, etc.
 ".ruff_cache/*" = ["E501"]  # Cache files can have long lines
 "app/core/cli/*" = ["ARG"]  # CLI commands have unused args
+# Customer PWA paths belong to the PP team, which removes its own unused noqa comments
+"app/features/customer_portal/**" = ["RUF100"]
+# Command-line entry points: catch everything, report it and exit
+"scripts/load_testdata.py" = ["BLE001"]
+"scripts/migrate_sqlite_to_postgres.py" = ["BLE001"]
+"scripts/seed.py" = ["BLE001"]
 "app/core/shared/utils/validation.py" = ["TRY004"]  # Validation utilities raise TypeError intentionally
 
 [format]

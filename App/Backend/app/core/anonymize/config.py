@@ -83,7 +83,7 @@ MIRROR_DEMO_ORGS = True
 PSEUDO_EMAIL_PREFIX_PER_TABLE = True
 
 # --- Fixed values -------------------------------------------------------------
-UNUSABLE_PASSWORD_HASH = "!anonymized-unusable"  # noqa: S105  # nosec B105 - not a credential
+UNUSABLE_PASSWORD_HASH = "!anonymized-unusable"  # nosec B105 - not a credential
 APP_SETTINGS_ALLOWLIST = frozenset(
     {
         "demo_feature_enabled",

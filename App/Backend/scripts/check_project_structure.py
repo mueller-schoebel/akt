@@ -2,7 +2,9 @@
 Docs/documentation/specs/platform/structure/2026-08-08-project-structure-design.md.
 """
 from __future__ import annotations
-import re, sys
+
+import re
+import sys
 from pathlib import Path
 
 SKIP = {"__pycache__", ".mypy_cache", "venv", "build", "dist"}
@@ -35,12 +37,11 @@ def find_violations(root: Path) -> list[str]:
             if not d.is_dir() or (SKIP & set(d.relative_to(root).parts)):
                 continue
             mods = [f for f in d.glob("*.py") if f.name != "__init__.py"]
-            if mods and d.name not in {"api", "domain"}:
-                # feature-leaf holding modules directly
-                if not any(part in {"api", "domain"} for part in d.relative_to(features).parts):
-                    for f in mods:
-                        if not _ignored(f):
-                            out.append(f"BE-2 app/{f.relative_to(root)}: move under api/ or domain/")
+            # feature-leaf holding modules directly
+            if mods and not {"api", "domain"} & set(d.relative_to(features).parts):
+                for f in mods:
+                    if not _ignored(f):
+                        out.append(f"BE-2 app/{f.relative_to(root)}: move under api/ or domain/")
     for d in root.rglob("*"):
         if not d.is_dir() or (SKIP & set(d.relative_to(root).parts)):
             continue

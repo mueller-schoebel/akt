@@ -13,7 +13,9 @@ checks in check_project_structure.py:
   dependency to resolve separately, not a rubber stamp.
 """
 from __future__ import annotations
-import re, sys
+
+import re
+import sys
 from pathlib import Path
 
 SKIP = {"__pycache__", ".mypy_cache", "venv", "build", "dist"}
@@ -75,12 +77,13 @@ def find_violations(root: Path) -> list[str]:
             if in_domain and re.match(r"app\.features\.[\w.]*?\.api(\.|$)", imp):
                 out.append(f"AB-1 {rel_str}: domain module imports from an api layer ({imp})")
 
-        if imp_is_customer_portal := [i for i in imports if i.startswith("app.features.customer_portal")]:
-            if "customer_portal" not in rel.parts and rel_str not in KNOWN_CUSTOMER_PORTAL_EXCEPTIONS:
-                out.append(
-                    f"AB-2 {rel_str}: imports customer_portal ({imp_is_customer_portal[0]}) "
-                    "from outside it — see .agents/AGENTS.md Customer PWA boundary"
-                )
+        portal = [i for i in imports if i.startswith("app.features.customer_portal")]
+        allowed = "customer_portal" in rel.parts or rel_str in KNOWN_CUSTOMER_PORTAL_EXCEPTIONS
+        if portal and not allowed:
+            out.append(
+                f"AB-2 {rel_str}: imports customer_portal ({portal[0]}) "
+                "from outside it — see .agents/AGENTS.md Customer PWA boundary"
+            )
     return sorted(set(out))
 
 

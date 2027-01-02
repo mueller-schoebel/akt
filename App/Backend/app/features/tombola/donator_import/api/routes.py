@@ -51,7 +51,7 @@ def _require_feature_enabled() -> None:
     hiding the import button is a convenience, not the enforcement point.
     """
     if not _is_feature_enabled():
-        raise PermissionError(  # noqa: TRY003
+        raise PermissionError(
             "Excel import feature is disabled", error_code="import.feature_disabled"
         )
 
@@ -96,7 +96,7 @@ def _drafts_from_payload(donors_payload: list[dict]) -> list[DraftDonator]:
             for d in donors_payload
         ]
     except (KeyError, TypeError, ValueError, AttributeError) as e:
-        raise ValidationError("Malformed donor/item payload", error_code="import.invalid_payload") from e  # noqa: TRY003
+        raise ValidationError("Malformed donor/item payload", error_code="import.invalid_payload") from e
 
 
 def _read_upload() -> bytes:
@@ -107,21 +107,21 @@ def _read_upload() -> bytes:
             an ``.xlsx`` file, or it exceeds ``MAX_UPLOAD_BYTES``.
     """
     if "file" not in request.files:
-        raise ValidationError("No file uploaded", error_code="import.invalid_file")  # noqa: TRY003
+        raise ValidationError("No file uploaded", error_code="import.invalid_file")
 
     upload = request.files["file"]
     filename = (upload.filename or "").lower()
     if not filename.endswith(".xlsx"):
         # The frontend's `accept='.xlsx'` is a convenience, not enforcement —
         # the spec lists a wrong extension as an `import.invalid_file` case.
-        raise ValidationError("Uploaded file must be an .xlsx workbook", error_code="import.invalid_file")  # noqa: TRY003
+        raise ValidationError("Uploaded file must be an .xlsx workbook", error_code="import.invalid_file")
 
     # The whole body is already bounded by @request_body_limit. Read one byte
     # past the cap to check the file alone: Content-Length would also count
     # the multipart boundaries and reject a file of exactly the cap.
     file_bytes: bytes = upload.read(MAX_UPLOAD_BYTES + 1)
     if len(file_bytes) > MAX_UPLOAD_BYTES:
-        raise ValidationError("Uploaded file is too large", error_code="import.invalid_file")  # noqa: TRY003
+        raise ValidationError("Uploaded file is too large", error_code="import.invalid_file")
     return file_bytes
 
 
@@ -181,11 +181,11 @@ class DonatorImportCommit(Resource):
         donors_payload = data.get("donors")
         year = data.get("year")
         if not isinstance(donors_payload, list) or not donors_payload:
-            raise ValidationError(  # noqa: TRY003
+            raise ValidationError(
                 "'donors' must be a non-empty list", error_code="import.invalid_payload"
             )
         if not isinstance(year, int):
-            raise ValidationError(  # noqa: TRY003
+            raise ValidationError(
                 "'year' must be an integer", error_code="import.invalid_payload"
             )
 

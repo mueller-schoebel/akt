@@ -195,14 +195,14 @@ class CustomerAccountAssignmentChange(Resource):
 # cross-org endpoints on this same namespace — split into their own files
 # purely to keep every file under this repo's 200-line convention. The
 # HAP-44 delivery routes live in customer_portal/api (see AB-2).
-from app.features.customer_portal.api import account_delivery_routes  # noqa: F401, E402
+from app.features.customer_portal.api import account_delivery_routes  # noqa: F401
 from app.features.membership.customer_account.api import (  # noqa: F401
-    account_deletion_routes,  # noqa: F401
-    contact_routes,  # noqa: F401
-    cross_org_assignments_routes,  # noqa: F401
-    customer_session_routes,  # noqa: F401
-    dsar_routes,  # noqa: F401
-    logout_routes,  # noqa: F401
-    notification_preferences_routes,  # noqa: F401
+    account_deletion_routes,
+    contact_routes,
+    cross_org_assignments_routes,
+    customer_session_routes,
+    dsar_routes,
+    logout_routes,
+    notification_preferences_routes,
     organizations_routes,
 )

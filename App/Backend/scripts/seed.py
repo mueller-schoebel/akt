@@ -17,9 +17,9 @@ sys.path.append(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 import click
 from flask.cli import with_appcontext
-from app import db
-
 from sqlalchemy.orm import Session
+
+from app import db
 from app.core.shared.db.org_engine import get_org_session
 from app.core.shared.db.org_migrations import apply_org_migrations
 from app.features.membership.auth.domain.user_model import User
@@ -27,21 +27,31 @@ from app.features.membership.customer.domain.models import Customer, WinningNumb
 from app.features.membership.donator.domain.models import Donator
 from app.features.membership.organization.domain.demo_seed_data import (
     seed_blocks as _seed_blocks,
+)
+from app.features.membership.organization.domain.demo_seed_data import (
     seed_customers as _seed_customers,
+)
+from app.features.membership.organization.domain.demo_seed_data import (
     seed_donators as _seed_donators,
+)
+from app.features.membership.organization.domain.demo_seed_data import (
     seed_items as _seed_items,
+)
+from app.features.membership.organization.domain.demo_seed_data import (
     seed_winning_numbers as _seed_winning_numbers,
+)
+from app.features.membership.organization.domain.demo_seed_data import (
     seed_year as _seed_year,
 )
 from app.features.membership.organization.domain.organization_model import Organization
+from app.features.tombola.draw.domain.draw_assignment_model import DrawAssignment
+from app.features.tombola.draw.domain.draw_model import DrawResult
 from app.features.tombola.item.domain.block_model import Block
 from app.features.tombola.item.domain.item_block_assignment_model import (
     ItemBlockAssignment,
 )
 from app.features.tombola.item.domain.item_model import Item
 from app.features.tombola.year.domain.year_metadata_model import YearMetadata
-from app.features.tombola.draw.domain.draw_model import DrawResult
-from app.features.tombola.draw.domain.draw_assignment_model import DrawAssignment
 
 
 def clear_org_data(session: Session):
@@ -106,7 +116,7 @@ def seed_admin(organization: Organization):
 
     admin_password = os.getenv("ADMIN_PASSWORD")
     if not admin_password:
-        raise click.ClickException(  # noqa: TRY003
+        raise click.ClickException(
             "ADMIN_PASSWORD environment variable must be set to seed the admin "
             "user. Copy the default from .env.example into your .env."
         )
@@ -342,6 +352,6 @@ def seed_command(year, force, clear):
         import traceback
 
         traceback.print_exc()
-        raise click.ClickException(str(e))
+        raise click.ClickException(str(e)) from e
     finally:
         session.close()

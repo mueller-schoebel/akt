@@ -206,7 +206,7 @@ class OrganizationPwaEnabled(Resource):
         """
         data = organization_ns.payload or {}
         if "enabled" not in data or not isinstance(data["enabled"], bool):
-            raise ValidationError("'enabled' must be a boolean", error_code="organization.pwa_enabled_field_invalid")  # noqa: TRY003
+            raise ValidationError("'enabled' must be a boolean", error_code="organization.pwa_enabled_field_invalid")
         organization, previous = OrganizationService.set_pwa_enabled(organization_id, data["enabled"])
         super_admin_org_audit.pwa_enabled_set(organization_id, previous, organization.pwa_enabled)
         return {"pwa_enabled": organization.pwa_enabled}, 200

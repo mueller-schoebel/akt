@@ -16,7 +16,7 @@ class DrawAlgorithmHelpers:
         return float(24 / (end_day - start_day + 1) * quantity)
 
     @staticmethod
-    def create_chunks(  # noqa: C901
+    def create_chunks(
         items: list[dict[str, Any]], block_assignments: list[dict[str, Any]]
     ) -> list[list[dict[str, Any]]]:
         """Create chunks from items and block assignments.
