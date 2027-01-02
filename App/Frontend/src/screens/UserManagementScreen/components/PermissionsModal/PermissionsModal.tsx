@@ -8,6 +8,7 @@ import { scrollToFirstFormError } from '@shared/utils'
 import { CurrentPasswordField, useReauthField } from '@shared/components/CurrentPasswordField'
 import { normalizeGrantKeys } from './utils/normalizeGrantKeys'
 import { HelpTooltip } from '@components/HelpTooltip'
+import { useDiscardGuard } from '@shared/hooks/useDiscardGuard'
 
 export interface PermissionsModalProps {
   open: boolean
@@ -28,6 +29,13 @@ const rowStyle = {
 
 export function PermissionsModal({ open, user, onCancel, onSubmit, t }: PermissionsModalProps) {
   const [form] = Form.useForm()
+  const { markDirty, requestClose } = useDiscardGuard({
+    open,
+    onDiscard: () => {
+      form.resetFields()
+      onCancel()
+    },
+  })
   const { forced, handleReauthError } = useReauthField(form, open)
   const selected = Form.useWatch('features', form) as string[] | undefined
   // A grant the user does not hold yet needs the caller's current password (#991).
@@ -59,17 +67,14 @@ export function PermissionsModal({ open, user, onCancel, onSubmit, t }: Permissi
           : t('users.permissions_modal_title', { username: '' })
       }
       open={open}
-      onCancel={() => {
-        form.resetFields()
-        onCancel()
-      }}
+      onCancel={requestClose}
       onOk={handleOk}
       destroyOnHidden
     >
       <Typography.Paragraph type="secondary">
         {t('users.permissions.levels_hint')}
       </Typography.Paragraph>
-      <Form form={form} layout="vertical">
+      <Form form={form} onValuesChange={markDirty} layout="vertical">
         <Form.Item
           name="features"
           normalize={(value: string[], previous: string[]) => normalizeGrantKeys(value, previous)}

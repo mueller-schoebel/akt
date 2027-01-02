@@ -4,6 +4,7 @@ import { HelpTooltip } from '@components/HelpTooltip'
 
 interface OverwriteConfirmModalProps {
   open: boolean
+  year: number
   executing: boolean
   onOk: () => void
   onCancel: () => void
@@ -16,10 +17,10 @@ interface OverwriteConfirmModalProps {
  * @returns React element.
  */
 export function OverwriteConfirmModal(props: OverwriteConfirmModalProps) {
-  const { open, executing, onOk, onCancel, t } = props
+  const { open, year, executing, onOk, onCancel, t } = props
   return (
     <Modal
-      title={t('draw.results.overwrite_modal_title')}
+      title={t('draw.results.overwrite_modal_title', { year })}
       open={open}
       onOk={onOk}
       onCancel={onCancel}

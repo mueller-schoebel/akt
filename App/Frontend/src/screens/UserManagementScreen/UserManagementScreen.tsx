@@ -1,6 +1,6 @@
 /* eslint-disable jsdoc/require-jsdoc */
 import { useTranslation } from 'react-i18next'
-import { Button, Popconfirm, Space } from 'antd'
+import { Button, Space } from 'antd'
 import {
   EditOutlined,
   KeyOutlined,
@@ -13,6 +13,7 @@ import { oneOf, writeUrlParam } from '@shared/utils/urlState'
 import type { User } from '@shared/types'
 import { isSuperAdmin } from '@shared/types'
 import EntityList from '@components/EntityList/EntityList'
+import { DeleteConfirm } from '@components/DeleteConfirm'
 import {
   CreateUserModal,
   DeleteAdminModal,
@@ -110,7 +111,7 @@ export function UserManagementScreen() {
               />
             )}
             {record.role === 'admin' ? (
-              // Deleting an admin needs the caller's password (#991): a modal, not a Popconfirm.
+              // Deleting an admin needs the caller's password (#991): a modal, not a popover.
               <Button
                 type="text"
                 danger
@@ -120,19 +121,14 @@ export function UserManagementScreen() {
                 onClick={() => actions.openDeleteAdminModal(record)}
               />
             ) : (
-              <Popconfirm
-                title={t('entity_list.delete_confirm_title', {
-                  entity: t('users.singular', 'Benutzer'),
-                })}
-                description={t('entity_list.delete_confirm_desc', {
-                  entity: t('users.singular', 'Benutzer'),
-                })}
+              <DeleteConfirm
+                entity={t('users.singular', 'Benutzer')}
+                name={record.username}
+                consequence={t('delete_consequences.user')}
                 onConfirm={() => actions.handleDelete(record.id)}
-                okText={t('entity_list.yes')}
-                cancelText={t('entity_list.no')}
               >
                 <Button type="text" danger icon={<DeleteOutlined />} aria-label={t('help.users.delete')} />
-              </Popconfirm>
+              </DeleteConfirm>
             )}
           </Space>
         )}

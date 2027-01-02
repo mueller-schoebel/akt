@@ -898,9 +898,9 @@
       "save_error": "Error saving",
       "change_accepted": "Change applied",
       "change_rejected": "Change rejected",
-      "overwrite_modal_title": "Overwrite draw?",
+      "overwrite_modal_title": "Overwrite the {{year}} draw?",
       "overwrite_modal_desc1": "A draw already exists for this year.",
-      "overwrite_modal_desc2": "Do you want to run the draw again and overwrite the previous one?",
+      "overwrite_modal_desc2": "All prizes are drawn anew. Status, shipping method and notes of the current draw are not carried over and can no longer be retrieved in the application. Draw again?",
       "overwrite_modal_ok": "Yes, draw again",
       "overwrite_modal_cancel": "Cancel",
       "start_modal_title": "Start the draw now?",
@@ -970,7 +970,7 @@
     "winning_numbers": {
       "empty": "No winning numbers",
       "remove_confirm_title": "Remove winning number?",
-      "remove_confirm_desc": "Do you really want to remove winning number {{number}} ({{year}})?",
+      "remove_confirm_desc": "Remove winning number {{number}} ({{year}})? It becomes free again, and a QR code printed for it stops working.",
       "late_claim": "Claimed after the draw: {{date}}"
     },
     "customer_origin": {
@@ -989,13 +989,13 @@
     "delete_failed": "Error deleting {{entity}}",
     "actions": "Actions",
     "delete_confirm_title": "Delete {{entity}}?",
-    "delete_confirm_desc": "Do you really want to delete this {{entity}}?",
     "yes": "Yes",
     "no": "No",
     "edit_entity": "Edit {{entity}}",
     "new_entity": "New {{entity}}",
     "total_count": "Total: {{total}} {{entity}}",
-    "search_placeholder": "Search by {{entity}}..."
+    "search_placeholder": "Search by {{entity}}...",
+    "delete_named_title": "Delete {{entity}} \"{{name}}\"?"
   },
   "users": {
     "title": "User Management",
@@ -1472,5 +1472,24 @@
     "errors": {
       "save_failed": "The profile could not be saved."
     }
+  },
+  "discard_changes": {
+    "title": "Discard changes?",
+    "content": "Your input has not been saved and will be lost.",
+    "discard": "Discard",
+    "keep_editing": "Keep editing"
+  },
+  "delete_consequences": {
+    "irreversible": "This cannot be undone.",
+    "customer_deleted": "The customer is permanently deleted with all winning numbers.",
+    "customer_anonymized": "The customer holds a winning number in a draw and is therefore anonymized: name, contact details and address are removed, as are the delivery address and notes on the prizes. Winning numbers of drawn years stay, the others are deleted. This cannot be undone.",
+    "customer_open_prizes": "Caution: prizes not handed out yet: {{count}}. The winner can no longer be reached afterwards.",
+    "customer_unknown": "The consequences could not be checked. A customer with a drawn winning number is anonymized, otherwise the customer is deleted with all winning numbers. Neither can be undone.",
+    "item": "The prize and its block assignments are permanently deleted. The donor stays.",
+    "block": "The block is permanently deleted. Its prizes stay but lose their assignment to this block, in all years, also in earlier draws.",
+    "donator": "The donor is permanently deleted with contact details and logo. This only works while no prize belongs to the donor, not even one from an earlier year.",
+    "user": "The user account is permanently deleted. Signing in with it is no longer possible.",
+    "organization": "All users are signed out and locked out at once. The organization can be restored for {{days}} days, after which it is permanently deleted with all its data.",
+    "organization_demo": "The demo organization is permanently deleted at once, with all data and users."
   }
 }

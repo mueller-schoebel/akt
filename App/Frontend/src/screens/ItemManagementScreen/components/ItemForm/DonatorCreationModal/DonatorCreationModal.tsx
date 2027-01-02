@@ -7,6 +7,7 @@ import { donatorService } from '@shared/services/donator'
 import { translateApiError } from '@shared/utils'
 import { styles } from './DonatorCreationModal.styles'
 import type { Donator } from '@shared/types/donator'
+import { useDiscardGuard } from '@shared/hooks/useDiscardGuard'
 
 interface DonatorCreationModalProps {
   /**
@@ -79,16 +80,19 @@ export function DonatorCreationModal({
     onClose()
   }
 
+  const { markDirty, requestClose } = useDiscardGuard({ open, onDiscard: handleClose })
+
   return (
     <Modal
       title={t('items.donator_modal.title')}
       open={open}
-      onCancel={handleClose}
+      onCancel={requestClose}
       footer={null}
       destroyOnHidden
     >
       <Form
         form={form}
+        onValuesChange={markDirty}
         layout="vertical"
         onFinish={handleSubmit}
         autoComplete="off"
@@ -111,7 +115,7 @@ export function DonatorCreationModal({
             <Button type="primary" htmlType="submit" icon={<SaveOutlined />} loading={loading}>
               {t('common.create')}
             </Button>
-            <Button icon={<CloseOutlined />} onClick={handleClose}>
+            <Button icon={<CloseOutlined />} onClick={requestClose}>
               {t('common.cancel')}
             </Button>
           </Space>

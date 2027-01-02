@@ -6,7 +6,7 @@
 import { useEffect } from 'react'
 import { Form, Input, App } from 'antd'
 import { useTranslation } from 'react-i18next'
-import { useFormTracking } from '@shared/hooks'
+import { useFormTracking, useMarkDirty } from '@shared/hooks'
 import { customerService } from '@shared/services/customer'
 import { HelpTooltip } from '@components/HelpTooltip'
 import { FormActionButtons } from '@shared/components/FormActionButtons'
@@ -34,6 +34,7 @@ interface CustomerFormProps {
 export default function CustomerForm({ customer, onSuccess, onCancel }: CustomerFormProps) {
   const { t } = useTranslation('shared')
   const [form] = Form.useForm()
+  const markDirty = useMarkDirty()
   const tracking = useFormTracking('customers', customer ? 'edit' : 'create')
   const { message } = App.useApp()
   const isEditing = !!customer
@@ -80,6 +81,7 @@ export default function CustomerForm({ customer, onSuccess, onCancel }: Customer
   return (
     <Form
       form={form}
+      onValuesChange={markDirty}
       layout="vertical"
       onFinish={handleSubmit}
       onFinishFailed={tracking.onFinishFailed}

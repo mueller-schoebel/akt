@@ -207,7 +207,8 @@ describe('OrganizationList', () => {
     fireEvent.click(deleteBtns[0])
 
     await waitFor(() => {
-      expect(screen.getByText('Organisation löschen?')).toBeInTheDocument()
+      expect(screen.getByText(/^Organisation „.+“ löschen\?$/)).toBeInTheDocument()
+      expect(screen.getByText(/30 Tage lang wiederhergestellt/)).toBeInTheDocument()
     })
 
     const confirmBtn = screen.getByRole('button', { name: /Ja/i })
@@ -379,6 +380,16 @@ describe('OrganizationList', () => {
     await waitForReloadAppears()
     releaseReload()
     await waitForReloadSettles()
+  })
+
+  it('says that a demo organization is deleted at once', async () => {
+    setupDefaultHandlers([{ ...activeOrg, is_demo: true }])
+    render(<OrganizationList />, { wrapper: TestWrapper })
+    await waitForTableLoad()
+
+    fireEvent.click(screen.getAllByRole('button', { name: /Organisation löschen/ })[0])
+
+    expect(await screen.findByText(/Demo-Organisation wird sofort/)).toBeInTheDocument()
   })
 
   it('shows the "Demo" tag only for the organization with is_demo: true', async () => {

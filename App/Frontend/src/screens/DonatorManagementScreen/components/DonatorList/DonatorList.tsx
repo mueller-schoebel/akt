@@ -82,6 +82,10 @@ export function DonatorList() {
           delete: donatorService.deleteDonator,
         }}
         entitiesKey="donators"
+        describeDelete={(donator) => ({
+          name: donator.name,
+          consequence: t('delete_consequences.donator'),
+        })}
         columns={columns}
         searchPlaceholder={t('donators.search_placeholder')}
         FormComponent={DonatorForm}

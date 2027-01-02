@@ -208,8 +208,8 @@ class CustomerRejectContactChange(Resource):
         return customer.to_dict(include_winning_numbers=True), 200
 
 
-# Import winning_number_routes to register its endpoints
-from app.features.membership.customer.api import (
-    winning_number_routes,  # noqa: F401
-    winning_number_ticket_routes,  # noqa: F401
+from app.features.membership.customer.api import (  # noqa: F401
+    deletion_preview_routes,
+    winning_number_routes,
+    winning_number_ticket_routes,
 )

@@ -767,7 +767,7 @@ describe('UserManagementScreen', () => {
 
     // Wait for popconfirm to render
     await waitFor(() => {
-      expect(screen.getByText('Benutzer löschen?')).toBeInTheDocument()
+      expect(screen.getByText(/^Benutzer „.+“ löschen\?$/)).toBeInTheDocument()
     })
 
     // Click "Ja"

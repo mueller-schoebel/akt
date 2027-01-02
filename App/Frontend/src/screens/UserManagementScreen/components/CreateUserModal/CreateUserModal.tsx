@@ -11,6 +11,7 @@ import {
 import { CurrentPasswordField, useReauthField } from '@shared/components/CurrentPasswordField'
 import { PasswordRequirements } from './components/PasswordRequirements'
 import { HelpTooltip } from '@components/HelpTooltip'
+import { useDiscardGuard } from '@shared/hooks/useDiscardGuard'
 
 export interface CreateUserModalProps {
   open: boolean
@@ -21,6 +22,13 @@ export interface CreateUserModalProps {
 
 export function CreateUserModal({ open, onCancel, onCreate, t }: CreateUserModalProps) {
   const [form] = Form.useForm()
+  const { markDirty, requestClose } = useDiscardGuard({
+    open,
+    onDiscard: () => {
+      form.resetFields()
+      onCancel()
+    },
+  })
   const [passwordValue, setPasswordValue] = useState('')
   // Creating an admin needs the caller's current password (#868).
   const role = Form.useWatch('role', form) as UserFormData['role']
@@ -65,14 +73,11 @@ export function CreateUserModal({ open, onCancel, onCreate, t }: CreateUserModal
     <Modal
       title={t('users.create_modal_title', 'Neuen Benutzer hinzufügen')}
       open={open}
-      onCancel={() => {
-        form.resetFields()
-        onCancel()
-      }}
+      onCancel={requestClose}
       onOk={handleOk}
       destroyOnHidden
     >
-      <Form form={form} layout="vertical" initialValues={{ role: 'user' }}>
+      <Form form={form} onValuesChange={markDirty} layout="vertical" initialValues={{ role: 'user' }}>
         <Form.Item
           name="username"
           label={t('users.username', 'Benutzername')}

@@ -8,6 +8,7 @@ import {
 } from 'react'
 import { Button, Popconfirm, Space } from 'antd'
 import { HelpTooltip } from '@components/HelpTooltip'
+import { DeleteConfirm } from '@components/DeleteConfirm'
 
 type ChildrenProps = { children?: ReactNode }
 type ButtonProps = { 'aria-label'?: string; title?: string; icon?: ReactNode; children?: ReactNode }
@@ -26,7 +27,7 @@ function iconButtonLabel(node: ReactNode): string | undefined {
 
 /**
  * Gives every labelled icon-only action in a node tree a help tooltip (AT-296), so custom
- * `additionalActions` inherit it centrally. Descends into fragments, `Space` and `Popconfirm`;
+ * `additionalActions` inherit it centrally. Descends into fragments, `Space`, `Popconfirm` and `DeleteConfirm`;
  * everything else (text buttons, unlabelled buttons, existing Tooltips, custom components
  * such as PersonExportAction) is returned untouched.
  * @param node - Actions as returned by an `additionalActions` callback.
@@ -39,7 +40,7 @@ export function withActionTooltips(node: ReactNode): ReactNode {
   const label = iconButtonLabel(node)
   if (label !== undefined) return <HelpTooltip text={label}>{node as ReactElement}</HelpTooltip>
 
-  if (node.type === Popconfirm) {
+  if (node.type === Popconfirm || node.type === DeleteConfirm) {
     const inner = (node.props as ChildrenProps).children
     const innerLabel = iconButtonLabel(inner)
     return innerLabel === undefined ? node : <HelpTooltip text={innerLabel}>{node}</HelpTooltip>

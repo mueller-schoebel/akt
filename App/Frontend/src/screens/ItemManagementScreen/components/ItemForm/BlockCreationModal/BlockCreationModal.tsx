@@ -9,6 +9,7 @@ import { useFormTracking } from '@shared/hooks'
 import { HelpTooltip } from '@components/HelpTooltip'
 import { styles } from './BlockCreationModal.styles'
 import type { Block } from '@shared/types/block'
+import { useDiscardGuard } from '@shared/hooks/useDiscardGuard'
 
 const startDayHelp = <HelpTooltip helpKey="help.blocks.startDay" />
 const endDayHelp = <HelpTooltip helpKey="help.blocks.endDay" />
@@ -84,7 +85,6 @@ export function BlockCreationModal({
       if (blockToEdit) {
         const updatedBlock = await blockService.updateBlock(blockToEdit.id, values)
         message.success(t('items.block_modal.success_update'))
-
         const updatedBlocks = blocks.map((b) => (b.id === blockToEdit.id ? updatedBlock : b))
         onBlocksChange?.(updatedBlocks)
 
@@ -94,7 +94,6 @@ export function BlockCreationModal({
       } else {
         const newBlock = await blockService.createBlock(values)
         message.success(t('items.block_modal.success_create'))
-
         const updatedBlocks = [...blocks, newBlock]
         onBlocksChange?.(updatedBlocks)
 
@@ -125,17 +124,20 @@ export function BlockCreationModal({
     handleClose()
   }
 
+  const { markDirty, requestClose } = useDiscardGuard({ open, onDiscard: handleCancel })
+
   return (
     <Modal
       title={blockToEdit ? t('items.block_modal.title_edit') : t('items.block_modal.title')}
       open={open}
-      onCancel={handleCancel}
+      onCancel={requestClose}
       footer={null}
       destroyOnHidden
     >
       <Form
         form={form}
         name="block"
+        onValuesChange={markDirty}
         layout="vertical"
         onFinish={handleSubmit}
         onFinishFailed={tracking.onFinishFailed}
@@ -187,7 +189,7 @@ export function BlockCreationModal({
             <Button type="primary" htmlType="submit" icon={<SaveOutlined />} loading={loading}>
               {blockToEdit ? t('common.save') : t('common.create')}
             </Button>
-            <Button icon={<CloseOutlined />} onClick={handleCancel}>
+            <Button icon={<CloseOutlined />} onClick={requestClose}>
               {t('common.cancel')}
             </Button>
           </Space>

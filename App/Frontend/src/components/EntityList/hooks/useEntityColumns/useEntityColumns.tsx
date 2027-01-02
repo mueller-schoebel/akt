@@ -2,6 +2,7 @@
 import React from 'react'
 import type { ColumnsType } from 'antd/es/table'
 import { EntityListActions } from '../../EntityListActions'
+import type { DeleteDescription } from '@components/DeleteConfirm'
 
 export interface UseEntityColumnsParams<TEntity extends { id: number | string }> {
   baseColumns: ColumnsType<TEntity>
@@ -11,6 +12,7 @@ export interface UseEntityColumnsParams<TEntity extends { id: number | string }>
   hideEditAction?: boolean
   hideDeleteAction?: boolean
   additionalActions?: (record: TEntity) => React.ReactNode
+  describeDelete?: (record: TEntity) => DeleteDescription
   handleEdit: (record: TEntity) => void
   handleDelete: (id: TEntity['id']) => void
   t: (key: string, options?: Record<string, string>) => string
@@ -24,6 +26,7 @@ export function useEntityColumns<TEntity extends { id: number | string }>({
   hideEditAction,
   hideDeleteAction,
   additionalActions,
+  describeDelete,
   handleEdit,
   handleDelete,
   t,
@@ -47,6 +50,7 @@ export function useEntityColumns<TEntity extends { id: number | string }>({
             hideEditAction={hideEditAction}
             hideDeleteAction={hideDeleteAction}
             additionalActions={additionalActions}
+            describeDelete={describeDelete}
             handleEdit={handleEdit}
             handleDelete={handleDelete}
             t={t}

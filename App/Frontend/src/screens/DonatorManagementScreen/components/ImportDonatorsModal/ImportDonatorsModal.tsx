@@ -14,6 +14,7 @@ import { HelpTooltip } from '@components/HelpTooltip'
 import donatorImportService from '@shared/services/donatorImport/donatorImportService'
 import type { DraftDonator, DraftItem } from '@shared/types/donatorImport'
 import { translateApiError } from '@shared/utils'
+import { useDiscardGuard } from '@shared/hooks/useDiscardGuard'
 
 const { Dragger } = Upload
 const { Text } = Typography
@@ -77,6 +78,13 @@ export function ImportDonatorsModal({ open, onCancel, onImported }: ImportDonato
     },
     onRemove: () => setFile(null),
   }
+
+  // A chosen file or a loaded preview would be lost.
+  const { requestClose } = useDiscardGuard({
+    open,
+    onDiscard: handleCancel,
+    dirty: !!file || !!draftDonors,
+  })
 
   const handlePreview = async () => {
     if (!file) {
@@ -167,7 +175,7 @@ export function ImportDonatorsModal({ open, onCancel, onImported }: ImportDonato
     <Modal
       title={t('donators.import.modal_title')}
       open={open}
-      onCancel={handleCancel}
+      onCancel={requestClose}
       width={800}
       footer={null}
       destroyOnHidden
@@ -190,7 +198,7 @@ export function ImportDonatorsModal({ open, onCancel, onImported }: ImportDonato
             <InputNumber value={year} onChange={(v) => setYear(v ?? new Date().getFullYear())} />
           </Space>
           <Space>
-            <Button onClick={handleCancel}>{t('donators.import.cancel_button')}</Button>
+            <Button onClick={requestClose}>{t('donators.import.cancel_button')}</Button>
             <Button type="primary" loading={previewLoading} onClick={handlePreview}>
               {t('donators.import.preview_button')}
             </Button>
@@ -218,7 +226,7 @@ export function ImportDonatorsModal({ open, onCancel, onImported }: ImportDonato
             scroll={{ x: 'max-content', y: 400 }}
           />
           <Space>
-            <Button onClick={handleCancel}>{t('donators.import.cancel_button')}</Button>
+            <Button onClick={requestClose}>{t('donators.import.cancel_button')}</Button>
             <Button
               type="primary"
               loading={commitLoading}

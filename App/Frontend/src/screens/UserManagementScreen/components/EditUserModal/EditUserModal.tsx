@@ -7,6 +7,7 @@ import { scrollToFirstFormError } from '@shared/utils'
 import { CurrentPasswordField, useReauthField } from '@shared/components/CurrentPasswordField'
 import { needsAdminReauth } from './utils/needsAdminReauth'
 import { HelpTooltip } from '@components/HelpTooltip'
+import { useDiscardGuard } from '@shared/hooks/useDiscardGuard'
 
 export interface EditUserModalProps {
   open: boolean
@@ -31,6 +32,13 @@ export function EditUserModal({
   t,
 }: EditUserModalProps) {
   const [form] = Form.useForm()
+  const { markDirty, requestClose } = useDiscardGuard({
+    open,
+    onDiscard: () => {
+      form.resetFields()
+      onCancel()
+    },
+  })
   const { forced, handleReauthError } = useReauthField(form, open)
 
   useEffect(() => {
@@ -68,10 +76,7 @@ export function EditUserModal({
           : t('users.edit_modal_title', 'Benutzer bearbeiten')
       }
       open={open}
-      onCancel={() => {
-        form.resetFields()
-        onCancel()
-      }}
+      onCancel={requestClose}
       onOk={handleOk}
       destroyOnHidden
     >
@@ -84,7 +89,7 @@ export function EditUserModal({
           message={t('users.self_credentials_hint')}
         />
       )}
-      <Form form={form} layout="vertical">
+      <Form form={form} onValuesChange={markDirty} layout="vertical">
         <Form.Item
           name="email"
           label={t('users.email', 'E-Mail-Adresse')}

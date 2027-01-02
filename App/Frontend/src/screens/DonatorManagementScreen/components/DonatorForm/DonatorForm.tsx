@@ -7,7 +7,7 @@ import { useEffect } from 'react'
 import { Form, Input, App } from 'antd'
 import { useTranslation } from 'react-i18next'
 import { LONG_ERROR_SECONDS } from '@shared/constants/app'
-import { useFormTracking } from '@shared/hooks'
+import { useFormTracking, useMarkDirty } from '@shared/hooks'
 import { donatorService } from '@shared/services/donator'
 import { HelpTooltip } from '@components/HelpTooltip'
 import { FormActionButtons } from '@shared/components/FormActionButtons'
@@ -32,6 +32,7 @@ interface DonatorFormProps {
 export function DonatorForm({ donator, onSuccess, onCancel }: DonatorFormProps) {
   const { t } = useTranslation('shared')
   const [form] = Form.useForm()
+  const markDirty = useMarkDirty()
   const tracking = useFormTracking('donators', donator ? 'edit' : 'create')
   const { message } = App.useApp()
   const isEditing = !!donator
@@ -86,6 +87,7 @@ export function DonatorForm({ donator, onSuccess, onCancel }: DonatorFormProps) 
   return (
     <Form
       form={form}
+      onValuesChange={markDirty}
       layout="vertical"
       onFinish={handleSubmit}
       onFinishFailed={tracking.onFinishFailed}
@@ -115,7 +117,6 @@ export function DonatorForm({ donator, onSuccess, onCancel }: DonatorFormProps) 
       >
         <Input placeholder={t('donators.form.name_placeholder')} />
       </Form.Item>
-
       <Form.Item
         label={t('donators.form.street_label')}
         name="street"
@@ -123,7 +124,6 @@ export function DonatorForm({ donator, onSuccess, onCancel }: DonatorFormProps) 
       >
         <Input placeholder={t('donators.form.street_placeholder')} />
       </Form.Item>
-
       <Form.Item
         label={t('donators.form.house_number_label')}
         name="house_number"

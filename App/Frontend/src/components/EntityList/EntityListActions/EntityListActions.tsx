@@ -1,8 +1,9 @@
 /* eslint-disable jsdoc/require-jsdoc */
 import React from 'react'
-import { Space, Button, Popconfirm } from 'antd'
+import { Space, Button } from 'antd'
 import { EditOutlined, DeleteOutlined } from '@ant-design/icons'
 import { HelpTooltip } from '@components/HelpTooltip'
+import { DeleteConfirm, type DeleteDescription } from '@components/DeleteConfirm'
 import { withActionTooltips } from '../utils/withActionTooltips'
 
 export interface EntityListActionsProps<TEntity extends { id: number | string }> {
@@ -12,6 +13,7 @@ export interface EntityListActionsProps<TEntity extends { id: number | string }>
   hideEditAction?: boolean
   hideDeleteAction?: boolean
   additionalActions?: (record: TEntity) => React.ReactNode
+  describeDelete?: (record: TEntity) => DeleteDescription
   handleEdit: (record: TEntity) => void
   handleDelete: (id: TEntity['id']) => void
   t: (key: string, options?: Record<string, string>) => string
@@ -24,6 +26,7 @@ export function EntityListActions<TEntity extends { id: number | string }>({
   hideEditAction = false,
   hideDeleteAction = false,
   additionalActions,
+  describeDelete,
   handleEdit,
   handleDelete,
   t,
@@ -44,16 +47,12 @@ export function EntityListActions<TEntity extends { id: number | string }>({
       )}
       {!hideDeleteAction && (
         <HelpTooltip helpKey="help.entityList.delete">
-          <Popconfirm
-            title={t('entity_list.delete_confirm_title', { entity: entityNameSingular })}
-            description={t('entity_list.delete_confirm_desc', {
-              entity: entityNameSingular,
-            })}
+          <DeleteConfirm
+            entity={entityNameSingular}
+            {...describeDelete?.(record)}
             onConfirm={function () {
               handleDelete(record.id)
             }}
-            okText={t('entity_list.yes')}
-            cancelText={t('entity_list.no')}
           >
             <Button
               type="text"
@@ -61,7 +60,7 @@ export function EntityListActions<TEntity extends { id: number | string }>({
               icon={<DeleteOutlined />}
               aria-label={t('help.entityList.delete')}
             />
-          </Popconfirm>
+          </DeleteConfirm>
         </HelpTooltip>
       )}
     </Space>

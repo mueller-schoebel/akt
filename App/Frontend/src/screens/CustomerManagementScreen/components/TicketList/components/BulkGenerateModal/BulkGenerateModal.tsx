@@ -9,6 +9,7 @@ import { App, Form, InputNumber, Modal, Typography } from 'antd'
 import { HelpTooltip } from '@components/HelpTooltip'
 import ticketService from '@shared/services/customer/ticketService'
 import { translateApiError } from '@shared/utils'
+import { useDiscardGuard } from '@shared/hooks/useDiscardGuard'
 
 const { Paragraph } = Typography
 
@@ -46,6 +47,15 @@ export function BulkGenerateModal({ open, year, onClose, onGenerated }: BulkGene
   const [form] = Form.useForm<{ count: number }>()
   const [submitting, setSubmitting] = useState(false)
 
+  const { markDirty, requestClose } = useDiscardGuard({
+    open,
+    /** Drops the input and closes. */
+    onDiscard: () => {
+      form.resetFields()
+      onClose()
+    },
+  })
+
   /**
    * Generates the requested number of blank tickets.
    * @param values - Validated form values.
@@ -71,13 +81,14 @@ export function BulkGenerateModal({ open, year, onClose, onGenerated }: BulkGene
       title={t('tickets.bulk.title')}
       okText={t('tickets.bulk.submit')}
       onOk={() => form.submit()}
-      onCancel={onClose}
+      onCancel={requestClose}
       confirmLoading={submitting}
       destroyOnHidden
     >
       <Paragraph type="secondary">{t('tickets.bulk.hint', { year })}</Paragraph>
       <Form
         form={form}
+        onValuesChange={markDirty}
         layout="vertical"
         onFinish={handleSubmit}
         scrollToFirstError={{ behavior: 'smooth', block: 'center' }}
