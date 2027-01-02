@@ -1,0 +1,22 @@
+# Production host unit: checks age, completeness and encryption of the backup sets (read-only).
+# Adjust ExecStart to the deploy checkout path. Install:
+# Docs/documentation/ops/devops/database/backup-check.md
+[Unit]
+Description=Check the AdventskalenderTombola backup directory
+# After a reboot both timers may fire at once (Persistent=true): let the backup finish first.
+After=network-online.target tombola-db-backup.service
+Wants=network-online.target
+OnFailure=tombola-db-backup-alert@%n.service
+
+[Service]
+Type=oneshot
+TimeoutStartSec=5min
+# Same file as the backup, so DB_BACKUP_DIR matches. Optional: BACKUP_MAX_AGE_HOURS, HC_PING_URL.
+EnvironmentFile=-/etc/tombola/db-backup.env
+ExecStart=/home/runner/AdventskalenderTombola/App/scripts/ops/check_backups.sh
+# The check only reads file names and headers.
+ProtectSystem=strict
+ProtectHome=read-only
+PrivateTmp=true
+NoNewPrivileges=true
+CapabilityBoundingSet=CAP_DAC_READ_SEARCH
