@@ -8,7 +8,6 @@ omit =
     */__pycache__/*
     */config/config.py
     app/core/cli/commands_old.py
-    app/features/tombola/draw/domain/draw_algorithm_tests.py
 
 [report]
 precision = 2
@@ -22,7 +21,6 @@ omit =
     */__pycache__/*
     */config/config.py
     app/core/cli/commands_old.py
-    app/features/tombola/draw/domain/draw_algorithm_tests.py
 exclude_lines =
     pragma: no cover
     def __repr__
