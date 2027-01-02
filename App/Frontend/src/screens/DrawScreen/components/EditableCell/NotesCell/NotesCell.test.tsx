@@ -147,7 +147,7 @@ describe('NotesCell', () => {
     const mockSave = vi.fn()
     render(<NotesCell value="Test" onSave={mockSave} isLoading={false} />)
 
-    const displayDiv = screen.getByText('Test').closest('div')
+    const displayDiv = screen.getByText('Test').closest('button')
     expect(displayDiv).toHaveStyle({ cursor: 'pointer' })
   })
 
@@ -191,5 +191,23 @@ describe('NotesCell', () => {
     render(<NotesCell value={undefined} onSave={mockSave} isLoading={false} />)
 
     expect(screen.getByText('Klicken zum Bearbeiten')).toBeInTheDocument()
+  })
+
+  it.each([
+    ['Speichern', /Speichern/],
+    ['Abbrechen', /Abbrechen/],
+  ])('is operable by keyboard and keeps the focus (%s)', async (_label, action) => {
+    const user = userEvent.setup()
+    render(<NotesCell value="Original" onSave={vi.fn().mockResolvedValue(undefined)} isLoading={false} />)
+
+    await user.tab()
+    const display = screen.getByRole('button', { name: 'Notiz bearbeiten: Original' })
+    expect(display).toHaveFocus()
+    await user.keyboard('{Enter}')
+    expect(screen.getByRole('textbox', { name: 'Notiz' })).toHaveFocus()
+    screen.getByRole('button', { name: action }).focus()
+    await user.keyboard('{Enter}')
+
+    expect(screen.getByRole('button', { name: /Notiz bearbeiten/ })).toHaveFocus()
   })
 })

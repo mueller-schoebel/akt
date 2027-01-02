@@ -6,7 +6,7 @@ import { test, expect, type Page } from '@playwright/test'
 
 /**
  * AT-304 accessibility smoke: runs axe-core (WCAG 2.1 A/AA rules) on the key
- * screens in light and dark mode and writes one JSON report per screen/theme
+ * screens, a form showing its errors and phone width in light and dark mode and writes one JSON report per screen/theme
  * to `App/Frontend/a11y-report/`. The spec itself does not fail on
  * violations: the gate is the `a11y_violations` ratchet
  * (`scripts/ci/ratchet.py --a11y-report`), which counts serious/critical
@@ -23,7 +23,11 @@ const PASSWORD = process.env.ADMIN_PASSWORD ?? ''
 type Theme = (typeof THEMES)[number]
 
 /** Org admin tabs to scan, by antd tab key (locale independent). */
-const ORG_SCREENS = ['home', 'customers', 'items', 'draw', 'dashboard'] as const
+const ORG_SCREENS = ['home', 'customers', 'items', 'draw', 'dashboard', 'users'] as const
+
+/** Screens also scanned at phone width, where the drawer replaces the tabs. */
+const PHONE_SCREENS = ['home', 'users'] as const
+const PHONE_LABELS = { home: 'Home', users: 'Users' } as const
 
 /**
  * Forces the app theme before any page script runs.
@@ -44,6 +48,12 @@ async function forceTheme(page: Page, theme: Theme): Promise<void> {
 async function waitForIdle(page: Page): Promise<void> {
   await page.waitForLoadState('networkidle')
   await expect(page.locator('.ant-spin-spinning')).toHaveCount(0, { timeout: 30000 })
+  // Dialogs and drawers fade in: axe would measure the contrast of a half visible text.
+  await page.waitForFunction(() =>
+    document
+      .getAnimations()
+      .every((a) => a.playState !== 'running' || a.effect?.getTiming().iterations === Infinity)
+  )
 }
 
 /**
@@ -112,6 +122,42 @@ for (const theme of THEMES) {
         await expect(tab).toHaveClass(/ant-tabs-tab-active/)
         await scan(page, key, theme)
       }
+    })
+
+    test(`form with errors (${theme})`, async ({ page }) => {
+      test.setTimeout(60000)
+      // The seeded calendar year is drawn and offers no "new" button.
+      await page.addInitScript(
+        (year) => window.localStorage.setItem('tombola_current_year', year),
+        String(new Date().getFullYear() + 1)
+      )
+      await login(page, 'admin', 'default')
+      await page.locator('.ant-tabs-tab[data-node-key="items"]').click()
+      await waitForIdle(page)
+      await page.getByRole('button', { name: 'New Prize' }).click()
+      const dialog = page.getByRole('dialog')
+      await dialog.getByRole('button', { name: 'Add block assignment' }).click()
+      await dialog.locator('button[type="submit"]').click()
+      await expect(dialog.locator('.ant-form-item-explain-error').first()).toBeVisible()
+      await scan(page, 'item-form-errors', theme)
+    })
+
+    test.describe('phone width', () => {
+      test.use({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true })
+
+      test(`drawer and screens (${theme})`, async ({ page }) => {
+        test.setTimeout(90000)
+        await login(page, 'admin', 'default')
+        for (const key of PHONE_SCREENS) {
+          await page.locator('header .anticon-menu').click()
+          const drawer = page.locator('.ant-drawer-content-wrapper')
+          await expect(drawer).toBeVisible()
+          if (key === PHONE_SCREENS[0]) await scan(page, 'phone-drawer', theme)
+          await drawer.getByRole('menuitem', { name: PHONE_LABELS[key] }).click()
+          await expect(drawer).toBeHidden()
+          await scan(page, `phone-${key}`, theme)
+        }
+      })
     })
 
     test(`super admin screen (${theme})`, async ({ page }) => {

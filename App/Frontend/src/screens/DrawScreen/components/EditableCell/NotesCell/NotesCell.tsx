@@ -3,7 +3,7 @@
  * Manages its own editing state for the multi-step edit flow
  */
 
-import { useState } from 'react'
+import { useState, useEffect, useRef } from 'react'
 import { Button, Input, Space } from 'antd'
 import { useTranslation } from 'react-i18next'
 import { HelpTooltip } from '@components/HelpTooltip'
@@ -40,12 +40,23 @@ export function NotesCell({ value, onSave, isLoading }: NotesCellProps) {
   const [editing, setEditing] = useState(false)
   const [currentValue, setCurrentValue] = useState<string | null | undefined>(value)
 
+  const displayRef = useRef<HTMLButtonElement>(null)
+  const returnFocus = useRef(false)
+
+  useEffect(() => {
+    if (!editing && returnFocus.current) {
+      returnFocus.current = false
+      displayRef.current?.focus()
+    }
+  }, [editing])
+
   /**
    * Saves the edited notes and closes the editor
    * @returns Promise that resolves when save operation completes
    */
   const handleSave = async () => {
     await onSave(currentValue || '')
+    returnFocus.current = true
     setEditing(false)
   }
 
@@ -54,6 +65,7 @@ export function NotesCell({ value, onSave, isLoading }: NotesCellProps) {
    */
   const handleCancel = () => {
     setCurrentValue(value)
+    returnFocus.current = true
     setEditing(false)
   }
 
@@ -64,6 +76,7 @@ export function NotesCell({ value, onSave, isLoading }: NotesCellProps) {
           value={currentValue || ''}
           onChange={(e) => setCurrentValue(e.target.value)}
           rows={2}
+          aria-label={t('draw.results.notes_field_label')}
           placeholder={t('draw.results.notes_placeholder')}
           autoFocus
           disabled={isLoading}
@@ -82,8 +95,17 @@ export function NotesCell({ value, onSave, isLoading }: NotesCellProps) {
   }
 
   return (
-    <div onClick={() => setEditing(true)} style={styles.editableDisplay}>
+    <button
+      ref={displayRef}
+      type="button"
+      onClick={() => setEditing(true)}
+      style={styles.editableDisplay}
+      aria-label={t('draw.results.notes_edit_label', {
+        notes: value || t('draw.results.notes_click_to_edit'),
+        interpolation: { escapeValue: false },
+      })}
+    >
       {value || <span style={styles.placeholderText}>{t('draw.results.notes_click_to_edit')}</span>}
-    </div>
+    </button>
   )
 }

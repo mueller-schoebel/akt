@@ -18,7 +18,7 @@ export const darkColors: ColorTokens = {
   chartPrimary: '#5FD8CC',
   success: '#10b981',
   warning: '#f59e0b',
-  error: '#ef4444',
+  error: '#ff8a87',
   info: '#3b82f6',
   background: '#10171E',
   surface: '#18222C',

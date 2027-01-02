@@ -62,13 +62,18 @@ export const navItemActive = {
   borderRight: `3px solid ${theme.colors.navActiveIndicator}`,
 } as const
 
+/** A row that is a native button: no button chrome, drawer typography. */
+export const actionRow = {
+  ...navItem,
+  width: '100%',
+  background: 'none',
+  border: 'none',
+  font: 'inherit',
+  textAlign: 'left',
+} as const
+
 export const footer = {
+  ...actionRow,
   marginTop: 'auto',
-  padding: `${theme.spacing.md}px`,
   borderTop: `1px solid ${theme.colors.borderOnDark}`,
-  color: theme.colors.textOnDark,
-  cursor: 'pointer',
-  display: 'flex',
-  alignItems: 'center',
-  gap: `${theme.spacing.sm}px`,
 } as const

@@ -25,7 +25,7 @@ Current values live only in the baseline file. Coverage has a `tolerance` of 0.2
 
 ## a11y violations (AT-304)
 
-The a11y smoke ([`a11y.spec.ts`](../../../../../../App/Frontend/src/App/e2e/a11y.spec.ts)) does not fail on violations itself. `a11y_violations` counts one per (screen, theme, axe rule) with impact `serious` or `critical`, so a rule hitting 100 table cells counts once and seeded data does not make the number jitter. Minor/moderate findings only appear in the E2E job summary and the trend report. The source's `reports` field (14 = 7 screens x 2 themes) turns a missing report into an error (exit 2) instead of a fake improvement; adding a screen means editing `reports` and the baseline in the same PR.
+The a11y smoke ([`a11y.spec.ts`](../../../../../../App/Frontend/src/App/e2e/a11y.spec.ts)) does not fail on violations itself. `a11y_violations` counts one per (screen, theme, axe rule) with impact `serious` or `critical`, so a rule hitting 100 table cells counts once and seeded data does not make the number jitter. Minor/moderate findings only appear in the E2E job summary and the trend report. The source's `reports` field (24 = 12 scans x 2 themes: the org and super admin screens, login, the users tab, the prize form showing its errors, and at phone width the drawer, home and users) turns a missing report into an error (exit 2) instead of a fake improvement; adding a screen means editing `reports` and the baseline in the same PR.
 
 Baseline 2026-10-23 (12): `label` (critical) on every org screen for one header input and on most inputs of the draw screen, plus `aria-hidden-focus` (serious) on the customers table's antd measure row; login and Super Admin are clean. Fixing them lowers the count; lock it in with `--update`.
 

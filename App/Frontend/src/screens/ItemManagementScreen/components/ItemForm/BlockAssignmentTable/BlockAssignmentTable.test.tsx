@@ -49,6 +49,25 @@ describe('BlockAssignmentTable', () => {
     vi.clearAllMocks()
   })
 
+  it('names the block and quantity field of every row', () => {
+    render(
+      <BlockAssignmentTable
+        assignments={mockAssignments}
+        blocks={mockBlocks}
+        maxQuantity={10}
+        onAdd={mockOnAdd}
+        onUpdate={mockOnUpdate}
+        onRemove={mockOnRemove}
+        onCreateBlockClick={mockOnCreateBlockClick}
+      />
+    )
+
+    for (const row of [1, 2]) {
+      expect(screen.getByRole('combobox', { name: `Block, Zeile ${row}` })).toBeInTheDocument()
+      expect(screen.getByRole('spinbutton', { name: `Anzahl, Zeile ${row}` })).toBeInTheDocument()
+    }
+  })
+
   it('renders table with assignments', () => {
     render(
       <BlockAssignmentTable

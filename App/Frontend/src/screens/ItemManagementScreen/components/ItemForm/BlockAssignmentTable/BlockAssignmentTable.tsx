@@ -77,9 +77,10 @@ export function BlockAssignmentTable(props: BlockAssignmentTableProps) {
     {
       title: t('items.block_table.block_header'),
       key: 'block',
-      render: function (_: unknown, record: BlockAssignmentRowData) {
+      render: function (_: unknown, record: BlockAssignmentRowData, index: number) {
         return (
           <Select
+            aria-label={t('items.block_table.block_field_label', { row: index + 1 })}
             placeholder={t('items.block_table.block_placeholder')}
             value={record.block_id}
             disabled={disabled}
@@ -121,9 +122,10 @@ export function BlockAssignmentTable(props: BlockAssignmentTableProps) {
       title: t('items.block_table.quantity_header'),
       key: 'quantity',
       width: 120,
-      render: function (_: unknown, record: BlockAssignmentRowData) {
+      render: function (_: unknown, record: BlockAssignmentRowData, index: number) {
         return (
           <InputNumber
+            aria-label={t('items.block_table.quantity_field_label', { row: index + 1 })}
             min={1}
             max={maxQuantity}
             value={record.quantity}
@@ -195,4 +197,3 @@ export function BlockAssignmentTable(props: BlockAssignmentTableProps) {
     </Card>
   )
 }
-export default BlockAssignmentTable

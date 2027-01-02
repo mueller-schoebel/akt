@@ -3,13 +3,13 @@
  * Displays winning numbers as tags with delete action and inline add action
  */
 
-import { useState, useRef } from 'react'
-import { Space, Tag, Typography, Popconfirm, Input } from 'antd'
+import { useState, useRef, useEffect } from 'react'
+import { Space, Tag, Typography, Input } from 'antd'
 import type { InputRef } from 'antd'
 import { TrophyOutlined, PlusOutlined } from '@ant-design/icons'
 import { useTranslation } from 'react-i18next'
 import { styles } from './WinningNumbersRenderer.styles'
-import { theme } from '@shared/styles'
+import { RemovableNumber } from './components'
 import { LateClaimTag } from '../../LateClaimTag'
 
 const { Text } = Typography
@@ -60,11 +60,24 @@ export function WinningNumbersRenderer({
   const [isAdding, setIsAdding] = useState(false)
   const [inputValue, setInputValue] = useState('')
   const inputRef = useRef<InputRef>(null)
+  const addRef = useRef<HTMLButtonElement>(null)
+  /** Set by the keyboard paths; leaving the field by Tab or mouse keeps the focus where it went. */
+  const returnFocus = useRef(false)
+  /** Keeps the blur that follows Enter or Escape from submitting. */
+  const settled = useRef(false)
+
+  useEffect(() => {
+    if (!isAdding && returnFocus.current) {
+      returnFocus.current = false
+      addRef.current?.focus()
+    }
+  }, [isAdding])
 
   /**
    * Handles click on add tag to show input and focus it.
    */
   const handleAddClick = () => {
+    settled.current = false
     setIsAdding(true)
     setTimeout(() => {
       inputRef.current?.focus()
@@ -75,6 +88,8 @@ export function WinningNumbersRenderer({
    * Submits the new winning number.
    */
   const handleConfirm = async () => {
+    if (settled.current) return
+    settled.current = true
     const num = parseInt(inputValue.trim(), 10)
     if (!isNaN(num) && num > 0) {
       try {
@@ -93,6 +108,8 @@ export function WinningNumbersRenderer({
    * Cancels the add inline input.
    */
   const handleCancel = () => {
+    settled.current = true
+    returnFocus.current = true
     setIsAdding(false)
     setInputValue('')
   }
@@ -107,26 +124,20 @@ export function WinningNumbersRenderer({
     <Space size="small" wrap>
       {winningNumbers?.map((wn) => (
         <span key={wn.id}>
-          {/* Without onRemove (read-only users, AT-353) the tag isn't clickable. */}
+          {/* Without onRemove (read-only users, AT-353) the number is plain text. */}
           {!onRemove ? (
-            <Tag color="gold" icon={<TrophyOutlined />} style={styles.container}>
+            <Tag color="gold" icon={<TrophyOutlined />}>
               {wn.number}
             </Tag>
           ) : (
-            <Popconfirm
-              title={t('renderers.winning_numbers.remove_confirm_title')}
-              description={t('renderers.winning_numbers.remove_confirm_desc', {
-                number: wn.number,
-                year: wn.year,
-              })}
-              onConfirm={() => onRemove(wn.id)}
-              okText={t('common.yes')}
-              cancelText={t('common.no')}
-            >
-              <Tag color="gold" icon={<TrophyOutlined />} style={styles.container}>
-                {wn.number}
-              </Tag>
-            </Popconfirm>
+            <RemovableNumber
+              number={wn.number}
+              year={wn.year}
+              onConfirm={() => {
+                addRef.current?.focus()
+                onRemove(wn.id)
+              }}
+            />
           )}
           <LateClaimTag claimedAt={wn.late_claimed_at} />
         </span>
@@ -138,25 +149,34 @@ export function WinningNumbersRenderer({
             ref={inputRef}
             type="text"
             size="small"
-            style={{ width: 100 }}
+            style={styles.input}
             value={inputValue}
             onChange={(e) => setInputValue(e.target.value)}
             onBlur={handleConfirm}
-            onPressEnter={handleConfirm}
+            onPressEnter={() => {
+              returnFocus.current = true
+              void handleConfirm()
+            }}
             onKeyDown={(e) => {
               if (e.key === 'Escape') {
                 handleCancel()
               }
             }}
-            placeholder="Nummer..."
+            placeholder={t('renderers.winning_numbers.add_placeholder')}
+            aria-label={t('renderers.winning_numbers.add_field_label')}
           />
         ) : (
-          <Tag
+          <button
+            ref={addRef}
+            type="button"
+            style={styles.tagButton}
             onClick={handleAddClick}
-            style={{ borderStyle: 'dashed', cursor: 'pointer', background: theme.colors.surfaceSubtle }}
+            aria-label={t('renderers.winning_numbers.add_label')}
           >
-            <PlusOutlined /> {t('common.add')}
-          </Tag>
+            <Tag style={styles.addTag}>
+              <PlusOutlined /> {t('common.add')}
+            </Tag>
+          </button>
         ))}
     </Space>
   )
