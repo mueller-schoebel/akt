@@ -1,0 +1,18 @@
+# Codecov settings (#75). They take effect once uploads authenticate, which needs the
+# repository secret CODECOV_TOKEN; see Docs/documentation/ops/release/token-renewal/codecov-token.md.
+# The blocking coverage gate is --cov-fail-under in .github/workflows/tests.yml.
+coverage:
+  status:
+    # The total is already guarded by the floor and the ratchet (.ratchets/baseline.json).
+    project: false
+    patch:
+      default:
+        target: 95%
+        # Report only: never turns a pull request red.
+        informational: true
+
+comment: false
+
+# Test modules would inflate the patch coverage.
+ignore:
+  - '**/*_test.py'

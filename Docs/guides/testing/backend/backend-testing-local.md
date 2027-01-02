@@ -36,7 +36,7 @@ make test-quick
 # or directly:
 python scripts/run_tests.py
 
-# Full run with coverage tracing (matches CI's gate, --cov-fail-under=75)
+# Full run with coverage tracing (no threshold here; CI requires 95 %)
 make test
 # or directly:
 python scripts/run_tests.py --coverage
