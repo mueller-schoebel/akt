@@ -341,9 +341,6 @@
     "App/Frontend/src/screens/UserManagementScreen/hooks/useUserTableColumns/useUserTableColumns.tsx": {
       "eslint-disable:jsdoc/require-jsdoc": 1
     },
-    "App/Frontend/src/screens/YearMetadataScreen/components/YearMetadataManager/YearMetadataInfo/YearMetadataInfo.tsx": {
-      "eslint-disable:jsdoc/require-jsdoc": 1
-    },
     "App/Frontend/src/screens/YearMetadataScreen/components/YearMetadataManager/YearMetadataStats/YearMetadataStats.tsx": {
       "eslint-disable:jsdoc/require-jsdoc": 1
     },
