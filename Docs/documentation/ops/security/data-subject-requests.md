@@ -16,9 +16,10 @@ Manual process for answering a request from a customer or donor for a copy of th
 1. Confirm the requester's identity before exporting anything (e.g. reply to the address stored on the record, ask for details only the person knows). Do not export on the strength of an unverified mail.
 2. Find the person in the customer list or the donor list (search by name or email).
 3. Click the download icon in the row actions, read the confirmation, and confirm. The browser saves a JSON file named `customer_<id>_export_<date>.json` or `donor_<id>_export_<date>.json`. The filename deliberately contains only the technical id.
-4. Send the file to the verified requester, not to third parties. Delete your local copy afterwards.
-5. Answer within one month of receiving the request (Art. 12 GDPR).
-6. Note the request date, who verified identity, and the date of the answer in the Verein's own records. The export itself leaves an audit log line.
+4. Check the internal notes and the superseded draw assignments of the person; where disclosure is required, provide that data separately.
+5. Send the file to the verified requester, not to third parties. Delete your local copy afterwards.
+6. Answer within one month of receiving the request (Art. 12 GDPR).
+7. Note the request date, who verified identity, and the date of the answer in the Verein's own records. The export itself leaves an audit log line.
 
 ## What the export contains
 
@@ -34,7 +35,7 @@ The authoritative list of personal columns is the [PII inventory](pii-inventory/
 
 - Passwords/hashes, claim secrets and their hashes, push endpoints and encryption keys (secrets, not the person's data).
 - Internal notes of the organizer on a customer and on the customer's prizes. This applies to the customer export and to both account exports.
-- Prizes from a draw that was later repeated. Only the assignments of each year's current draw are valid and exported.
+- Prizes from a draw that was later repeated. Only the assignments of each year's current draw are valid and exported. The superseded draw assignments stay stored, including address snapshot, change request and delivery method, but are not in the export.
 - A donor's uploaded logo file (only the fact that one exists). Hand it over separately on request.
 - Data in database backups, server logs and the audit log. These are covered by the retention periods in the backup and operations documentation and are not searched per person.
 - Data of other people that merely appears in free-text notes. The donor export contains the notes on the donor and on the donated items: read them before sending.

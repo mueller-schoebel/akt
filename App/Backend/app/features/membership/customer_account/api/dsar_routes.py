@@ -1,4 +1,4 @@
-"""Routes for DSAR ("all my data") export — self-service and Super-Admin (DSGVO-15-20-01/02).
+"""Routes for the DSAR (data subject access request) export — self-service and Super-Admin (DSGVO-15-20-01/02).
 
 Split out of routes.py to keep every file under this repo's 200-line
 convention — the self-service route is registered on customer_account_ns
@@ -52,7 +52,7 @@ customer_account_admin_ns = Namespace(
 
 @customer_account_ns.route("/export-me")
 class CustomerAccountExportMe(Resource):
-    """Self-service "export all my data" (DSGVO-15-20-01, Art. 15/20 DSGVO)."""
+    """Self-service export of the account's personal data (DSGVO-15-20-01, Art. 15/20 DSGVO)."""
 
     @customer_account_ns.doc("export_customer_account_data", security="jwt")
     @customer_account_ns.response(409, "An organization could not be read", error_model)
