@@ -61,7 +61,7 @@ class OrgRetentionDaysSetting(Resource):
         data = org_retention_ns.payload or {}
         value = data.get("org_retention_days")
         if not isinstance(value, int) or isinstance(value, bool) or value <= 0:
-            raise ValidationError(  # noqa: TRY003
+            raise ValidationError(
                 "'org_retention_days' must be a positive integer",
                 error_code="org_retention.days_field_invalid",
             )
@@ -92,7 +92,7 @@ class OrgRetentionDaysPreview(Resource):
         """
         days = request.args.get("days", type=int)
         if days is None or days <= 0:
-            raise ValidationError(  # noqa: TRY003
+            raise ValidationError(
                 "'days' must be a positive integer",
                 error_code="org_retention.days_field_invalid",
             )

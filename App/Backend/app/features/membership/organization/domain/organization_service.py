@@ -202,7 +202,7 @@ class OrganizationService:
 
         normalized = currency.strip().upper()
         if normalized not in list_currencies():
-            raise ValidationError("Currency is not a recognized ISO 4217 currency code", error_code="organization.invalid_currency")  # noqa: TRY003
+            raise ValidationError("Currency is not a recognized ISO 4217 currency code", error_code="organization.invalid_currency")
 
         organization.currency = normalized
         db.session.commit()

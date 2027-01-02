@@ -67,7 +67,7 @@ class OrganizationCurrency(Resource):
         """
         data = organization_self_service_ns.payload or {}
         if "currency" not in data or not isinstance(data["currency"], str):
-            raise ValidationError("'currency' must be a string", error_code="organization.currency_field_invalid")  # noqa: TRY003
+            raise ValidationError("'currency' must be a string", error_code="organization.currency_field_invalid")
 
         organization = get_current_organization()
         updated = OrganizationService.set_currency(organization.id, data["currency"])

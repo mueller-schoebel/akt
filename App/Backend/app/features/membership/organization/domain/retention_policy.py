@@ -49,7 +49,7 @@ def validate_months(value: object, field: str) -> int:
             or RETENTION_MIN_MONTHS <= value <= RETENTION_MAX_MONTHS
         )
     ):
-        raise ValidationError(  # noqa: TRY003
+        raise ValidationError(
             f"'{field}' retention must be 0 (unlimited) or between "
             f"{RETENTION_MIN_MONTHS} and {RETENTION_MAX_MONTHS} months",
             error_code=code,

@@ -72,7 +72,7 @@ def _flask(url: str, *args: str) -> None:
         "JWT_SECRET_KEY": "test-jwt",  # nosec B105
         "DATABASE_URL": url,
     }
-    subprocess.run(  # noqa: S603  # nosec B603
+    subprocess.run(  # nosec B603
         [sys.executable, "-m", "flask", *args],
         cwd=BACKEND_DIR,
         env=env,

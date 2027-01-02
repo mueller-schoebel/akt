@@ -135,7 +135,7 @@ def drop_org_schema(organization_id: uuid.UUID) -> None:
         with get_org_engine(organization_id).connect() as conn:
             conn.execute(text(f"DROP SCHEMA IF EXISTS {_schema_name(organization_id)} CASCADE"))
             conn.commit()
-    except Exception:  # noqa: BLE001 - cleanup must never mask the original error
+    except Exception:  # cleanup must never mask the original error
         current_app.logger.warning("Dropping orphan org schema failed", exc_info=True)
     finally:
         dispose_org_engine(organization_id)

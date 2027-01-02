@@ -83,7 +83,7 @@ def main() -> None:
             cursor.execute("SELECT 1 FROM pg_roles WHERE rolname = %s", (ROLE_NAME,))
             if cursor.fetchone() is None:
                 cursor.execute(
-                    f"CREATE ROLE {ROLE_NAME} LOGIN PASSWORD %s",  # noqa: S608
+                    f"CREATE ROLE {ROLE_NAME} LOGIN PASSWORD %s",
                     (role_password,),
                 )
                 print(f"Created role {ROLE_NAME}")
@@ -99,15 +99,15 @@ def main() -> None:
         conn.autocommit = True
         try:
             with conn.cursor() as cursor:
-                cursor.execute(f"GRANT CONNECT ON DATABASE {database} TO {ROLE_NAME}")  # noqa: S608
-                cursor.execute(f"GRANT USAGE ON SCHEMA public TO {ROLE_NAME}")  # noqa: S608
+                cursor.execute(f"GRANT CONNECT ON DATABASE {database} TO {ROLE_NAME}")
+                cursor.execute(f"GRANT USAGE ON SCHEMA public TO {ROLE_NAME}")
                 cursor.execute(
                     f"GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES "
-                    f"IN SCHEMA public TO {ROLE_NAME}"  # noqa: S608
+                    f"IN SCHEMA public TO {ROLE_NAME}"
                 )
                 cursor.execute(
                     f"ALTER DEFAULT PRIVILEGES IN SCHEMA public "
-                    f"GRANT SELECT, INSERT, UPDATE, DELETE ON TABLES TO {ROLE_NAME}"  # noqa: S608
+                    f"GRANT SELECT, INSERT, UPDATE, DELETE ON TABLES TO {ROLE_NAME}"
                 )
             print(f"Granted shared-schema access to {ROLE_NAME} on {database}")
         finally:

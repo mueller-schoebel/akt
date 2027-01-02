@@ -68,7 +68,7 @@ def _rollback_session() -> None:
     try:
         from app import db
         db.session.rollback()
-    except Exception:  # noqa: BLE001 - rollback must never mask the original error
+    except Exception:  # rollback must never mask the original error
         current_app.logger.debug("Session rollback in error handler failed", exc_info=True)
 
 

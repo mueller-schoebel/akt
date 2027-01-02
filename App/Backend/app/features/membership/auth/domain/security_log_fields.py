@@ -82,7 +82,7 @@ def emit_safely(emit: Callable[[], None], event: str) -> None:
     """
     try:
         emit()
-    except Exception:  # noqa: BLE001 - logging must never change the response
+    except Exception:  # logging must never change the response
         # Last resort: if the logger itself is broken, drop the line rather than the response.
         with contextlib.suppress(Exception):
             current_app.logger.exception("Security event could not be logged", extra={"failed_event": event})

@@ -18,30 +18,31 @@ EXCLUDE_FILES = {'package-lock.json', 'yarn.lock', 'requirements.txt', 'requirem
 def count_lines(file_path):
     """Count lines in a file, excluding import statements."""
     try:
-        with open(file_path, 'r', encoding='utf-8', errors='ignore') as f:
+        with open(file_path, encoding='utf-8', errors='ignore') as f:
             lines = []
             for line in f:
                 stripped = line.strip()
                 # Skip import statements for code files
-                if file_path.suffix in {'.py'}:
-                    if stripped.startswith(('import ', 'from ', 'export ')):
-                        continue
+                if file_path.suffix in {'.py'} and stripped.startswith(('import ', 'from ', 'export ')):
+                    continue
                 lines.append(line)
-            return len(lines)
-    except:
+    except OSError:
         return 0
+    else:
+        return len(lines)
 
 def is_exception_file(file_path):
     """Check if file is marked as exception (ignore max lines)."""
     try:
-        with open(file_path, 'r', encoding='utf-8', errors='ignore') as f:
+        with open(file_path, encoding='utf-8', errors='ignore') as f:
             for i, line in enumerate(f):
                 if i >= 5:  # Only check first 5 lines
                     break
                 if 'MAX_LINES_IGNORE' in line:
                     return True
+    except OSError:
         return False
-    except:
+    else:
         return False
 
 
@@ -90,7 +91,7 @@ def check_files(root_dir):
                 lines = count_lines(file_path)
                 if lines > MAX_LINES:
                     violations.append((str(file_path.relative_to(root_dir)), lines))
-    
+
     return violations
 
 if __name__ == '__main__':

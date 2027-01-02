@@ -62,7 +62,7 @@ def cleanup_database(app):
         db.session.commit()
     except Exception as e:
         db.session.rollback()
-        raise RuntimeError(f"Database cleanup failed: {str(e)}") from e  # noqa: TRY003
+        raise RuntimeError(f"Database cleanup failed: {str(e)}") from e
 
 
 HEADER_ROW = [

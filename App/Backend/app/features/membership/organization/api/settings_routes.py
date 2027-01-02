@@ -61,7 +61,7 @@ class DemoFeatureSetting(Resource):
         """
         data = settings_ns.payload or {}
         if "enabled" not in data or not isinstance(data["enabled"], bool):
-            raise ValidationError("'enabled' must be a boolean", error_code="demo.enabled_field_invalid")  # noqa: TRY003
+            raise ValidationError("'enabled' must be a boolean", error_code="demo.enabled_field_invalid")
         enabled = data["enabled"]
         AppSetting.set_bool("demo_feature_enabled", enabled)
         return {"demo_feature_enabled": enabled}, 200
@@ -108,7 +108,7 @@ class DemoOrgLifetimeSetting(Resource):
         data = settings_ns.payload or {}
         value = data.get("demo_org_lifetime_minutes")
         if not isinstance(value, int) or isinstance(value, bool) or value <= 0:
-            raise ValidationError(  # noqa: TRY003
+            raise ValidationError(
                 "'demo_org_lifetime_minutes' must be a positive integer",
                 error_code="demo_org_lifetime.minutes_field_invalid",
             )
@@ -149,7 +149,7 @@ class DemoOrgPwaDefaultSetting(Resource):
         """
         data = settings_ns.payload or {}
         if "enabled" not in data or not isinstance(data["enabled"], bool):
-            raise ValidationError(  # noqa: TRY003
+            raise ValidationError(
                 "'enabled' must be a boolean",
                 error_code="demo_org_pwa_default.enabled_field_invalid",
             )
@@ -189,7 +189,7 @@ class XlsxImportFeatureSetting(Resource):
         """
         data = settings_ns.payload or {}
         if "enabled" not in data or not isinstance(data["enabled"], bool):
-            raise ValidationError("'enabled' must be a boolean", error_code="xlsx_import.enabled_field_invalid")  # noqa: TRY003
+            raise ValidationError("'enabled' must be a boolean", error_code="xlsx_import.enabled_field_invalid")
         enabled = data["enabled"]
         AppSetting.set_bool("xlsx_import_enabled", enabled)
         return {"xlsx_import_enabled": enabled}, 200

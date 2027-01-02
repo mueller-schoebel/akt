@@ -138,7 +138,7 @@ def _in_app_context(app, target, results, key):
         with app.app_context():
             try:
                 results[key] = target()
-            except Exception as exc:  # noqa: BLE001 - re-raised by the test via results
+            except Exception as exc:  # re-raised by the test via results
                 results[key] = exc
             finally:
                 db.session.remove()
