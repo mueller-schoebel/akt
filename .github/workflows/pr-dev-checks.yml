@@ -307,6 +307,9 @@ jobs:
       - name: Run host_report.sh tests
         run: bash App/scripts/ops/host_report_test.sh
 
+      - name: Run security_alerts.py tests
+        run: python3 -m unittest App/scripts/ops/security_alerts_test.py
+
       - name: Run deploy.sh tests
         env:
           REQUIRE_DOCKER: '1'
