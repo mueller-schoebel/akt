@@ -160,6 +160,11 @@ rm "$T/app/vector/vector.yaml"; (umask 077; echo two >"$T/app/vector/vector.yaml
 run release; check "release with the collector passes" test $? -eq 0
 check "collector runs with the new configuration" test "$(vector_sees)" = two
 check "configuration stays readable without capabilities" test "$(stat -c %A "$T/app/vector/vector.yaml" | cut -c8)" = r
+echo three >"$T/app/vector/vector.yaml.new" && mv "$T/app/vector/vector.yaml.new" "$T/app/vector/vector.yaml"
+sed "s/^    profiles: \[security-log\]/&\n    network_mode: container:missing-$$/" "$T/app/compose.yml" >"$T/app/broken.yml"
+COMPOSE="docker compose -p $PROJECT -f $T/app/broken.yml" run release
+check "a collector that cannot be updated does not fail the release" test $? -eq 0
+check "but is reported" grep -q '::warning::The security event collector' "$T/out.log"
 
 echo; [ "$fails" -eq 0 ] && echo "all passed" || echo "$fails failed"
 exit "$fails"

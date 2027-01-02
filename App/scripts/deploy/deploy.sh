@@ -320,14 +320,12 @@ sync_caddyfile() {
 # is only a warning: the app does not depend on it, and its own timer reports a stopped collector.
 sync_vector() {
   local id args=()
-  id="$(docker ps -a -q --filter "label=com.docker.compose.service=vector" \
-    --filter "label=com.docker.compose.project=$(label "$(cid backend)" com.docker.compose.project)")"
+  id="$(compose --profile security-log ps -a -q vector 2>/dev/null | head -n1)"
   [ -n "$id" ] || return 0
-  chmod a+r vector/vector.yaml
+  chmod a+r vector/vector.yaml || return 1
   [ "$(docker exec "$id" sha256sum /etc/vector/vector.yaml 2>/dev/null | cut -d' ' -f1)" = "$(file_sha vector/vector.yaml)" ] \
     || args=(--force-recreate)
-  compose --profile security-log up -d --no-deps ${args[@]+"${args[@]}"} vector \
-    || echo "::warning::The security event collector (vector) could not be updated."
+  compose --profile security-log up -d --no-deps ${args[@]+"${args[@]}"} vector
 }
 
 cmd_release() {
@@ -337,7 +335,7 @@ cmd_release() {
     chmod a+r Caddyfile
     compose up -d frontend customer-pwa caddy
     sync_caddyfile
-    sync_vector
+    sync_vector || echo "::warning::The security event collector (vector) could not be updated."
   else
     compose up -d frontend customer-pwa
   fi
