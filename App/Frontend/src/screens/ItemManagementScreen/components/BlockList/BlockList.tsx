@@ -16,7 +16,7 @@ import { blockService } from '@shared/services/block'
 import { BlockCreationModal } from '../ItemForm/BlockCreationModal/BlockCreationModal'
 import { DrawLockedAlert } from '@shared/components/DrawLockedAlert'
 import { useYear } from '@shared/context'
-import { useYearHasDraw, usePermission } from '@shared/hooks'
+import { useBlockLock, usePermission } from '@shared/hooks'
 import { useBlockList } from './hooks/useBlockList'
 import { BlockItemsTable } from './BlockItemsTable'
 import { renderBlockMobileCard } from './BlockMobileCard'
@@ -27,7 +27,7 @@ const { Text } = Typography
 /**
  * BlockList Component - Displays all blocks with their periods and lazy-loaded items
  * Supports creation, editing, and deletion of blocks. Locks create/edit/delete once
- * the current year already has a draw (AT-146), mirroring the backend. All three stay
+ * the calendar year has a draw (AT-146), mirroring the backend. All three stay
  * hidden while the draw-status check is still loading, so the unlocked state never
  * flashes before flipping to locked once a draw is found.
  * @returns The block list.
@@ -35,9 +35,9 @@ const { Text } = Typography
 export function BlockList() {
   const { t } = useTranslation('shared')
   const { currentYear } = useYear()
-  const { hasDraw, isLoading: isDrawStatusLoading } = useYearHasDraw(currentYear)
+  const { year: calendarYear, hasDraw, isLocked } = useBlockLock()
   const canWrite = usePermission('items', 'write') // AT-353: read-only users get no write actions
-  const locksManagement = hasDraw || isDrawStatusLoading || !canWrite
+  const locksManagement = isLocked || !canWrite
 
   const {
     listKey,
@@ -81,7 +81,11 @@ export function BlockList() {
 
   return (
     <>
-      {hasDraw && <DrawLockedAlert message={t('items.blocks_management.locked_banner')} />}
+      {hasDraw && (
+        <DrawLockedAlert
+          message={t('items.blocks_management.locked_banner', { year: calendarYear })}
+        />
+      )}
       <EntityList<Block>
         key={listKey}
         title={t('items.blocks_management.tab_title')}
@@ -106,6 +110,7 @@ export function BlockList() {
         expandable={{
           expandedRowRender: (record) => (
             <BlockItemsTable
+              year={currentYear}
               details={loadedDetails[record.id]}
               isFetching={loadingDetails[record.id]}
             />

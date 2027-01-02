@@ -17,6 +17,8 @@ const { Text } = Typography
 export interface BlockItemsTableProps {
   details: Block | undefined
   isFetching: boolean
+  /** Selected year; blocks carry prizes of every year. */
+  year: number
 }
 
 /**
@@ -24,9 +26,10 @@ export interface BlockItemsTableProps {
  * @param props - Component props.
  * @param props.details - The block's full detail (with item_assignments), once loaded.
  * @param props.isFetching - Whether the detail fetch is still in flight.
+ * @param props.year - Only prizes of this year are listed.
  * @returns The sub-table.
  */
-export function BlockItemsTable({ details, isFetching }: BlockItemsTableProps) {
+export function BlockItemsTable({ details, isFetching, year }: BlockItemsTableProps) {
   const { t } = useTranslation('shared')
   const { user } = useAuth()
 
@@ -62,11 +65,11 @@ export function BlockItemsTable({ details, isFetching }: BlockItemsTableProps) {
   return (
     <Table
       columns={columns}
-      dataSource={details?.item_assignments || []}
+      dataSource={(details?.item_assignments ?? []).filter((a) => a.item?.year === year)}
       rowKey="id"
       pagination={false}
       loading={isFetching}
-      locale={{ emptyText: t('items.blocks_management.empty_items') }}
+      locale={{ emptyText: t('items.blocks_management.empty_items', { year }) }}
       size="small"
       scroll={{ x: 'max-content' }}
     />

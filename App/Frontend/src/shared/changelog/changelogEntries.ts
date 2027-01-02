@@ -28,6 +28,18 @@ export const changelogEntries: ChangelogEntry[] = [
     date: '2027-01-02',
     type: 'fix',
     title: {
+      de: 'Blöcke: nur Preise des gewählten Jahres und Sperre vorab sichtbar',
+      en: 'Blocks: prizes of the selected year only, lock shown up front',
+    },
+    description: {
+      de: 'Ein aufgeklappter Block zeigt nur noch die Preise des gewählten Jahres. Ist das laufende Kalenderjahr schon ausgelost, sagt die App das, statt einen neuen Block anzubieten.',
+      en: 'An expanded block now lists only the prizes of the selected year. If the current calendar year has been drawn, the app says so instead of offering a new block.',
+    },
+  },
+  {
+    date: '2027-01-02',
+    type: 'fix',
+    title: {
       de: 'Lösch-Abfragen sagen, was passiert',
       en: 'Delete questions say what happens',
     },

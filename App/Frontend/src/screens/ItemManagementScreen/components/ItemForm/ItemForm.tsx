@@ -6,6 +6,7 @@
 import { Form, Row, Col, Typography } from 'antd'
 import { useTranslation } from 'react-i18next'
 import { FormActionButtons } from '@shared/components/FormActionButtons'
+import { DrawLockedAlert } from '@shared/components/DrawLockedAlert'
 import { ItemFormSection } from './ItemFormSection'
 import { BlockAssignmentTable } from './BlockAssignmentTable'
 import { BlockCreationModal } from './BlockCreationModal'
@@ -16,7 +17,7 @@ import { useItemForm } from './hooks/useItemForm'
 import * as styles from './ItemForm.styles'
 import type { Item } from '@shared/types/item'
 import { useYear } from '@shared/context'
-import { useAuth, useFormTracking, useMarkDirty } from '@shared/hooks'
+import { useAuth, useBlockLock, useFormTracking, useMarkDirty } from '@shared/hooks'
 
 const { Text } = Typography
 
@@ -38,6 +39,7 @@ export function ItemForm({ item, onSuccess, onCancel }: ItemFormProps) {
   const { t } = useTranslation('shared')
   const { currentYear } = useYear()
   const { user } = useAuth()
+  const blockLock = useBlockLock()
   // Block rows live outside the antd form, so they report their changes themselves.
   const markDirty = useMarkDirty()
   const tracking = useFormTracking('items', item ? 'edit' : 'create')
@@ -103,6 +105,11 @@ export function ItemForm({ item, onSuccess, onCancel }: ItemFormProps) {
         {singleBlock && !donatorSingleDay && (
           <Text type="secondary">{t('items.form.single_block_locked_notice')}</Text>
         )}
+        {blockLock.hasDraw && (
+          <DrawLockedAlert
+            message={t('items.blocks_management.locked_banner', { year: blockLock.year })}
+          />
+        )}
         <BlockAssignmentTable
           disabled={singleBlock || donatorSingleDay}
           assignments={blockAssignments}
@@ -121,6 +128,7 @@ export function ItemForm({ item, onSuccess, onCancel }: ItemFormProps) {
             handleRemoveBlockAssignment(key)
           }}
           onCreateBlockClick={setBlockCreationRowKey}
+          canCreateBlock={!blockLock.isLocked}
           raffleStartDay={raffleStartDay}
           raffleEndDay={raffleEndDay}
         />

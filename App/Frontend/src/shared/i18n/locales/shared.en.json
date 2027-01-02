@@ -873,8 +873,8 @@
         "quantity": "Quantity",
         "unit_price": "Unit Price"
       },
-      "empty_items": "No prizes assigned to this block",
-      "locked_banner": "A draw has already been run for this year. Blocks can no longer be created, edited, or deleted."
+      "empty_items": "No prizes from {{year}} in this block",
+      "locked_banner": "A draw has already been run for {{year}}. Blocks cannot be created, edited, or deleted until the end of the year."
     }
   },
   "draw": {
