@@ -28,6 +28,8 @@ Centralized reference of all business rule constants used across Adventskalender
 
 | Constant              | Value                            | Purpose             |
 | --------------------- | -------------------------------- | ------------------- |
+| `USERNAME_MIN_LENGTH` | `3`                              | Min length          |
+| `USERNAME_MAX_LENGTH` | `50`                             | Max length          |
 | `EMAIL_MAX_LENGTH`    | `255`                            | Max length          |
 | `PASSWORD_MIN_LENGTH` | `8`                              | Frontend validation |
 | `PASSWORD_MAX_LENGTH` | `128`                            | Max length          |
