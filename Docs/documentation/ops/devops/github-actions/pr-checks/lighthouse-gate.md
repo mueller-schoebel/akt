@@ -79,8 +79,9 @@ Second round, the main chunk (`dev` and the change dispatched the same night, 20
 - The main chunk went from about 340 kB to 280 kB compressed. The texts of the signed-in screens load with the
   signed-in shell, the theme menu on its first use and the error page after an error.
 - The login page texts are the sections listed in `App/Frontend/vite-plugins/localeParts.ts`.
-- 0.85 is 0.05 below the lowest run median (0.90), because run medians of identical code differed by up to 0.06
-  between dispatches. Two of the 25 audits were below 0.85 (0.76 and 0.84); the median absorbs single outliers.
+- 0.85 is 0.05 below the lowest run median (0.90). Run medians of identical code have differed by up to 0.07
+  (first table above), so an unlucky dispatch could land close to the limit. Two of the 25 audits were below 0.85
+  (0.76 and 0.84); the median absorbs single outliers.
 
 ## Where the reports go
 
