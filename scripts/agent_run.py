@@ -84,7 +84,7 @@ _STEPS: dict[str, Step] = {
     "test-frontend": ("test-frontend", ["npm", "run", "test:run", "--prefix", "App/Frontend"]),
     "test": ("test", ["make", "test"]),
 }
-# Composite targets mirror .husky/pre-push (same order, same commands).
+# Composite targets mirror .husky/pre-push (same commands; the hook runs these in parallel).
 TARGETS: dict[str, list[Step]] = {name: [step] for name, step in _STEPS.items()}
 TARGETS["pre-push"] = [
     _STEPS[k] for k in ("lint-frontend", "type-check", "principles", "lint-backend")
