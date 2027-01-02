@@ -144,7 +144,9 @@ describe('DonatorCreationModal double submit (#265)', () => {
         />
       </App>
     )
-    fireEvent.change(screen.getByLabelText(/Name/, { selector: 'input' }), { target: { value: 'Firma' } })
+    fireEvent.change(screen.getByLabelText(/Name/, { selector: 'input' }), {
+      target: { value: 'Firma' },
+    })
     const button = screen.getByRole('button', { name: /Erstellen/ })
 
     await expectSubmittedOnce(create, () => fireEvent.click(button))

@@ -56,8 +56,7 @@ export function CreateOrganizationModal({ open, onCancel, onSuccess }: CreateOrg
   const validateSlugAvailable = (_: unknown, value: string) => {
     if (!value || !/^[a-z0-9-]+$/.test(value)) return Promise.resolve()
     if (slugCheckTimeout.current) clearTimeout(slugCheckTimeout.current)
-    // A replaced check must still end, or a validation waiting on it hangs and keeps the
-    // dialog locked. It fails, so that it can never let a slug through unchecked.
+    // A replaced check fails, not hangs: a waiting validation would keep the dialog locked.
     dropSlugCheck.current?.()
     return new Promise<void>((resolve, reject) => {
       dropSlugCheck.current = () => reject(new Error(t('errors.organization.slug_exists')))
@@ -96,7 +95,6 @@ export function CreateOrganizationModal({ open, onCancel, onSuccess }: CreateOrg
     }
   }
 
-  // Locked around the validation too: the slug check makes it take a while.
   const [lockedOk, submitting] = useSubmitLock(handleOk)
 
   const handleCancel = () => {
@@ -198,5 +196,3 @@ export function CreateOrganizationModal({ open, onCancel, onSuccess }: CreateOrg
     </>
   )
 }
-
-export default CreateOrganizationModal

@@ -38,9 +38,13 @@ describe('CreateOrganizationModal double submit (#265)', () => {
       wrapper: TestWrapper,
     })
     fireEvent.change(screen.getByLabelText('Name'), { target: { value: 'Verein' } })
-    fireEvent.change(screen.getByLabelText(/^Slug/, { selector: 'input' }), { target: { value: 'verein' } })
+    fireEvent.change(screen.getByLabelText(/^Slug/, { selector: 'input' }), {
+      target: { value: 'verein' },
+    })
     fireEvent.change(screen.getByLabelText('Admin-Benutzername'), { target: { value: 'chef' } })
-    fireEvent.change(screen.getByLabelText('Admin-E-Mail-Adresse'), { target: { value: 'chef@example.com' } })
+    fireEvent.change(screen.getByLabelText('Admin-E-Mail-Adresse'), {
+      target: { value: 'chef@example.com' },
+    })
     const button = screen.getByRole('button', { name: /OK/ })
 
     // The slug check waits 400 ms before it asks the server.

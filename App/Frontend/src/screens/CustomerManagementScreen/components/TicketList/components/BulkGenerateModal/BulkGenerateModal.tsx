@@ -112,5 +112,3 @@ export function BulkGenerateModal({ open, year, onClose, onGenerated }: BulkGene
     </Modal>
   )
 }
-
-export default BulkGenerateModal

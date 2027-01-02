@@ -1,14 +1,11 @@
-/**
- * DonatorForm Component
- * Form for creating and editing donators, plus (when editing) logo upload.
- */
+/** DonatorForm: creates and edits donators, plus (when editing) the logo upload. */
 
 import { useEffect } from 'react'
 import { Form, Input, App } from 'antd'
 import { useTranslation } from 'react-i18next'
-import { useSubmitLock } from '@shared/hooks/useSubmitLock'
 import { LONG_ERROR_SECONDS } from '@shared/constants/app'
 import { useFormTracking, useMarkDirty } from '@shared/hooks'
+import { useSubmitLock } from '@shared/hooks/useSubmitLock'
 import { donatorService } from '@shared/services/donator'
 import { HelpTooltip } from '@components/HelpTooltip'
 import { FormActionButtons } from '@shared/components/FormActionButtons'
@@ -62,7 +59,7 @@ export function DonatorForm({ donator, onSuccess, onCancel }: DonatorFormProps) 
    * @param values - Donator form data to save
    * @returns Promise that resolves when donator is saved
    */
-  const handleSubmit = async (values: DonatorFormData) => {
+  const [handleSubmit, submitting] = useSubmitLock(async (values: DonatorFormData) => {
     const { raffle_items_on_single_day: singleDay = false, ...otherFields } = values
     // Sent only when changed, so a stale form cannot flip the switch back.
     const data = singleDay === (donator?.raffle_items_on_single_day ?? false) ? otherFields : values
@@ -83,16 +80,14 @@ export function DonatorForm({ donator, onSuccess, onCancel }: DonatorFormProps) 
     } catch (error: unknown) {
       message.error(translateApiError(error, t('customers.form.error_general')), LONG_ERROR_SECONDS)
     }
-  }
-
-  const [lockedSubmit, submitting] = useSubmitLock(handleSubmit)
+  })
 
   return (
     <Form
       form={form}
       onValuesChange={markDirty}
       layout="vertical"
-      onFinish={lockedSubmit}
+      onFinish={handleSubmit}
       onFinishFailed={tracking.onFinishFailed}
       autoComplete="off"
       scrollToFirstError={{ behavior: 'smooth', block: 'center' }}

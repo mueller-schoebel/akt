@@ -12,7 +12,6 @@ import {
   Card,
   Select,
   InputNumber,
-  Popconfirm,
 } from 'antd'
 import { PlusOutlined, DeleteOutlined } from '@ant-design/icons'
 import { useTranslation } from 'react-i18next'
@@ -21,6 +20,7 @@ import { HelpTooltip } from '@components/HelpTooltip'
 import { styles } from './BlockAssignmentTable.styles'
 import { BlockQuantitySummary } from './components/BlockQuantitySummary'
 import { NewBlockOption } from './components/NewBlockOption'
+import { FocusedPopconfirm } from '@components/FocusedPopconfirm'
 
 interface BlockAssignmentRowData {
   key: string
@@ -142,7 +142,7 @@ export function BlockAssignmentTable(props: BlockAssignmentTableProps) {
         return (
           // HelpTooltip outside: it does not pass the click handler of Popconfirm to its child.
           <HelpTooltip helpKey="help.items.removeBlockAssignment">
-            <Popconfirm
+            <FocusedPopconfirm
               title={t('items.block_table.remove_confirm_title')}
               disabled={disabled}
               onConfirm={function () {
@@ -158,7 +158,7 @@ export function BlockAssignmentTable(props: BlockAssignmentTableProps) {
                 disabled={disabled}
                 aria-label={t('help.items.removeBlockAssignment')}
               />
-            </Popconfirm>
+            </FocusedPopconfirm>
           </HelpTooltip>
         )
       },

@@ -212,7 +212,9 @@ describe('BlockCreationModal double submit (#265)', () => {
         />
       </App>
     )
-    fireEvent.change(screen.getByLabelText(/Name/, { selector: 'input' }), { target: { value: 'Block A' } })
+    fireEvent.change(screen.getByLabelText(/Name/, { selector: 'input' }), {
+      target: { value: 'Block A' },
+    })
     const button = screen.getByRole('button', { name: /Erstellen/ })
 
     await expectSubmittedOnce(create, () => fireEvent.click(button))

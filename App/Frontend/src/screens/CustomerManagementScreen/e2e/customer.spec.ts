@@ -145,4 +145,43 @@ test.describe('Customer and Winning Numbers E2E Flow', () => {
     ).toBeVisible()
     await expect(customerRow.locator('span.ant-tag:has-text("421")')).toHaveCount(0)
   })
+
+  test('saves a double click once and moves the keyboard into the delete question (issue 265)', async ({
+    page,
+  }) => {
+    await pinYear(page, DRAW_FREE_YEAR)
+    await login(page)
+    const lastName = `Twice${Date.now()}`
+    let posts = 0
+    // Held back, so that the second click lands while the first save is still running.
+    await page.route(/\/api\/customers(\?.*)?$/, async (route) => {
+      if (route.request().method() === 'POST') {
+        posts += 1
+        await new Promise((resolve) => setTimeout(resolve, 1000))
+      }
+      await route.continue()
+    })
+
+    await page.getByRole('tab', { name: /Customers|Kunden/i }).click()
+    await page.getByRole('button', { name: /New Customer|Neuer Kunde/i }).click()
+    await page.fill('input#first_name', 'Jane')
+    await page.fill('input#last_name', lastName)
+    await page.getByRole('button', { name: /Save|Speichern|Erstellen|Create/i }).dblclick()
+    await expect(page.locator('input#first_name')).toBeHidden()
+    const search = page.getByPlaceholder(/Search by name|Suche nach Name/i)
+    await search.fill(lastName)
+    await search.press('Enter')
+    const row = page.locator(`tr:has-text("Jane ${lastName}")`)
+    await expect(row).toHaveCount(1)
+    expect(posts).toBe(1)
+
+    const deleteButton = row.getByRole('button', { name: /Delete|Löschen/i })
+    await deleteButton.focus()
+    await page.keyboard.press('Enter')
+    const no = page.getByRole('button', { name: /^(No|Nein)$/ })
+    await expect(no).toBeFocused()
+    await page.keyboard.press('Escape')
+    await expect(no).toBeHidden()
+    await expect(deleteButton).toBeFocused()
+  })
 })

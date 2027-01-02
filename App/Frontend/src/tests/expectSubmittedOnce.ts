@@ -1,3 +1,5 @@
+// Used by test files only, which fallow does not read.
+// fallow-ignore-file unused-file
 import { act, waitFor } from '@testing-library/react'
 import { expect, type MockInstance } from 'vitest'
 

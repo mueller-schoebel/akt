@@ -68,7 +68,9 @@ describe('WinningNumberForm double submit (#265)', () => {
         </YearProvider>
       </App>
     )
-    fireEvent.change(screen.getByLabelText(/Gewinnzahl|Losnummer|Nummer/, { selector: 'input' }), { target: { value: '5' } })
+    fireEvent.change(screen.getByLabelText(/Gewinnzahl|Losnummer|Nummer/, { selector: 'input' }), {
+      target: { value: '5' },
+    })
     const button = screen.getByRole('button', { name: /Hinzufügen/ })
 
     await expectSubmittedOnce(add, () => fireEvent.click(button))

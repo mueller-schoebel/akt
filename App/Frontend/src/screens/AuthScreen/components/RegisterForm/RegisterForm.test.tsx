@@ -216,7 +216,9 @@ describe('RegisterForm double submit (#265)', () => {
     fireEvent.change(screen.getByLabelText('Benutzername'), { target: { value: 'newadmin' } })
     fireEvent.change(screen.getByLabelText('E-Mail'), { target: { value: 'new@example.com' } })
     fireEvent.change(screen.getByLabelText('Passwort'), { target: { value: 'Aa1!aaaaaaaaaa' } })
-    fireEvent.change(screen.getByLabelText('Passwort bestätigen'), { target: { value: 'Aa1!aaaaaaaaaa' } })
+    fireEvent.change(screen.getByLabelText('Passwort bestätigen'), {
+      target: { value: 'Aa1!aaaaaaaaaa' },
+    })
     const button = screen.getByRole('button', { name: /Registrieren/ })
 
     await expectSubmittedOnce(register, () => fireEvent.click(button))
