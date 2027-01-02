@@ -152,16 +152,26 @@ def export(request, client, app, account):
 
 def test_contains_own_draw_assignments_only(export):
     [organization] = export.get_json()["organizations"]
-    old, current = organization["customer"]["draw_assignments"]
+    [current] = organization["customer"]["draw_assignments"]
 
-    assert (old["item_name"], old["superseded"]) == ("Alter Preis", True)
-    assert (current["item_name"], current["superseded"]) == ("Brotkorb", False)
+    assert current["item_name"] == "Brotkorb"
     assert current["status"] == "verteilt"
-    assert current["notes"] == "Klingel defekt"
     assert current["delivery_method"] == "Abholung"
     assert current["address_snapshot"] == {"street": "Hauptstr. 1", "city": "Berlin"}
     assert current["pending_change_request"] == CHANGE_REQUEST
     assert "Fremdpreis" not in export.get_data(as_text=True)
+
+
+def test_contains_no_prizes_of_superseded_draws(export):
+    assert "Alter Preis" not in export.get_data(as_text=True)
+
+
+def test_contains_no_internal_notes(export):
+    """Neither the note on the customer nor the one on the prize is handed out."""
+    body = export.get_data(as_text=True)
+
+    for internal in ("Stammkundin", "Klingel defekt", '"notes"'):
+        assert internal not in body
 
 
 def test_contains_the_push_device_description(export):
@@ -213,4 +223,4 @@ def test_timestamps_carry_the_utc_offset_and_dates_do_not(export):
         subscription["consent_timestamp"],
     ):
         assert timestamp.endswith("+00:00")
-    assert [a["draw_date"] for a in customer["draw_assignments"]] == ["2026-12-01", "2026-12-02"]
+    assert [a["draw_date"] for a in customer["draw_assignments"]] == ["2026-12-02"]

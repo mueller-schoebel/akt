@@ -23,7 +23,8 @@ from app.features.tombola.draw.domain.draw_assignment_model import DrawAssignmen
 from app.features.tombola.item.domain.item_model import Item
 
 # 2: timestamps carry their UTC offset.
-EXPORT_SCHEMA_VERSION = 2
+# 3: a customer export holds no organizer notes and only assignments of current draws.
+EXPORT_SCHEMA_VERSION = 3
 
 
 @dataclass(frozen=True)
@@ -52,7 +53,6 @@ CUSTOMER = PersonExportTable(
         "street",
         "city",
         "postal_code",
-        "notes",
         "pending_contact_change",
         "preferred_delivery_method",
         "data_origin",
@@ -60,7 +60,8 @@ CUSTOMER = PersonExportTable(
         "updated_at",
     ),
     excluded={
-        "portal_account_id": "technical link; exported as the portal_account section"
+        "notes": "internal note of the organizer, not handed out",
+        "portal_account_id": "technical link; exported as the portal_account section",
     },
 )
 
@@ -103,7 +104,6 @@ DRAW_ASSIGNMENT = PersonExportTable(
         "draw_date",
         "winning_number",
         "quantity",
-        "notes",
         "status",
         "delivery_method",
         "pending_change_request",
@@ -114,6 +114,7 @@ DRAW_ASSIGNMENT = PersonExportTable(
         "draw_result_id": "technical key without personal meaning",
         "item_id": "technical key; the item name is exported instead",
         "block_id": "technical key; draw-time grouping only",
+        "notes": "internal note of the organizer, not handed out",
     },
 )
 

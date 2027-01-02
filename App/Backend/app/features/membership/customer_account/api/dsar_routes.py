@@ -60,7 +60,7 @@ class CustomerAccountExportMe(Resource):
     @customer_account_required
     @_limit_account_exports
     def get(self):
-        """Return every piece of personal data held for the calling account, as JSON."""
+        """Return the personal data held for the calling account, as JSON."""
         customer_account_id = uuid.UUID(get_current_customer_account_id())
         data, org_ids = DataSubjectAccessService.export_account_data_with_org_ids(
             customer_account_id
@@ -87,7 +87,7 @@ class CustomerAccountAdminExport(Resource):
     @super_admin_required
     @_limit_account_exports
     def get(self, customer_account_id):
-        """Return every piece of personal data held for the given account, as JSON."""
+        """Return the personal data held for the given account, as JSON."""
         data, org_ids = DataSubjectAccessService.export_account_data_with_org_ids(
             customer_account_id
         )

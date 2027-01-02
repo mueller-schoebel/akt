@@ -61,6 +61,7 @@ describe('PersonExportAction', () => {
     await openConfirm()
     expect(screen.getAllByText(/Gewinnzahlen, Gewinne mit Lieferstatus/).length).toBeGreaterThan(0)
     expect(screen.getAllByText(/Nicht enthalten: Passwörter, Claim-Secrets/).length).toBeGreaterThan(0)
+    expect(screen.getAllByText(/Ebenfalls nicht enthalten: interne Notizen/).length).toBeGreaterThan(0)
     expect(requested).toBe(false)
   })
 
@@ -96,7 +97,9 @@ describe('PersonExportAction', () => {
     )
     render(<PersonExportAction kind="donor" personId={3} />, { wrapper: TestWrapper })
     fireEvent.click(screen.getByRole('button', { name: 'Personenbezogene Daten exportieren (DSGVO)' }))
-    expect((await screen.findAllByText(/alle gespendeten Artikel/)).length).toBeGreaterThan(0)
+    const donorDialogs = (await screen.findAllByText(/alle gespendeten Artikel/)).map((el) => el.parentElement)
+    expect(donorDialogs.length).toBeGreaterThan(0)
+    donorDialogs.forEach((dialog) => expect(dialog).not.toHaveTextContent(/interne Notizen/))
     fireEvent.click(confirmButton())
     await waitFor(() => expect(hit).toBe(true))
   })

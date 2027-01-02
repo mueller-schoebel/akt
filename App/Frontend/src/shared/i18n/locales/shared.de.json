@@ -1365,10 +1365,11 @@
   "person_export": {
     "action": "Personenbezogene Daten exportieren (DSGVO)",
     "confirm_title": "Datenexport für diese Person erstellen?",
-    "confirm_intro": "Es wird eine JSON-Datei mit allen zu dieser Person gespeicherten personenbezogenen Daten erzeugt (Art. 15/20 DSGVO), über alle Jahre. Der Export wird protokolliert.",
+    "confirm_intro": "Es wird eine JSON-Datei mit den zu dieser Person gespeicherten personenbezogenen Daten erzeugt (Art. 15/20 DSGVO), über alle Jahre. Der Export wird protokolliert.",
     "included_customer": "Enthalten: Stammdaten, offene Kontaktänderung, Gewinnzahlen, Gewinne mit Lieferstatus und Adress-Schnappschüssen, sowie Konto-Fakten (E-Mail, Benachrichtigungs-Einstellungen, Push-Zustimmungen).",
     "included_donor": "Enthalten: Stammdaten, Notizen und alle gespendeten Artikel.",
     "excluded": "Nicht enthalten: Passwörter, Claim-Secrets, Push-Zugangsdaten sowie Daten in Backups und Logs. Die Datei enthält personenbezogene Daten und darf nur an die betroffene Person übermittelt werden.",
+    "excluded_customer": "Ebenfalls nicht enthalten: interne Notizen zum Kunden und zu seinen Gewinnen sowie Gewinne aus Ziehungen, die wiederholt wurden.",
     "confirm_ok": "Export herunterladen",
     "success": "Der Datenexport wurde heruntergeladen.",
     "error": "Der Datenexport ist fehlgeschlagen. Bei wiederholten Exporten bitte eine Minute warten und erneut versuchen."
@@ -1386,7 +1387,7 @@
       "winningNumbers": "Losnummern dieses Kunden im gewählten Jahr. Auf eine Nummer klicken, um sie zu entfernen (mit Rückfrage); „Hinzufügen“ ordnet eine weitere Nummer zu. „Nach der Ziehung eingelöst“: Der Kunde hat das Los erst in der App eingelöst, als es für das Jahr schon eine Ziehung gab.",
       "winningNumber": "Nummer auf dem Los. Ein freies Los wird diesem Kunden zugeordnet und kann danach nicht mehr über den QR-Code eingelöst werden. Gehört die Nummer schon einem Kunden, wird sie abgelehnt.",
       "winningNumberYear": "Jahr, für das die Losnummer gilt. Jede Nummer kann pro Jahr nur einem Kunden gehören.",
-      "notes": "Der Kunde erhält diese Notizen mit seiner Datenauskunft, auch wenn er sie selbst abruft. Keine sensiblen personenbezogenen Daten und keine Angaben über andere Personen eintragen."
+      "notes": "Nur für den Veranstalter. Die Datenauskunft des Kunden enthält diese Notizen nicht. Keine sensiblen personenbezogenen Daten eintragen."
     },
     "donators": {
       "logo": "PNG, JPG oder SVG. Das Logo erscheint in Listen und Auswertungen. Hochladen ist nur möglich, wenn der Virenscanner verfügbar ist.",
@@ -1399,7 +1400,7 @@
     "draw": {
       "acceptChange": "Änderungswunsch des Gewinners übernehmen: Versandart bzw. Adresse dieser Zuordnung werden überschrieben.",
       "pendingFilter": "Zeigt nur Zuordnungen, zu denen Gewinner eine Änderung von Versandart oder Adresse angefragt haben, die noch nicht übernommen oder abgelehnt wurde.",
-      "notes": "Der Gewinner erhält diese Notizen mit seiner Datenauskunft, auch wenn er sie selbst abruft. Keine sensiblen personenbezogenen Daten und keine Angaben über andere Personen eintragen.",
+      "notes": "Nur für den Veranstalter. Die Datenauskunft des Gewinners enthält diese Notizen nicht. Keine sensiblen personenbezogenen Daten eintragen.",
       "reexecute": "Eine erneute Ziehung verwirft alle bisherigen Zuordnungen dieses Jahres, inklusive Status, Versandart und Notizen. Das lässt sich nicht rückgängig machen.",
       "rejectChange": "Änderungswunsch des Gewinners ablehnen. Die Zuordnung bleibt unverändert.",
       "statAssignedItems": "Anzahl der Einzelpreise mit Gewinner: Ein Preis mit mehreren Einheiten zählt hier pro Einheit. Einheiten ohne Gewinner zählen nicht mit.",

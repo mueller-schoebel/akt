@@ -268,12 +268,12 @@ export const changelogEntries: ChangelogEntry[] = [
     date: '2027-01-02',
     type: 'feature',
     title: {
-      de: 'Hinweis an den Notizfeldern',
-      en: 'Hint at the notes fields',
+      de: 'Datenauskunft für Kunden ohne interne Notizen',
+      en: 'Data export for customers without internal notes',
     },
     description: {
-      de: 'Beim Kunden und in den Ziehungsergebnissen steht jetzt an den Notizen, dass die Person sie mit ihrer Datenauskunft erhält. Tragen Sie dort nichts Sensibles und nichts über andere Personen ein.',
-      en: 'The notes of customers and in the draw results now say that the person receives them with their data export. Do not enter anything sensitive or anything about other people there.',
+      de: 'Ihre Notizen zu Kunden und Gewinnen sind nicht mehr Teil der Datenauskunft, ebenso wenig Gewinne aus einer wiederholten Ziehung. Das steht jetzt auch an den Notizfeldern und vor dem Export.',
+      en: 'Your notes on customers and prizes are no longer part of the data export, and neither are prizes from a draw that was repeated. The notes fields and the export dialog now say so.',
     },
   },
   {

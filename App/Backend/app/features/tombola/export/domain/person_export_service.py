@@ -47,11 +47,13 @@ def _portal_account(account_id: UUID | None) -> dict[str, Any] | None:
 
 
 class PersonExportService:
-    """Builds machine-readable exports of everything stored about one person in the current org."""
+    """Builds machine-readable exports of the data about one person in the current org."""
 
     @staticmethod
     def export_customer(customer_id: int) -> dict[str, Any]:
-        """Export all data about one customer of the current organization, across all years.
+        """Export the data about one customer of the current organization, across all years.
+
+        Internal notes and prizes of superseded draws are not included.
 
         Args:
             customer_id: Customer id within the current organization's schema.

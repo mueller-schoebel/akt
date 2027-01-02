@@ -1,4 +1,4 @@
-"""Bundles every piece of personal data held for one CustomerAccount (DSGVO-15-20-01/02, Art. 15/20)."""
+"""Bundles the personal data held for one CustomerAccount (DSGVO-15-20-01/02, Art. 15/20)."""
 
 import uuid
 from typing import Any
@@ -39,7 +39,8 @@ class DataSubjectAccessService:
     `CustomerAccountOrgLink` to it (contact details, winning numbers and
     draw assignments), and every captured push subscription. Which
     columns are exported is decided in `person_export_schema.py`, shared
-    with the per-person export of the organizer app.
+    with the per-person export of the organizer app: no internal notes, and
+    only draw assignments of current draws.
     """
 
     @staticmethod
