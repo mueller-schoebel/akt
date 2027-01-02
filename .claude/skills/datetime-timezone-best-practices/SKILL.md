@@ -92,6 +92,8 @@ from app.core.shared.utils.utc_iso import utc_iso
 "draw_date": self.draw_date.isoformat(),      # Date column: a calendar day, no offset
 ```
 
+If a route marshals a model object directly (without `to_dict()`), declare the field as `UtcTimestamp` from `app.core.shared.utils.utc_timestamp_field`.
+
 ### 5. Linting considerations
 
 Ruff may suggest `datetime.UTC` as a "modern" approach, but it's not available in all Python versions we support:
