@@ -228,13 +228,7 @@
     "App/Frontend/src/screens/SuperAdminScreen/components/OrganizationList/RetentionDefaultsSetting/RetentionDefaultsSetting.tsx": {
       "eslint-disable-next-line:react-hooks/exhaustive-deps": 1
     },
-    "App/Frontend/src/screens/SuperAdminScreen/components/OrganizationList/hooks/useDemoFeatureToggle/useDemoFeatureToggle.ts": {
-      "eslint-disable-next-line:react-hooks/exhaustive-deps": 1
-    },
     "App/Frontend/src/screens/SuperAdminScreen/components/OrganizationList/hooks/useDemoOrgLifetimeSetting/useDemoOrgLifetimeSetting.ts": {
-      "eslint-disable-next-line:react-hooks/exhaustive-deps": 1
-    },
-    "App/Frontend/src/screens/SuperAdminScreen/components/OrganizationList/hooks/useDemoOrgPwaDefaultToggle/useDemoOrgPwaDefaultToggle.ts": {
       "eslint-disable-next-line:react-hooks/exhaustive-deps": 1
     },
     "App/Frontend/src/screens/SuperAdminScreen/components/OrganizationList/hooks/useOrgRetentionDaysSetting/useOrgRetentionDaysSetting.tsx": {
@@ -243,9 +237,6 @@
     },
     "App/Frontend/src/screens/SuperAdminScreen/components/OrganizationList/hooks/useOrganizationTableColumns/useOrganizationTableColumns.tsx": {
       "eslint-disable:jsdoc/require-jsdoc": 1
-    },
-    "App/Frontend/src/screens/SuperAdminScreen/components/OrganizationList/hooks/useXlsxImportFeatureToggle/useXlsxImportFeatureToggle.ts": {
-      "eslint-disable-next-line:react-hooks/exhaustive-deps": 1
     },
     "App/Frontend/src/screens/SuperAdminScreen/components/PlatformStatsPanel/PlatformStatsPanel.tsx": {
       "eslint-disable-next-line:react-hooks/exhaustive-deps": 1

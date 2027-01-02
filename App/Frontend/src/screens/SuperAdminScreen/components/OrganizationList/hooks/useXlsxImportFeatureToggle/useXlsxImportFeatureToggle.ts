@@ -1,84 +1,36 @@
-import { useEffect, useState } from 'react'
 import type { TFunction } from 'i18next'
 import type { MessageInstance } from 'antd/es/message/interface'
 import { appSettingService } from '@shared/services/organization/appSettingService'
-import { translateApiError } from '@shared/utils'
+import { usePlatformToggle, type UsePlatformToggleResult } from '../usePlatformToggle'
 
 interface UseXlsxImportFeatureToggleProps {
   t: TFunction
   message: MessageInstance
 }
 
-interface UseXlsxImportFeatureToggleResult {
-  enabled: boolean
-  loading: boolean
-  toggle: (checked: boolean) => Promise<void>
-}
-
 /**
  * Loads and updates the Super-Admin-only "Excel import enabled" setting.
  *
- * Backs the `Switch` in `OrganizationList`'s header: loads the
- * current value on mount via `appSettingService.getXlsxImportEnabled`, and
- * on toggle calls `appSettingService.setXlsxImportEnabled`, optimistically
- * flipping the UI and reverting it if the request fails.
+ * Backs a `Switch` in `PlatformSettingsBar`.
  * @param props - Hook props.
  * @param props.t - Translation function.
  * @param props.message - Ant Design `message` instance (from `App.useApp()`) for success/error toasts.
- * @returns The current enabled state, loading flag, and a `toggle` handler for the `Switch`'s `onChange`.
+ * @returns The state and `toggle` handler of {@link usePlatformToggle}.
  */
 export function useXlsxImportFeatureToggle({
   t,
   message,
-}: UseXlsxImportFeatureToggleProps): UseXlsxImportFeatureToggleResult {
-  const [enabled, setEnabled] = useState(false)
-  const [loading, setLoading] = useState(false)
-
-  useEffect(() => {
-    let cancelled = false
-    appSettingService
-      .getXlsxImportEnabled()
-      .then((value) => {
-        if (!cancelled) setEnabled(value)
-      })
-      .catch((err: unknown) => {
-        if (!cancelled) {
-          message.error(translateApiError(err, t('organizations.xlsx_import.load_error')))
-        }
-      })
-    return () => {
-      cancelled = true
-    }
-    // Intentionally run once on mount only — t/message identity churn should
-    // not re-trigger the initial load.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [])
-
-  /**
-   * Persist a new Excel import enabled state, optimistically updating the
-   * UI and reverting it if the request fails.
-   * @param checked - The new `Switch` value.
-   * @returns A promise that resolves once the update (or its rollback) completes.
-   */
-  const toggle = async (checked: boolean) => {
-    const previous = enabled
-    setEnabled(checked)
-    setLoading(true)
-    try {
-      const updated = await appSettingService.setXlsxImportEnabled(checked)
-      setEnabled(updated)
-      message.success(
-        updated
-          ? t('organizations.xlsx_import.enabled_success')
-          : t('organizations.xlsx_import.disabled_success')
-      )
-    } catch (err: unknown) {
-      setEnabled(previous)
-      message.error(translateApiError(err, t('organizations.xlsx_import.toggle_error')))
-    } finally {
-      setLoading(false)
-    }
-  }
-
-  return { enabled, loading, toggle }
+}: UseXlsxImportFeatureToggleProps): UsePlatformToggleResult {
+  return usePlatformToggle({
+    message,
+    initial: false,
+    load: appSettingService.getXlsxImportEnabled,
+    save: appSettingService.setXlsxImportEnabled,
+    messages: {
+      loadError: t('organizations.xlsx_import.load_error'),
+      toggleError: t('organizations.xlsx_import.toggle_error'),
+      enabledSuccess: t('organizations.xlsx_import.enabled_success'),
+      disabledSuccess: t('organizations.xlsx_import.disabled_success'),
+    },
+  })
 }
