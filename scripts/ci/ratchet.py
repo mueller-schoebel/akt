@@ -22,11 +22,13 @@ AT-351 ``semgrep --json`` output; counts results whose rule id starts with the
 optional ``rule_prefix``; scan errors or zero scanned files are an error, not an
 improvement), ``coverage-summary`` (``metric``: one of ``lines``, ``statements``,
 ``functions``, ``branches``; needs ``--coverage-summary FILE``, the frontend
-``coverage-summary.json``). The last five are skipped unless their flag is given.
+``coverage-summary.json``), ``fallow-json`` (needs ``--fallow-json FILE``:
+``fallow dead-code`` report; barrels and test helpers do not count). The last
+six are skipped unless their flag is given.
 
 Usage: ``python3 scripts/ci/ratchet.py check [--baseline F] [--only N ...]
 [--update] [--coverage-xml F] [--eslint-json F] [--a11y-report DIR] [--semgrep-json F]
-[--coverage-summary F]``
+[--coverage-summary F] [--fallow-json F]``
 """
 
 from __future__ import annotations
@@ -43,8 +45,10 @@ ROOT = Path(__file__).resolve().parents[2]
 DEFAULT_BASELINE = ROOT / ".ratchets" / "baseline.json"
 EXTERNAL = {"coverage-xml": "coverage_xml", "eslint-json": "eslint_json", "a11y-report": "a11y_report",
             "semgrep-json": "semgrep_json",
-            "coverage-summary": "coverage_summary"}
+            "coverage-summary": "coverage_summary",
+            "fallow-json": "fallow_json"}
 A11Y_BLOCKING = ("serious", "critical")
+DEAD_CODE_KINDS = ("unused_files", "unused_exports", "unused_types", "unused_enum_members", "unused_class_members")
 
 
 class RatchetError(Exception):
@@ -131,6 +135,22 @@ def semgrep_json(file: Path, src: dict) -> int:
     return sum(1 for r in data.get("results", []) if r["check_id"].rsplit(".", 1)[-1].startswith(prefix))
 
 
+def dead_code(file: Path) -> int:
+    """Unused files, exports, types and members in ``fallow dead-code --format json``.
+
+    Barrels (``index.ts``, AGENTS.md section 6) and test helpers (``src/tests/``) do not count.
+    """
+    data = json.loads(file.read_text(encoding="utf-8"))
+    if data.get("kind") != "dead-code" or not data.get("entry_points", {}).get("total"):
+        raise RatchetError(f"{file}: not a fallow dead-code report with entry points")
+    return sum(
+        1
+        for kind in DEAD_CODE_KINDS
+        for item in data[kind]
+        if Path(item["path"]).name not in ("index.ts", "index.tsx") and not item["path"].startswith("src/tests/")
+    )
+
+
 def measure(src: dict, args: argparse.Namespace):
     """Return the measured value, or None when an external input was not given."""
     kind = src["kind"]
@@ -143,6 +163,8 @@ def measure(src: dict, args: argparse.Namespace):
                 return a11y_report(Path(path), src)
             if kind == "coverage-summary":
                 return coverage_summary(Path(path), src)
+            if kind == "fallow-json":
+                return dead_code(Path(path))
             if kind == "semgrep-json":
                 return semgrep_json(Path(path), src)
             return {"coverage-xml": coverage_xml, "eslint-json": eslint_json}[kind](Path(path))
@@ -209,6 +231,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--a11y-report", help="directory with the AT-304 axe JSON reports")
     parser.add_argument("--semgrep-json", help="AT-351 semgrep --json output")
     parser.add_argument("--coverage-summary", help="frontend coverage-summary.json")
+    parser.add_argument("--fallow-json", help="frontend `fallow dead-code --format json` output")
     try:
         return run(parser.parse_args(argv))
     except RatchetError as exc:
