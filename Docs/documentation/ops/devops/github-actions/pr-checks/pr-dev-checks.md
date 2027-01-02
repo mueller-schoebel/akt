@@ -10,7 +10,7 @@ Workflow: `.github/workflows/pr-dev-checks.yml` (name `PR Checks (dev)`), introd
 - **AT-246** adds a separate, cheap workflow with the same static checks as the pre-push hook plus the structure and translation gates. It does not bring back the AT-203 costs: no unit tests, no Postgres, no build, no E2E, no Lighthouse (see [lighthouse-gate.md](lighthouse-gate.md)).
 - **#73** adds the unit tests of the changed modules, in `tests.yml` (see [Unit tests of the changed modules](#unit-tests-of-the-changed-modules)).
 
-Dependabot PRs are skipped here because they get their (scoped) suite from `tests.yml`. Draft PRs skip the check jobs and get a failing `PR Fast Check` ("draft, not checked", #946); `ready_for_review` re-runs them.
+Dependabot PRs are skipped here because they get their (scoped) suite from `tests.yml`; only the edge config job also runs for them, so that updated images pass its tests. Draft PRs skip the check jobs and get a failing `PR Fast Check` ("draft, not checked", #946); `ready_for_review` re-runs them.
 
 The job `Read draft state` reads the draft flag live from the API (#192), not from the event payload. A push followed by "ready for review" within seconds can create a push run that still says "draft", gets the newer check suite and cancels the ready run. With the live state that run checks the PR instead of failing it. If the state cannot be read, `PR Fast Check` fails.
 
@@ -54,8 +54,8 @@ The selection has no coverage gate and can miss an indirect effect between modul
 
 - Stable check name: **`PR Fast Check`** (job id `pr-fast-check`). Do not rename it without updating branch protection.
 - There is deliberately no workflow-level `paths:` filter: a skipped workflow would leave a required check pending forever.
-- The aggregator uses `if: always()`, so it reports even when the jobs are skipped (Dependabot).
-- Branch protection is not configured by this change; AT-241 owns that decision. Note for AT-241: Dependabot PRs get `PR Fast Check` (passing, as skipped) plus `CI Status Check` over their scoped suite.
+- The aggregator uses `if: always()`, so it reports even when the jobs are skipped (Dependabot, drafts).
+- Branch protection is not configured by this change; AT-241 owns that decision. Note for AT-241: Dependabot PRs get `PR Fast Check` (the other jobs skipped; Edge Config runs and can fail it) plus `CI Status Check` over their scoped suite.
 
 ## Local equivalents
 

@@ -29,7 +29,7 @@ active jail, a log cannot be read, or sshd wrote nothing in 24 hours. A number t
 shown as `?`, not as 0.
 
 If the script fails or cannot deliver the message, `tombola-host-report-alert@` logs it and tries to send an
-alert. No message at all means that the timer, the host or ntfy is down.
+alert. Only an HTTP 2xx answer counts as delivered, not a redirect. No message at all means that the timer, the host or ntfy is down.
 
 ## Install
 
