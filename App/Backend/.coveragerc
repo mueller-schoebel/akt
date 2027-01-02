@@ -7,7 +7,6 @@ omit =
     */migrations/*
     */__pycache__/*
     */config/config.py
-    app/core/cli/commands_old.py
 
 [report]
 precision = 2
@@ -20,7 +19,6 @@ omit =
     */migrations/*
     */__pycache__/*
     */config/config.py
-    app/core/cli/commands_old.py
 exclude_lines =
     pragma: no cover
     def __repr__
