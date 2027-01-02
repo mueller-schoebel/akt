@@ -47,7 +47,12 @@ export function renderTicketMobileCard(
     expanded: (
       <Space orientation="vertical" size="small" style={{ width: '100%' }}>
         <Text type="secondary">
-          {t('tickets.columns.status')} <HelpTooltip helpKey="help.tickets.status" />
+          {t('tickets.columns.status')} <HelpTooltip helpKey="help.tickets.status" />{' '}
+          {record.customer_name ? (
+            <Tag color="green">{t('tickets.status.assigned')}</Tag>
+          ) : (
+            <Tag>{t('tickets.status.unassigned')}</Tag>
+          )}
         </Text>
         <Text type="secondary">
           {t('tickets.columns.claim_url')} <HelpTooltip helpKey="help.tickets.claimUrl" />

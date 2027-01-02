@@ -1412,7 +1412,7 @@
       "deleteOrg": "Organisation löschen – sie wird gesperrt und nach Ablauf der Wiederherstellungsfrist endgültig mit allen Daten entfernt",
       "restoreOrg": "Organisation wiederherstellen – nur bis zum angezeigten Ablaufdatum möglich",
       "orgSlug": "Kurzname der Organisation, z. B. „mein-verein-ev“: nur Kleinbuchstaben, Ziffern und Bindestriche. Beim Anmelden wird er im Feld „Organisation“ eingegeben.",
-      "customerApp": "Kunden-App (PWA) für diese Organisation. Nur wenn sie eingeschaltet ist, lassen sich Lose und QR-Codes erstellen und herunterladen."
+      "customerApp": "Kunden-App (PWA) für diese Organisation. Ausgeschaltet können Kunden die App nicht nutzen; QR-Codes, Druckerei-Export und „Leere Lose generieren“ sind dann gesperrt."
     },
     "tickets": {
       "showQr": "QR-Code dieses Loses in der Vorschau anzeigen – genau so wird er gedruckt.",
@@ -1428,7 +1428,7 @@
       "delete": "Benutzer löschen – das eigene Konto kann nicht gelöscht werden",
       "role": "Admins haben immer alle Rechte und sehen zusätzlich das Dashboard, die Benutzerverwaltung und die Einstellungen. Alle anderen sehen nur die Bereiche, für die sie eine Berechtigung haben.",
       "active": "Ausgeschaltet kann sich die Person nicht mehr anmelden und wird sofort abgemeldet.",
-      "permissionReports": "Auswertungen eines Jahres als Datei herunterladen (alle zusammen als ZIP oder einzeln). Dafür genügt „Lesen“. Druckerei-Export und QR-Codes brauchen zusätzlich „Kunden: Bearbeiten“."
+      "permissionReports": "Auswertungen eines Jahres als Datei herunterladen (alle zusammen als ZIP oder einzeln). Hier genügt „Lesen“. Der Download liegt im Bereich der Ziehung, dafür ist zusätzlich „Ziehungen: Lesen“ nötig. Druckerei-Export und QR-Codes brauchen zusätzlich „Kunden: Bearbeiten“."
     },
     "yearMetadata": {
       "info": "Diese Werte gelten nur für das gewählte Jahr und müssen vor der Ziehung ausgefüllt sein. Sie legen fest, welche Losnummern gewinnen können und wie oft.",

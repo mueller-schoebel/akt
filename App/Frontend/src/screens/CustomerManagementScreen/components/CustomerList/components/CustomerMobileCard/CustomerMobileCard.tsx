@@ -72,7 +72,8 @@ export function renderCustomerMobileCard(
           postalCode={record.postal_code}
         />
         <Text type="secondary">
-          {t('customers.data_origin')} <HelpTooltip helpKey="help.customers.dataOrigin" />
+          {t('customers.data_origin')} <HelpTooltip helpKey="help.customers.dataOrigin" />{' '}
+          <CustomerOriginTag origin={record.data_origin} />
         </Text>
         <Text type="secondary">
           {t('common.winning_numbers')} <HelpTooltip helpKey="help.customers.winningNumbers" />

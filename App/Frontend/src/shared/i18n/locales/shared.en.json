@@ -1412,7 +1412,7 @@
       "deleteOrg": "Delete organization – it is locked and permanently removed with all its data once the restore period ends",
       "restoreOrg": "Restore organization – only possible until the shown expiry date",
       "orgSlug": "Short name of the organization, e.g. “my-club”: lowercase letters, digits and hyphens only. It is entered in the “Organization” field at sign-in.",
-      "customerApp": "Customer app (PWA) for this organization. Tickets and QR codes can only be created and downloaded while it is switched on."
+      "customerApp": "Customer app (PWA) for this organization. While it is off, customers cannot use the app, and QR codes, the print shop export and generating blank tickets are blocked."
     },
     "tickets": {
       "showQr": "Preview this ticket's QR code – exactly as it will be printed.",
@@ -1428,7 +1428,7 @@
       "delete": "Delete user – you cannot delete your own account",
       "role": "Admins always have all rights and also see the dashboard, user management and settings. Everyone else sees only the areas they have permission for.",
       "active": "When switched off, the person can no longer sign in and is signed out immediately.",
-      "permissionReports": "Download a year’s reports as files (all together as a ZIP or one by one). “Read” is enough for this. The print shop export and QR codes also need “Customers: Edit”."
+      "permissionReports": "Download a year’s reports as files (all together as a ZIP or one by one). “Read” is enough here. The download sits in the draw area, which also needs “Draws: Read”. The print shop export and QR codes also need “Customers: Edit”."
     },
     "yearMetadata": {
       "info": "These values apply to the selected year only and must be filled in before the draw. They decide which ticket numbers can win and how often.",
