@@ -291,7 +291,7 @@
     "donator": {
       "busy": "Der Spender oder seine Preise werden gerade geändert. Bitte versuchen Sie es in Kürze erneut.",
       "create_failed": "Der Spender konnte nicht erstellt werden.",
-      "delete_failed": "Der Spender konnte nicht gelöscht werden.",
+      "has_items": "Dieser Spender hat noch Preise und kann deshalb nicht gelöscht werden. Löschen Sie zuerst seine Preise oder ordnen Sie sie einem anderen Spender zu. Mit Preisen aus einem bereits ausgelosten Jahr bleibt der Spender erhalten.",
       "logo_infected": "Die hochgeladene Datei hat die Virenprüfung nicht bestanden.",
       "logo_invalid_format": "Nur PNG-, JPG- oder SVG-Dateien sind erlaubt.",
       "logo_scan_unavailable": "Der Virenscanner ist vorübergehend nicht verfügbar. Bitte später erneut versuchen.",

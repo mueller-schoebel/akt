@@ -121,6 +121,36 @@ def test_delete_donator(client, auth_headers):
     assert get_response.status_code == 404
 
 
+@pytest.mark.grant_permissions("donors", "items")
+def test_delete_donator_with_items_returns_conflict(client, auth_headers):
+    """A donator with prizes is refused with 409 and can be deleted once the prizes are gone."""
+    donator_id = client.post(
+        "/api/donators/", json={"name": "Test Donator"}, headers=auth_headers
+    ).get_json()["id"]
+    item = client.post(
+        "/api/items",
+        json={
+            "name": "Prize",
+            "donator_id": donator_id,
+            "year": 2025,
+            "unit_price": 10,
+            "quantity": 1,
+            "raffle_start_day": 1,
+            "raffle_end_day": 24,
+        },
+        headers=auth_headers,
+    )
+    assert item.status_code == 201, item.get_json()
+
+    response = client.delete(f"/api/donators/{donator_id}", headers=auth_headers)
+    assert response.status_code == 409
+    assert response.get_json()["error_code"] == "donator.has_items"
+
+    client.delete(f"/api/items/{item.get_json()['id']}", headers=auth_headers)
+    response = client.delete(f"/api/donators/{donator_id}", headers=auth_headers)
+    assert response.status_code == 204
+
+
 def test_invalid_email_format(client, auth_headers):
     """Test that invalid email format returns 400"""
     response = client.post(

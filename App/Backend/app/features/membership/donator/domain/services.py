@@ -1,6 +1,5 @@
 """Donator service for business logic related to donators."""
 
-import logging
 from typing import cast
 
 from flask_sqlalchemy.pagination import SelectPagination
@@ -13,13 +12,12 @@ from app.core.shared.exceptions import DatabaseError, NotFoundError
 from app.core.shared.utils.like_escape import ilike_contains
 from app.core.shared.utils.sorting import SortableFields, apply_sort
 from app.core.shared.utils.validation import validate_email, validate_phone
+from app.features.membership.donator.domain import donator_deletion
 from app.features.membership.donator.domain.models import Donator
 from app.features.membership.donator.domain.website_url import normalize_website_url
 from app.features.tombola.item.domain.donator_single_day import (
     switch_donator_single_day,
 )
-
-logger = logging.getLogger(__name__)
 
 DONATOR_SORTABLE_FIELDS: SortableFields = {
     "name": Donator.name,
@@ -173,42 +171,6 @@ class DonatorService:
 
     @staticmethod
     def delete_donator(donator_id: int) -> bool:
-        """Delete a donator.
-
-        Best-effort deletes the donator's logo file (if any) from disk
-        before removing the row: once the row is gone, `logo_path` is lost
-        and the file could never be found or cleaned up again. A failure
-        while removing the logo file (e.g. a filesystem error) is logged
-        and swallowed rather than blocking the donator deletion — losing
-        track of an orphaned file is preferable to refusing to delete the
-        donator.
-        """
-        donator = DonatorService.get_donator(donator_id)
-        if not donator:
-            raise NotFoundError("Donator not found", error_code="donator.not_found")
-
-        if donator.logo_path:
-            # Local import: logo_service.py doesn't import from this module,
-            # so this is safe at module level too, but keeping it local here
-            # avoids any future risk of a circular import as the two grow.
-            from app.features.membership.donator.domain.logo_service import (
-                DonatorLogoService,
-            )
-
-            try:
-                DonatorLogoService.delete_logo(donator_id)
-            except Exception:
-                logger.exception(
-                    "Failed to delete logo file for donator %s before deleting the donator row",
-                    donator_id,
-                )
-
-        session = get_current_org_session()
-        try:
-            session.delete(donator)
-            session.commit()
-        except IntegrityError as e:
-            session.rollback()
-            raise DatabaseError("Error deleting donator", error_code="donator.delete_failed") from e
-        else:
-            return True
+        """Delete a donator without items; see ``donator_deletion.delete_donator``."""
+        donator_deletion.delete_donator(donator_id)
+        return True
