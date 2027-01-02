@@ -32,6 +32,19 @@ def _validate_non_negative_int(
         errors[field_name] = "Must be >= 0"
 
 
+def _validation_error(errors: dict[str, str]) -> ValidationError:
+    """Build the error for ``validate_metadata``'s result, naming the known reason."""
+    if "highest_existing_number" in errors:
+        return ValidationError(
+            "The highest number is below an existing winning number",
+            fields=errors,
+            error_code="year_metadata.highest_below_existing",
+        )
+    return ValidationError(
+        "Validation failed", fields=errors, error_code="year_metadata.validation_failed"
+    )
+
+
 class YearMetadataService:
     """Service for managing year metadata (tombola configuration per year)."""
 
@@ -39,7 +52,11 @@ class YearMetadataService:
     def validate_metadata(
         data: dict[str, Any], year: int | None = None
     ) -> dict[str, str]:
-        """Validate metadata fields and return validation errors dictionary."""
+        """Validate metadata fields and return validation errors dictionary.
+
+        ``highest_existing_number`` is added if the highest number is below
+        an existing winning number; the frontend shows it in the message.
+        """
         errors: dict[str, str] = {}
 
         _validate_non_negative_int(data, "highest_ticket_number", errors)
@@ -64,6 +81,7 @@ class YearMetadataService:
                     errors["highest_ticket_number"] = (
                         f"Must be >= {max_existing_number} (highest existing winning number in this year)"
                     )
+                    errors["highest_existing_number"] = str(max_existing_number)
             except (ValueError, AttributeError):
                 pass
 
@@ -101,9 +119,7 @@ class YearMetadataService:
 
         errors = YearMetadataService.validate_metadata(data, year=year)
         if errors:
-            raise ValidationError(
-                "Validation failed", fields=errors, error_code="year_metadata.validation_failed"
-            )
+            raise _validation_error(errors)
 
         metadata = YearMetadata(
             year=year,
@@ -139,9 +155,7 @@ class YearMetadataService:
 
         errors = YearMetadataService.validate_metadata(data, year=year)
         if errors:
-            raise ValidationError(
-                "Validation failed", fields=errors, error_code="year_metadata.validation_failed"
-            )
+            raise _validation_error(errors)
 
         metadata.highest_ticket_number = data["highest_ticket_number"]
         metadata.max_double_winners = data["max_double_winners"]
