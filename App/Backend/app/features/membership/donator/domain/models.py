@@ -7,6 +7,7 @@ from sqlalchemy import text
 from sqlalchemy.orm import Mapped, relationship
 
 from app import Base, db
+from app.core.shared.utils.utc_iso import utc_iso
 
 if TYPE_CHECKING:
     from app.features.tombola.item.domain.item_model import Item
@@ -81,8 +82,8 @@ class Donator(Base):
             "website_url": self.website_url,
             "has_logo": self.logo_path is not None,
             "raffle_items_on_single_day": bool(self.raffle_items_on_single_day),
-            "created_at": self.created_at.isoformat() if self.created_at else None,
-            "updated_at": self.updated_at.isoformat() if self.updated_at else None,
+            "created_at": utc_iso(self.created_at),
+            "updated_at": utc_iso(self.updated_at),
         }
 
     @property

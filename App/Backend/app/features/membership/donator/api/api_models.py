@@ -3,6 +3,7 @@
 from flask_restx import fields
 
 from app import api
+from app.core.shared.utils.utc_timestamp_field import UtcTimestamp
 
 donator_base = api.model(
     "DonatorBase",
@@ -105,8 +106,8 @@ donator_response = api.inherit(
     donator_base,
     {
         "id": fields.Integer(description="Unique identifier"),
-        "created_at": fields.String(description="Creation timestamp"),
-        "updated_at": fields.String(description="Last update timestamp"),
+        "created_at": UtcTimestamp(description="Creation timestamp"),
+        "updated_at": UtcTimestamp(description="Last update timestamp"),
         "has_logo": fields.Boolean(description="Whether the donator has an uploaded logo"),
     },
 )

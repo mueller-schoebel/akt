@@ -403,6 +403,27 @@ class TestDeleteOrganization:
             assert db.session.get(Organization, organization_id) is None
 
 
+class TestPendingHardDelete:
+    """Test cases for the organizations a retention window would delete."""
+
+    def test_deleted_at_carries_the_utc_offset(
+        self, client, app, super_admin_auth_headers, existing_org
+    ):
+        """The list shows the same instant as the organization itself."""
+        with app.app_context():
+            organization = db.session.get(Organization, existing_org)
+            organization.deleted_at = datetime(2020, 11, 30, 23, 30)
+            db.session.commit()
+
+        response = client.get(
+            "/api/admin/settings/org-retention-days/preview?days=30",
+            headers=super_admin_auth_headers,
+        )
+
+        listed = {org["id"]: org for org in response.get_json()["organizations"]}
+        assert listed[str(existing_org)]["deleted_at"] == "2020-11-30T23:30:00+00:00"
+
+
 class TestRestoreOrganization:
     """Test cases for POST /api/admin/organizations/<id>/restore."""
 

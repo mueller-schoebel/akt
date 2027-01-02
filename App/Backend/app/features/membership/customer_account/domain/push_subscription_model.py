@@ -7,6 +7,7 @@ from typing import Any
 from sqlalchemy import Uuid
 
 from app import Base, db
+from app.core.shared.utils.utc_iso import utc_iso
 
 
 class PushSubscription(Base):
@@ -61,10 +62,8 @@ class PushSubscription(Base):
         return {
             "id": str(self.id),
             "endpoint": self.endpoint,
-            "created_at": self.created_at.isoformat() if self.created_at else None,
-            "consent_timestamp": self.consent_timestamp.isoformat()
-            if self.consent_timestamp
-            else None,
+            "created_at": utc_iso(self.created_at),
+            "consent_timestamp": utc_iso(self.consent_timestamp),
         }
 
     def __repr__(self) -> str:

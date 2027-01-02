@@ -6,6 +6,7 @@ from typing import cast
 from app import Base, db
 from app.core.config.constants import DEFAULT_DELIVERY_METHODS
 from app.core.shared.db.org_context import get_current_org_session
+from app.core.shared.utils.utc_iso import utc_iso
 
 
 class DeliveryMethod(Base):
@@ -57,7 +58,7 @@ class DeliveryMethod(Base):
             "year": self.year,
             "name": self.name,
             "is_default": self.is_default,
-            "created_at": self.created_at.isoformat() if self.created_at else None,
+            "created_at": utc_iso(self.created_at),
         }
 
     def __repr__(self):

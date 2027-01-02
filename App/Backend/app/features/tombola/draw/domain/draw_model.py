@@ -6,6 +6,7 @@ from typing import TYPE_CHECKING
 from sqlalchemy.orm import Mapped, object_session, relationship
 
 from app import Base, db
+from app.core.shared.utils.utc_iso import utc_iso
 
 if TYPE_CHECKING:
     from app.features.tombola.draw.domain.draw_assignment_model import DrawAssignment
@@ -115,7 +116,7 @@ class DrawResult(Base):
         # Build results object with nested structure for API compatibility
         results = {
             "year": self.year,
-            "draw_at": self.draw_at.isoformat() if self.draw_at else None,
+            "draw_at": utc_iso(self.draw_at),
             "total_items": self.total_items,
             "total_assignments": self.total_assigned,
             "assignments": assignments_list,
@@ -130,14 +131,12 @@ class DrawResult(Base):
         return {
             "id": self.id,
             "year": self.year,
-            "draw_at": self.draw_at.isoformat() if self.draw_at else None,
+            "draw_at": utc_iso(self.draw_at),
             "results": results,
-            "superseded_at": self.superseded_at.isoformat()
-            if self.superseded_at
-            else None,
+            "superseded_at": utc_iso(self.superseded_at),
             "single_day_donators": self.single_day_donators(),
-            "created_at": self.created_at.isoformat() if self.created_at else None,
-            "updated_at": self.updated_at.isoformat() if self.updated_at else None,
+            "created_at": utc_iso(self.created_at),
+            "updated_at": utc_iso(self.updated_at),
         }
 
     def single_day_donators(self) -> list[dict] | None:

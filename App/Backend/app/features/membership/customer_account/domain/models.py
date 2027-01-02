@@ -10,6 +10,7 @@ from sqlalchemy import Uuid
 from app import Base, db
 from app.core.shared.db.token_version_mixin import TokenVersionMixin
 from app.core.shared.utils.user_validation import exceeds_bcrypt_limit
+from app.core.shared.utils.utc_iso import utc_iso
 
 
 class CustomerAccount(TokenVersionMixin, Base):
@@ -85,7 +86,7 @@ class CustomerAccount(TokenVersionMixin, Base):
             "last_name": self.last_name,
             "notify_on_win": self.notify_on_win,
             "notify_on_door_open": self.notify_on_door_open,
-            "created_at": self.created_at.isoformat() if self.created_at else None,
+            "created_at": utc_iso(self.created_at),
         }
 
     def __repr__(self) -> str:

@@ -13,6 +13,7 @@ from app.core.shared.utils.claim_secret_crypto import (
     encrypt_claim_secret,
     hash_claim_secret,
 )
+from app.core.shared.utils.utc_iso import utc_iso
 
 if TYPE_CHECKING:
     from app.features.membership.customer.domain.models import Customer
@@ -121,10 +122,8 @@ class WinningNumber(Base):
             "customer_id": self.customer_id,
             "number": self.number,
             "year": self.year,
-            "created_at": self.created_at.isoformat() if self.created_at else None,
-            "late_claimed_at": self.late_claimed_at.replace(tzinfo=UTC).isoformat()
-            if self.late_claimed_at
-            else None,
+            "created_at": utc_iso(self.created_at),
+            "late_claimed_at": utc_iso(self.late_claimed_at),
         }
 
         if include_customer and self.customer:
