@@ -2,11 +2,12 @@ import { test, expect, type Page } from '@playwright/test'
 
 // `app_e2e_pwa.py` seeds one unclaimed WinningNumber with this exact
 // (number, claim_secret) pair for the "default" org — see that file's
-// docstring. It intentionally sits outside the realistic 1-100 demo pool so
-// it can never collide with a customer-owned ticket.
+// docstring. It sits above the realistic 1-100 demo pool, so it can never
+// collide with a customer-owned ticket, and within the year's highest
+// ticket number (200).
 const ORG_SLUG = 'default'
 const VALID_SECRET = 'e2e00000-0000-0000-0000-000000000001'
-const VALID_NUMBER = '501'
+const VALID_NUMBER = '199'
 // Well-formed UUID (passes the backend's format check) that was never
 // seeded, so the claim resolves to "not found" rather than "invalid format".
 const UNKNOWN_SECRET = 'e2e00000-0000-0000-0000-000000000099'

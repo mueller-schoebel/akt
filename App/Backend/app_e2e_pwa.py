@@ -15,8 +15,8 @@ screens don't:
    current year (`DemoCalendarClockService`) so `PublicCalendarScreen`'s
    door grid has a deterministic mix of open (days 1-10) and locked (11-24)
    doors regardless of the real wall-clock date the suite happens to run on.
-2. Seeds one additional, deliberately out-of-range (not part of the
-   realistic 1-100 pool `seed_winning_numbers` generates) *unclaimed*
+2. Seeds one additional *unclaimed* (not part of the realistic 1-100 pool
+   `seed_winning_numbers` generates, but within the year's highest number)
    WinningNumber with a fixed, known `claim_secret` — the CustomerPWA has no
    admin UI to generate/read a claim_secret, so `ClaimScreen`'s e2e spec
    needs one baked in at seed time to exercise the real claim flow.
@@ -49,10 +49,11 @@ app = create_app('testing')
 # point — setting the config key afterward has no effect.
 limiter.enabled = False
 
-# Deliberately not part of the 1-100 range `seed_demo_data`'s
-# `seed_winning_numbers` fills for the demo customers, so it can never
-# collide with one of those (each `(number, year)` pair is unique).
-E2E_CLAIM_NUMBER = 501
+# Above the 1-100 range `seed_demo_data`'s `seed_winning_numbers` fills for the
+# demo customers, so it can never collide with one of those (each
+# `(number, year)` pair is unique), and at most the demo year's
+# `highest_ticket_number` (200), because higher numbers can't be claimed.
+E2E_CLAIM_NUMBER = 199
 # Must be a valid UUID string — the claim endpoint parses it with
 # `uuid.UUID(...)` before doing the hash lookup (`error_code=
 # "winning_number.invalid_claim_secret"` otherwise).

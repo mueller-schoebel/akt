@@ -6,7 +6,7 @@ import { describe, it, expect, beforeEach } from 'vitest'
 import { render, screen, waitFor, fireEvent } from '@testing-library/react'
 import { MemoryRouter, Routes, Route } from 'react-router-dom'
 import { I18nextProvider } from 'react-i18next'
-import { http, HttpResponse } from 'msw'
+import { http, HttpResponse, delay } from 'msw'
 import { server } from '../../tests/mswServer'
 import i18n from '../../i18n/i18n'
 import { MyPrizesScreen } from './MyPrizesScreen'
@@ -24,6 +24,16 @@ function renderAt(path: string) {
   )
 }
 
+/**
+ * Picks a delivery method once it is offered. The card renders before the
+ * delivery methods are loaded, and a change made that early can get lost.
+ * @param name - The delivery method to pick.
+ */
+async function chooseDeliveryMethod(name: string) {
+  await screen.findByRole('option', { name })
+  fireEvent.change(screen.getByRole('combobox'), { target: { value: name } })
+}
+
 describe('MyPrizesScreen', () => {
   const currentYear = new Date().getFullYear()
 
@@ -32,11 +42,11 @@ describe('MyPrizesScreen', () => {
     server.use(
       http.get(
         `*/api/public/customer-portal/delivery-methods/test-org/${currentYear}`,
-        () =>
+        async () => (await delay(100), 
           HttpResponse.json([
             { id: 1, name: 'Versand', is_default: true },
             { id: 2, name: 'Abholung', is_default: true },
-          ])
+          ]))
       )
     )
   })
@@ -226,9 +236,7 @@ describe('MyPrizesScreen', () => {
     )
 
     renderAt('/kunde/test-org/meine-preise')
-    await waitFor(() => expect(screen.getByText('Adventskranz')).toBeInTheDocument())
-
-    fireEvent.change(screen.getByRole('combobox'), { target: { value: 'Abholung' } })
+    await chooseDeliveryMethod('Abholung')
     fireEvent.click(screen.getByRole('button', { name: 'Versandart speichern' }))
 
     await waitFor(() => {
@@ -270,9 +278,7 @@ describe('MyPrizesScreen', () => {
     )
 
     renderAt('/kunde/test-org/meine-preise')
-    await waitFor(() => expect(screen.getByText('Adventskranz')).toBeInTheDocument())
-
-    fireEvent.change(screen.getByRole('combobox'), { target: { value: 'Abholung' } })
+    await chooseDeliveryMethod('Abholung')
     fireEvent.click(screen.getByRole('button', { name: 'Versandart speichern' }))
 
     await waitFor(() => {
