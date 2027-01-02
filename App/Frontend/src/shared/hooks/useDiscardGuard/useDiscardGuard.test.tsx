@@ -1,5 +1,6 @@
+import { useState } from 'react'
 import { describe, it, expect, vi } from 'vitest'
-import { render, screen, fireEvent, waitFor } from '@testing-library/react'
+import { act, render, screen, fireEvent, waitFor } from '@testing-library/react'
 import { App, Form, Input } from 'antd'
 import { I18nextProvider } from 'react-i18next'
 import i18n from '@shared/i18n/i18n'
@@ -146,5 +147,95 @@ describe('useDiscardGuard', () => {
     expect(onSuccess).toHaveBeenCalled()
     expect(onCancel).not.toHaveBeenCalled()
     expect(screen.queryByText('Änderungen verwerfen?')).not.toBeInTheDocument()
+  })
+})
+
+/**
+ * The form dialog with its open state, as an entity list holds it.
+ * @returns A button to open the dialog, and the dialog.
+ */
+function TestList() {
+  const [open, setOpen] = useState(true)
+  const close = () => setOpen(false)
+  return (
+    <>
+      <button type="button" onClick={() => setOpen(true)}>
+        list-open
+      </button>
+      <EntityListFormModal
+        title="Bearbeiten"
+        open={open}
+        onCancel={close}
+        width={500}
+        FormComponent={TestForm}
+        formEntityPropName="entity"
+        onSuccess={close}
+      />
+    </>
+  )
+}
+
+const withApp = (children?: React.ReactNode) => (
+  <I18nextProvider i18n={i18n}>
+    <App>{children}</App>
+  </I18nextProvider>
+)
+const findQuestion = () => screen.findByRole('button', { name: 'Weiter bearbeiten' })
+const expectNoQuestion = () =>
+  waitFor(() =>
+    expect(screen.queryByRole('button', { name: 'Weiter bearbeiten' })).not.toBeInTheDocument()
+  )
+
+describe('useDiscardGuard with a question open', () => {
+  it('takes the question back when a running save closes the dialog', async () => {
+    render(withApp(<TestList />))
+    type()
+    pressEscape()
+    await findQuestion()
+
+    fireEvent.click(screen.getByText('form-save'))
+
+    await expectNoQuestion()
+  })
+
+  it('asks again in the next dialog after the question was taken back', async () => {
+    render(withApp(<TestList />))
+    type()
+    pressEscape()
+    await findQuestion()
+    fireEvent.click(screen.getByText('form-save'))
+    await expectNoQuestion()
+    await waitFor(() => expect(screen.queryByLabelText('Name')).not.toBeInTheDocument())
+
+    fireEvent.click(screen.getByText('list-open'))
+    await screen.findByLabelText('Name')
+    type()
+    pressEscape()
+
+    expect(await findQuestion()).toBeInTheDocument()
+  })
+
+  it('takes the question back when the dialog is unmounted', async () => {
+    const { rerender } = render(withApp(<TestList />))
+    type()
+    pressEscape()
+    await findQuestion()
+
+    rerender(withApp())
+
+    await expectNoQuestion()
+  })
+
+  it('asks only once however often the dialog is dismissed', async () => {
+    renderModal()
+    type()
+
+    act(() => {
+      fireEvent.click(screen.getByText('form-cancel'))
+      fireEvent.click(screen.getByText('form-cancel'))
+    })
+
+    await findQuestion()
+    expect(screen.getAllByRole('button', { name: 'Weiter bearbeiten' })).toHaveLength(1)
   })
 })

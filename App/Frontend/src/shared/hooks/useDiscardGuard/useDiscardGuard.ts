@@ -15,7 +15,7 @@ interface UseDiscardGuardParams {
 /**
  * Asks before a dialog with changed input is closed. Give `requestClose` to every way of
  * dismissing it (Escape, click outside, close and cancel buttons); saving closes the dialog
- * without it. Needs antd's `<App>` around the dialog.
+ * without it and takes an open question along. Needs antd's `<App>` around the dialog.
  * @param params - Hook parameters.
  * @param params.open - Whether the dialog is open.
  * @param params.onDiscard - Closes the dialog and drops the input.
@@ -26,11 +26,18 @@ export function useDiscardGuard({ open, onDiscard, dirty = false }: UseDiscardGu
   const { t } = useTranslation('shared')
   const { modal } = App.useApp()
   const changed = useRef(false)
-  const asking = useRef(false)
+  const question = useRef<{ destroy: () => void } | null>(null)
 
-  useEffect(() => {
-    if (!open) changed.current = false
-  }, [open])
+  // Once the dialog is closed (e.g. by a save still running when the question came up),
+  // there is nothing left to discard: the question goes with it.
+  useEffect(
+    () => () => {
+      changed.current = false
+      question.current?.destroy()
+      question.current = null
+    },
+    [open]
+  )
 
   const markDirty = useCallback(() => {
     changed.current = true
@@ -42,9 +49,8 @@ export function useDiscardGuard({ open, onDiscard, dirty = false }: UseDiscardGu
       onDiscard()
       return
     }
-    if (asking.current) return
-    asking.current = true
-    modal.confirm({
+    if (question.current) return
+    question.current = modal.confirm({
       title: t('discard_changes.title'),
       content: t('discard_changes.content'),
       okText: t('discard_changes.discard'),
@@ -53,13 +59,13 @@ export function useDiscardGuard({ open, onDiscard, dirty = false }: UseDiscardGu
       autoFocusButton: 'cancel',
       /** Drops the input and closes. */
       onOk: () => {
-        asking.current = false
+        question.current = null
         changed.current = false
         onDiscard()
       },
       /** Back to the dialog. */
       onCancel: () => {
-        asking.current = false
+        question.current = null
       },
     })
   }
