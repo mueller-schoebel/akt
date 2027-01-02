@@ -1,9 +1,10 @@
 # Failure hook for tombola-mirror-test-env.service (OnFailure=). Sends an ntfy message if
 # NTFY_URL is set in /etc/tombola/mirror-test-env.env; HC_PING_URL is already pinged by the job.
+# Only a 2xx answer counts as sent: a redirect is not followed and would lose the message.
 [Unit]
 Description=Alert: %i failed
 
 [Service]
 Type=oneshot
 EnvironmentFile=/etc/tombola/mirror-test-env.env
-ExecStart=/bin/sh -c '[ -z "$NTFY_URL" ] || curl -fsS -m 10 -H "Title: tombola mirror failed" -d "%i failed on %H, see journalctl -u %i" "$NTFY_URL"'
+ExecStart=/bin/sh -c '[ -z "$NTFY_URL" ] || curl -s -m 10 -o /dev/null -w "%%{http_code}" -H "Title: tombola mirror failed" -d "%i failed on %H, see journalctl -u %i" "$NTFY_URL" | grep -q "^2" || { echo "The alert could not be sent." >&2; exit 1; }'

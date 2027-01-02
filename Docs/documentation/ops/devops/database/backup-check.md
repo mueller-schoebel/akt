@@ -37,7 +37,7 @@ Settings in `/etc/tombola/db-backup.env`, which the backup uses too:
 |---|---|---|
 | `DB_BACKUP_DIR` | `/var/backups/adventskalender-tombola` | directory to check |
 | `BACKUP_MAX_AGE_HOURS` | `26` | limit for the newest set |
-| `NTFY_URL` | empty | ntfy topic for alerts; without it the alert only goes to the journal |
+| `NTFY_URL` | empty | ntfy topic for alerts; without it the alert only goes to the journal. Only an HTTP 2xx answer counts as sent, not a redirect |
 | `HC_PING_URL` | empty | pinged on success, with `/fail` on failure |
 
 If you move the backup or the check to another time, keep them more than 2 hours but less than 26 hours

@@ -1,10 +1,11 @@
 # Failure hook for tombola-db-backup.service (OnFailure=, #913). Always logs to the journal; also
 # sends an ntfy message if NTFY_URL is set in /etc/tombola/db-backup.env (optional, like the
 # mirror alert, tombola-mirror-alert@.service).
+# Only a 2xx answer counts as sent: a redirect is not followed and would lose the message.
 [Unit]
 Description=Alert: %i failed
 
 [Service]
 Type=oneshot
 EnvironmentFile=-/etc/tombola/db-backup.env
-ExecStart=/bin/sh -c 'echo "ALERT: %i failed on %H, see journalctl -u %i" >&2; [ -z "$NTFY_URL" ] || curl -fsS -m 10 -H "Title: tombola DB backup failed" -d "%i failed on %H, see journalctl -u %i" "$NTFY_URL"'
+ExecStart=/bin/sh -c 'echo "ALERT: %i failed on %H, see journalctl -u %i" >&2; [ -z "$NTFY_URL" ] || curl -s -m 10 -o /dev/null -w "%%{http_code}" -H "Title: tombola DB backup failed" -d "%i failed on %H, see journalctl -u %i" "$NTFY_URL" | grep -q "^2" || { echo "The alert could not be sent." >&2; exit 1; }'
