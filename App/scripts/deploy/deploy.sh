@@ -318,6 +318,8 @@ sync_caddyfile() {
 cmd_release() {
   compose up -d backend
   if [ "$DEPLOY_ENV" = production ]; then
+    # Caddy has no capability to bypass file modes: a checkout made with umask 077 must stay readable.
+    chmod a+r Caddyfile
     compose up -d frontend customer-pwa caddy
     sync_caddyfile
   else
@@ -363,7 +365,9 @@ cmd_rollback() {
     [ -n "$project" ] || project="${COMPOSE_PROJECT_NAME:-$(basename "$APP_DIR" | tr '[:upper:]' '[:lower:]')}"
     tag="$(rollback_tag "$project" "$svc")"
     if docker image inspect "$tag" >/dev/null 2>&1; then
-      printf '  %s:\n    image: %s\n    pull_policy: never\n' "$svc" "$tag" >> "$tmp"
+      # The compose file is the new one. An image from before `read_only` may write to its own file
+      # system at start (the frontend did), so a rollback runs without that one restriction.
+      printf '  %s:\n    image: %s\n    pull_policy: never\n    read_only: false\n' "$svc" "$tag" >> "$tmp"
       saved="$VERSION_SNAPSHOT_DIR/$svc.version"
       # Empty = the old container had no version variable: its image falls back to the built-in one.
       if [ -r "$saved" ]; then

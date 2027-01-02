@@ -10,6 +10,8 @@
 #      way, stdout masks the IP and has no request headers, and every site imports the access log (#1070).
 #   4. `caddy validate` passes with the pinned prod Caddy image (needs Docker, pulls the image).
 #   5. A running Caddy writes full client IPs only to the client IP file, and deletes old files by age.
+#   6. Every service has a read-only root file system, no capabilities beyond the list below and no new
+#      privileges, and the Postgres image is pinned to a patch version of major 16 (runs after check 1).
 set -euo pipefail
 cd "$(dirname "${BASH_SOURCE[0]}")/.."
 export SITE_ADDRESS="${SITE_ADDRESS:-adv.example.test}" DOCKER_NETWORK="${DOCKER_NETWORK:-proxy-tier}" DOCKER_GID=999
@@ -33,6 +35,37 @@ echo "$published"
 bad="$(echo "$published" | grep -vE '^caddy (80|443)$' | grep -v '^$' || true)"
 if [ -n "$bad" ]; then echo "❌ Unexpected published ports:"; echo "$bad"; exit 1; fi
 echo "✅ Only caddy publishes 80/443."
+
+# 6. Runtime restrictions. A capability that an image really needs is added here and in the compose file;
+#    see Docs/documentation/ops/devops/docker-setup/configuration/container-hardening.md.
+printf '%s' "$config" | python3 -c '
+import json, re, sys
+
+CAP_ADD = {
+    "db": {"CHOWN", "DAC_READ_SEARCH", "SETGID", "SETUID"},
+    "clamav": {"CHOWN", "DAC_OVERRIDE", "FOWNER", "SETGID", "SETUID"},
+    "frontend": {"CHOWN", "SETGID", "SETUID"},
+    "customer-pwa": {"CHOWN", "SETGID", "SETUID"},
+}
+services = json.load(sys.stdin)["services"]
+errors = []
+for name, svc in services.items():
+    if svc.get("read_only") is not True:
+        errors.append(f"{name}: read_only is not true")
+    if svc.get("cap_drop") != ["ALL"]:
+        errors.append(f"{name}: cap_drop is not ALL")
+    if svc.get("security_opt") != ["no-new-privileges:true"]:
+        errors.append(f"{name}: security_opt is not exactly no-new-privileges:true")
+    if svc.get("privileged"):
+        errors.append(f"{name}: privileged")
+    if extra := sorted(set(svc.get("cap_add") or []) - CAP_ADD.get(name, set())):
+        errors.append(f"{name}: unexpected cap_add {extra}")
+if not re.fullmatch(r"postgres:16\.\d+-alpine@sha256:[0-9a-f]{64}", services["db"]["image"]):
+    errors.append("db: image must be postgres:16.<patch>-alpine@sha256:<digest>")
+if errors:
+    sys.exit("❌ Container restrictions:\n" + "\n".join(f"   - {e}" for e in errors))
+print(f"✅ All {len(services)} services are read-only, without extra capabilities or new privileges; Postgres is pinned.")
+'
 
 printf '%s' "$config" | python3 -c '
 import ipaddress, json, re, sys

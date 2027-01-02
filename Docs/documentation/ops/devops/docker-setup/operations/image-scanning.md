@@ -4,6 +4,8 @@ Workflow: `.github/workflows/docker-checks.yml` (reusable, called by the `docker
 
 The weekly scan of the registry images that production runs (`db`, `clamav`, `docker-proxy`, `caddy`) is not part of this workflow. It runs on the home server, reports counts only and has no gate: see image-scan.md (#1081).
 
+Runtime restrictions of the containers and the routine for image updates: [Container Hardening and Image Updates](../configuration/container-hardening.md).
+
 ## What runs
 
 | Job              | Check                                                                                                                                                                                                         |
