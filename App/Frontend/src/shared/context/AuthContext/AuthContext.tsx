@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react'
+import { useState, useEffect, startTransition } from 'react'
 import type { ReactNode } from 'react'
 import { message } from 'antd'
 import i18n from 'i18next'
@@ -119,7 +119,7 @@ export function AuthProvider(props: AuthProviderProps) {
         console.error('Silent session restore failed:', error)
         clearAccessToken()
       } finally {
-        setIsLoading(false)
+        startTransition(() => setIsLoading(false)) // login renders in slices, not one long task (#64)
       }
     }
 
