@@ -78,6 +78,12 @@ export function YearMetadataManager() {
     [loadMetadata]
   )
 
+  const handleRetry = async function () {
+    await loadMetadata()
+    // The draw section loads the settings on its own and may have failed as well.
+    eventBus.emit(EVENTS.YEAR_METADATA_UPDATED)
+  }
+
   const handleSubmit = async function (values: YearMetadataFormData) {
     if (!currentYear) {
       message.error(t('year_metadata.no_year_selected'))
@@ -154,7 +160,7 @@ export function YearMetadataManager() {
             showIcon
             title={t('year_metadata.load_error')}
             description={loadError || t('year_metadata.load_error_desc')}
-            action={<Button onClick={loadMetadata}>{t('year_metadata.retry')}</Button>}
+            action={<Button onClick={handleRetry}>{t('year_metadata.retry')}</Button>}
           />
         ) : (
           <>

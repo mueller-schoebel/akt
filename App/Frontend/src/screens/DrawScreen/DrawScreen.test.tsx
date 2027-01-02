@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeAll, beforeEach } from 'vitest'
-import { render, screen, waitFor } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import type { ReactNode } from 'react'
 import { http, HttpResponse } from 'msw'
 import { server } from '@/tests/mswServer'
@@ -67,6 +67,41 @@ describe('DrawScreen', () => {
     })
     expect(screen.getByRole('button', { name: /Erstellen/ })).toBeInTheDocument()
     expect(document.querySelector('.ant-collapse')).not.toBeInTheDocument()
+  })
+
+  it('offers the draw again once a failed load of the year settings is retried', async () => {
+    let fail = true
+    server.use(
+      http.get('*/api/draws/*/latest', () => new HttpResponse(null, { status: 404 })),
+      http.get('*/api/years/*/metadata', () =>
+        fail
+          ? new HttpResponse(null, { status: 500 })
+          : HttpResponse.json({
+              id: 1,
+              year: 2025,
+              highest_ticket_number: 20,
+              max_double_winners: 0,
+              max_triple_winners: 0,
+              created_at: '2025-01-01T00:00:00Z',
+              updated_at: '2025-01-01T00:00:00Z',
+            })
+      )
+    )
+    render(
+      <TestWrapper>
+        <DrawScreen />
+      </TestWrapper>
+    )
+
+    const retry = await screen.findByRole('button', { name: 'Erneut versuchen' })
+    expect(await screen.findByRole('button', { name: /Auslosung starten/ })).toBeDisabled()
+
+    fail = false
+    fireEvent.click(retry)
+
+    await waitFor(() => {
+      expect(screen.getByRole('button', { name: /Auslosung starten/ })).toBeEnabled()
+    })
   })
 
   it('collapses the year-metadata form once the year has a draw', async () => {
