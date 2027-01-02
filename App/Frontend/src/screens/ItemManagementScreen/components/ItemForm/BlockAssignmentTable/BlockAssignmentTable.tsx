@@ -13,7 +13,6 @@ import {
   Select,
   InputNumber,
   Popconfirm,
-  Divider,
 } from 'antd'
 import { PlusOutlined, DeleteOutlined } from '@ant-design/icons'
 import { useTranslation } from 'react-i18next'
@@ -21,6 +20,7 @@ import type { Block } from '@shared/types/block'
 import { HelpTooltip } from '@components/HelpTooltip'
 import { styles } from './BlockAssignmentTable.styles'
 import { BlockQuantitySummary } from './components/BlockQuantitySummary'
+import { NewBlockOption } from './components/NewBlockOption'
 
 interface BlockAssignmentRowData {
   key: string
@@ -37,6 +37,8 @@ interface BlockAssignmentTableProps {
   onRemove: (key: string) => void
   /** Opens the block creation for the row with this key. */
   onCreateBlockClick: (key: string) => void
+  /** False once the server refuses new blocks. */
+  canCreateBlock?: boolean
   raffleStartDay?: number
   raffleEndDay?: number
   disabled?: boolean
@@ -56,6 +58,7 @@ export function BlockAssignmentTable(props: BlockAssignmentTableProps) {
     onUpdate,
     onRemove,
     onCreateBlockClick,
+    canCreateBlock = true,
     raffleStartDay,
     raffleEndDay,
     disabled = false,
@@ -92,16 +95,9 @@ export function BlockAssignmentTable(props: BlockAssignmentTableProps) {
               return (
                 <>
                   {menu}
-                  <Divider style={styles.divider} />
-                  <Button
-                    type="text"
-                    icon={<PlusOutlined />}
-                    block
-                    onClick={() => onCreateBlockClick(record.key)}
-                    style={styles.createBlockButton}
-                  >
-                    {t('items.block_table.new_block_option')}
-                  </Button>
+                  {canCreateBlock && (
+                    <NewBlockOption onClick={() => onCreateBlockClick(record.key)} />
+                  )}
                 </>
               )
             }}
@@ -190,7 +186,7 @@ export function BlockAssignmentTable(props: BlockAssignmentTableProps) {
           {t('items.block_table.add_btn')}
         </Button>
 
-        {blocks.length === 0 && (
+        {blocks.length === 0 && canCreateBlock && (
           <Text type="secondary">{t('items.block_table.no_blocks_tip')}</Text>
         )}
       </Space>

@@ -100,3 +100,34 @@ describe('ItemForm block assignments', () => {
     expect(itemBody).toHaveProperty('block_assignments', [{ block_id: 7, quantity: 1 }])
   })
 })
+
+describe('ItemForm block creation after the draw of the calendar year', () => {
+  it('offers no new block and says why', async () => {
+    const year = new Date().getUTCFullYear()
+    server.use(
+      http.get('*/api/donators', () => HttpResponse.json({ donators: [], total: 0 })),
+      http.get('*/api/blocks', () => HttpResponse.json({ blocks: [] })),
+      http.get('*/api/draws/:year/latest', () =>
+        HttpResponse.json({ id: 1, year, draw_at: `${year}-12-01T00:00:00Z` })
+      )
+    )
+    render(
+      <App>
+        <AuthProvider>
+          <YearProvider>
+            <ItemForm item={item} onSuccess={vi.fn()} onCancel={vi.fn()} />
+          </YearProvider>
+        </AuthProvider>
+      </App>
+    )
+    await screen.findByDisplayValue('Existing Prize')
+    fireEvent.click(screen.getByRole('button', { name: /Block-Zuordnung hinzufügen/ }))
+
+    expect(
+      await screen.findByText(new RegExp(`Für ${year} wurde bereits eine Ziehung durchgeführt`))
+    ).toBeInTheDocument()
+    fireEvent.mouseDown(screen.getAllByRole('combobox').slice(-1)[0])
+    expect(await screen.findByRole('listbox')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /Neuen Block erstellen/ })).not.toBeInTheDocument()
+  })
+})

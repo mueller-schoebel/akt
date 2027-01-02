@@ -875,8 +875,8 @@
         "quantity": "Menge",
         "unit_price": "Einzelpreis"
       },
-      "empty_items": "Keine Preise diesem Block zugeordnet",
-      "locked_banner": "Für dieses Jahr wurde bereits eine Ziehung durchgeführt. Blöcke können nicht mehr angelegt, bearbeitet oder gelöscht werden."
+      "empty_items": "Keine Preise aus {{year}} in diesem Block",
+      "locked_banner": "Für {{year}} wurde bereits eine Ziehung durchgeführt. Blöcke können bis Jahresende nicht angelegt, bearbeitet oder gelöscht werden."
     }
   },
   "draw": {
