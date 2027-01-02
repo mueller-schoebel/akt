@@ -9,6 +9,9 @@ from app.core.shared.exceptions import (
     ValidationError,
 )
 from app.features.membership.customer.domain.models import WinningNumber
+from app.features.membership.customer.domain.winning_number_limit import (
+    is_above_highest,
+)
 from app.features.membership.customer.domain.winning_number_lock import (
     raise_if_adding_locked,
 )
@@ -43,7 +46,9 @@ class WinningNumberBulkGenerationService:
 
         Raises:
             ValidationError: If `count` is outside `1..10_000`
-                (`error_code="winning_number.bulk_count_invalid"`).
+                (`error_code="winning_number.bulk_count_invalid"`), or above
+                the year's highest number
+                (`error_code="winning_number.bulk_above_highest"`).
             AlreadyExistsError: If any of `1..count` already exists for
                 `year` (`error_code="winning_number.bulk_already_generated"`)
                 — a partial/duplicate run is far more likely to be an
@@ -57,6 +62,12 @@ class WinningNumberBulkGenerationService:
             raise ValidationError(
                 f"count must be between 1 and {_MAX_BULK_COUNT}",
                 error_code="winning_number.bulk_count_invalid",
+            )
+
+        if is_above_highest(session, count, year):
+            raise ValidationError(
+                "count is above the highest number of the year",
+                error_code="winning_number.bulk_above_highest",
             )
 
         existing = (

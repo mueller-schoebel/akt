@@ -13,8 +13,15 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.core.shared.db.lock_timeout import lock_rows
-from app.core.shared.exceptions import AlreadyExistsError, NotFoundError
+from app.core.shared.exceptions import (
+    AlreadyExistsError,
+    NotFoundError,
+    ValidationError,
+)
 from app.features.membership.customer.domain.models import Customer, WinningNumber
+from app.features.membership.customer.domain.winning_number_limit import (
+    raise_if_above_highest,
+)
 
 
 @contextmanager
@@ -29,11 +36,12 @@ def assignment_transaction(session: Session) -> Iterator[None]:
             belongs to a customer or was inserted concurrently.
         NotFoundError: ``customer.not_found`` if the customer was deleted
             meanwhile.
+        ValidationError: Raised in the block, e.g. by ``assign_number``.
     """
     try:
         yield
         session.commit()
-    except AlreadyExistsError:
+    except (AlreadyExistsError, ValidationError):
         session.rollback()
         raise
     except IntegrityError as e:
@@ -72,9 +80,12 @@ def assign_number(
     Raises:
         AlreadyExistsError: ``winning_number.already_assigned`` if the number
             belongs to a customer, including ``customer`` itself.
+        ValidationError: ``winning_number.above_highest`` if the number is
+            above the year's highest number.
         LockTimeoutError: ``winning_number.busy`` if another transaction
             (a portal claim) holds the ticket longer than ``DB_LOCK_TIMEOUT_MS``.
     """
+    raise_if_above_highest(session, number, year)
     rows = lock_rows(
         session,
         select(WinningNumber)

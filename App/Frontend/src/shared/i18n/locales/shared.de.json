@@ -403,9 +403,11 @@
       "username_too_short": "Der Benutzername muss mindestens 3 Zeichen lang sein."
     },
     "winning_number": {
+      "above_highest": "Diese Gewinnzahl liegt über der höchsten Gewinnnummer dieses Jahres und könnte nie gezogen werden.",
       "add_locked_after_draw": "Für dieses Jahr wurde bereits eine Ziehung durchgeführt. Es können keine Gewinnzahlen mehr hinzugefügt werden.",
       "already_assigned": "Diese Gewinnzahl ist für dieses Jahr bereits vergeben.",
       "already_claimed": "Diese Gewinnnummer wurde bereits registriert.",
+      "bulk_above_highest": "Die Anzahl liegt über der höchsten Gewinnnummer dieses Jahres.",
       "bulk_already_generated": "Für dieses Jahr wurden bereits Gewinnnummern generiert.",
       "bulk_count_invalid": "Die Anzahl muss mindestens 1 sein.",
       "bulk_generation_failed": "Die Gewinnnummern konnten nicht generiert werden.",
@@ -424,6 +426,7 @@
     },
     "year_metadata": {
       "already_exists": "Für dieses Jahr existieren bereits Metadaten.",
+      "busy": "Die Jahreseinstellungen werden gerade verwendet. Bitte versuchen Sie es in Kürze erneut.",
       "create_failed": "Die Metadaten konnten nicht erstellt werden.",
       "delete_failed": "Die Metadaten konnten nicht gelöscht werden.",
       "invalid_year_range": "Das Jahr muss zwischen 2020 und 2100 liegen.",
@@ -448,6 +451,8 @@
     }
   },
   "year_metadata": {
+    "above_highest_title": "Gewinnzahlen über der höchsten Gewinnnummer",
+    "above_highest_desc": "Diese Gewinnzahlen können nicht gezogen werden: {{numbers}}. Bitte entfernen Sie sie beim Kunden oder erhöhen Sie die höchste Gewinnnummer.",
     "no_year_selected": "Kein Jahr ausgewählt",
     "select_year_desc": "Bitte wählen Sie ein Jahr aus, um die Metadaten zu verwalten.",
     "title": "Jahres-Metadaten",

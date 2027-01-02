@@ -12,6 +12,7 @@ from app.core.shared.exceptions import (
     ValidationError,
 )
 from app.core.shared.utils.claim_secret_crypto import hash_claim_secret
+from app.features.membership.customer.domain import winning_number_limit
 from app.features.membership.customer.domain.models import Customer, WinningNumber
 from app.features.membership.customer_account.domain import late_claim
 from app.features.membership.customer_account.domain.account_lock import (
@@ -64,9 +65,8 @@ class WinningNumberClaimService:
                 has this `claim_secret` in that org
                 (`error_code="winning_number.claim_secret_not_found"`), or the
                 account is gone (`error_code="customer_account.not_found"`).
-            ValidationError: If `expected_number` doesn't match the
-                WinningNumber this `claim_secret` resolves to
-                (`error_code="winning_number.claim_number_mismatch"`).
+            ValidationError: `winning_number.claim_number_mismatch` for another
+                number, `winning_number.above_highest` if it can never win.
             AlreadyExistsError: If the ticket is already linked to a
                 different account (or a Customer with no linked account at
                 all) (`error_code="winning_number.already_claimed"`). A
@@ -175,6 +175,7 @@ class WinningNumberClaimService:
                     customer = new_customer
 
             late = late_claim.mark_if_late(session, wn)
+            winning_number_limit.raise_if_above_highest(session, wn.number, wn.year)
             wn.customer_id = customer.id
             session.flush()
             DrawAssignmentService.freeze_snapshots_for_claimed_winning_number(session, wn)
