@@ -192,7 +192,8 @@ updates:
       - dependency-name: 'node'
         update-types: ['version-update:semver-major', 'version-update:semver-minor']
 
-  # Docker Compose images (postgres, clamav, caddy ...) (#1081)
+  # Docker Compose images (postgres, clamav, caddy ...) (#1081). How an update is checked and rolled out:
+  # Docs/documentation/ops/devops/docker-setup/configuration/container-hardening.md
   - package-ecosystem: 'docker-compose'
     directory: '/App'
     target-branch: 'dev'
@@ -209,3 +210,7 @@ updates:
       - 'dependencies'
       - 'docker'
     rebase-strategy: 'disabled' # #946, see the npm entry
+    ignore:
+      # A new Postgres major cannot read the existing data directory; that is a migration, not a bump.
+      - dependency-name: 'postgres'
+        update-types: ['version-update:semver-major']

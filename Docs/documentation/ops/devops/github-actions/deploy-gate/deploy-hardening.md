@@ -76,6 +76,9 @@ The rollback is per service: a service without a `:previous` image (its snapshot
 had no container) is logged as `rollback: no rollback image for <svc>, left as is`, and the other
 services are still restored.
 
+The previous images run with the new compose file, but without `read_only`, see
+[Container Hardening](../../docker-setup/configuration/container-hardening.md).
+
 **Caddyfile:** if the saved copy differs from `App/Caddyfile` or from what the container serves,
 `rollback` writes it back to `App/Caddyfile` (the checkout is then modified until the next checkout)
 and recreates `caddy`. Without a readable saved copy it logs a `WARNING` and leaves the file as is.

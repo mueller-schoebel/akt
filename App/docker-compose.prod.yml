@@ -32,6 +32,13 @@ services:
     image: caddy@sha256:ba5419d52b77fc3e52d78418342ed27f009d9d36dbae790d12a5dfbbde1b4ab7
     container_name: advent-caddy
     restart: unless-stopped
+    # Same restrictions as in docker-compose.yml (YAML anchors do not cross files). All writes go to the
+    # volumes below. Ports 80 and 443 need no capability in a container (Docker >= 20.10).
+    read_only: true
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
     # Access log with masked client IPs (App/Caddyfile, #1070): 5 x 20 MB, size-based. Full IPs are
     # only in the caddy_client_ip_logs volume, where Caddy deletes them by age; see
     # Docs/documentation/ops/devops/docker-setup/operations/access-log.md
