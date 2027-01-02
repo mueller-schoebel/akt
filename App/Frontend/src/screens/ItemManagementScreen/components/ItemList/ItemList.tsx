@@ -36,7 +36,6 @@ export function ItemList() {
   const canWrite = usePermission('items', 'write') // AT-353: read-only users get no write actions
   const locksManagement = hasDraw || isDrawStatusLoading || !canWrite
 
-  // Format raffle period
   /**
    * Formats raffle period as date range string
    * @param item - The item with raffle period information
@@ -149,6 +148,7 @@ export function ItemList() {
        */
       render: (_, record) => (
         <BlocksRenderer
+          allOnOneDay={record.raffle_as_single_block}
           blocks={record.block_assignments?.map((ba) => ({
             id: ba.id,
             block_name: ba.block_name || t('renderers.blocks.fallback_name', { id: ba.block_id }),

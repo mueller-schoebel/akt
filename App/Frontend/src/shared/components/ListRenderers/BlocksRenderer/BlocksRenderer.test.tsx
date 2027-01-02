@@ -17,6 +17,12 @@ describe('BlocksRenderer', () => {
     expect(screen.getByText('Keine Blöcke')).toBeInTheDocument()
   })
 
+  it('says that all units are drawn on one day instead of "no blocks"', () => {
+    render(<BlocksRenderer blocks={[]} allOnOneDay />)
+    expect(screen.getByText('Alle an einem Tag')).toBeInTheDocument()
+    expect(screen.queryByText('Keine Blöcke')).not.toBeInTheDocument()
+  })
+
   it('displays block assignments', () => {
     const blocks = [
       { id: 1, block_name: 'Block A', quantity: 5 },

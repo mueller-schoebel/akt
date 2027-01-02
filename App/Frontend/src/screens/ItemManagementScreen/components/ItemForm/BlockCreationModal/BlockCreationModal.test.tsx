@@ -74,6 +74,12 @@ describe('BlockCreationModal', () => {
     expect(screen.getByRole('spinbutton', { name: /^Endtag \(1-24\)/ })).toBeInTheDocument()
   })
 
+  it('limits the name to the 100 characters the backend accepts', () => {
+    renderModal(true)
+
+    expect(screen.getByLabelText('Block-Name')).toHaveAttribute('maxlength', '100')
+  })
+
   it('renders submit button when open', () => {
     renderModal(true)
 

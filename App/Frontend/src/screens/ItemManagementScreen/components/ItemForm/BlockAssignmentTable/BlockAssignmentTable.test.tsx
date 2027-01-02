@@ -240,6 +240,15 @@ describe('BlockAssignmentTable help tooltips', () => {
     await expectHelpOnHover(remove, i18n.t('help.items.removeBlockAssignment'))
   })
 
+  it('removes the row once the confirmation is accepted', async () => {
+    render(<BlockAssignmentTable {...props} />)
+    fireEvent.click(
+      screen.getByRole('button', { name: i18n.t('help.items.removeBlockAssignment') })
+    )
+    fireEvent.click(await screen.findByRole('button', { name: 'Ja' }))
+    await waitFor(() => expect(props.onRemove).toHaveBeenCalledWith('row-1'))
+  })
+
   it('explains block assignments via an info icon', async () => {
     render(<BlockAssignmentTable {...props} />)
     await expectHelpOnHover(

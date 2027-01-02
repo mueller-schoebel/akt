@@ -28,6 +28,30 @@ export const changelogEntries: ChangelogEntry[] = [
     date: '2027-01-02',
     type: 'fix',
     title: {
+      de: 'Block-Zuordnungen im Preisformular funktionieren wieder zuverlässig',
+      en: 'Block assignments in the prize form work reliably again',
+    },
+    description: {
+      de: 'Zuordnungen lassen sich wieder entfernen, auch zusammen mit einem kürzeren Verlosungszeitraum, und ein neu erstellter Block ist gleich ausgewählt. Der Schalter heißt jetzt „Alle Einheiten an einem Tag verlosen“.',
+      en: 'You can remove assignments again, also together with a shorter raffle period, and a newly created block is selected right away. The switch is now called “Draw all units on one day”.',
+    },
+  },
+  {
+    date: '2027-01-02',
+    type: 'fix',
+    title: {
+      de: 'Spender-Logo lässt sich wieder löschen',
+      en: 'Donor logos can be deleted again',
+    },
+    description: {
+      de: 'Der Löschen-Knopf neben dem Logo eines Spenders reagiert wieder.',
+      en: 'The delete button next to a donor logo responds again.',
+    },
+  },
+  {
+    date: '2027-01-02',
+    type: 'fix',
+    title: {
       de: 'Freie Lose lassen sich Kunden zuordnen',
       en: 'Blank tickets can be assigned to customers',
     },
