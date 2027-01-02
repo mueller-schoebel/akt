@@ -91,8 +91,6 @@ Full addresses are only in the client IP files of the last days, see
 
 - R5 counts one failed confirmation once per requested action, so a single attempt with several actions can
   count more than once.
-- The login rate limit answers with 429 before a login is checked. Such requests are no `auth.login_failed`,
-  so R1 sees only the attempts below the rate limit.
 - If the script fails (missing setting, message not delivered), `tombola-security-alerts-alert@` sends at most one message
   per hour. Undelivered numbers are sent by the next run. No message at all can also mean that the timer, the host
   or ntfy is down.
@@ -108,4 +106,4 @@ sudo rm -r /etc/tombola/security-alerts.env /var/lib/tombola-security-alerts
 sudo systemctl daemon-reload
 ```
 
-Tests: `python3 -m unittest App/scripts/ops/security_alerts_test.py`.
+Tests: `python3 -m unittest App/scripts/ops/security_alerts_test.py`, also run by `pr-dev-checks.yml`.
