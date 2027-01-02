@@ -11,6 +11,7 @@ import type { EntityCardRenderResult } from '@components/EntityList/EntityCardLi
 import type { Organization } from '@shared/types'
 import { formatCurrency } from '@shared/utils'
 import { XlsxImportOverrideSelect } from '../XlsxImportOverrideSelect'
+import { HelpTooltip } from '@components/HelpTooltip'
 
 const { Text } = Typography
 
@@ -86,7 +87,10 @@ export function renderOrganizationMobileCard(
           </div>
         ))}
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-          <Text type="secondary">{t('organizations.columns.pwa_enabled')}</Text>
+          <Text type="secondary">
+            {t('organizations.columns.pwa_enabled')}{' '}
+            <HelpTooltip helpKey="help.superadmin.customerApp" />
+          </Text>
           <Switch
             checked={record.pwa_enabled}
             loading={togglingPwaEnabledId === record.id}

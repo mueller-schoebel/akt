@@ -3,6 +3,7 @@ import type { FormInstance } from 'antd'
 import { SaveOutlined } from '@ant-design/icons'
 import type { TFunction } from 'i18next'
 import type { YearMetadataFormData } from '@shared/types'
+import { HelpTooltip } from '@components/HelpTooltip'
 import * as styles from '../YearMetadataManager.styles'
 
 interface YearMetadataFormProps {
@@ -36,13 +37,17 @@ export function YearMetadataForm(props: YearMetadataFormProps) {
       <Row gutter={16}>
         <Col>
           <Form.Item
-            label={t('year_metadata.highest_ticket_number_label')}
+            label={
+              <>
+                {t('year_metadata.highest_ticket_number_label')}{' '}
+                <HelpTooltip helpKey="help.yearMetadata.highestTicketNumber" />
+              </>
+            }
             name="highest_ticket_number"
             rules={[
               { required: true, message: t('year_metadata.highest_ticket_number_required') },
               { type: 'number', min: 0, message: t('year_metadata.validation_min_0') },
             ]}
-            tooltip={t('year_metadata.highest_ticket_number_tooltip')}
           >
             <InputNumber
               style={styles.compactNumberField}
@@ -55,13 +60,17 @@ export function YearMetadataForm(props: YearMetadataFormProps) {
 
         <Col>
           <Form.Item
-            label={t('year_metadata.label_max_double')}
+            label={
+              <>
+                {t('year_metadata.label_max_double')}{' '}
+                <HelpTooltip helpKey="help.yearMetadata.maxDoubleWinners" />
+              </>
+            }
             name="max_double_winners"
             rules={[
               { required: true, message: t('year_metadata.max_double_winners_required') },
               { type: 'number', min: 0, message: t('year_metadata.validation_min_0') },
             ]}
-            tooltip={t('year_metadata.max_double_winners_tooltip')}
           >
             <InputNumber
               style={styles.compactNumberField}
@@ -73,13 +82,17 @@ export function YearMetadataForm(props: YearMetadataFormProps) {
 
         <Col>
           <Form.Item
-            label={t('year_metadata.label_max_triple')}
+            label={
+              <>
+                {t('year_metadata.label_max_triple')}{' '}
+                <HelpTooltip helpKey="help.yearMetadata.maxTripleWinners" />
+              </>
+            }
             name="max_triple_winners"
             rules={[
               { required: true, message: t('year_metadata.max_triple_winners_required') },
               { type: 'number', min: 0, message: t('year_metadata.validation_min_0') },
             ]}
-            tooltip={t('year_metadata.max_triple_winners_tooltip')}
           >
             <InputNumber
               style={styles.compactNumberField}

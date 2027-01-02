@@ -11,9 +11,9 @@ import { yearMetadataService } from '@shared/services/yearMetadata'
 import { useYear } from '@shared/context'
 import { usePermission } from '@shared/hooks'
 import { translateApiError, formatDateGerman, eventBus, EVENTS } from '@shared/utils'
+import { HelpTooltip } from '@components/HelpTooltip'
 import * as styles from './YearMetadataManager.styles'
 import { YearMetadataForm } from './YearMetadataForm'
-import { YearMetadataInfo } from './YearMetadataInfo'
 import { YearMetadataStats } from './YearMetadataStats'
 import type { YearMetadata, YearMetadataFormData } from '@shared/types'
 
@@ -148,15 +148,14 @@ export function YearMetadataManager() {
             <span>
               {t('year_metadata.title')} {currentYear}
             </span>
-            <YearMetadataInfo t={t} />
+            <HelpTooltip helpKey="help.yearMetadata.info" />
           </Space>
         }
         extra={
           exists &&
           metadata && (
             <Text type="secondary" style={styles.secondaryText}>
-              {t('year_metadata.last_updated')}{' '}
-              {formatDateGerman(new Date(metadata.updated_at))}
+              {t('year_metadata.last_updated')} {formatDateGerman(new Date(metadata.updated_at))}
             </Text>
           )
         }

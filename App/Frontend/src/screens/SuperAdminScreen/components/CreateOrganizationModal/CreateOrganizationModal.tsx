@@ -5,6 +5,9 @@ import { Modal, Form, Input, Alert, Typography, Button, App } from 'antd'
 import { organizationService } from '@shared/services/organization/organizationService'
 import type { OrganizationCreateResponse, OrganizationFormData } from '@shared/types'
 import { isFormValidationError, scrollToFirstFormError, translateApiError } from '@shared/utils'
+import { HelpTooltip } from '@components/HelpTooltip'
+
+const slugHelp = <HelpTooltip helpKey="help.superadmin.orgSlug" />
 
 const { Text, Paragraph } = Typography
 
@@ -121,7 +124,7 @@ export function CreateOrganizationModal({ open, onCancel, onSuccess }: CreateOrg
           </Form.Item>
           <Form.Item
             name="slug"
-            label={t('organizations.slug')}
+            label={<>{t('organizations.slug')} {slugHelp}</>}
             hasFeedback
             validateFirst
             rules={[

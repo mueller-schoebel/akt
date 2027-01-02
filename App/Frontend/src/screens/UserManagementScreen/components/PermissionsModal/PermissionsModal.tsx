@@ -7,6 +7,7 @@ import { PERMISSION_FEATURES, PERMISSION_LEVELS, permissionKey } from '@shared/c
 import { scrollToFirstFormError } from '@shared/utils'
 import { CurrentPasswordField, useReauthField } from '@shared/components/CurrentPasswordField'
 import { normalizeGrantKeys } from './utils/normalizeGrantKeys'
+import { HelpTooltip } from '@components/HelpTooltip'
 
 export interface PermissionsModalProps {
   open: boolean
@@ -25,13 +26,7 @@ const rowStyle = {
   marginBottom: 8,
 } as const
 
-export function PermissionsModal({
-  open,
-  user,
-  onCancel,
-  onSubmit,
-  t,
-}: PermissionsModalProps) {
+export function PermissionsModal({ open, user, onCancel, onSubmit, t }: PermissionsModalProps) {
   const [form] = Form.useForm()
   const { forced, handleReauthError } = useReauthField(form, open)
   const selected = Form.useWatch('features', form) as string[] | undefined
@@ -84,16 +79,17 @@ export function PermissionsModal({
               const featureLabel = t(`users.permissions.features.${feature}`)
               return (
                 <div key={feature} style={rowStyle}>
-                  <Typography.Text>{featureLabel}</Typography.Text>
+                  <Typography.Text>
+                    {featureLabel}{' '}
+                    {feature === 'reports' && (
+                      <HelpTooltip helpKey="help.users.permissionReports" />
+                    )}
+                  </Typography.Text>
                   {PERMISSION_LEVELS.map((level) => {
                     const key = permissionKey(feature, level)
                     const levelLabel = t(`users.permissions.levels.${level}`)
                     return (
-                      <Checkbox
-                        key={key}
-                        value={key}
-                        aria-label={`${featureLabel}: ${levelLabel}`}
-                      >
+                      <Checkbox key={key} value={key} aria-label={`${featureLabel}: ${levelLabel}`}>
                         {levelLabel}
                       </Checkbox>
                     )

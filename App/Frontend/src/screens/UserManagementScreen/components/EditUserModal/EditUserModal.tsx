@@ -6,6 +6,7 @@ import type { User } from '@shared/types'
 import { scrollToFirstFormError } from '@shared/utils'
 import { CurrentPasswordField, useReauthField } from '@shared/components/CurrentPasswordField'
 import { needsAdminReauth } from './utils/needsAdminReauth'
+import { HelpTooltip } from '@components/HelpTooltip'
 
 export interface EditUserModalProps {
   open: boolean
@@ -76,7 +77,12 @@ export function EditUserModal({
     >
       {/* Own credentials change in the profile dialog (re-auth there), not here (#954). */}
       {isSelf && (
-        <Alert type="info" showIcon style={{ marginBottom: 16 }} message={t('users.self_credentials_hint')} />
+        <Alert
+          type="info"
+          showIcon
+          style={{ marginBottom: 16 }}
+          message={t('users.self_credentials_hint')}
+        />
       )}
       <Form form={form} layout="vertical">
         <Form.Item
@@ -103,7 +109,11 @@ export function EditUserModal({
         </Form.Item>
         <Form.Item
           name="role"
-          label={t('users.role', 'Rolle')}
+          label={
+            <>
+              {t('users.role', 'Rolle')} <HelpTooltip helpKey="help.users.role" />
+            </>
+          }
           rules={[
             {
               required: true,
@@ -118,7 +128,11 @@ export function EditUserModal({
         </Form.Item>
         <Form.Item
           name="is_active"
-          label={t('users.status_active', 'Status aktiv')}
+          label={
+            <>
+              {t('users.status_active', 'Status aktiv')} <HelpTooltip helpKey="help.users.active" />
+            </>
+          }
           valuePropName="checked"
         >
           <Switch disabled={isSelf} />

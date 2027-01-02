@@ -25,6 +25,7 @@ import {
   tooltipTextStyle,
 } from '@shared/styles/chartStyles'
 import { STATUS_COLORS, UNKNOWN_STATUS_COLOR } from '../../utils'
+import { HelpTooltip } from '@components/HelpTooltip'
 
 /** Props for {@link FulfillmentBreakdownChart}. */
 export interface FulfillmentBreakdownChartProps {
@@ -48,7 +49,13 @@ export function FulfillmentBreakdownChart({ data }: FulfillmentBreakdownChartPro
   }))
 
   return (
-    <Card title={t('dashboard.fulfillment.title')}>
+    <Card
+      title={
+        <>
+          {t('dashboard.fulfillment.title')} <HelpTooltip helpKey="help.draw.status" />
+        </>
+      }
+    >
       {entries.length === 0 ? (
         <Empty description={t('dashboard.no_data')} />
       ) : (
@@ -77,9 +84,7 @@ export function FulfillmentBreakdownChart({ data }: FulfillmentBreakdownChartPro
               {chartData.map((entry) => (
                 <Cell
                   key={entry.status}
-                  fill={
-                    STATUS_COLORS[entry.status as AssignmentStatus] ?? UNKNOWN_STATUS_COLOR
-                  }
+                  fill={STATUS_COLORS[entry.status as AssignmentStatus] ?? UNKNOWN_STATUS_COLOR}
                 />
               ))}
             </Bar>
