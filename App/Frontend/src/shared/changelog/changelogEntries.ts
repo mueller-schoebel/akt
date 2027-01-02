@@ -32,8 +32,8 @@ export const changelogEntries: ChangelogEntry[] = [
       en: 'Blank tickets can be assigned to customers',
     },
     description: {
-      de: 'Ein freies Los kann jetzt direkt beim Kunden eingetragen werden; bisher wurde die Nummer als vergeben abgelehnt. Wird es wieder entfernt, ist das Los frei und der gedruckte QR-Code gilt weiter.',
-      en: 'A blank ticket can now be entered directly for a customer; before, the number was refused as already assigned. If you remove it again, the ticket is blank and its printed QR code stays valid.',
+      de: 'Ein freies Los kann jetzt direkt beim Kunden eingetragen werden; bisher wurde die Nummer als vergeben abgelehnt.',
+      en: 'A blank ticket can now be entered directly for a customer; before, the number was refused as already assigned.',
     },
   },
   {

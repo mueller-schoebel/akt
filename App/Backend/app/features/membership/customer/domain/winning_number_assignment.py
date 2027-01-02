@@ -1,23 +1,20 @@
-"""Give a year's ticket numbers to customers and take them back (#234).
+"""Give ticket numbers to customers, taking over blank tickets (#234).
 
 Setting up a year creates its tickets 1..N as blank ``WinningNumber`` rows,
 each with the ``claim_secret`` of its printed QR code. Assigning a number by
-hand therefore takes over the existing row, and removing it from the customer
-makes the ticket blank again. Both keep the row's secret, so the printed code
-stays valid.
+hand therefore takes over the existing row and keeps its secret.
 """
 
 from collections.abc import Iterator
 from contextlib import contextmanager
-from typing import cast
 
-from sqlalchemy import func, select
+from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
+from app.core.shared.db.lock_timeout import lock_rows
 from app.core.shared.exceptions import AlreadyExistsError, NotFoundError
 from app.features.membership.customer.domain.models import Customer, WinningNumber
-from app.features.tombola.year.domain.year_metadata_model import YearMetadata
 
 
 @contextmanager
@@ -75,16 +72,19 @@ def assign_number(
     Raises:
         AlreadyExistsError: ``winning_number.already_assigned`` if the number
             belongs to a customer, including ``customer`` itself.
+        LockTimeoutError: ``winning_number.busy`` if another transaction
+            (a portal claim) holds the ticket longer than ``DB_LOCK_TIMEOUT_MS``.
     """
-    ticket = cast(
-        WinningNumber | None,
-        session.execute(
-            select(WinningNumber)
-            .where(WinningNumber.number == number, WinningNumber.year == year)
-            .with_for_update()
-            .execution_options(populate_existing=True)
-        ).scalar_one_or_none(),
+    rows = lock_rows(
+        session,
+        select(WinningNumber)
+        .where(WinningNumber.number == number, WinningNumber.year == year)
+        .with_for_update()
+        .execution_options(populate_existing=True),
+        error_code="winning_number.busy",
+        message="The ticket is in use by another request.",
     )
+    ticket: WinningNumber | None = rows[0] if rows else None
     if ticket is None:
         ticket = WinningNumber(customer=customer, number=number, year=year)
         session.add(ticket)
@@ -97,53 +97,3 @@ def assign_number(
         ticket.customer = customer
     session.flush()
     return ticket
-
-
-def _is_generated_ticket(session: Session, ticket: WinningNumber) -> bool:
-    """Whether ``ticket`` belongs to the year's generated tickets 1..N.
-
-    Rows do not record how they were created, so this is derived: the year has
-    generated tickets if other blank ones exist or if 1..N is complete (all
-    sold). A year without them only has numbers typed in by hand.
-    """
-    highest = (
-        session.execute(
-            select(YearMetadata.highest_ticket_number).where(YearMetadata.year == ticket.year)
-        ).scalar_one_or_none()
-        or 0
-    )
-    highest_blank: int | None = session.execute(
-        select(func.max(WinningNumber.number)).where(
-            WinningNumber.year == ticket.year,
-            WinningNumber.customer_id.is_(None),
-            WinningNumber.id != ticket.id,
-        )
-    ).scalar_one()
-    if highest_blank is not None:
-        return bool(ticket.number <= max(highest, highest_blank))
-    if ticket.number > highest:
-        return False
-    existing = session.execute(
-        select(func.count(WinningNumber.id)).where(
-            WinningNumber.year == ticket.year, WinningNumber.number.between(1, highest)
-        )
-    ).scalar_one()
-    return bool(existing == highest)
-
-
-def release_number(session: Session, ticket: WinningNumber) -> None:
-    """Take ``ticket`` away from its customer; the caller commits.
-
-    A generated ticket becomes blank again and keeps its secret, so its
-    printed QR code can still be claimed. Any other number (typed in by hand,
-    never printed) is deleted.
-
-    Args:
-        session: The org session.
-        ticket: The winning number, with its row locked by the caller.
-    """
-    if _is_generated_ticket(session, ticket):
-        ticket.customer_id = None
-        ticket.late_claimed_at = None
-    else:
-        session.delete(ticket)

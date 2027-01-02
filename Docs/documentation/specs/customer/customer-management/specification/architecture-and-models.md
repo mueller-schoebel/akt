@@ -40,9 +40,7 @@ customer lists show the marker. It is display only: no prize is withheld or reas
 leaves markers in place, and claims made before the column existed are not marked.
 
 **Manual assignment (#234):** adding a number to a customer takes over the blank ticket with that number (row locked,
-`claim_secret` unchanged) and only inserts a row if there is none. Removing a generated ticket (1..N of the year) from
-its customer makes it blank again, so its printed QR code stays valid; any other number is deleted. Deleting a customer
-still deletes their tickets.
+`claim_secret` unchanged) and only inserts a row if there is none.
 
 **Constraints:**
 

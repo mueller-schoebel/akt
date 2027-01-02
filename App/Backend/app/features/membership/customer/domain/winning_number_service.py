@@ -14,7 +14,6 @@ from app.features.membership.customer.domain.models import Customer, WinningNumb
 from app.features.membership.customer.domain.winning_number_assignment import (
     assign_number,
     assignment_transaction,
-    release_number,
 )
 from app.features.membership.customer.domain.winning_number_lock import (
     raise_if_adding_locked,
@@ -129,23 +128,14 @@ class WinningNumberService:
 
     @staticmethod
     def remove_winning_number(winning_number_id: int) -> bool:
-        """Remove a winning number from a customer.
-
-        A generated ticket becomes blank again, any other number is deleted
-        (see ``release_number``).
-        """
+        """Remove a winning number from a customer."""
         session = get_current_org_session()
         winning_number = session.get(WinningNumber, winning_number_id)
         if not winning_number:
             raise NotFoundError("Winning number not found", error_code="winning_number.not_found")
 
         raise_if_number_locked(winning_number.year)
-        winning_number = session.get(
-            WinningNumber, winning_number_id, with_for_update=True, populate_existing=True
-        )
-        if not winning_number:
-            raise NotFoundError("Winning number not found", error_code="winning_number.not_found")
-        release_number(session, winning_number)
+        session.delete(winning_number)
         session.commit()
         return True
 

@@ -43,8 +43,8 @@ export const winningNumberService = {
   /**
    * Remove a winning number from a customer.
    *
-   * A generated ticket becomes blank again and keeps its QR code; any other number is deleted.
-   * @param {number} winningNumberId - The WinningNumber ID to remove
+   * Deletes a specific WinningNumber entry, removing the ticket number from the customer.
+   * @param {number} winningNumberId - The WinningNumber ID to delete
    * @returns {Promise<void>}
    * @throws {ApiError} If winning number not found
    * @example

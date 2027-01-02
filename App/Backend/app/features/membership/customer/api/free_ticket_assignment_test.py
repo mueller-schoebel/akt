@@ -165,58 +165,23 @@ def test_a_manually_assigned_ticket_cannot_be_claimed(
     assert _ticket(org_id, 3)[1] == owner["id"]
 
 
-def test_removing_a_ticket_keeps_its_printed_code_valid(
-    client, auth_headers, org_id, test_organization
-):
-    """Undoing a wrong assignment frees the ticket, so its buyer can still claim it."""
-    ticket_id, _, secret = _ticket(org_id, 3)
-    _create_customer(client, auth_headers, 3)
+def test_assignment_gives_up_on_a_held_ticket(app, client, auth_headers, org_id, monkeypatch):
+    """A ticket row locked for too long yields a retryable 409; the ticket stays blank."""
+    monkeypatch.setitem(app.config, "DB_LOCK_TIMEOUT_MS", 300)
+    customer = _create_customer(client, auth_headers).get_json()
+    holder = get_org_session(org_id)
+    try:
+        holder.execute(
+            select(WinningNumber.id).filter_by(number=3, year=YEAR).with_for_update()
+        ).scalar_one()
+        response = _assign(client, auth_headers, customer["id"], 3)
+    finally:
+        holder.rollback()
+        holder.close()
 
-    removed = client.delete(f"/api/customers/winning-numbers/{ticket_id}", headers=auth_headers)
-
-    assert removed.status_code == 204
-    assert _ticket(org_id, 3) == (ticket_id, None, secret)
-    assert _claim(client, test_organization["slug"], secret, 3).status_code == 200
-
-
-def test_removing_a_number_outside_the_ticket_range_deletes_it(client, auth_headers, org_id):
-    """A mistyped number that was never a ticket of the year must not stay behind."""
-    customer = _create_customer(client, auth_headers, 77).get_json()
-
-    removed = client.delete(
-        f"/api/customers/winning-numbers/{customer['winning_numbers'][0]['id']}",
-        headers=auth_headers,
-    )
-
-    assert removed.status_code == 204
-    assert _ticket(org_id, 77) is None
-
-
-def test_removing_from_a_sold_out_year_frees_the_ticket(client, auth_headers, org_id):
-    """Without any blank ticket left, the complete range 1..N shows they were generated."""
-    _create_customer(client, auth_headers, *range(1, TICKETS + 1))
-    ticket_id, _, secret = _ticket(org_id, 3)
-
-    client.delete(f"/api/customers/winning-numbers/{ticket_id}", headers=auth_headers)
-
-    assert _ticket(org_id, 3) == (ticket_id, None, secret)
-
-
-def test_removing_in_a_year_without_generated_tickets_deletes_the_row(
-    client, auth_headers, org_id
-):
-    """A leftover blank row would block generating the year's tickets later."""
-    session = get_org_session(org_id)
-    session.query(WinningNumber).delete()
-    session.commit()
-    session.close()
-    _create_customer(client, auth_headers, 2, 3)
-
-    client.delete(
-        f"/api/customers/winning-numbers/{_ticket(org_id, 3)[0]}", headers=auth_headers
-    )
-
-    assert _ticket(org_id, 3) is None
+    assert response.status_code == 409
+    assert response.get_json()["error_code"] == "winning_number.busy"
+    assert _ticket(org_id, 3)[1] is None
 
 
 def test_assignment_waits_for_a_running_claim_and_loses(app, client, auth_headers, org_id):
