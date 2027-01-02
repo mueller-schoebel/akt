@@ -7,11 +7,12 @@ Config: `App/Frontend/.lighthouserc.json`, pinned by `lighthouseConfig.test.ts`.
 
 | Category       | Minimum (median of 5 runs) | Gate |
 |----------------|---------------------------:|------|
-| Performance    |                       0.60 | hard |
+| Performance    |                       0.85 | hard |
 | Accessibility  |                       0.85 | hard |
 | Best practices |                       0.90 | hard |
 
-- Performance stays a hard gate. The threshold is not lowered (#64).
+- Performance stays a hard gate. The threshold is not lowered; it was raised from 0.60 to 0.85 after the login page
+  work (#64).
 - Five runs and the median stay as they are.
 - There is no bundle-size gate in this workflow. Performance covers the effect of JavaScript size on the login screen.
 
@@ -54,8 +55,7 @@ build, no runner) are left out. A re-run counts once, with its last attempt. Dat
 - Performance medians ranged from 0.70 to 0.77, single audits from 0.67 to 0.84. No single audit was below 0.6.
 - Accessibility and best practices did not vary.
 
-The margin to the threshold is at least 0.10, so more runs or another threshold are not needed now. Raising the
-performance minimum (ratchet) is a question for #64, after data from several release PRs.
+At the time the margin to the threshold of 0.60 was at least 0.10. The later ratchet is described below.
 
 ## After the login performance work (#64)
 
@@ -68,7 +68,19 @@ performance minimum (ratchet) is a question for #64, after data from several rel
 
 - The login page downloaded the `latin-ext` font files on every visit; the font faces now carry a `unicode-range`.
 - The first render and the login screen run as transitions, which splits one long main-thread task.
-- What is left is mostly the download of the main JavaScript chunk (about 340 kB compressed), which sets LCP.
+
+Second round, the main chunk (`dev` and the change dispatched the same night, 2027-01-02, 5 audits per run):
+
+| Code   | Runs | Run medians | Single audits | Largest contentful paint (run medians) |
+|--------|-----:|------------:|--------------:|---------------------------------------:|
+| before |    3 |   0.86–0.88 |     0.83–0.97 |                             2.2–3.1 s |
+| after  |    5 |   0.90–0.92 |     0.76–0.92 |                             2.8–2.9 s |
+
+- The main chunk went from about 340 kB to 280 kB compressed. The texts of the signed-in screens load with the
+  signed-in shell, the theme menu on its first use and the error page after an error.
+- The login page texts are the sections listed in `App/Frontend/vite-plugins/localeParts.ts`.
+- 0.85 is 0.05 below the lowest run median (0.90), because run medians of identical code differed by up to 0.06
+  between dispatches. Two of the 25 audits were below 0.85 (0.76 and 0.84); the median absorbs single outliers.
 
 ## Where the reports go
 
@@ -81,7 +93,7 @@ download it. The audited page is the login screen without a backend.
 
 ## Reading a failure
 
-1. Open the job summary. A median close to 0.6 with a wide range points to runner noise; all runs below 0.6 point to a
+1. Open the job summary. A median close to 0.85 with a wide range points to runner noise; all runs below 0.85 point to a
    regression.
 2. Download the artifact and compare LCP and total blocking time with a passing run.
 3. Do not lower the threshold. Performance work is tracked in #64.
