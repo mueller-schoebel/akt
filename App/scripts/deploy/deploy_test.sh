@@ -22,7 +22,7 @@ DEPLOY="$T/app/scripts/deploy/deploy.sh"
 PROJECT="tombola-deploytest-$$"
 export COMPOSE="docker compose -p $PROJECT -f $T/compose.yml" DEPLOY_ENV=test HEALTH_TIMEOUT=4 HEALTH_INTERVAL=1
 cleanup() {
-  $COMPOSE down -v --remove-orphans >/dev/null 2>&1
+  $COMPOSE --profile security-log down -v --remove-orphans >/dev/null 2>&1
   docker images --format '{{.Repository}}:{{.Tag}}' | grep -E "^(tombola-rollback/$PROJECT-|$PROJECT-)" | xargs -r docker rmi -f >/dev/null 2>&1
   rm -rf "$T"
 }
@@ -89,7 +89,7 @@ run release; check "healthy release passes" test $? -eq 0
 
 # Real Caddy + TLS (own CA): a Caddyfile that validates but routes /api to the frontend (#91).
 # The stand-ins serve fixed pages; only the backend answers /api/health with "healthy".
-$COMPOSE down -v --remove-orphans >/dev/null 2>&1
+$COMPOSE --profile security-log down -v --remove-orphans >/dev/null 2>&1
 SITE=adv.example.test
 PORT=$((20000 + $$ % 20000))
 mkdir -p "$T/www/backend/api" "$T/www/frontend" "$T/www/customer-pwa"

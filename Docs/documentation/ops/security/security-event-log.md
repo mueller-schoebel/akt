@@ -98,6 +98,8 @@ Never copy the key `/etc/tombola/security-log/ip_hmac_key` and never add its dir
   file ends at 10 MiB per hour; events with and without a client IP have separate files.
 - **Collector stopped:** it continues where it stopped. Lines that Caddy wrote before an hourly file change in
   that time are lost, because only the current Caddy file is read. Backend files are all read.
+- **Time zone:** the backend container must run in UTC, as it does by default. Its log lines name no time zone,
+  and the collector reads them as UTC.
 - **Month change:** an address gets a new pseudonym at about 00:10 UTC on the first day.
 - **Disk full or directory not writable:** the events of that time are lost; the daily upkeep reports the errors.
 
