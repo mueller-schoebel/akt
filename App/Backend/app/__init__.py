@@ -45,11 +45,10 @@ jwt: JWTManager = JWTManager()
 
 # In-memory rate limiter (AT-152 Task 5): fine for this project's scale — a
 # small side project, not a scale concern — and deliberately NOT applied
-# globally. It's scoped to exactly one route via its own `@limiter.limit(...)`
-# decorator (see `app/features/membership/organization/api/demo_routes.py`):
-# `POST /api/demo/start`, the first unauthenticated, state-changing, publicly
-# reachable endpoint in this codebase (see Docs/documentation/specs/platform/demo-org.md
-# §8). No `default_limits` are set here, so no other route is affected.
+# globally. No `default_limits` are set here: a route is limited only by its own
+# `limiter.limit(...)` or `limiter.shared_limit(...)` decorator, e.g. login, token
+# refresh, claims, exports and `POST /api/demo/start`. Others, such as the public
+# calendar, have no limit.
 limiter: Limiter = Limiter(key_func=get_remote_address)
 
 # Initialize Flask-RESTX API
