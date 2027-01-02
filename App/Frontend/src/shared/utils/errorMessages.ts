@@ -13,7 +13,7 @@ function affectedDonators(error: ApiError): string {
 }
 
 /**
- * Reads the number the new value must reach from `year_metadata.highest_below_existing`.
+ * Reads the highest existing winning number from a refused year-settings update.
  * @param error - The caught API error.
  * @returns The highest existing number, or an empty string for other errors.
  */
