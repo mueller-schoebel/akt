@@ -3,6 +3,8 @@
 Description=Restore test for AdventskalenderTombola production backups
 After=docker.service
 Requires=docker.service
+# Install tombola-backup-archive-alert@.service alongside.
+OnFailure=tombola-backup-archive-alert@%n.service
 
 [Service]
 Type=oneshot

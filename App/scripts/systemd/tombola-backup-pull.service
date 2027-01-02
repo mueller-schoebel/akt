@@ -5,6 +5,8 @@
 Description=Pull and encrypt AdventskalenderTombola production backups
 After=network-online.target
 Wants=network-online.target
+# Install tombola-backup-archive-alert@.service alongside.
+OnFailure=tombola-backup-archive-alert@%n.service
 
 [Service]
 Type=oneshot

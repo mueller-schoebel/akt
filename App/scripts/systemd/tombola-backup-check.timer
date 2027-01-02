@@ -1,0 +1,12 @@
+# The backup starts at 03:15 UTC (up to 5 min later). At 06:00 UTC a missed night makes the newest
+# set at least 26 h 40 min old, so the 26 h limit reports it the same morning. At 04:00 it would
+# be under 25 h and stay unnoticed for another day.
+[Unit]
+Description=Daily check of the AdventskalenderTombola backup directory
+
+[Timer]
+OnCalendar=*-*-* 06:00:00 UTC
+Persistent=true
+
+[Install]
+WantedBy=timers.target

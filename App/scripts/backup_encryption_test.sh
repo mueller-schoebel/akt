@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Tests for backup encryption (AT-209, #913): backup_db.sh, restore_db.sh, pull_backups.sh and the
-# deploy.sh backup step against a stubbed `docker`, with a real `age`. No docker/systemd needed.
+# Tests for backup encryption (AT-209, #913): backup_db.sh, restore_db.sh, pull_backups.sh, check_backups.sh
+# and the deploy.sh backup step against a stubbed `docker`, with a real `age`. No docker/systemd needed.
 # Skips (exit 0) if age/age-keygen are not installed, unless REQUIRE_AGE=1 (CI) makes that a failure.
 #   ./backup_encryption_test.sh
 set -uo pipefail
@@ -262,5 +262,71 @@ BACKUP_DEST="$T/home2" REQUIRE_ENCRYPTED_SOURCE=0 PULL_SOURCE="$D4" AGE_RECIPIEN
 check "dotfiles/notes in the archive do not fail the pull" test $? -eq 0
 check "dump is published last (pull sees complete sets only)" \
   grep -q 'for f in "$globals_file" "$data_file" "$dump_file"; do mv' "$SCRIPTS/backup_db.sh"
+
+# 7. ops/check_backups.sh: age, completeness and encryption of the sets in the backup directory.
+CHECK="$SCRIPTS/ops/check_backups.sh"
+C="$T/check"
+check_run() { DB_BACKUP_DIR="$C" "$CHECK" >"$T/chk.log" 2>&1; }
+# A clean directory with one encrypted set whose name says it is <n> minutes old.
+fresh_set() {
+  rm -rf "$C"; mkdir -p "$C"; local f ts
+  ts="$(date -u -d "@$(($(date +%s) - $1 * 60))" +%Y%m%d_%H%M%S)"
+  for f in "$D1"/*.age; do cp "$f" "$C/$(basename "$f" | sed -E "s/_[0-9]{8}_[0-9]{6}\./_$ts./")"; done
+}
+expect_ok() { check_run; check "$1" test $? -eq 0; }
+expect_fail() { check_run; check "$1" test $? -ne 0; check "$1: reason is named" grep -q "$2" "$T/chk.log"; } # <name> <pattern>
+
+check "check_backups.sh is executable" test -x "$CHECK"
+DB_BACKUP_DIR="$D1" "$CHECK" >"$T/chk.log" 2>&1; check "check passes on a set written by backup_db.sh" test $? -eq 0
+fresh_set 1500; expect_ok "check passes at 25 h"
+fresh_set 1600; expect_fail "check fails at 26 h 40 min" 'too old'
+touch "$C"/*; expect_fail "check ignores the file time" 'too old'
+BACKUP_MAX_AGE_HOURS=48 check_run; check "check honours BACKUP_MAX_AGE_HOURS" test $? -eq 0
+BACKUP_MAX_AGE_HOURS=abc check_run; check "check rejects an invalid BACKUP_MAX_AGE_HOURS" test $? -ne 0
+fresh_set -180; expect_fail "check fails on a set from the future" 'in the future'
+for part in tombola globals backend_data; do
+  fresh_set 60; rm "$C/${part}"_*
+  check_run; check "check fails without the $part file" test $? -ne 0
+done
+fresh_set 60; : > "$(ls "$C"/globals_*)"; expect_fail "check fails on an empty file" 'not an age file'
+fresh_set 60; gzip -c </dev/null > "$C/tombola_20000101_000000.sql.gz.age"; expect_fail "check fails on a mislabelled .age file" 'not an age file'
+for name in tombola_20000101_000000.sql.gz globals_20000101_000000.sql.gz backend_data_20000101_000000.tar.gz \
+  tombola_20000101_000000.sql.gz.partial copy.sql.gz dump.sql "old copies/tombola.SQL.GZ"; do
+  fresh_set 60; mkdir -p "$(dirname "$C/$name")"; echo x > "$C/$name"
+  expect_fail "check fails on unencrypted $name" '^PLAINTEXT BACKUP'
+done
+fresh_set 60; echo x > "$C/tombola_20000101_000000.sql.gz.age.partial"; echo x > "$C/README.txt"
+expect_ok "check ignores an encrypted write in progress and unrelated files"
+fresh_set 60; echo x > "$C/tombola_20000101_000000.sql.gz"; ln -s "$C" "$T/checklink"
+DB_BACKUP_DIR="$T/checklink" "$CHECK" >"$T/chk.log" 2>&1
+check "check finds unencrypted files behind a symlinked directory" grep -q '^PLAINTEXT BACKUP' "$T/chk.log"
+rm -rf "$C"; expect_fail "check fails on a missing directory" 'not a readable directory'
+mkdir -p "$C"; expect_fail "check fails on an empty directory" 'No encrypted'
+DB_BACKUP_DIR="$D4" "$CHECK" >"$T/chk.log" 2>&1; check "check fails on a plaintext-only directory" test $? -ne 0
+if [ "$(id -u)" -ne 0 ]; then
+  fresh_set 60; mkdir "$C/locked"; chmod 000 "$C/locked"
+  expect_fail "check fails on an unreadable subdirectory" 'could not be searched'; chmod 700 "$C/locked"
+fi
+
+# Monitor pings: success and failure; an unreachable monitor does not turn a good result into a failure.
+printf '#!/usr/bin/env bash\necho "$*" >> "%s/pings"\nexit "${STUB_CURL_RC:-0}"\n' "$T" > "$T/bin/curl"; chmod +x "$T/bin/curl"
+export HC_PING_URL=https://hc.invalid/x
+fresh_set 60; : > "$T/pings"; check_run; check "check pings on success" grep -q 'hc.invalid/x$' "$T/pings"
+STUB_CURL_RC=7 check_run; check "unreachable monitor keeps a good result" test $? -eq 0
+fresh_set 2400; : > "$T/pings"; check_run; check "check pings /fail on failure" grep -q 'hc.invalid/x/fail$' "$T/pings"
+unset HC_PING_URL; rm "$T/bin/curl"
+
+# 7b. Units: every backup job has a failure hook whose template exists.
+U="$SCRIPTS/systemd"
+for pair in tombola-backup-check:tombola-db-backup-alert tombola-backup-pull:tombola-backup-archive-alert \
+  tombola-restore-test:tombola-backup-archive-alert; do
+  check "${pair%%:*} has a failure hook" grep -qx "OnFailure=${pair##*:}@%n.service" "$U/${pair%%:*}.service"
+  check "${pair##*:} template exists" test -f "$U/${pair##*:}@.service"
+done
+check "check unit runs the script" grep -q '^ExecStart=.*/App/scripts/ops/check_backups.sh$' "$U/tombola-backup-check.service"
+check "check unit reads the same settings as the backup" grep -qx 'EnvironmentFile=-/etc/tombola/db-backup.env' "$U/tombola-backup-check.service"
+check "check unit does not queue behind a hanging backup" bash -c "! grep -qE '^(After|Requires|Wants)=.*tombola-db-backup' $U/tombola-backup-check.service"
+# Late enough that one missed night (03:15 UTC) already exceeds 26 h, see the timer's comment.
+check "check timer runs at 06:00 UTC" grep -qx 'OnCalendar=\*-\*-\* 06:00:00 UTC' "$U/tombola-backup-check.timer"
 
 [ "$fails" -eq 0 ] && echo "All passed" || { echo "$fails failed"; exit 1; }
