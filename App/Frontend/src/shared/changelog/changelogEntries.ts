@@ -28,12 +28,48 @@ export const changelogEntries: ChangelogEntry[] = [
     date: '2027-01-02',
     type: 'fix',
     title: {
+      de: 'Menü auf dem Handy wieder erreichbar',
+      en: 'Menu reachable on phones again',
+    },
+    description: {
+      de: 'Auf schmalen Bildschirmen zeigt die Kopfzeile nur noch das Logo, damit der Menü-Knopf und der Plus-Knopf sichtbar bleiben.',
+      en: 'On narrow screens the header shows only the logo, so the menu button and the plus button stay visible.',
+    },
+  },
+  {
+    date: '2027-01-02',
+    type: 'fix',
+    title: {
+      de: 'Kundensuche bleibt erhalten',
+      en: 'Customer search is kept',
+    },
+    description: {
+      de: 'Nach dem Hinzufügen oder Entfernen einer Gewinnzahl bleibt die Suche stehen, so dass Sie beim selben Kunden weiterarbeiten können.',
+      en: 'After adding or removing a winning number the search stays, so you can continue with the same customer.',
+    },
+  },
+  {
+    date: '2027-01-02',
+    type: 'fix',
+    title: {
       de: 'Jahres-Metadaten: Fehler mit Grund',
       en: 'Year metadata: errors state the reason',
     },
     description: {
       de: 'Ist die höchste Gewinnnummer zu niedrig, steht der Grund jetzt am Feld. Lassen sich die Werte nicht laden, sehen Sie eine Fehlermeldung statt eines leeren Formulars. Der Knopf „Zurücksetzen“ ohne Wirkung entfällt.',
       en: 'If the highest winning number is too low, the reason now appears at the field. If the values cannot be loaded, you see an error instead of an empty form. The “Reset” button, which had no effect, is gone.',
+    },
+  },
+  {
+    date: '2027-01-02',
+    type: 'fix',
+    title: {
+      de: 'Deutsche Texte auch bei Browsersprache „Deutsch (Deutschland)“',
+      en: 'German texts also with the browser language “German (Germany)”',
+    },
+    description: {
+      de: 'Schaltflächen wie „Abbrechen“ erscheinen jetzt durchgehend auf Deutsch, und Vorleseprogramme erkennen die Sprache der Seite.',
+      en: 'Buttons such as “Cancel” now follow the language of the page, and screen readers recognise which language it is.',
     },
   },
   {

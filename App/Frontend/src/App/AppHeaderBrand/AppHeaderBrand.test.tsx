@@ -6,7 +6,7 @@ import { AppHeaderBrand } from './AppHeaderBrand'
 const COMPANY_NAME = 'Müller & Schoebel Digital Partner GbR'
 const APP_TITLE = 'AdventskalenderTombola'
 
-function renderBrand(props: { showVersion: boolean; compact?: boolean }) {
+function renderBrand(props: { showVersion: boolean; compact?: boolean; showTitle?: boolean }) {
   return render(
     <ThemeProvider>
       <AppHeaderBrand {...props} />
@@ -47,5 +47,11 @@ describe('AppHeaderBrand', () => {
     renderBrand({ showVersion: false, compact: true })
     expect(screen.queryByText(COMPANY_NAME)).not.toBeInTheDocument()
     expect(screen.getByText(APP_TITLE, { exact: false })).toBeInTheDocument()
+  })
+
+  it('drops the title on narrow phones and names the logo after the app instead', () => {
+    renderBrand({ showVersion: false, compact: true, showTitle: false })
+    expect(screen.queryByRole('heading')).not.toBeInTheDocument()
+    expect(screen.getByRole('img', { name: APP_TITLE })).toBeInTheDocument()
   })
 })
