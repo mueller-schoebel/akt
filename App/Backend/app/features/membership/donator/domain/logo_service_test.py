@@ -23,10 +23,16 @@ from sqlalchemy.orm import Session
 from werkzeug.datastructures import FileStorage
 
 from app.core.shared.db.org_engine import get_org_session
-from app.core.shared.exceptions import DatabaseError, NotFoundError, ValidationError
+from app.core.shared.exceptions import (
+    AlreadyExistsError,
+    DatabaseError,
+    NotFoundError,
+    ValidationError,
+)
 from app.features.membership.donator.domain import logo_validation
 from app.features.membership.donator.domain.logo_service import DonatorLogoService
 from app.features.membership.donator.domain.services import DonatorService
+from app.features.tombola.item.domain.item_model import Item
 
 # Storage-path org id used by upload_logo's `organization_id` parameter.
 # This is intentionally independent of `test_organization`'s real id: that
@@ -392,11 +398,37 @@ def test_delete_donator_succeeds_even_if_logo_file_deletion_fails(
 
     with (
         org_context(),
-        patch.object(
-            DonatorLogoService, "delete_logo", side_effect=OSError("simulated disk failure")
+        patch(
+            "app.features.membership.donator.domain.donator_deletion.os.remove",
+            side_effect=PermissionError("simulated disk failure"),
         ),
     ):
         assert DonatorService.delete_donator(donator_id) is True
 
     with org_context():
         assert DonatorService.get_donator(donator_id) is None
+
+
+@patch("app.features.membership.donator.domain.logo_validation.clamd.ClamdNetworkSocket")
+def test_delete_donator_with_items_is_refused_and_keeps_the_logo(
+    mock_clamd_cls, app, monkeypatch, donator_id, org_context, tmp_path
+):
+    """A donator with prizes is refused with its own conflict; row and logo stay untouched."""
+    mock_clamd_cls.return_value = _clean_clamd_mock()
+    monkeypatch.setattr(app, "instance_path", str(tmp_path))
+    good_file = FileStorage(stream=io.BytesIO(_png_bytes()), filename="logo.png")
+
+    with org_context():
+        DonatorLogoService.upload_logo(donator_id, good_file, ORG_ID)
+        g.org_session.add(Item(name="Prize", donator_id=donator_id, year=2025, unit_price=10))
+        g.org_session.commit()
+
+    with org_context(), pytest.raises(AlreadyExistsError) as exc_info:
+        DonatorService.delete_donator(donator_id)
+    assert exc_info.value.error_code == "donator.has_items"
+
+    with org_context():
+        donator = DonatorService.get_donator(donator_id)
+        assert donator is not None
+        assert donator.logo_path == f"org_{ORG_ID}/{donator_id}.png"
+    assert (tmp_path / "uploads" / "donator_logos" / f"org_{ORG_ID}" / f"{donator_id}.png").exists()

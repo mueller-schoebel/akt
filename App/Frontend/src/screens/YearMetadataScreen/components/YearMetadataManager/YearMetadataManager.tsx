@@ -5,12 +5,12 @@
 
 import { useState, useEffect, useCallback } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Card, Form, Typography, Alert, Spin, App, Space } from 'antd'
+import { Card, Form, Typography, Alert, Button, Spin, App, Space } from 'antd'
 import { TrophyOutlined } from '@ant-design/icons'
 import { yearMetadataService } from '@shared/services/yearMetadata'
 import { useYear } from '@shared/context'
 import { usePermission } from '@shared/hooks'
-import { translateApiError, formatDateGerman, eventBus, EVENTS } from '@shared/utils'
+import { isApiError, translateApiError, formatDateGerman, eventBus, EVENTS } from '@shared/utils'
 import { HelpTooltip } from '@components/HelpTooltip'
 import * as styles from './YearMetadataManager.styles'
 import { YearMetadataForm } from './YearMetadataForm'
@@ -35,12 +35,15 @@ export function YearMetadataManager() {
   const [loading, setLoading] = useState(false)
   const [saving, setSaving] = useState(false)
   const [exists, setExists] = useState(false)
+  // Translated reason; empty if there is no specific one. Null without a load error.
+  const [loadError, setLoadError] = useState<string | null>(null)
 
   const loadMetadata = useCallback(
     async function () {
       if (!currentYear) return
 
       setLoading(true)
+      setLoadError(null)
       try {
         const data = await yearMetadataService.getMetadata(currentYear)
         if (data) {
@@ -56,7 +59,8 @@ export function YearMetadataManager() {
           setExists(false)
           form.resetFields()
         }
-      } catch {
+      } catch (error: unknown) {
+        setLoadError(translateApiError(error, ''))
         setMetadata(null)
         setExists(false)
         form.resetFields()
@@ -74,31 +78,10 @@ export function YearMetadataManager() {
     [loadMetadata]
   )
 
-  const handleReset = async function () {
-    if (!currentYear) {
-      message.error(t('year_metadata.no_year_selected'))
-      return
-    }
-
-    const resetValues = {
-      highest_ticket_number: 0,
-      max_double_winners: 0,
-      max_triple_winners: 0,
-    }
-
-    form.setFieldsValue(resetValues)
-    setSaving(true)
-    try {
-      const result = await yearMetadataService.updateMetadata(currentYear, resetValues)
-      setMetadata(result)
-      eventBus.emit(EVENTS.YEAR_METADATA_UPDATED)
-      message.success(t('year_metadata.success_reset'))
-    } catch (error: unknown) {
-      const errorMsg = translateApiError(error, t('year_metadata.unknown_error'))
-      message.error(t('year_metadata.error_reset') + errorMsg)
-    } finally {
-      setSaving(false)
-    }
+  const handleRetry = async function () {
+    await loadMetadata()
+    // The draw section loads the settings on its own and may have failed as well.
+    eventBus.emit(EVENTS.YEAR_METADATA_UPDATED)
   }
 
   const handleSubmit = async function (values: YearMetadataFormData) {
@@ -122,6 +105,10 @@ export function YearMetadataManager() {
       eventBus.emit(EVENTS.YEAR_METADATA_UPDATED)
     } catch (error: unknown) {
       const errorMsg = translateApiError(error, t('year_metadata.unknown_error'))
+      if (isApiError(error) && error.errorCode === 'year_metadata.highest_below_existing') {
+        form.setFields([{ name: 'highest_ticket_number', errors: [errorMsg] }])
+        return
+      }
       message.error(t('year_metadata.error_save') + errorMsg)
     } finally {
       setSaving(false)
@@ -167,6 +154,14 @@ export function YearMetadataManager() {
               <Text type="secondary">{t('year_metadata.loading_msg')}</Text>
             </div>
           </div>
+        ) : loadError !== null ? (
+          <Alert
+            type="error"
+            showIcon
+            title={t('year_metadata.load_error')}
+            description={loadError || t('year_metadata.load_error_desc')}
+            action={<Button onClick={handleRetry}>{t('year_metadata.retry')}</Button>}
+          />
         ) : (
           <>
             {metadata && exists && <YearMetadataStats metadata={metadata} t={t} />}
@@ -176,7 +171,6 @@ export function YearMetadataManager() {
                 saving={saving}
                 exists={exists}
                 onSubmit={handleSubmit}
-                onReset={handleReset}
                 t={t}
               />
             )}

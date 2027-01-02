@@ -291,7 +291,7 @@
     "donator": {
       "busy": "The donor or its prizes are being changed right now. Please try again shortly.",
       "create_failed": "Failed to create the donator.",
-      "delete_failed": "Failed to delete the donator.",
+      "has_items": "This donor still has prizes and therefore cannot be deleted. Delete the prizes first or assign them to another donor. A donor with prizes from a year that was already drawn has to stay.",
       "logo_infected": "The uploaded file failed the virus scan.",
       "logo_invalid_format": "Only PNG, JPG, or SVG files are allowed.",
       "logo_scan_unavailable": "The virus scanner is temporarily unavailable. Please try again later.",
@@ -403,9 +403,11 @@
       "username_too_short": "The username must be at least 3 characters long."
     },
     "winning_number": {
+      "above_highest": "This winning number is above the highest winning number of this year and could never be drawn.",
       "add_locked_after_draw": "A draw has already been run for this year. Winning numbers can no longer be added.",
       "already_assigned": "This winning number has already been assigned for this year.",
       "already_claimed": "This winning number has already been claimed.",
+      "bulk_above_highest": "The count is above the highest winning number of this year.",
       "bulk_already_generated": "Winning numbers have already been generated for this year.",
       "bulk_count_invalid": "Count must be at least 1.",
       "bulk_generation_failed": "Failed to generate the winning numbers.",
@@ -424,8 +426,10 @@
     },
     "year_metadata": {
       "already_exists": "Metadata already exists for this year.",
+      "busy": "The year settings are in use right now. Please try again in a moment.",
       "create_failed": "Failed to create the metadata.",
       "delete_failed": "Failed to delete the metadata.",
+      "highest_below_existing": "The highest winning number must be at least {{highestExisting}} because this number already exists.",
       "invalid_year_range": "Year must be between 2020 and 2100.",
       "not_found": "No metadata found for this year.",
       "update_failed": "Failed to update the metadata.",
@@ -448,6 +452,8 @@
     }
   },
   "year_metadata": {
+    "above_highest_title": "Winning numbers above the highest winning number",
+    "above_highest_desc": "These winning numbers cannot be drawn: {{numbers}}. Please remove them from the customer.",
     "no_year_selected": "No year selected",
     "select_year_desc": "Please select a year to manage metadata.",
     "title": "Year Metadata",
@@ -463,14 +469,14 @@
     "max_triple_winners_placeholder": "e.g. 1",
     "validation_min_0": "Must be >= 0",
     "loading_msg": "Loading metadata...",
-    "success_reset": "Metadata reset to 0",
-    "error_reset": "Error resetting: ",
+    "load_error": "Year metadata could not be loaded",
+    "load_error_desc": "Please try again.",
+    "retry": "Try again",
     "success_update": "Metadata successfully updated",
     "success_create": "Metadata successfully created",
     "error_save": "Error saving: ",
     "label_max_double": "Maximum number of double winners",
     "label_max_triple": "Maximum number of triple winners",
-    "reset_btn": "Reset",
     "unknown_error": "Unknown error"
   },
   "demoCalendarClock": {
@@ -1481,7 +1487,7 @@
     "customer_unknown": "The consequences could not be checked. A customer with a drawn winning number is anonymized, otherwise the customer is deleted with all winning numbers. Neither can be undone.",
     "item": "The prize and its block assignments are permanently deleted. The donor stays.",
     "block": "The block is permanently deleted. Its prizes stay but lose their assignment to this block, in all years, also in earlier draws.",
-    "donator": "The donor is permanently deleted with contact details and logo.",
+    "donator": "The donor is permanently deleted with contact details and logo. This only works while no prize belongs to the donor, not even one from an earlier year.",
     "user": "The user account is permanently deleted. Signing in with it is no longer possible.",
     "organization": "All users are signed out and locked out at once. The organization can be restored for {{days}} days, after which it is permanently deleted with all its data.",
     "organization_demo": "The demo organization is permanently deleted at once, with all data and users."

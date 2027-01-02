@@ -2,9 +2,11 @@
 
 from typing import Any, cast
 
+from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 
 from app import db
+from app.core.shared.db.lock_timeout import lock_rows
 from app.core.shared.db.org_context import get_current_org_session
 from app.core.shared.exceptions import (
     AlreadyExistsError,
@@ -32,6 +34,19 @@ def _validate_non_negative_int(
         errors[field_name] = "Must be >= 0"
 
 
+def _validation_error(errors: dict[str, str]) -> ValidationError:
+    """Build the error for ``validate_metadata``'s result, naming the known reason."""
+    if "highest_existing_number" in errors:
+        return ValidationError(
+            "The highest number is below an existing winning number",
+            fields=errors,
+            error_code="year_metadata.highest_below_existing",
+        )
+    return ValidationError(
+        "Validation failed", fields=errors, error_code="year_metadata.validation_failed"
+    )
+
+
 class YearMetadataService:
     """Service for managing year metadata (tombola configuration per year)."""
 
@@ -39,7 +54,11 @@ class YearMetadataService:
     def validate_metadata(
         data: dict[str, Any], year: int | None = None
     ) -> dict[str, str]:
-        """Validate metadata fields and return validation errors dictionary."""
+        """Validate metadata fields and return validation errors dictionary.
+
+        ``highest_existing_number`` is added if the highest number is below
+        an existing winning number; the frontend shows it in the message.
+        """
         errors: dict[str, str] = {}
 
         _validate_non_negative_int(data, "highest_ticket_number", errors)
@@ -64,6 +83,7 @@ class YearMetadataService:
                     errors["highest_ticket_number"] = (
                         f"Must be >= {max_existing_number} (highest existing winning number in this year)"
                     )
+                    errors["highest_existing_number"] = str(max_existing_number)
             except (ValueError, AttributeError):
                 pass
 
@@ -101,9 +121,7 @@ class YearMetadataService:
 
         errors = YearMetadataService.validate_metadata(data, year=year)
         if errors:
-            raise ValidationError(
-                "Validation failed", fields=errors, error_code="year_metadata.validation_failed"
-            )
+            raise _validation_error(errors)
 
         metadata = YearMetadata(
             year=year,
@@ -129,8 +147,23 @@ class YearMetadataService:
 
     @staticmethod
     def update_metadata(year: int, data: dict[str, Any]) -> YearMetadata:
-        """Update metadata for a specific year. Raises ValidationError or NotFoundError."""
-        metadata = YearMetadataService.get_metadata(year)
+        """Update metadata for a specific year. Raises ValidationError or NotFoundError.
+
+        Locks the row before validating, so no number above the new highest
+        number can be assigned meanwhile (see ``raise_if_above_highest``);
+        raises LockTimeoutError ``year_metadata.busy`` if that takes too long.
+        """
+        session = get_current_org_session()
+        rows = lock_rows(
+            session,
+            select(YearMetadata)
+            .where(YearMetadata.year == year)
+            .with_for_update(key_share=True)
+            .execution_options(populate_existing=True),
+            error_code="year_metadata.busy",
+            message="The year settings are in use by another request.",
+        )
+        metadata: YearMetadata | None = rows[0] if rows else None
         if not metadata:
             raise NotFoundError(
                 "Metadata for this year does not exist. Use create instead.",
@@ -139,15 +172,12 @@ class YearMetadataService:
 
         errors = YearMetadataService.validate_metadata(data, year=year)
         if errors:
-            raise ValidationError(
-                "Validation failed", fields=errors, error_code="year_metadata.validation_failed"
-            )
+            raise _validation_error(errors)
 
         metadata.highest_ticket_number = data["highest_ticket_number"]
         metadata.max_double_winners = data["max_double_winners"]
         metadata.max_triple_winners = data["max_triple_winners"]
 
-        session = get_current_org_session()
         try:
             session.commit()
         except IntegrityError as e:

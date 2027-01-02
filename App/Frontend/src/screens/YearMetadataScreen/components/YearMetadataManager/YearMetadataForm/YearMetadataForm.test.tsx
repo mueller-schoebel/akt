@@ -18,7 +18,6 @@ function Harness() {
       saving={false}
       exists={false}
       onSubmit={vi.fn()}
-      onReset={vi.fn()}
       t={i18n.t.bind(i18n)}
     />
   )

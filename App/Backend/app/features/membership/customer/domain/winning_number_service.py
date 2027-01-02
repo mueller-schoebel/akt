@@ -15,6 +15,9 @@ from app.features.membership.customer.domain.winning_number_assignment import (
     assign_number,
     assignment_transaction,
 )
+from app.features.membership.customer.domain.winning_number_limit import (
+    raise_if_above_highest,
+)
 from app.features.membership.customer.domain.winning_number_lock import (
     raise_if_adding_locked,
     raise_if_number_locked,
@@ -181,6 +184,7 @@ class WinningNumberService:
             new_customer = session.get(Customer, new_customer_id)
             if not new_customer:
                 raise NotFoundError("Customer not found", error_code="customer.not_found")
+            raise_if_above_highest(session, number, year)
             winning_number.customer_id = new_customer_id
         else:
             raise_if_number_locked(year)

@@ -52,6 +52,18 @@ export const changelogEntries: ChangelogEntry[] = [
     date: '2027-01-02',
     type: 'fix',
     title: {
+      de: 'Klare Meldung beim Löschen eines Spenders mit Preisen',
+      en: 'Clear message when deleting a donor with prizes',
+    },
+    description: {
+      de: 'Hat ein Spender noch Preise, sagt die App das jetzt und erklärt, was zu tun ist. Spender und Logo bleiben dabei unverändert.',
+      en: 'If a donor still has prizes, the app now says so and explains what to do. The donor and the logo stay unchanged.',
+    },
+  },
+  {
+    date: '2027-01-02',
+    type: 'fix',
+    title: {
       de: 'Menü auf dem Handy wieder erreichbar',
       en: 'Menu reachable on phones again',
     },
@@ -64,12 +76,36 @@ export const changelogEntries: ChangelogEntry[] = [
     date: '2027-01-02',
     type: 'fix',
     title: {
+      de: 'Zu hohe Gewinnzahlen werden abgelehnt',
+      en: 'Winning numbers that are too high are refused',
+    },
+    description: {
+      de: 'Eine Gewinnzahl über der höchsten Gewinnnummer des Jahres wird nicht mehr angenommen. Bereits gespeicherte zu hohe Zahlen zeigen die Jahres-Metadaten an.',
+      en: 'A winning number above the highest winning number of the year is no longer accepted. Numbers already stored that are too high are shown in the year metadata.',
+    },
+  },
+  {
+    date: '2027-01-02',
+    type: 'fix',
+    title: {
       de: 'Kundensuche bleibt erhalten',
       en: 'Customer search is kept',
     },
     description: {
       de: 'Nach dem Hinzufügen oder Entfernen einer Gewinnzahl bleibt die Suche stehen, so dass Sie beim selben Kunden weiterarbeiten können.',
       en: 'After adding or removing a winning number the search stays, so you can continue with the same customer.',
+    },
+  },
+  {
+    date: '2027-01-02',
+    type: 'fix',
+    title: {
+      de: 'Jahres-Metadaten: Fehler mit Grund',
+      en: 'Year metadata: errors state the reason',
+    },
+    description: {
+      de: 'Ist die höchste Gewinnnummer zu niedrig, steht der Grund jetzt am Feld. Lassen sich die Werte nicht laden, sehen Sie eine Fehlermeldung statt eines leeren Formulars. Der Knopf „Zurücksetzen“ ohne Wirkung entfällt.',
+      en: 'If the highest winning number is too low, the reason now appears at the field. If the values cannot be loaded, you see an error instead of an empty form. The “Reset” button, which had no effect, is gone.',
     },
   },
   {

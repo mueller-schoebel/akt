@@ -13,6 +13,17 @@ function affectedDonators(error: ApiError): string {
 }
 
 /**
+ * Reads the highest existing winning number from a refused year-settings update.
+ * @param error - The caught API error.
+ * @returns The highest existing number, or an empty string for other errors.
+ */
+function highestExistingNumber(error: ApiError): string {
+  const value = (error.details?.fields as Record<string, unknown> | undefined)
+    ?.highest_existing_number
+  return typeof value === 'string' ? value : ''
+}
+
+/**
  * Resolves a caught error to a translated, user-facing message.
  *
  * Backend domain errors carry a stable `error_code` (e.g. "user.username_exists") mapped to
@@ -37,7 +48,10 @@ export function translateApiError(error: unknown, fallbackMessage: string): stri
   if (error.errorCode) {
     const key = `errors.${error.errorCode}`
     if (i18n.exists(key)) {
-      return i18n.t(key, { donators: affectedDonators(error) })
+      return i18n.t(key, {
+        donators: affectedDonators(error),
+        highestExisting: highestExistingNumber(error),
+      })
     }
   }
 

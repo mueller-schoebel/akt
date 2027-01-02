@@ -47,6 +47,18 @@ year_metadata_response = api.inherit(
     },
 )
 
+year_metadata_detail_response = api.inherit(
+    "YearMetadataDetailResponse",
+    year_metadata_response,
+    {
+        "numbers_above_highest": fields.List(
+            fields.Integer,
+            description="Stored winning numbers above the highest number (the first 50); "
+            "they can never win",
+        ),
+    },
+)
+
 year_metadata_error_response = api.model(
     "YearMetadataErrorResponse",
     {

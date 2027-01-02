@@ -15,6 +15,8 @@ export interface YearMetadata {
   highest_ticket_number: number
   max_double_winners: number
   max_triple_winners: number
+  /** Stored numbers above the highest number, at most the first 50; only sent when loading. */
+  numbers_above_highest?: number[]
   created_at: string
   updated_at: string
 }

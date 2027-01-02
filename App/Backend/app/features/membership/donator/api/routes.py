@@ -133,6 +133,7 @@ class Donator(Resource):
 
     @donator_ns.doc("delete_donator")
     @donator_ns.response(204, "Donator deleted")
+    @donator_ns.response(409, "Donator still has items")
     @feature_permission_required("donors")
     def delete(self, donator_id):
         """Delete a donator."""

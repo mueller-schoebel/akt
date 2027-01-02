@@ -138,7 +138,8 @@ Update an existing donator.
 
 #### DELETE `/api/donators/{id}`
 
-Delete a donator.
+Delete a donator. A donator that still has items (of any year) is refused with 409 and
+`error_code` `donator.has_items`; row and logo stay unchanged.
 
 **Path Parameters:**
 
@@ -154,7 +155,7 @@ Delete a donator.
 | POST /api/donators        | 201 Created    | 400 Bad Request (validation)   |
 | GET /api/donators/{id}    | 200 OK         | 404 Not Found                  |
 | PUT /api/donators/{id}    | 200 OK         | 400 Bad Request, 404 Not Found |
-| DELETE /api/donators/{id} | 204 No Content | 404 Not Found                  |
+| DELETE /api/donators/{id} | 204 No Content | 404 Not Found, 409 Conflict    |
 
 ### Authentication
 
