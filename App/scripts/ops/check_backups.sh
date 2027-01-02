@@ -31,7 +31,8 @@ problem() { echo "❌ $*" >&2; problems=$((problems + 1)); }
 
 # Unencrypted files: our own names with any other ending, and dumps or archives under any name.
 # `*.age.partial` is an encrypted write in progress; a `.partial` without `.age` is plaintext.
-plaintext="$(find "$DIR" ! -type d \
+# -H: the directory itself may be a symlink.
+plaintext="$(find -H "$DIR" ! -type d \
   \( -iname 'tombola_*' -o -iname 'globals_*' -o -iname 'backend_data_*' \
   -o -iname '*.sql' -o -iname '*.sql.gz' -o -iname '*.dump' -o -iname '*.tar.gz' \) \
   ! -name '*.age' ! -name '*.age.partial' -print)" || problem "$DIR could not be searched completely."

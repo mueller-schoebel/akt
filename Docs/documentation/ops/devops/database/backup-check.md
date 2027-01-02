@@ -27,7 +27,9 @@ each file, needs no private key and changes nothing. It fails if
 Each unencrypted file prints one line starting with `PLAINTEXT BACKUP`. The check does not delete it. Whether
 an encrypted file can be decrypted is shown by the restore test, not by this check.
 
-Deploy backups count as well if they go to the same directory.
+Deploy backups count as well if they go to the same directory. The check does not wait for a running backup,
+so a hanging backup is reported too. After a long downtime it may therefore alert once before the
+catch-up backup has finished.
 
 Settings in `/etc/tombola/db-backup.env`, which the backup uses too:
 

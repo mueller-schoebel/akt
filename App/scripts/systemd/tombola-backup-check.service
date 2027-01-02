@@ -3,8 +3,8 @@
 # Docs/documentation/ops/devops/database/backup-check.md
 [Unit]
 Description=Check the AdventskalenderTombola backup directory
-# After a reboot both timers may fire at once (Persistent=true): let the backup finish first.
-After=network-online.target tombola-db-backup.service
+# Not ordered after tombola-db-backup.service: a hanging backup would block the check as well.
+After=network-online.target
 Wants=network-online.target
 OnFailure=tombola-db-backup-alert@%n.service
 

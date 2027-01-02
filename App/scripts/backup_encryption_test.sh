@@ -297,6 +297,9 @@ for name in tombola_20000101_000000.sql.gz globals_20000101_000000.sql.gz backen
 done
 fresh_set 60; echo x > "$C/tombola_20000101_000000.sql.gz.age.partial"; echo x > "$C/README.txt"
 expect_ok "check ignores an encrypted write in progress and unrelated files"
+fresh_set 60; echo x > "$C/tombola_20000101_000000.sql.gz"; ln -s "$C" "$T/checklink"
+DB_BACKUP_DIR="$T/checklink" "$CHECK" >"$T/chk.log" 2>&1
+check "check finds unencrypted files behind a symlinked directory" grep -q '^PLAINTEXT BACKUP' "$T/chk.log"
 rm -rf "$C"; expect_fail "check fails on a missing directory" 'not a readable directory'
 mkdir -p "$C"; expect_fail "check fails on an empty directory" 'No encrypted'
 DB_BACKUP_DIR="$D4" "$CHECK" >"$T/chk.log" 2>&1; check "check fails on a plaintext-only directory" test $? -ne 0
@@ -322,7 +325,7 @@ for pair in tombola-backup-check:tombola-db-backup-alert tombola-backup-pull:tom
 done
 check "check unit runs the script" grep -q '^ExecStart=.*/App/scripts/ops/check_backups.sh$' "$U/tombola-backup-check.service"
 check "check unit reads the same settings as the backup" grep -qx 'EnvironmentFile=-/etc/tombola/db-backup.env' "$U/tombola-backup-check.service"
-check "check unit waits for a running backup" grep -q '^After=.*tombola-db-backup.service' "$U/tombola-backup-check.service"
+check "check unit does not queue behind a hanging backup" bash -c "! grep -qE '^(After|Requires|Wants)=.*tombola-db-backup' $U/tombola-backup-check.service"
 # Late enough that one missed night (03:15 UTC) already exceeds 26 h, see the timer's comment.
 check "check timer runs at 06:00 UTC" grep -qx 'OnCalendar=\*-\*-\* 06:00:00 UTC' "$U/tombola-backup-check.timer"
 
