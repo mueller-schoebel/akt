@@ -6,6 +6,9 @@ import { server } from '@/tests/mswServer'
 import { RegisterForm } from './RegisterForm'
 import { AuthProvider } from '@shared/context'
 import { ThemeProvider } from '@shared/context/ThemeContext'
+import { fireEvent } from '@testing-library/react'
+import { authService } from '@shared/services/auth'
+import { expectSubmittedOnce } from '@/tests/expectSubmittedOnce'
 
 describe('RegisterForm Component', () => {
   const mockOnSwitchToLogin = vi.fn()
@@ -197,5 +200,25 @@ describe('RegisterForm Component', () => {
     await user.click(loginLink)
 
     expect(mockOnSwitchToLogin).toHaveBeenCalledTimes(1)
+  })
+})
+
+describe('RegisterForm double submit (#265)', () => {
+  it('registers once on a double click', async () => {
+    const register = vi.spyOn(authService, 'register')
+    render(
+      <ThemeProvider>
+        <AuthProvider>
+          <RegisterForm onSwitchToLogin={vi.fn()} />
+        </AuthProvider>
+      </ThemeProvider>
+    )
+    fireEvent.change(screen.getByLabelText('Benutzername'), { target: { value: 'newadmin' } })
+    fireEvent.change(screen.getByLabelText('E-Mail'), { target: { value: 'new@example.com' } })
+    fireEvent.change(screen.getByLabelText('Passwort'), { target: { value: 'Aa1!aaaaaaaaaa' } })
+    fireEvent.change(screen.getByLabelText('Passwort bestätigen'), { target: { value: 'Aa1!aaaaaaaaaa' } })
+    const button = screen.getByRole('button', { name: /Registrieren/ })
+
+    await expectSubmittedOnce(register, () => fireEvent.click(button))
   })
 })

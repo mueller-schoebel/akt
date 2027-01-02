@@ -13,6 +13,7 @@ import { waitFor } from '@testing-library/react'
 import { analyticsService } from '@shared/services/analytics'
 import userEvent from '@testing-library/user-event'
 import i18n from '@shared/i18n/i18n'
+import { expectSubmittedOnce } from '@/tests/expectSubmittedOnce'
 
 /**
  * Hovers an element and waits until a tooltip with the given text is shown.
@@ -193,5 +194,27 @@ describe('BlockCreationModal help tooltips', () => {
     )
     const helpButtons = screen.getAllByRole('button', { name: 'Hilfe' })
     await expectHelpOnHover(helpButtons[index], i18n.t(key))
+  })
+})
+
+describe('BlockCreationModal double submit (#265)', () => {
+  it('creates one block on a double click', async () => {
+    const create = vi.spyOn(blockService, 'createBlock')
+    render(
+      <App>
+        <BlockCreationModal
+          open
+          onClose={vi.fn()}
+          onSuccess={vi.fn()}
+          blocks={[]}
+          defaultStartDay={1}
+          defaultEndDay={24}
+        />
+      </App>
+    )
+    fireEvent.change(screen.getByLabelText(/Name/, { selector: 'input' }), { target: { value: 'Block A' } })
+    const button = screen.getByRole('button', { name: /Erstellen/ })
+
+    await expectSubmittedOnce(create, () => fireEvent.click(button))
   })
 })

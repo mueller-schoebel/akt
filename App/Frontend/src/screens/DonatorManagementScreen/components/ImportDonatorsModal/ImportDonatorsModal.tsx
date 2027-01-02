@@ -6,6 +6,7 @@
 
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import { useSubmitLock } from '@shared/hooks/useSubmitLock'
 import { Modal, Upload, InputNumber, Button, Table, Tag, Space, Typography, App } from 'antd'
 import { InboxOutlined } from '@ant-design/icons'
 import type { UploadFile, UploadProps } from 'antd'
@@ -53,7 +54,6 @@ export function ImportDonatorsModal({ open, onCancel, onImported }: ImportDonato
   const [draftDonors, setDraftDonors] = useState<DraftDonator[] | null>(null)
   const [selectedKeys, setSelectedKeys] = useState<string[]>([])
   const [previewLoading, setPreviewLoading] = useState(false)
-  const [commitLoading, setCommitLoading] = useState(false)
 
   const reset = () => {
     setFile(null)
@@ -106,7 +106,6 @@ export function ImportDonatorsModal({ open, onCancel, onImported }: ImportDonato
 
   const handleCommit = async () => {
     if (!draftDonors) return
-    setCommitLoading(true)
     try {
       const selectedDonors = buildSelectedDonors(draftDonors, selectedKeys)
       const result = await donatorImportService.commit(selectedDonors, year)
@@ -120,10 +119,10 @@ export function ImportDonatorsModal({ open, onCancel, onImported }: ImportDonato
       onImported()
     } catch (error: unknown) {
       message.error(translateApiError(error, t('donators.import.commit_error')))
-    } finally {
-      setCommitLoading(false)
     }
   }
+
+  const [lockedCommit, commitLoading] = useSubmitLock(handleCommit)
 
   const rows: PreviewRow[] = draftDonors ? flattenRows(draftDonors) : []
 
@@ -231,7 +230,7 @@ export function ImportDonatorsModal({ open, onCancel, onImported }: ImportDonato
               type="primary"
               loading={commitLoading}
               disabled={selectedKeys.length === 0}
-              onClick={handleCommit}
+              onClick={lockedCommit}
             >
               {t('donators.import.commit_button')}
             </Button>

@@ -2,6 +2,7 @@ import { describe, it, expect, vi } from 'vitest'
 import { fireEvent, render, screen } from '@testing-library/react'
 import i18n from '@shared/i18n/i18n'
 import { CreateUserModal } from './CreateUserModal'
+import { expectSubmittedOnce } from '@/tests/expectSubmittedOnce'
 
 const t = i18n.t.bind(i18n)
 const TOO_LONG =
@@ -18,5 +19,18 @@ describe('CreateUserModal', () => {
 
     expect(await screen.findByText(TOO_LONG)).toBeInTheDocument()
     expect(onCreate).not.toHaveBeenCalled()
+  })
+})
+
+describe('CreateUserModal double submit (#265)', () => {
+  it('creates one user on a double click', async () => {
+    const onCreate = vi.fn()
+    render(<CreateUserModal open onCancel={vi.fn()} onCreate={onCreate} t={t} />)
+    fireEvent.change(screen.getByLabelText('Benutzername'), { target: { value: 'bob' } })
+    fireEvent.change(screen.getByLabelText('E-Mail-Adresse'), { target: { value: 'bob@example.com' } })
+    fireEvent.change(screen.getByLabelText('Passwort'), { target: { value: 'Aa1!aaaaaaaaaa' } })
+    const button = screen.getByRole('button', { name: /OK/ })
+
+    await expectSubmittedOnce(onCreate, () => fireEvent.click(button))
   })
 })

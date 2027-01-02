@@ -4,6 +4,8 @@ import { App } from 'antd'
 import { analyticsService } from '@shared/services/analytics'
 import i18n from '@shared/i18n/i18n'
 import CustomerForm from './CustomerForm'
+import { customerService } from '@shared/services/customer'
+import { expectSubmittedOnce } from '@/tests/expectSubmittedOnce'
 
 afterEach(() => vi.restoreAllMocks())
 
@@ -39,5 +41,24 @@ describe('CustomerForm help (AT-298)', () => {
     expect(
       screen.getByRole('button', { description: i18n.t('help.customers.notes', { ns: 'shared' }) })
     ).toBeInTheDocument()
+  })
+})
+
+describe('CustomerForm double submit (#265)', () => {
+  it('creates one customer on a double click and can be retried after a failure', async () => {
+    const create = vi.spyOn(customerService, 'createCustomer')
+    render(
+      <App>
+        <CustomerForm onSuccess={vi.fn()} onCancel={vi.fn()} />
+      </App>
+    )
+    fireEvent.change(screen.getByLabelText(/Vorname/), { target: { value: 'Ada' } })
+    fireEvent.change(screen.getByLabelText(/Nachname/), { target: { value: 'Lovelace' } })
+    const button = screen.getByRole('button', { name: /Erstellen/ })
+
+    await expectSubmittedOnce(create, () => fireEvent.click(button))
+
+    fireEvent.click(button)
+    await waitFor(() => expect(create).toHaveBeenCalledTimes(2))
   })
 })

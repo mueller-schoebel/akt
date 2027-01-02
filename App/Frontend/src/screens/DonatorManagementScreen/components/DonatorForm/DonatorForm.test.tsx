@@ -8,6 +8,8 @@ import { App } from 'antd'
 import { analyticsService } from '@shared/services/analytics'
 import { DonatorForm } from './DonatorForm'
 import type { Donator } from '@shared/types/donator'
+import { donatorService } from '@shared/services/donator'
+import { expectSubmittedOnce } from '@/tests/expectSubmittedOnce'
 
 /**
  * Wraps DonatorForm with the antd App context it needs for App.useApp().
@@ -203,5 +205,20 @@ describe('DonatorForm', () => {
       })
     )
     vi.restoreAllMocks()
+  })
+})
+
+describe('DonatorForm double submit (#265)', () => {
+  it('creates one donator on a double click', async () => {
+    const create = vi.spyOn(donatorService, 'createDonator')
+    render(
+      <TestWrapper>
+        <DonatorForm onSuccess={vi.fn()} onCancel={vi.fn()} />
+      </TestWrapper>
+    )
+    fireEvent.change(screen.getByLabelText(/^Name/), { target: { value: 'Firma' } })
+    const button = screen.getByRole('button', { name: /Erstellen/ })
+
+    await expectSubmittedOnce(create, () => fireEvent.click(button))
   })
 })

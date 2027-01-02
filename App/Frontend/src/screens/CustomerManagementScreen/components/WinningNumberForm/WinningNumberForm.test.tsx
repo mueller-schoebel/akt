@@ -4,6 +4,8 @@ import { App } from 'antd'
 import { YearProvider } from '@shared/context'
 import { analyticsService } from '@shared/services/analytics'
 import WinningNumberForm from './WinningNumberForm'
+import { customerService } from '@shared/services/customer'
+import { expectSubmittedOnce } from '@/tests/expectSubmittedOnce'
 
 afterEach(() => vi.restoreAllMocks())
 
@@ -53,5 +55,22 @@ describe('WinningNumberForm usability tracking (AT-268)', () => {
     )
 
     expect(screen.getByText(/Ein freies Los wird diesem Kunden zugeordnet/)).toBeInTheDocument()
+  })
+})
+
+describe('WinningNumberForm double submit (#265)', () => {
+  it('adds one winning number on a double click', async () => {
+    const add = vi.spyOn(customerService, 'addWinningNumber')
+    render(
+      <App>
+        <YearProvider>
+          <WinningNumberForm customerId={7} onSuccess={vi.fn()} onCancel={vi.fn()} />
+        </YearProvider>
+      </App>
+    )
+    fireEvent.change(screen.getByLabelText(/Gewinnzahl|Losnummer|Nummer/, { selector: 'input' }), { target: { value: '5' } })
+    const button = screen.getByRole('button', { name: /Hinzufügen/ })
+
+    await expectSubmittedOnce(add, () => fireEvent.click(button))
   })
 })

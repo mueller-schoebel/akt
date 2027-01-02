@@ -2,6 +2,7 @@
 import { useState, useEffect } from 'react'
 import { Modal, Form, Input, Select } from 'antd'
 import type { TFunction } from 'i18next'
+import { useSubmitLock } from '@shared/hooks/useSubmitLock'
 import type { UserFormData } from '@shared/types'
 import {
   exceedsPasswordByteLimit,
@@ -52,6 +53,8 @@ export function CreateUserModal({ open, onCancel, onCreate, t }: CreateUserModal
     }
   }
 
+  const [lockedOk, submitting] = useSubmitLock(handleOk)
+
   const passwordRules = [
     {
       required: true,
@@ -74,7 +77,8 @@ export function CreateUserModal({ open, onCancel, onCreate, t }: CreateUserModal
       title={t('users.create_modal_title', 'Neuen Benutzer hinzufügen')}
       open={open}
       onCancel={requestClose}
-      onOk={handleOk}
+      onOk={lockedOk}
+      confirmLoading={submitting}
       destroyOnHidden
     >
       <Form form={form} onValuesChange={markDirty} layout="vertical" initialValues={{ role: 'user' }}>

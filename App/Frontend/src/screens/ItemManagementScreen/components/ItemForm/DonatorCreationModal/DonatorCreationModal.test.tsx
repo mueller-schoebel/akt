@@ -9,6 +9,7 @@ import { App } from 'antd'
 import { DonatorCreationModal } from './DonatorCreationModal'
 import { donatorService } from '@shared/services/donator'
 import type { Donator } from '@shared/types/donator'
+import { expectSubmittedOnce } from '@/tests/expectSubmittedOnce'
 
 const mockDonators: Donator[] = [
   {
@@ -126,5 +127,41 @@ describe('DonatorCreationModal', () => {
       expect(screen.getByText('Fehler beim Erstellen des Spenders')).toBeInTheDocument()
     })
     expect(mockOnSuccess).not.toHaveBeenCalled()
+  })
+})
+
+describe('DonatorCreationModal double submit (#265)', () => {
+  it('creates one donator on a double click', async () => {
+    const create = vi.spyOn(donatorService, 'createDonator')
+    render(
+      <App>
+        <DonatorCreationModal
+          open
+          onClose={vi.fn()}
+          onSuccess={vi.fn()}
+          donators={[]}
+          onDonatorsChange={vi.fn()}
+        />
+      </App>
+    )
+    fireEvent.change(screen.getByLabelText(/Name/, { selector: 'input' }), { target: { value: 'Firma' } })
+    const button = screen.getByRole('button', { name: /Erstellen/ })
+
+    await expectSubmittedOnce(create, () => fireEvent.click(button))
+  })
+
+  it('gives its fields ids of their own, so they cannot clash with the prize form', () => {
+    render(
+      <App>
+        <DonatorCreationModal
+          open
+          onClose={vi.fn()}
+          onSuccess={vi.fn()}
+          donators={[]}
+          onDonatorsChange={vi.fn()}
+        />
+      </App>
+    )
+    expect(screen.getByLabelText(/Name/, { selector: 'input' }).id).toBe('donator_quick_name')
   })
 })

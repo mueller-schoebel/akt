@@ -6,6 +6,7 @@
 import { useEffect } from 'react'
 import { Form, Input, App } from 'antd'
 import { useTranslation } from 'react-i18next'
+import { useSubmitLock } from '@shared/hooks/useSubmitLock'
 import { LONG_ERROR_SECONDS } from '@shared/constants/app'
 import { useFormTracking, useMarkDirty } from '@shared/hooks'
 import { donatorService } from '@shared/services/donator'
@@ -84,12 +85,14 @@ export function DonatorForm({ donator, onSuccess, onCancel }: DonatorFormProps) 
     }
   }
 
+  const [lockedSubmit, submitting] = useSubmitLock(handleSubmit)
+
   return (
     <Form
       form={form}
       onValuesChange={markDirty}
       layout="vertical"
-      onFinish={handleSubmit}
+      onFinish={lockedSubmit}
       onFinishFailed={tracking.onFinishFailed}
       autoComplete="off"
       scrollToFirstError={{ behavior: 'smooth', block: 'center' }}
@@ -193,7 +196,7 @@ export function DonatorForm({ donator, onSuccess, onCancel }: DonatorFormProps) 
       <SingleDaySwitch donator={donator} />
 
       <Form.Item>
-        <FormActionButtons onCancel={onCancel} isEditing={isEditing} />
+        <FormActionButtons onCancel={onCancel} isEditing={isEditing} isLoading={submitting} />
       </Form.Item>
     </Form>
   )

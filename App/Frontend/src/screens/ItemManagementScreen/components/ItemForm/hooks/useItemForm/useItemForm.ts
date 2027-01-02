@@ -7,6 +7,7 @@
 import { useEffect, useState } from 'react'
 import { Form, App } from 'antd'
 import { useTranslation } from 'react-i18next'
+import { useSubmitLock } from '@shared/hooks/useSubmitLock'
 import { LONG_ERROR_SECONDS } from '@shared/constants/app'
 import { itemService } from '@shared/services/item'
 import { donatorService } from '@shared/services/donator'
@@ -33,7 +34,6 @@ export function useItemForm(item: Item | undefined, currentYear: number, onSucce
   const raffleEndDay = Form.useWatch('raffle_end_day', form)
   const singleBlock: boolean = Form.useWatch('raffle_as_single_block', form) ?? false
   const { message } = App.useApp()
-  const [loading, setLoading] = useState(false)
   const [donators, setDonators] = useState<Donator[]>([])
   const donatorSingleDay = useDonatorSingleDay(form, donators, item)
   const [blocks, setBlocks] = useState<Block[]>([])
@@ -99,7 +99,6 @@ export function useItemForm(item: Item | undefined, currentYear: number, onSucce
   }
 
   const handleSubmit = async (values: ItemFormData) => {
-    setLoading(true)
     try {
       const useSingleBlock = !!values.raffle_as_single_block
       const assignmentsLocked = useSingleBlock || donatorSingleDay
@@ -151,10 +150,10 @@ export function useItemForm(item: Item | undefined, currentYear: number, onSucce
     } catch (error: unknown) {
       const errorMessage = translateApiError(error, t('items.form.save_error'))
       message.error(errorMessage, LONG_ERROR_SECONDS)
-    } finally {
-      setLoading(false)
     }
   }
+
+  const [lockedSubmit, loading] = useSubmitLock(handleSubmit)
 
   return {
     form,
@@ -180,6 +179,6 @@ export function useItemForm(item: Item | undefined, currentYear: number, onSucce
     handleAddBlockAssignment,
     handleRemoveBlockAssignment,
     handleBlockAssignmentChange,
-    handleSubmit,
+    handleSubmit: lockedSubmit,
   }
 }

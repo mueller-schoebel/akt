@@ -1,5 +1,5 @@
-import { describe, it, expect, vi, beforeAll } from 'vitest'
-import { render, screen, waitFor } from '@testing-library/react'
+import { afterEach, describe, it, expect, vi, beforeAll } from 'vitest'
+import { act, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import type { ReactNode } from 'react'
 import { I18nextProvider } from 'react-i18next'
@@ -8,6 +8,9 @@ import i18n from '@shared/i18n/i18n'
 import { http, HttpResponse } from 'msw'
 import { server } from '@/tests/mswServer'
 import { CreateOrganizationModal } from './CreateOrganizationModal'
+import { fireEvent } from '@testing-library/react'
+import { organizationService } from '@shared/services/organization'
+import { expectSubmittedOnce } from '@/tests/expectSubmittedOnce'
 
 /**
  * Test wrapper providing the i18n and Ant Design `App` context the modal
@@ -23,6 +26,51 @@ function TestWrapper({ children }: { children: ReactNode }) {
     </I18nextProvider>
   )
 }
+
+// First in the file: a later test's leftover slug check can still submit after its test.
+describe('CreateOrganizationModal double submit (#265)', () => {
+  afterEach(() => vi.restoreAllMocks())
+
+  it('creates one organization on a double click', async () => {
+    vi.spyOn(organizationService, 'checkSlugAvailable').mockResolvedValue(true)
+    const create = vi.spyOn(organizationService, 'create')
+    render(<CreateOrganizationModal open onCancel={vi.fn()} onSuccess={vi.fn()} />, {
+      wrapper: TestWrapper,
+    })
+    fireEvent.change(screen.getByLabelText('Name'), { target: { value: 'Verein' } })
+    fireEvent.change(screen.getByLabelText(/^Slug/, { selector: 'input' }), { target: { value: 'verein' } })
+    fireEvent.change(screen.getByLabelText('Admin-Benutzername'), { target: { value: 'chef' } })
+    fireEvent.change(screen.getByLabelText('Admin-E-Mail-Adresse'), { target: { value: 'chef@example.com' } })
+    const button = screen.getByRole('button', { name: /OK/ })
+
+    // The slug check waits 400 ms before it asks the server.
+    await expectSubmittedOnce(create, () => fireEvent.click(button), 700)
+  })
+
+  it('stays usable when the slug is edited while the click is still being checked', async () => {
+    vi.spyOn(organizationService, 'checkSlugAvailable').mockResolvedValue(true)
+    const create = vi.spyOn(organizationService, 'create').mockRejectedValue(new Error('offline'))
+    render(<CreateOrganizationModal open onCancel={vi.fn()} onSuccess={vi.fn()} />, {
+      wrapper: TestWrapper,
+    })
+    const slug = screen.getByLabelText(/^Slug/, { selector: 'input' })
+    fireEvent.change(screen.getByLabelText('Name'), { target: { value: 'Verein' } })
+    fireEvent.change(slug, { target: { value: 'verein' } })
+    fireEvent.change(screen.getByLabelText('Admin-Benutzername'), { target: { value: 'chef' } })
+    fireEvent.change(screen.getByLabelText('Admin-E-Mail-Adresse'), {
+      target: { value: 'chef@example.com' },
+    })
+
+    fireEvent.click(screen.getByRole('button', { name: /OK/ }))
+    await act(() => new Promise((resolve) => setTimeout(resolve, 50)))
+    fireEvent.change(slug, { target: { value: 'verein-2' } })
+    await act(() => new Promise((resolve) => setTimeout(resolve, 600)))
+    expect(create).not.toHaveBeenCalled()
+    fireEvent.click(screen.getByRole('button', { name: /OK/ }))
+
+    await waitFor(() => expect(create).toHaveBeenCalledTimes(1), { timeout: 3000 })
+  })
+})
 
 describe('CreateOrganizationModal', () => {
   beforeAll(() => {
