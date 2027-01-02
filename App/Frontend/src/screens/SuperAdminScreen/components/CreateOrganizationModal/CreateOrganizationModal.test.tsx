@@ -70,6 +70,8 @@ describe('CreateOrganizationModal double submit (#265)', () => {
     fireEvent.change(slug, { target: { value: 'verein-2' } })
     await act(() => new Promise((resolve) => setTimeout(resolve, 600)))
     expect(create).not.toHaveBeenCalled()
+    // The replaced check must not leave its message behind.
+    expect(screen.queryByText(/bereits von einer anderen Organisation/)).not.toBeInTheDocument()
     fireEvent.click(screen.getByRole('button', { name: /OK/ }))
 
     await waitFor(() => expect(create).toHaveBeenCalledTimes(1), { timeout: 3000 })
