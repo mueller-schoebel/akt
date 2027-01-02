@@ -19,7 +19,7 @@ export const winningNumberService = {
   /**
    * Assign a winning lottery number to a customer.
    *
-   * Creates a new WinningNumber entry linking the customer to a ticket number.
+   * Takes over the blank ticket with this number, or creates a new entry if there is none.
    * Automatically fetches and returns the updated customer object.
    * @param {number} customerId - The customer to assign number to
    * @param {Partial<WinningNumber>} data - Winning number data (number and year required)
@@ -43,8 +43,8 @@ export const winningNumberService = {
   /**
    * Remove a winning number from a customer.
    *
-   * Deletes a specific WinningNumber entry, removing the ticket number from the customer.
-   * @param {number} winningNumberId - The WinningNumber ID to delete
+   * A generated ticket becomes blank again and keeps its QR code; any other number is deleted.
+   * @param {number} winningNumberId - The WinningNumber ID to remove
    * @returns {Promise<void>}
    * @throws {ApiError} If winning number not found
    * @example

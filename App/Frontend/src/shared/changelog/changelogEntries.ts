@@ -26,6 +26,18 @@ export interface ChangelogEntry {
 export const changelogEntries: ChangelogEntry[] = [
   {
     date: '2027-01-02',
+    type: 'fix',
+    title: {
+      de: 'Freie Lose lassen sich Kunden zuordnen',
+      en: 'Blank tickets can be assigned to customers',
+    },
+    description: {
+      de: 'Ein freies Los kann jetzt direkt beim Kunden eingetragen werden; bisher wurde die Nummer als vergeben abgelehnt. Wird es wieder entfernt, ist das Los frei und der gedruckte QR-Code gilt weiter.',
+      en: 'A blank ticket can now be entered directly for a customer; before, the number was refused as already assigned. If you remove it again, the ticket is blank and its printed QR code stays valid.',
+    },
+  },
+  {
+    date: '2027-01-02',
     type: 'feature',
     title: {
       de: 'Neu: Vorschau beim Verkürzen der Aufbewahrungsfrist',

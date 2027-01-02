@@ -28,7 +28,7 @@ nothing.
 | Column      | Type     | Nullable | Description                |
 | ----------- | -------- | -------- | -------------------------- |
 | id          | Integer  | No       | Primary key                |
-| customer_id | Integer  | No       | Foreign key to customer    |
+| customer_id | Integer  | Yes      | Foreign key to customer, NULL for a blank ticket |
 | number      | Integer  | No       | The winning number         |
 | year        | Integer  | No       | Year of the winning number |
 | created_at  | DateTime | No       | Creation timestamp (UTC)   |
@@ -38,6 +38,11 @@ nothing.
 `late_claimed_at` and logs `customer_claim.late` (organization, year, number; no personal data). The ticket and
 customer lists show the marker. It is display only: no prize is withheld or reassigned because of it. A forced re-draw
 leaves markers in place, and claims made before the column existed are not marked.
+
+**Manual assignment (#234):** adding a number to a customer takes over the blank ticket with that number (row locked,
+`claim_secret` unchanged) and only inserts a row if there is none. Removing a generated ticket (1..N of the year) from
+its customer makes it blank again, so its printed QR code stays valid; any other number is deleted. Deleting a customer
+still deletes their tickets.
 
 **Constraints:**
 

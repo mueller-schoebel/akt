@@ -1365,7 +1365,8 @@
     },
     "customers": {
       "dataOrigin": "Wer den Kunden angelegt hat: der Veranstalter hier in der Verwaltung oder der Kunde selbst über die App. Spätere Änderungen ändern diese Angabe nicht. „Unbekannt“: Der Eintrag ist älter als diese Anzeige.",
-      "winningNumbers": "Losnummern dieses Kunden im gewählten Jahr. Auf eine Nummer klicken, um sie zu entfernen (mit Rückfrage); „Hinzufügen“ ordnet eine weitere Nummer zu. „Nach der Ziehung eingelöst“: Der Kunde hat das Los erst in der App eingelöst, als es für das Jahr schon eine Ziehung gab.",
+      "winningNumbers": "Losnummern dieses Kunden im gewählten Jahr. Auf eine Nummer klicken, um sie zu entfernen (mit Rückfrage), das Los ist dann wieder frei; „Hinzufügen“ ordnet eine weitere Nummer zu. „Nach der Ziehung eingelöst“: Der Kunde hat das Los erst in der App eingelöst, als es für das Jahr schon eine Ziehung gab.",
+      "winningNumber": "Nummer auf dem Los. Ein freies Los wird diesem Kunden zugeordnet und kann danach nicht mehr über den QR-Code eingelöst werden. Gehört die Nummer schon einem Kunden, wird sie abgelehnt.",
       "winningNumberYear": "Jahr, für das die Losnummer gilt. Jede Nummer kann pro Jahr nur einem Kunden gehören.",
       "notes": "Der Kunde erhält diese Notizen mit seiner Datenauskunft, auch wenn er sie selbst abruft. Keine sensiblen personenbezogenen Daten und keine Angaben über andere Personen eintragen."
     },
