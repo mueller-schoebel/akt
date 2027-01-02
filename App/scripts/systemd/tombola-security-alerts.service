@@ -1,0 +1,25 @@
+# Production host unit: alert rules over the security event log, to an ntfy topic (read-only).
+# Adjust ExecStart to the deploy checkout path. Install:
+# Docs/documentation/ops/security/security-alerts.md
+[Unit]
+Description=Check the security event log against the alert rules
+After=network-online.target docker.service
+Wants=network-online.target
+OnFailure=tombola-security-alerts-alert@%n.service
+
+[Service]
+Type=oneshot
+TimeoutStartSec=4min
+# NTFY_URL and the limits SECURITY_ALERT_R1, _R2, _R5 (file mode 0600).
+EnvironmentFile=/etc/tombola/security-alerts.env
+ExecStart=/home/runner/AdventskalenderTombola/App/scripts/ops/security_alerts.py
+# Only its own state is writable: /var/lib/tombola-security-alerts
+StateDirectory=tombola-security-alerts
+StateDirectoryMode=0700
+UMask=0077
+# Runs as root for the event files and the Docker socket, but only reads them.
+ProtectSystem=strict
+ProtectHome=read-only
+PrivateTmp=true
+NoNewPrivileges=true
+CapabilityBoundingSet=CAP_DAC_READ_SEARCH
