@@ -28,6 +28,18 @@ export const changelogEntries: ChangelogEntry[] = [
     date: '2027-01-02',
     type: 'fix',
     title: {
+      de: 'Uhrzeiten stimmen wieder',
+      en: 'Times are shown correctly',
+    },
+    description: {
+      de: 'Zeitpunkte wie die Auslosung oder „Zuletzt aktualisiert“ erscheinen jetzt in Ihrer Ortszeit; bisher wurden sie ein bis zwei Stunden zu früh angezeigt.',
+      en: 'Times such as the draw or “Last updated” now appear in your local time; before, they were shown one to two hours too early.',
+    },
+  },
+  {
+    date: '2027-01-02',
+    type: 'fix',
+    title: {
       de: 'Freie Lose lassen sich Kunden zuordnen',
       en: 'Blank tickets can be assigned to customers',
     },

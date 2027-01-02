@@ -10,6 +10,7 @@ from flask_restx import Namespace, Resource
 from app.core.shared.common_models import error_model
 from app.core.shared.exceptions import ValidationError
 from app.core.shared.utils.auth import super_admin_required
+from app.core.shared.utils.utc_iso import utc_iso
 from app.features.membership.organization.domain.app_setting_model import AppSetting
 from app.features.membership.organization.domain.organization_deletion_service import (
     DEFAULT_ORG_RETENTION_DAYS,
@@ -104,7 +105,7 @@ class OrgRetentionDaysPreview(Resource):
                     "id": str(org.id),
                     "name": org.name,
                     "slug": org.slug,
-                    "deleted_at": org.deleted_at.isoformat() if org.deleted_at else None,
+                    "deleted_at": utc_iso(org.deleted_at),
                 }
                 for org in organizations
             ],

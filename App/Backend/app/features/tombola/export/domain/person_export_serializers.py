@@ -4,13 +4,14 @@ Both exports build their records here, from the column decisions in
 `person_export_schema.py`, so that they hold the same data.
 """
 
-from datetime import UTC, date, datetime
+from datetime import date, datetime
 from decimal import Decimal
 from typing import Any
 from uuid import UUID
 
 from sqlalchemy.orm import Session, joinedload
 
+from app.core.shared.utils.utc_iso import utc_iso
 from app.features.membership.customer.domain.models import WinningNumber
 from app.features.membership.customer_account.domain.push_subscription_model import (
     PushSubscription,
@@ -31,9 +32,9 @@ def _value(raw: Any) -> Any:
 
     Timestamps are stored in UTC without an offset; the offset is added here.
     """
-    if isinstance(raw, datetime) and raw.tzinfo is None:
-        raw = raw.replace(tzinfo=UTC)
-    if isinstance(raw, datetime | date):
+    if isinstance(raw, datetime):
+        return utc_iso(raw)
+    if isinstance(raw, date):
         return raw.isoformat()
     if isinstance(raw, Decimal):
         return str(raw)

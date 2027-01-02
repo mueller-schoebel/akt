@@ -9,6 +9,7 @@ from sqlalchemy import Uuid
 from sqlalchemy.orm import Mapped, relationship
 
 from app import Base, db
+from app.core.shared.utils.utc_iso import utc_iso
 from app.features.membership.customer.domain.winning_number_model import (
     WinningNumber,
 )
@@ -130,8 +131,8 @@ class Customer(Base):
             "pending_contact_change": self.pending_contact_change,
             "preferred_delivery_method": self.preferred_delivery_method,
             "data_origin": self.data_origin,
-            "created_at": self.created_at.isoformat() if self.created_at else None,
-            "updated_at": self.updated_at.isoformat() if self.updated_at else None,
+            "created_at": utc_iso(self.created_at),
+            "updated_at": utc_iso(self.updated_at),
         }
 
         if include_winning_numbers:

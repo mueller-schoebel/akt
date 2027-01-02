@@ -6,6 +6,7 @@ from datetime import UTC, datetime
 from sqlalchemy import Index, Uuid, text
 
 from app import Base, db
+from app.core.shared.utils.utc_iso import utc_iso
 
 
 class Organization(Base):
@@ -127,28 +128,13 @@ class Organization(Base):
         return org
 
     def to_dict(self) -> dict:
-        """Convert organization to dictionary.
-
-        ``created_at``/``deleted_at`` are stored as naive ``DateTime``
-        columns but always populated with UTC values (``datetime.now(UTC)``)
-        — Postgres round-trips them back without tzinfo. Explicitly
-        attaching ``UTC`` before serializing ensures the ISO string carries
-        a ``+00:00`` offset, so a JS ``new Date(...)`` on the frontend
-        parses it as UTC rather than misinterpreting the offset-less string
-        as local time (a real bug found during AT-152's review, affecting
-        every consumer of these fields, e.g. the org list's soft-delete
-        restore-expiry countdown).
-        """
+        """Convert organization to dictionary."""
         return {
             "id": str(self.id),
             "name": self.name,
             "slug": self.slug,
-            "created_at": self.created_at.replace(tzinfo=UTC).isoformat()
-            if self.created_at
-            else None,
-            "deleted_at": self.deleted_at.replace(tzinfo=UTC).isoformat()
-            if self.deleted_at
-            else None,
+            "created_at": utc_iso(self.created_at),
+            "deleted_at": utc_iso(self.deleted_at),
             "is_demo": self.is_demo,
             "pwa_enabled": self.pwa_enabled,
             "currency": self.currency,

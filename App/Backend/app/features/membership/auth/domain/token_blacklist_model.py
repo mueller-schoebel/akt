@@ -7,6 +7,7 @@ from sqlalchemy import Uuid
 from sqlalchemy.orm import Mapped, relationship
 
 from app import Base, db
+from app.core.shared.utils.utc_iso import utc_iso
 
 if TYPE_CHECKING:
     from app.features.membership.auth.domain.user_model import User
@@ -88,6 +89,6 @@ class TokenBlacklist(Base):
             if self.customer_account_id
             else None,
             "family_id": self.family_id,
-            "revoked_at": self.revoked_at.isoformat() if self.revoked_at else None,
-            "expires_at": self.expires_at.isoformat() if self.expires_at else None,
+            "revoked_at": utc_iso(self.revoked_at),
+            "expires_at": utc_iso(self.expires_at),
         }
