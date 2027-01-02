@@ -32,4 +32,16 @@ describe('ThemeToggle (AT-292)', () => {
     expect(window.localStorage.getItem(THEME_STORAGE_KEY)).toBe('dark')
     expect(document.documentElement).toHaveAttribute('data-theme', 'dark')
   })
+
+  it('keeps the keyboard focus on the button when the menu has loaded', async () => {
+    render(
+      <ThemeProvider>
+        <ThemeToggle />
+      </ThemeProvider>
+    )
+    screen.getByRole('button', { name: 'Farbschema' }).focus()
+    await userEvent.keyboard('{Enter}')
+    expect(await screen.findByRole('menuitem', { name: /Hell/ })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Farbschema' })).toHaveFocus()
+  })
 })

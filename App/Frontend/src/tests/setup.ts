@@ -5,6 +5,8 @@ import * as matchers from '@testing-library/jest-dom/matchers'
 import React from 'react'
 import { server } from './mswServer'
 import { resetSession } from './sessionHelpers'
+// Components are tested without the signed-in shell, which adds these texts in the app (#64).
+import '@shared/i18n/appTexts'
 
 // MSW 3 answers over a real socket, so a mocked response takes more ticks than before and
 // waitFor/findBy's default of 1 s ran out in a loaded full run.

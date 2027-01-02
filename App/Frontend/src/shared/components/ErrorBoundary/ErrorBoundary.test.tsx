@@ -32,14 +32,14 @@ describe('ErrorBoundary', () => {
     expect(screen.getByText('Safe content')).toBeInTheDocument()
   })
 
-  it('renders the translated fallback UI when a child throws', () => {
+  it('renders the translated fallback UI when a child throws', async () => {
     render(
       <ErrorBoundary>
         <Bomb />
       </ErrorBoundary>
     )
 
-    expect(screen.getByText('Etwas ist schiefgelaufen')).toBeInTheDocument()
+    expect(await screen.findByText('Etwas ist schiefgelaufen')).toBeInTheDocument()
     expect(
       screen.getByText('Es ist ein unerwarteter Fehler aufgetreten. Bitte laden Sie die Seite neu.')
     ).toBeInTheDocument()
@@ -54,5 +54,23 @@ describe('ErrorBoundary', () => {
     )
 
     expect(screen.queryByText('Safe content')).not.toBeInTheDocument()
+  })
+
+  it('still offers the reload when the fallback page cannot be loaded', async () => {
+    vi.resetModules()
+    vi.doMock('./components/ErrorResult', () => {
+      throw new Error('Failed to fetch dynamically imported module')
+    })
+    const { ErrorBoundary: Boundary } = await import('./ErrorBoundary')
+
+    render(
+      <Boundary>
+        <Bomb />
+      </Boundary>
+    )
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('Etwas ist schiefgelaufen')
+    expect(screen.getByRole('button', { name: /Seite neu laden/ })).toBeInTheDocument()
+    vi.doUnmock('./components/ErrorResult')
   })
 })
