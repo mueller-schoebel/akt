@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 """Cross-platform backend linting script (runs file length checks, ruff, mypy, bandit, pydocstyle)."""
 
-import sys
-import subprocess
 import os
+import subprocess
+import sys
 from pathlib import Path
 
 # Track overall status
@@ -15,10 +15,11 @@ def run_command(cmd, cwd=None):
     try:
         # On Windows, we use shell=True to execute commands cleanly
         res = subprocess.run(cmd, cwd=cwd, shell=(sys.platform == 'win32'))
-        return res.returncode == 0
-    except Exception as e:
+    except OSError as e:
         print(f"❌ Error running command: {e}")
         return False
+    else:
+        return res.returncode == 0
 
 def get_venv_bin(name):
     """Get the path to a binary in the virtual environment if it exists, otherwise return the name."""
@@ -27,29 +28,29 @@ def get_venv_bin(name):
         bin_path = venv_dir / "Scripts" / f"{name}.exe"
     else:
         bin_path = venv_dir / "bin" / name
-    
+
     if bin_path.exists():
         return str(bin_path)
     return name
 
 def main():
     global lint_status
-    
+
     # Ensure we are in Backend directory
     backend_dir = Path(__file__).parent.parent
     os.chdir(backend_dir)
-    
+
     # Define targets
     run_all = len(sys.argv) <= 1
     args = sys.argv[1:]
-    
+
     run_files = run_all or "files" in args
     run_ruff = run_all or "ruff" in args
     run_mypy = run_all or "mypy" in args
     run_bandit = run_all or "bandit" in args
     run_docs = run_all or "docs" in args
     run_deptry = run_all or "deptry" in args
-    
+
     # Ensure virtualenv binaries are located if present
     python_bin = get_venv_bin("python")
     ruff_bin = get_venv_bin("ruff")
@@ -57,7 +58,7 @@ def main():
     bandit_bin = get_venv_bin("bandit")
     pydocstyle_bin = get_venv_bin("pydocstyle")
     deptry_bin = get_venv_bin("deptry")
-    
+
     # 1. File Length Check
     if run_files:
         print("\n🔍 Running File Length Check...")
@@ -67,7 +68,7 @@ def main():
     # 2. Ruff
     if run_ruff:
         print("\n🔍 Running ruff (code style & imports)...")
-        if not run_command([ruff_bin, "check", "app/"]):
+        if not run_command([ruff_bin, "check", "app/", "scripts/"]):
             lint_status = 1
 
     # 3. Mypy
@@ -92,13 +93,13 @@ def main():
         print("\n🔍 Running pydocstyle (docstring enforcement)...")
         if not run_command([pydocstyle_bin, "app/"]):
             lint_status = 1
-            
+
     # 6. Deptry
     if run_deptry:
         print("\n🔍 Running deptry (dependency checking)...")
         if not run_command([deptry_bin, "."]):
             lint_status = 1
-            
+
     print("\n================================================")
     if lint_status == 0:
         print("✅ Linting successful!")
