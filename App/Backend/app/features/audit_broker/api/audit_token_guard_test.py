@@ -15,7 +15,7 @@ def _bearer(token):
     [
         ("put", "/api/auth/profile", {"password": "New-Password-123!"}),
         ("put", "/api/auth/profile", {"email": "me@evil.example"}),
-        ("post", "/api/auth/users", {"username": "x", "email": "x@x.de", "password": "Pw-123456!"}),
+        ("post", "/api/auth/users", {"username": "x", "email": "x@x.example.com", "password": "Pw-123456!"}),
     ],
 )
 def test_organisator_token_cannot_change_credentials_or_create_users(client, get_token, method, url, body):
@@ -42,7 +42,7 @@ def test_organisator_token_still_reads(client, get_token):
 @pytest.mark.parametrize(
     ("method", "url", "body"),
     [
-        ("post", "/api/admin/organizations", {"name": "X", "slug": "x-org", "admin_username": "a", "admin_email": "a@x.de"}),
+        ("post", "/api/admin/organizations", {"name": "X", "slug": "x-org", "admin_username": "a", "admin_email": "a@x.example.com"}),
         ("put", "/api/admin/settings/demo-feature", {"enabled": False}),
         ("post", "/api/platform/clamav/restart", {}),
     ],
@@ -105,7 +105,7 @@ def test_access_cookie_with_csrf_is_still_guarded(app, client, get_token):
     client.set_cookie(app.config["JWT_ACCESS_COOKIE_NAME"], token)
     resp = client.post(
         "/api/admin/organizations",
-        json={"name": "X", "slug": "x-org", "admin_username": "a", "admin_email": "a@x.de"},
+        json={"name": "X", "slug": "x-org", "admin_username": "a", "admin_email": "a@x.example.com"},
         headers={app.config["JWT_ACCESS_CSRF_HEADER_NAME"]: csrf},
     )
     assert resp.status_code == 403 and resp.get_json()["error_code"] == "audit.action_forbidden"

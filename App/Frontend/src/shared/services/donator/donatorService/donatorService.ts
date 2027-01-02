@@ -113,7 +113,7 @@ const donatorService = {
    * ```typescript
    * const newDonator = await donatorService.createDonator({
    *   name: 'Acme Corp',
-   *   email: 'contact@acme.com',
+   *   email: 'contact@example.com',
    *   phone: '+49 123 456789'
    * });
    * ```

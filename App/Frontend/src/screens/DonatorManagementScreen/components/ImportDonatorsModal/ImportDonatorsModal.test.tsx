@@ -50,7 +50,7 @@ describe('ImportDonatorsModal', () => {
           donors: [
             {
               name: 'Firma 1',
-              email: 'a@b.de',
+              email: 'a@b.example.com',
               notes: null,
               items: [
                 {

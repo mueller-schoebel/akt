@@ -104,7 +104,7 @@ def year_context(app):
 @pytest.fixture
 def donator(app):
     """Erstelle einen Test-Donator für Items."""
-    donator = Donator(name="Test Donator", email="donator@test.de")
+    donator = Donator(name="Test Donator", email="donator@test.example.com")
     db.session.add(donator)
     db.session.commit()
     return donator
@@ -159,9 +159,9 @@ def customers(app):
     Anforderung: Erstelle Test-Customers mit Gewinnnummern.
     """
     customers = [
-        Customer(first_name="Max", last_name="Mustermann", email="max@test.de"),
-        Customer(first_name="Maria", last_name="Musterfrau", email="maria@test.de"),
-        Customer(first_name="John", last_name="Doe", email="john@test.de"),
+        Customer(first_name="Max", last_name="Mustermann", email="max@test.example.com"),
+        Customer(first_name="Maria", last_name="Musterfrau", email="maria@test.example.com"),
+        Customer(first_name="John", last_name="Doe", email="john@test.example.com"),
     ]
 
     for customer in customers:

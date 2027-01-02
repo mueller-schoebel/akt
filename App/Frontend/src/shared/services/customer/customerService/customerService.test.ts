@@ -13,7 +13,7 @@ describe('customerService', () => {
     id: 42,
     first_name: 'Max',
     last_name: 'Mustermann',
-    email: 'max@test.de',
+    email: 'max@test.example.com',
     phone: '+49 123 4567890',
     street: 'Hauptstr 1',
     city: 'Berlin',
@@ -27,7 +27,7 @@ describe('customerService', () => {
   const mockFormData: CustomerFormData = {
     first_name: 'Max',
     last_name: 'Mustermann',
-    email: 'max@test.de',
+    email: 'max@test.example.com',
   }
 
   describe('getAllCustomers', () => {

@@ -100,7 +100,7 @@ def test_export_draws_to_excel_success(
         g.org_session = get_org_session(test_organization["id"])
 
         # 1. Arrange: Setup donator, item, customer, winning number, draw result, and draw assignment
-        donator = Donator(name="Test Spender", email="spender@test.de")
+        donator = Donator(name="Test Spender", email="spender@test.example.com")
         g.org_session.add(donator)
         g.org_session.commit()
 
@@ -120,7 +120,7 @@ def test_export_draws_to_excel_success(
         customer = Customer(
             first_name="Max",
             last_name="Mustermann",
-            email="max@test.de",
+            email="max@test.example.com",
             street="Hauptstr 1",
             city="Berlin",
             postal_code="10115",

@@ -385,7 +385,7 @@ class TestDeleteOrganization:
                 name="Demo Organisation",
                 slug="demo-delete-route-test",
                 admin_username="demo-admin",
-                admin_email="demo-admin@demo-delete-route-test.de",
+                admin_email="demo-admin@demo-delete-route-test.example.com",
                 admin_password="AdminPass123!",
             )
             organization.is_demo = True

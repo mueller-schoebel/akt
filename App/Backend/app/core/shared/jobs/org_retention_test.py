@@ -24,7 +24,7 @@ class TestRunHardDeleteExpiredOrganizations:
                 name="Test Org to Delete",
                 slug="test-org-delete",
                 admin_username="admin",
-                admin_email="admin@test.de",
+                admin_email="admin@test.example.com",
                 admin_password="TestPass123!",
             )
             org_id = org.id
@@ -60,7 +60,7 @@ class TestRunHardDeleteExpiredOrganizations:
                 name="Test Org Within Window",
                 slug="test-org-within-window",
                 admin_username="admin",
-                admin_email="admin@test.de",
+                admin_email="admin@test.example.com",
                 admin_password="TestPass123!",
             )
             org_id = org.id
@@ -91,7 +91,7 @@ class TestRunHardDeleteExpiredOrganizations:
                 name="Test Active Org",
                 slug="test-active-org",
                 admin_username="admin",
-                admin_email="admin@test.de",
+                admin_email="admin@test.example.com",
                 admin_password="TestPass123!",
             )
             org_id = org.id

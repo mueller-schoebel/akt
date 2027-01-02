@@ -46,23 +46,26 @@ def test_pseudonym_is_deterministic_and_key_dependent():
 
 
 def test_email_hex_is_shared_between_tables():
-    acc = run("PSEUDO(K,email)", "x@y.de", "customer_account", "email")
-    cust = run("PSEUDO(K,email)", "x@y.de", "customer", "email")
+    acc = run("PSEUDO(K,email)", "x@y.example.com", "customer_account", "email")
+    cust = run("PSEUDO(K,email)", "x@y.example.com", "customer", "email")
     assert acc.split("-")[1] == cust.split("-")[1]
 
 
 def test_unique_columns_get_suffix_on_collision():
     t = make()
     first = t.transform(
-        parse_rule("PSEUDO(K,email)"), "A@x.de", "customer_account", "email"
+        parse_rule("PSEUDO(K,email)"), "A@x.example.com", "customer_account", "email"
     )
     second = t.transform(
-        parse_rule("PSEUDO(K,email)"), "a@x.de", "customer_account", "email"
+        parse_rule("PSEUDO(K,email)"), "a@x.example.com", "customer_account", "email"
     )
     assert first != second
     assert (
         t.transform(
-            parse_rule("PSEUDO(K,email)"), "A@x.de", "customer_account", "email"
+            parse_rule("PSEUDO(K,email)"),
+            "A@x.example.com",
+            "customer_account",
+            "email",
         )
         == first
     )
