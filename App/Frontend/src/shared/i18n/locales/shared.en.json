@@ -452,7 +452,7 @@
   },
   "year_metadata": {
     "above_highest_title": "Winning numbers above the highest winning number",
-    "above_highest_desc": "These winning numbers cannot be drawn: {{numbers}}. Please remove them from the customer or raise the highest winning number.",
+    "above_highest_desc": "These winning numbers cannot be drawn: {{numbers}}. Please remove them from the customer.",
     "no_year_selected": "No year selected",
     "select_year_desc": "Please select a year to manage metadata.",
     "title": "Year Metadata",

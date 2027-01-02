@@ -452,7 +452,7 @@
   },
   "year_metadata": {
     "above_highest_title": "Gewinnzahlen über der höchsten Gewinnnummer",
-    "above_highest_desc": "Diese Gewinnzahlen können nicht gezogen werden: {{numbers}}. Bitte entfernen Sie sie beim Kunden oder erhöhen Sie die höchste Gewinnnummer.",
+    "above_highest_desc": "Diese Gewinnzahlen können nicht gezogen werden: {{numbers}}. Bitte entfernen Sie sie beim Kunden.",
     "no_year_selected": "Kein Jahr ausgewählt",
     "select_year_desc": "Bitte wählen Sie ein Jahr aus, um die Metadaten zu verwalten.",
     "title": "Jahres-Metadaten",
