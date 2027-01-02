@@ -57,6 +57,19 @@ build, no runner) are left out. A re-run counts once, with its last attempt. Dat
 The margin to the threshold is at least 0.10, so more runs or another threshold are not needed now. Raising the
 performance minimum (ratchet) is a question for #64, after data from several release PRs.
 
+## After the login performance work (#64)
+
+`dev` and the change for #64, dispatched the same night (2027-01-02), 5 audits per run:
+
+| Code   | Runs | Run medians | Single audits | Total blocking time (run medians) |
+|--------|-----:|------------:|--------------:|----------------------------------:|
+| before |    3 |   0.71–0.77 |     0.69–0.87 |                        473–691 ms |
+| after  |    4 |   0.85–0.88 |     0.81–0.95 |                        143–241 ms |
+
+- The login page downloaded the `latin-ext` font files on every visit; the font faces now carry a `unicode-range`.
+- The first render and the login screen run as transitions, which splits one long main-thread task.
+- What is left is mostly the download of the main JavaScript chunk (about 340 kB compressed), which sets LCP.
+
 ## Where the reports go
 
 The reports are written to the runner and uploaded as the workflow artifact `lighthouse-report` (30 days). The job
