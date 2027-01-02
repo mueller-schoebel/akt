@@ -46,7 +46,6 @@ export function ItemList() {
     const end = item.raffle_end_day.toString().padStart(2, '0')
     return t('items.raffle_period_format', { start, end, year: item.year })
   }
-
   // Table columns
   const columns: ColumnsType<Item> = [
     {
@@ -182,6 +181,7 @@ export function ItemList() {
         description={(year) => t('items.description', { year })}
         service={itemService}
         entitiesKey="items"
+        describeDelete={(item) => ({ name: item.name, consequence: t('delete_consequences.item') })}
         columns={columns}
         FormComponent={ItemForm}
         formEntityPropName="item"

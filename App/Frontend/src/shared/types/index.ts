@@ -76,6 +76,7 @@ export type {
   QrCodeFormat,
   WinningNumberListItem,
   WinningNumberListResponse,
+  CustomerDeletionPreview,
 } from './customer'
 export type { Donator, DonatorFormData, DonatorListResponse } from './donator'
 export type {

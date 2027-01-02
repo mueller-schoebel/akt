@@ -2,8 +2,9 @@ import type { TFunction } from 'i18next'
 import { Button, Popconfirm, Space, Tag } from 'antd'
 import { DeleteOutlined, UndoOutlined } from '@ant-design/icons'
 import { HelpTooltip } from '@components/HelpTooltip'
+import { DeleteConfirm } from '@components/DeleteConfirm'
 import type { Organization } from '@shared/types'
-import { getRestoreExpiry } from '../hooks/useOrganizationTableColumns'
+import { DEFAULT_RESTORE_WINDOW_DAYS, getRestoreExpiry } from '../hooks/useOrganizationTableColumns'
 
 /** Props of {@link OrganizationRowActions}. */
 export interface OrganizationRowActionsProps {
@@ -45,14 +46,17 @@ export function OrganizationRowActions({
   if (record.deleted_at === null) {
     return (
       <HelpTooltip helpKey="help.superadmin.deleteOrg">
-        <Popconfirm
-          title={t('entity_list.delete_confirm_title', { entity: t('organizations.singular') })}
-          description={t('entity_list.delete_confirm_desc', {
-            entity: t('organizations.singular'),
-          })}
+        <DeleteConfirm
+          entity={t('organizations.singular')}
+          name={record.name}
+          consequence={
+            record.is_demo
+              ? t('delete_consequences.organization_demo')
+              : t('delete_consequences.organization', {
+                  days: orgRetentionDays ?? DEFAULT_RESTORE_WINDOW_DAYS,
+                })
+          }
           onConfirm={() => onSoftDelete(record.id)}
-          okText={t('entity_list.yes')}
-          cancelText={t('entity_list.no')}
         >
           <Button
             type="text"
@@ -60,7 +64,7 @@ export function OrganizationRowActions({
             icon={<DeleteOutlined aria-label={t('help.superadmin.deleteOrg')} />}
             aria-label={t('help.superadmin.deleteOrg')}
           />
-        </Popconfirm>
+        </DeleteConfirm>
       </HelpTooltip>
     )
   }

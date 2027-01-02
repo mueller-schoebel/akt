@@ -3,6 +3,7 @@ import type { ReactNode, MouseEvent, KeyboardEvent } from 'react'
 import { Card, Space } from 'antd'
 import type { ExpandableConfig } from 'antd/es/table/interface'
 import { EntityListActions } from '../EntityListActions'
+import type { DeleteDescription } from '@components/DeleteConfirm'
 import * as styles from './EntityCardList.styles'
 
 /**
@@ -33,6 +34,8 @@ export interface EntityCardListProps<TEntity extends { id: number | string }> {
   hideDeleteAction?: boolean
   /** Function to render additional custom actions for a record */
   additionalActions?: (record: TEntity) => ReactNode
+  /** Names the record and consequence for the delete confirmation */
+  describeDelete?: (record: TEntity) => DeleteDescription
   /** Callback when edit action is triggered */
   handleEdit: (record: TEntity) => void
   /** Callback when delete action is confirmed */
@@ -55,6 +58,7 @@ export interface EntityCardListProps<TEntity extends { id: number | string }> {
  * @param props.hideEditAction - Whether to hide the edit action button
  * @param props.hideDeleteAction - Whether to hide the delete action button
  * @param props.additionalActions - Function to render additional custom actions for a record
+ * @param props.describeDelete - Names the record and consequence for the delete confirmation
  * @param props.handleEdit - Callback when edit action is triggered
  * @param props.handleDelete - Callback when delete action is confirmed
  * @param props.expandable - Table-style row expansion config, honoured per card
@@ -69,6 +73,7 @@ export function EntityCardList<TEntity extends { id: number | string }>({
   hideEditAction,
   hideDeleteAction,
   additionalActions,
+  describeDelete,
   handleEdit,
   handleDelete,
   expandable,
@@ -142,6 +147,7 @@ export function EntityCardList<TEntity extends { id: number | string }>({
                     hideEditAction={hideEditAction}
                     hideDeleteAction={hideDeleteAction}
                     additionalActions={additionalActions}
+                    describeDelete={describeDelete}
                     handleEdit={handleEdit}
                     handleDelete={handleDelete}
                     t={t}

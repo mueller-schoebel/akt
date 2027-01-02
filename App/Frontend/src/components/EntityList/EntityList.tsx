@@ -42,6 +42,7 @@ export function EntityList<TEntity extends { id: number | string }>(
     hideEditAction = false,
     hideDeleteAction = false,
     additionalActions,
+    describeDelete,
     customFilters,
     defaultPageSize = 10,
     useYearFilter = false,
@@ -54,7 +55,6 @@ export function EntityList<TEntity extends { id: number | string }>(
     onLoadComplete,
     formModalTitle,
   } = props
-
   const { t } = useTranslation('shared')
   const { message } = App.useApp()
   const { isMobile } = useIsMobile()
@@ -82,7 +82,6 @@ export function EntityList<TEntity extends { id: number | string }>(
     setSearchText(val)
     setPage(1)
   }
-
   const {
     isFormModalOpen,
     editingEntity,
@@ -101,7 +100,6 @@ export function EntityList<TEntity extends { id: number | string }>(
     onEditClick,
     t,
   })
-
   const handleDelete = useEntityDelete<TEntity>({
     service,
     entityNameSingular,
@@ -119,6 +117,7 @@ export function EntityList<TEntity extends { id: number | string }>(
     hideEditAction,
     hideDeleteAction,
     additionalActions,
+    describeDelete,
     handleEdit,
     handleDelete,
     t,
@@ -160,6 +159,7 @@ export function EntityList<TEntity extends { id: number | string }>(
         hideEditAction={hideEditAction}
         hideDeleteAction={hideDeleteAction}
         additionalActions={additionalActions}
+        describeDelete={describeDelete}
         handleEdit={handleEdit}
         handleDelete={handleDelete}
         t={t}

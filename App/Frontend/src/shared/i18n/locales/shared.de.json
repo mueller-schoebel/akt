@@ -892,9 +892,9 @@
       "save_error": "Fehler beim Speichern",
       "change_accepted": "Änderung übernommen",
       "change_rejected": "Änderung abgelehnt",
-      "overwrite_modal_title": "Auslosung überschreiben?",
+      "overwrite_modal_title": "Auslosung {{year}} überschreiben?",
       "overwrite_modal_desc1": "Es existiert bereits eine Auslosung für dieses Jahr.",
-      "overwrite_modal_desc2": "Möchten Sie die Auslosung erneut durchführen und die vorherige überschreiben?",
+      "overwrite_modal_desc2": "Alle Preise werden neu verlost. Status, Versandart und Notizen der bisherigen Auslosung werden nicht übernommen und sind in der Anwendung nicht mehr abrufbar. Möchten Sie neu auslosen?",
       "overwrite_modal_ok": "Ja, neu auslosen",
       "overwrite_modal_cancel": "Abbrechen",
       "start_modal_title": "Auslosung jetzt starten?",
@@ -964,7 +964,7 @@
     "winning_numbers": {
       "empty": "Keine Gewinnzahlen",
       "remove_confirm_title": "Gewinnzahl entfernen?",
-      "remove_confirm_desc": "Möchten Sie die Gewinnzahl {{number}} ({{year}}) wirklich entfernen?",
+      "remove_confirm_desc": "Gewinnzahl {{number}} ({{year}}) entfernen? Sie wird wieder frei, und ein dafür gedruckter QR-Code funktioniert nicht mehr.",
       "late_claim": "Nach der Ziehung eingelöst: {{date}}"
     },
     "customer_origin": {
@@ -983,13 +983,13 @@
     "delete_failed": "Fehler beim Löschen des {{entity}}s",
     "actions": "Aktionen",
     "delete_confirm_title": "{{entity}} löschen?",
-    "delete_confirm_desc": "Möchten Sie diesen {{entity}} wirklich löschen?",
     "yes": "Ja",
     "no": "Nein",
     "edit_entity": "{{entity}} bearbeiten",
     "new_entity": "Neuer {{entity}}",
     "total_count": "Gesamt: {{total}} {{entity}}",
-    "search_placeholder": "Suche nach {{entity}}..."
+    "search_placeholder": "Suche nach {{entity}}...",
+    "delete_named_title": "{{entity}} „{{name}}“ löschen?"
   },
   "users": {
     "title": "Benutzerverwaltung",
@@ -1466,5 +1466,18 @@
     "errors": {
       "save_failed": "Das Profil konnte nicht gespeichert werden."
     }
+  },
+  "delete_consequences": {
+    "irreversible": "Das lässt sich nicht rückgängig machen.",
+    "customer_deleted": "Der Kunde wird mit allen Gewinnzahlen endgültig gelöscht.",
+    "customer_anonymized": "Der Kunde hat eine Gewinnzahl in einer Auslosung und wird deshalb anonymisiert: Name, Kontaktdaten und Anschrift werden entfernt, auch Lieferadresse und Notizen an den Gewinnen. Gewinnzahlen ausgeloster Jahre bleiben, die anderen werden gelöscht. Das lässt sich nicht rückgängig machen.",
+    "customer_open_prizes": "Achtung: Noch nicht verteilte Gewinne: {{count}}. Der Gewinner kann danach nicht mehr erreicht werden.",
+    "customer_unknown": "Die Folgen konnten nicht geprüft werden. Ein Kunde mit einer ausgelosten Gewinnzahl wird anonymisiert, sonst wird er mit allen Gewinnzahlen gelöscht. Beides lässt sich nicht rückgängig machen.",
+    "item": "Der Preis und seine Block-Zuordnungen werden endgültig gelöscht. Der Spender bleibt erhalten.",
+    "block": "Der Block wird endgültig gelöscht. Seine Preise bleiben erhalten, verlieren aber die Zuordnung zu diesem Block, auch in früheren Auslosungen.",
+    "donator": "Der Spender wird mit Kontaktdaten und Logo endgültig gelöscht.",
+    "user": "Das Benutzerkonto wird endgültig gelöscht. Eine Anmeldung damit ist nicht mehr möglich.",
+    "organization": "Alle Benutzer werden sofort abgemeldet und gesperrt. Die Organisation kann {{days}} Tage lang wiederhergestellt werden, danach wird sie mit allen Daten endgültig gelöscht.",
+    "organization_demo": "Die Demo-Organisation wird sofort mit allen Daten und Benutzern endgültig gelöscht."
   }
 }

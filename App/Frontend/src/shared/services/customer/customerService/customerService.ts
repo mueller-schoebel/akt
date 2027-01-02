@@ -6,12 +6,19 @@
  */
 
 import apiService from '@shared/services/api/apiService'
-import type { Customer, CustomerFormData, CustomerListResponse, WinningNumber } from '@shared/types'
+import type {
+  Customer,
+  CustomerDeletionPreview,
+  CustomerFormData, 
+  CustomerListResponse,
+  WinningNumber,
+} from '@shared/types'
 import {
   CUSTOMERS_LIST,
   CUSTOMERS_CREATE,
   CUSTOMERS_UPDATE,
   CUSTOMERS_DELETE,
+  CUSTOMERS_DELETION_PREVIEW,
   CUSTOMERS_ACCEPT_CONTACT_CHANGE,
   CUSTOMERS_REJECT_CONTACT_CHANGE,
 } from '@shared/constants/api'
@@ -112,6 +119,16 @@ const customerService = {
    */
   deleteCustomer: async (id: number): Promise<void> => {
     await apiService.delete(CUSTOMERS_DELETE(id))
+  },
+
+  /**
+   * Ask what deleting a customer would do.
+   * @param {number} id - The customer ID.
+   * @returns {Promise<CustomerDeletionPreview>} Whether it is deleted or anonymized, and open prizes.
+   */
+  getDeletionPreview: async (id: number): Promise<CustomerDeletionPreview> => {
+    const response = await apiService.get(CUSTOMERS_DELETION_PREVIEW(id))
+    return unwrapApiResponse<CustomerDeletionPreview>(response)
   },
 
   /**

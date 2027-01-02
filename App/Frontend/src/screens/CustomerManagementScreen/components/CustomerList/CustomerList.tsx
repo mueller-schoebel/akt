@@ -17,6 +17,7 @@ import CustomerForm from '../CustomerForm/CustomerForm'
 import EntityList from '@components/EntityList/EntityList'
 import { PersonExportAction } from '@components/PersonExportAction'
 import { getCustomerColumns } from './columns'
+import { describeCustomerDelete } from './utils/describeCustomerDelete'
 import { PendingContactChangeActions, renderCustomerMobileCard } from './components'
 
 export default function CustomerList() {
@@ -102,6 +103,7 @@ export default function CustomerList() {
         delete: customerService.deleteCustomer,
       }}
       entitiesKey="customers"
+      describeDelete={(record) => describeCustomerDelete(record, t)}
       columns={columns}
       searchPlaceholder={t('customers.search_placeholder')}
       FormComponent={CustomerForm}

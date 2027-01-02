@@ -2,6 +2,7 @@ import type { ReactNode } from 'react'
 import type { ColumnsType } from 'antd/es/table'
 import type { ExpandableConfig } from 'antd/es/table/interface'
 import type { EntityCardRenderResult } from './EntityCardList'
+import type { DeleteDescription } from '@components/DeleteConfirm'
 
 /**
  * EntityListResponse - Server response structure for paginated entity lists
@@ -71,6 +72,8 @@ export interface EntityListProps<TEntity extends { id: number | string }> {
   hideCreateButton?: boolean
   hideEditAction?: boolean
   hideDeleteAction?: boolean
+  /** Names the record and what deleting it does, for the delete confirmation */
+  describeDelete?: (record: TEntity) => DeleteDescription
   additionalActions?: (record: TEntity) => ReactNode
   customFilters?: ReactNode
   defaultPageSize?: number

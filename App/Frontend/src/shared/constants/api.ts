@@ -42,6 +42,9 @@ export const CUSTOMERS_UPDATE = function (id: string | number) {
 export const CUSTOMERS_DELETE = function (id: string | number) {
   return `/api/customers/${id}` as const
 }
+export const CUSTOMERS_DELETION_PREVIEW = function (id: string | number) {
+  return `/api/customers/${id}/deletion-preview` as const
+}
 export const CUSTOMERS_ACCEPT_CONTACT_CHANGE = function (id: string | number) {
   return `/api/customers/${id}/accept-contact-change` as const
 }

@@ -92,6 +92,7 @@ export function BlockList() {
           delete: blockService.deleteBlock,
         }}
         entitiesKey="blocks"
+        describeDelete={(block) => ({ name: block.name, consequence: t('delete_consequences.block') })}
         columns={columns}
         searchPlaceholder={t('items.blocks_management.search_placeholder')}
         // Block names only, no personal data

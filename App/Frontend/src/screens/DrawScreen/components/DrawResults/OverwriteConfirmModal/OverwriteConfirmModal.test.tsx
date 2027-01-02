@@ -10,9 +10,24 @@ import i18n from '@shared/i18n/i18n'
 import { OverwriteConfirmModal } from './OverwriteConfirmModal'
 
 describe('OverwriteConfirmModal', () => {
+  it('names the year and what the new draw does not carry over', () => {
+    render(
+      <OverwriteConfirmModal
+        open
+        year={2028}
+        executing={false}
+        onOk={vi.fn()}
+        onCancel={vi.fn()}
+        t={i18n.t}
+      />
+    )
+    expect(screen.getByText('Auslosung 2028 überschreiben?')).toBeInTheDocument()
+    expect(screen.getByText(/^Alle Preise werden neu verlost. Status, Versandart und Notizen/)).toBeInTheDocument()
+  })
+
   it('explains that re-running the draw discards previous assignments', async () => {
     render(
-      <OverwriteConfirmModal open executing={false} onOk={vi.fn()} onCancel={vi.fn()} t={i18n.t} />
+      <OverwriteConfirmModal open year={2028} executing={false} onOk={vi.fn()} onCancel={vi.fn()} t={i18n.t} />
     )
     await userEvent.hover(screen.getByRole('button', { name: 'Hilfe' }))
     await waitFor(() =>

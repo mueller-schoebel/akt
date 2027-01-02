@@ -347,6 +347,9 @@ describe('CustomerList', () => {
           total_pages: 1,
         })
       ),
+      http.get('*/api/customers/2/deletion-preview', () =>
+        HttpResponse.json({ outcome: 'deleted', open_prizes: 0 })
+      ),
       http.delete('*/api/customers/2', () => {
         deleted = true
         return HttpResponse.json(
@@ -363,7 +366,9 @@ describe('CustomerList', () => {
       expect(document.querySelector('.ant-spin-spinning')).toBeNull()
     })
     fireEvent.click(within(row).getByRole('button', { name: i18n.t('help.entityList.delete') }))
-    fireEvent.click(await screen.findByRole('button', { name: i18n.t('entity_list.yes') }))
+    const confirm = await screen.findByRole('button', { name: i18n.t('entity_list.yes') })
+    await waitFor(() => expect(confirm).toBeEnabled())
+    fireEvent.click(confirm)
 
     expect(await screen.findByText(testCase.text)).toBeInTheDocument()
     expect(screen.queryByText('raw backend text')).not.toBeInTheDocument()
@@ -440,4 +445,32 @@ describe('CustomerList', () => {
       expect(writes).toBe(1)
     }
   )
+  it.each([
+    [{ outcome: 'deleted', open_prizes: 0 }, /mit allen Gewinnzahlen endgültig gelöscht/],
+    [{ outcome: 'anonymized', open_prizes: 2 }, /Noch nicht verteilte Gewinne: 2\..*anonymisiert/],
+    [null, /Folgen konnten nicht geprüft werden/],
+  ])('names the customer and the consequence before deleting (%o)', async (preview, expected) => {
+    server.use(
+      http.get('*/api/customers', () =>
+        HttpResponse.json({
+          customers: [customerWithoutPendingChange],
+          total: 1,
+          page: 1,
+          per_page: 10,
+          total_pages: 1,
+        })
+      ),
+      http.get('*/api/customers/2/deletion-preview', () =>
+        preview ? HttpResponse.json(preview) : new HttpResponse(null, { status: 500 })
+      )
+    )
+    render(<CustomerList />, { wrapper: TestWrapper })
+    await screen.findByText('Grace Hopper', { exact: false })
+
+    fireEvent.click(screen.getByRole('button', { name: 'Löschen' }))
+
+    expect(await screen.findByText('Kunde „Grace Hopper“ löschen?')).toBeInTheDocument()
+    expect(await screen.findByText(expected)).toBeInTheDocument()
+  })
+
 })

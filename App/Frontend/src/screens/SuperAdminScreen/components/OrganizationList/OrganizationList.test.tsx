@@ -207,7 +207,8 @@ describe('OrganizationList', () => {
     fireEvent.click(deleteBtns[0])
 
     await waitFor(() => {
-      expect(screen.getByText('Organisation löschen?')).toBeInTheDocument()
+      expect(screen.getByText(/^Organisation „.+“ löschen\?$/)).toBeInTheDocument()
+      expect(screen.getByText(/30 Tage lang wiederhergestellt/)).toBeInTheDocument()
     })
 
     const confirmBtn = screen.getByRole('button', { name: /Ja/i })
